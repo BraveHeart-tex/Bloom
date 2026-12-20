@@ -33,4 +33,5 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 - TypeScript is pinned to 6.0.x because `typescript-eslint` 8.76 supports `typescript <6.1.0`.
 - Vitest is pinned to 4.1.x because `@cloudflare/vitest-pool-workers`, the supported Worker test environment later tickets need, supports `vitest ^4.1` only.
 - `esbuild` and `workerd` install scripts are denied in `allowBuilds`; both ship their platform binaries as optional dependencies, so the scripts are not needed.
-- pnpm's default minimum release age applies; no release-age exclusions are configured.
+- pnpm's default minimum release age applies with `minimumReleaseAgeStrict: true`, so pnpm cannot silently add release-age exclusions; none are configured.
+- `verifyDepsBeforeRun: false` stops pnpm 12 from re-resolving and rewriting the lockfile before `pnpm verify` starts; the frozen install inside `pnpm verify` is the lockfile check.

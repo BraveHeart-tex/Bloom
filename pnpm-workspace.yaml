@@ -5,6 +5,8 @@ packages:
 
 engineStrict: true
 pmOnFail: error
+verifyDepsBeforeRun: false
+minimumReleaseAgeStrict: true
 savePrefix: ""
 catalogMode: strict
 
