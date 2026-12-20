@@ -7,6 +7,7 @@
     { "path": "./apps/api/tsconfig.json" },
     { "path": "./packages/domain/tsconfig.json" },
     { "path": "./packages/contracts/tsconfig.json" },
-    { "path": "./tests/tsconfig.json" }
+    { "path": "./tests/tsconfig.json" },
+    { "path": "./scripts/tsconfig.json" }
   ]
 }

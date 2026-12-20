@@ -1,0 +1,22 @@
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { expect, test } from "vitest";
+
+const recipes = {
+  "issue-start.ts": "pnpm issue:start",
+  "pr-evidence.ts": "pnpm pr:evidence",
+  "pr-evidence-head.ts": "pnpm pr:evidence-head",
+  "pr-wait.ts": "pnpm pr:wait",
+};
+
+test.each(Object.entries(recipes))(
+  "%s prints its usage with --help (spawns node)",
+  (file, name) => {
+    const script = fileURLToPath(new URL(file, import.meta.url));
+    const stdout = execFileSync(process.execPath, [script, "--help"], {
+      encoding: "utf8",
+    });
+
+    expect(stdout.startsWith(`Usage: ${name}`)).toBe(true);
+  },
+);
