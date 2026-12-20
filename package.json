@@ -13,7 +13,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --build",
     "lint": "eslint --max-warnings=0 .",
-    "knip": "knip",
+    "knip": "knip --include-entry-exports && knip --production",
     "build": "pnpm --filter @bloom/web build && pnpm --filter @bloom/api build",
     "test": "vitest run"
   },
