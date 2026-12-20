@@ -39,5 +39,5 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 ## Verification scope
 
 - Knip runs twice. `knip --include-entry-exports` fails on any file, export, dependency or catalog entry nothing uses, tests included. `knip --production` fails on internal exports and files kept alive only by tests. A package's entry exports may be covered by tests before their first consumer lands. `treatConfigHintsAsErrors` fails on stale Knip configuration.
-- Prettier skips the pre-existing approved documents under `docs/adr/`, `docs/agents/`, `docs/architecture/`, `docs/discovery/` and `docs/spec/` so this change does not rewrite normative text. Formatting them is a separate, reviewed change. Every other file, including `docs/evidence/`, is checked.
+- Prettier skips the pre-existing approved documents under `docs/adr/`, `docs/agents/`, `docs/architecture/`, `docs/discovery/` and `docs/spec/` so this change does not rewrite normative text. Formatting them is a separate, reviewed change. Every other file is checked.
 - Import restrictions, comment rules and vulnerability scanning are owned by #16; artifact/privacy assertions by the tickets that introduce the artifacts.
