@@ -18,4 +18,4 @@ pnpm verify
 
 `pnpm verify` is the single verification entry point, and CI runs exactly it on every pull request and on `main`. In order: frozen install, formatting check, strict type check, type-aware lint, unused file/export/dependency check, production build, tests.
 
-- [Gate evidence ledger](docs/evidence/README.md)
+Evidence is posted as comments on GitHub issues, never committed; see [evidence](docs/agents/evidence.md).

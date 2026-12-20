@@ -11,4 +11,4 @@ Every fixture, in this folder and in any module's tests, is obviously synthetic:
 - Never include secret values: credentials, session cookies, tokens, destination IDs, backup passwords or keys. Generate throwaway values inside the test instead.
 - Email addresses are designated test accounts only, on a reserved domain such as `example.com`.
 
-The same rule covers evidence and screenshots; see the [evidence content rule](../docs/evidence/README.md#content-rule).
+The same rule covers evidence comments and screenshots; see the [evidence content rule](../docs/agents/evidence.md#content-rule).

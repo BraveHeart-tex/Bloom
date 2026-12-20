@@ -12,6 +12,10 @@ Use the five default triage labels. See `docs/agents/triage-labels.md`.
 
 Single-context layout: root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
 
+### Evidence
+
+Post evidence as a comment on the GitHub issue whose work produced it, and link it from the gate record issue when it counts toward a gate. Never write evidence to files in the repository. Format, gate status and the content rule are in `docs/agents/evidence.md`.
+
 ## Testing
 
 ### Cheapest proof
