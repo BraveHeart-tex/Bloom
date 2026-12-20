@@ -35,3 +35,9 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 - `esbuild` and `workerd` install scripts are denied in `allowBuilds`; both ship their platform binaries as optional dependencies, so the scripts are not needed.
 - pnpm's default minimum release age applies with `minimumReleaseAgeStrict: true`, so pnpm cannot silently add release-age exclusions; none are configured.
 - `verifyDepsBeforeRun: false` stops pnpm 12 from re-resolving and rewriting the lockfile before `pnpm verify` starts; the frozen install inside `pnpm verify` is the lockfile check.
+
+## Verification scope
+
+- Knip runs twice. `knip --include-entry-exports` fails on any file, export, dependency or catalog entry nothing uses, tests included. `knip --production` fails on internal exports and files kept alive only by tests. A package's entry exports may be covered by tests before their first consumer lands. `treatConfigHintsAsErrors` fails on stale Knip configuration.
+- Prettier skips the pre-existing approved documents under `docs/adr/`, `docs/agents/`, `docs/architecture/`, `docs/discovery/` and `docs/spec/` so this change does not rewrite normative text. Formatting them is a separate, reviewed change. Every other file, including `docs/evidence/`, is checked.
+- Import restrictions, comment rules and vulnerability scanning are owned by #16; artifact/privacy assertions by the tickets that introduce the artifacts.
