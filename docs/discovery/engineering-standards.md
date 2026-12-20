@@ -1,0 +1,98 @@
+# Engineering standards: discovery handoff
+
+Status: final review feedback incorporated; confirmed requirements and explicitly provisional engineering recommendations are distinguished. No application tooling, skills, CI, branch settings, or framework has been installed/configured during discovery. This is not a final implementation specification.
+
+## Confirmed policies
+
+- Production-quality structure and data handling are required even for the small initial audience. [Q19](period-tracker.md)
+- Agreed quality gates must pass before integration. Agents must not weaken a check merely to make their change pass; guardrail changes must be explicitly scoped, justified, and reviewed. [Q64](period-tracker.md)
+- No code comments by default. Names, types, structure, and meaningful tests carry meaning. Exceptions: required legal/tool metadata and rare essential non-obvious constraints code cannot adequately express. Disallow narration, routine function docblocks, commented-out code, and excuses for unresolved design problems. No percentage quota; necessary documentation/glossary/ADRs remain separate. Mechanical rules plus review assess compliance. [Q65](period-tracker.md)
+- Agents may integrate routine approved work autonomously after applicable checks/review. Review unresolved product decisions and high-impact designs before implementation. Approved direction must not trigger repeated permission requests. Integration mechanism must enforce gates; reference-repo bypass/direct-to-main scripts are not implicitly adopted. [Q66](period-tracker.md)
+- No advertising trackers, third-party product analytics, or session replay. Exact operational diagnostics require a minimal, privacy-conscious design; this is not permission to upload health logs. [Q61](period-tracker.md)
+
+## Mandatory privacy boundaries and threat model
+
+These are confirmed final-review requirements, extending the approved local-data boundary without adding an app lock, remote backup, or support-access feature. [Provenance](period-tracker.md#final-review-feedback)
+
+- **Operator access:** the application operator must not have a mechanism to remotely inspect users' health history. No admin/support interface, endpoint, remote command, diagnostic upload, or privileged account may retrieve, browse, or export local history. Operator status or email allowlisting does not authorize reading a user's local records. This requirement must be demonstrated by the architecture; it is not a claim that the unimplemented system already provides such isolation.
+- **Diagnostics:** recorded or derived health information must not enter application logs, error reports, analytics, crash reports, or third-party tracking systems. This includes captured state, screenshots, request bodies, exception context, prediction contents, and decrypted backup contents. Any operational diagnostics must use an explicit allowlist of non-health fields; credentials and backup secrets must also be excluded. Do not add a health-data debugging path as an exception.
+- **Scripts and dependencies:** third-party scripts must not have access to sensitive application state. Review script execution, dependency access, app delivery, and browser-origin trust boundaries, including the selected notification integration. FCM/Cloudflare selection does not authorize access to local health state. A module/import convention alone is not evidence that untrusted scripts are isolated; the architecture must establish and validate the boundary.
+- **Backups:** encryption and decryption happen entirely on-device. Do not send plaintext health backups, backup passwords, or decryption keys to the server, operator, or third-party processing services. Preserve the approved original-email check and backup-password restoration rules without server-side decryption.
+- **Physical device access:** without the deferred separate app lock, someone with access to an unlocked device and its accessible signed-in app may access its contents. Sign-out behavior and same-user checks remain required, but email gating must not be represented as encryption or a guarantee against physical device access.
+
+### Notification metadata access and retention
+
+Restrict server notification metadata to the purpose, fields, identities, and services needed for approved access, scheduling, delivery, cancellation, and resumption. Apply least-privilege access and document who or what may access each field; metadata access must not become a health-history inspection facility. User-enabled detailed notifications do not permit health-bearing content to enter logs/error reports or expand the server into a history store. Reminder timing can still reveal sensitive patterns, as already accepted in Q22.
+
+The retention policy must cover application storage, provider-side handling, and any operational records. It must distinguish access identity from reminder records and specify:
+
+- Retain current routing/preferences only while needed for approved reminder operation or the existing pause/resume behavior. Do not keep an indefinite archive of delivered, expired, or replaced schedules.
+- Expire or remove obsolete schedule data once it is no longer needed for delivery/cancellation processing, according to documented bounded retention.
+- For offline deletion or cancellation, retain only the minimum outstanding cleanup state, then remove it when completed or handled under a documented bounded failure policy. Do not retain erased health history to perform cleanup.
+- Honor Delete tracking data, sign-out pause, device handover, and user settings according to the approved lifecycle; preserve allowlisted access where required.
+
+**Unresolved architecture gates:** exact roles/service permissions, per-field retention durations, provider constraints, failure bounds, and verifiable expiry/deletion mechanisms. These must be explicitly chosen and reviewed before releasing server persistence; "retain as needed" alone is not an adequate implemented policy. No numeric retention period is invented by discovery.
+
+## Mandatory prediction safety and validation
+
+These are confirmed requirements for period, ovulation, fertile-window, and phase estimates. They preserve required MVP scope under Q68 and the period-history-only inputs/pause rules; they do not select an algorithm. [Provenance](period-tracker.md#final-review-feedback)
+
+- Define and document data-sufficiency criteria separately for each output before enabling it: required inputs, amount and quality of usable history, completeness/consecutive-start assumptions, relevant context, and supported variability. Unknown period ends remain unknown; their effect on eligibility must follow the particular output's evidence requirements.
+- Base every criterion and numerical threshold on evidence and evaluation. Do not transplant research inclusion criteria, competitor behavior, or a typical clinical range into an invented universal rule. Record limitations and validation evidence.
+- Handle uncertainty conservatively. Insufficient, inapplicable, or unsupported data produces an unavailable output with a concise explanation, not a manufactured date, falsely narrow window, or silent assumption of a regular cycle. A label saying "estimated" alone does not validate precision.
+- Define and validate behavior for irregular cycles, explicitly incomplete gaps, missing history, retrospective corrections, forecasts whose windows have passed, contraception changes, and manual pause/resumption. Variable-cycle users retain logging/history. Whether to widen or withhold a particular estimate is an evidence-backed engineering decision, not an automatic blanket rejection of every irregular cycle.
+- Keep predicted ovulation distinct from confirmed ovulation. Calendar inference and optional observations must never be promoted to confirmation. All current MVP ovulation outputs are estimates; no ovulation-confirmation feature is introduced.
+- Fertile-window estimates must not imply safe days, contraceptive effectiveness, or pregnancy likelihood. Do not add probability labels or infer pregnancy risk from reported encounters/protection methods.
+- Require regression evidence for unsupported/inappropriate predictions, input-boundary violations, misrepresented uncertainty/provenance, and related stale reminder behavior. Test both supported outputs and conditions in which no output should be shown. Optional logs cannot change forecast dates under Q55.
+
+**Unresolved engineering gates:** algorithm/source selection, exact sufficiency and variability criteria, minimum history, calibration/coverage and useful window widths, fertility/phase reference validation, and resumption criteria. Evidence and functional validation are required before the corresponding outputs are released; no clinical rules or thresholds are finalized here. [Research](period-history-prediction-validation-research.md)
+
+## Mandatory accessibility quality gates
+
+Accessibility is part of the required verification gate for affected work, not optional styling. [Provenance](period-tracker.md#final-review-feedback)
+
+- Controls, labels, names, roles, selection/expanded states, validation messages, and important feedback must be screen-reader-compatible.
+- Provide keyboard access where applicable, visible focus, usable focus order, and correct dialog/focus-return behavior without traps. Validate on the supported iPhone experience and applicable input modes.
+- Respect reduced-motion preferences and preserve meaning/usability when animations are reduced or removed.
+- Meet documented accessible contrast criteria for text and interactive/state indicators. Distinguish interactive elements clearly.
+- Use appropriate mobile touch targets and spacing, with measurable acceptance criteria selected against the chosen accessibility standard and supported devices.
+- Never rely on color alone to distinguish observations, predictions, uncertainty, selection, errors, or other meaningful states.
+
+Use suitable automated checks plus targeted manual screen-reader, keyboard, reduced-motion, contrast, and touch-interaction evidence. A clean lint run or screenshot alone does not establish accessibility. The exact standard, measurable criteria, and check tooling must be documented during architecture/verification design; these choices cannot waive the confirmed requirements or weaken Q64.
+
+## Calendar-date implementation contract
+
+The canonical [calendar-date invariant](README.md#calendar-dates-and-reminder-time) is mandatory across persistence, editing, calculations, display, migrations, export, and import. Do not derive a stored health-record date from a timezone-dependent timestamp. Keep any audit/save instants separate from the observation's assigned day. Reminder clock/instant/timezone handling is a separate concern and must not rewrite health history. Representation and libraries remain engineering choices constrained by this invariant.
+
+## Recommended workflow and skills
+
+Recommendations below are engineer-owned adaptations from [Meddies/LiftLog evidence](reference-agent-workflows.md) and [published practices](agent-engineering-practices-research.md), not copies of either repo's architecture or an approved dependency list.
+
+Keep root AGENTS.md concise and route tasks to the owning domain/architecture/verification sections. Keep current rules canonical; preserve this discovery interview as rationale, not an instruction to reread every Q on every task. Reuse the root glossary and qualifying ADRs. Project workflow skills should be focused entry points with inputs, scope, outputs, verification, and stop conditions:
+
+| Work | Intended workflow responsibility |
+| --- | --- |
+| Triage | Verify evidence and scope against owning code/spec; distinguish bugs from unresolved decisions; split independent outcomes only when useful. |
+| Design | When product/UI direction is unresolved, compare visual concepts with relevant real states and capture reviewable evidence. Link approved direction to implementation criteria. |
+| Implement | Follow an approved acceptance contract; map criteria to cheapest meaningful proof; change a bounded behavior and keep unrelated cleanup out of scope. |
+| Verify/review | Inspect actual changed behavior and diff; run applicable checks; record real results, unavailable checks, and material limitations. Review depth follows consequence. |
+
+Invoke only needed phases. A small fix does not require a new design exercise, duplicated spec, or elaborate plan. Existing global skills may supply procedures; avoid duplicating contradictory rules across local skills and docs. Final skill names and packaging follow the chosen repository workflow. Do not create issues during this discovery session.
+
+## Candidate executable enforcement
+
+For a TypeScript web stack, investigate strict type checking, type-aware ESLint, one formatter, unused file/export/dependency checks, a build check, meaningful behavior tests, and import-boundary checks for actual architecture. TypeScript, ESLint, Prettier, Knip, and dependency-cruiser are researched candidates, not a finalized mandatory bundle. Framework-specific rules and dependency versions follow stack selection. Avoid overlapping tools that enforce the same concern.
+
+Prefer small supported APIs and explicit ownership over rules trying to compensate for ambiguous design. Protect the boundary between device health history and server reminder instructions. Parse/validate external inputs and backup files at boundaries. Select targeted async/error/import checks for concrete risks. Applicable privacy, prediction, accessibility, and calendar-date gates above are mandatory alongside the selected code checks. Comment lint must handle genuinely required/generated metadata and give an actionable failure without broad automatic exemptions. No arbitrary file-size, coverage, or comment-percentage quota is approved.
+
+Provide a documented verification entry point reused by CI, with narrow feedback during iteration and one final applicable gate. Required status checks and bypass policy must match autonomous-integration requirements. Hook success alone is not merge enforcement. Branch/PR policy is an engineering decision to validate against repository capabilities; no human approval of every routine edit is implied.
+
+## Evidence and context efficiency
+
+Start with file discovery and narrow searches, read owning sections/tests, and expand only when new evidence justifies it. Do not reread unchanged files, dump full logs, repeat investigations, or rerun passing broad checks without a reason. Use concise durable findings and handoffs. Apply the user's model-routing/context-isolation rules for delegated work; parallelize independent bounded tasks and avoid redundant/nested investigations.
+
+Prove observable behavior at the cheapest adequate level. Data loss, access boundaries, offline transitions, backup/restore, predictions, and reminder changes deserve stronger verification. UI concepts and consequential visual changes require actual visual inspection. Avoid tests that merely restate implementation or indiscriminate tests for reversible cosmetic changes. Report evidence rather than confidence claims.
+
+## Decisions remaining with engineering
+
+Choose the web framework, language/tool versions, package manager, local storage/security approach, auth/session integration, on-device backup implementation, scheduling services, and final repository/skill structure with evidence. Define metadata access/retention, data-sufficiency and uncertainty criteria, measurable accessibility acceptance, and date/DST handling as the explicit gates above require. FCM and Cloudflare direction, iPhone target, privacy/data boundaries, approved behavior, and quality policies constrain those choices. Record meaningful durable trade-offs in ADRs and surface a product question only when a real scope/privacy/UX trade-off cannot be resolved from approved requirements.

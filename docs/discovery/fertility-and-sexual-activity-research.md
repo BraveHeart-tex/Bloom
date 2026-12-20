@@ -1,0 +1,44 @@
+# Fertility estimates and sexual-activity logging research
+
+Research date: 2026-12-20. Scope: adult, mobile-first period tracker; preparedness and personal patterns; optional logging. Ovulation dates and fertile windows are confirmed MVP scope; pregnancy-chance estimates are excluded. This note informs discovery, not an estimation algorithm or final specification.
+
+## Evidence-led conclusion
+
+Calendar-based ovulation dates should remain visibly estimated and may be unavailable. Regular cycles do not guarantee a predictable fertile window, and irregular cycles make calendar assumptions especially problematic. CDC explicitly notes substantial fertile-window variation even with regular cycles; NHS says fertility awareness may be unsuitable with irregular periods. These facts support uncertainty and applicability rules before choosing a display or algorithm. [CDC: Standard Days Method](https://www.cdc.gov/contraception/hcp/usspr/standard-days-method.html), [NHS: natural family planning](https://www.nhs.uk/contraception/methods-of-contraception/natural-family-planning/)
+
+**Recommendation:** decide whether the MVP estimates serve general cycle awareness or also conception support. Neither purpose should silently become contraceptive guidance. Optional sexual logging can support reflection without supplying pregnancy probabilities.
+
+## Flo: documented facts and verification limits
+
+These are first-party documentation findings, not observations of an installed current app. Retrieved pages and search indexing supplied inconsistent freshness signals; a page being available today does not establish that every detail matches every current platform or region.
+
+| Question | Verified documentation | Limit |
+| --- | --- | --- |
+| Sex logging entry point | Flo's product-tour FAQ directs users through the plus button under daily insights, then Categories and **Sex and sex drive**, to choose a type of sex. [Flo product tour](https://flo.health/product-tour/ovulation-tracker) | It does not enumerate those types or prove encounter-level records. |
+| Protected/unprotected options | The glossary, visibly dated September 14, 2021, discusses logging protected sex and defines unprotected sex in relation to pregnancy and/or STIs. Its choice depends on the user's assessment of their protection. [Flo glossary](https://help.flo.health/hc/en-us/articles/4406826083860-Flo-glossary) | Evidence of documented terminology, not sufficient verification of current controls or method selection. |
+| Sex-drive values | The category name is verified in the product tour. [Flo product tour](https://flo.health/product-tour/ovulation-tracker) | Exact levels, scales, and current options remain unverified. |
+| Orgasm | No exact current field or choices were verified in the first-party pages reviewed. | Do not treat historical screenshots or third-party descriptions as current confirmation. |
+| Granularity | The glossary describes daily symptom/event logging; Flo's privacy page lists sex events among user-provided health data. [Flo glossary](https://help.flo.health/hc/en-us/articles/4406826083860-Flo-glossary), [Flo data explanation](https://flo.health/your-data-and-privacy) | Neither establishes whether multiple encounters, times, counts, or different protection states can be recorded within one day. |
+
+Flo's May 20, 2025 help article documents hiding fertility predictions when hormonal contraception is tracked, in very short/long predicted cycles, and during a delayed period. These are competitor rules, not validation or requirements for this product. Its broad explanation that hormonal contraception suppresses ovulation should not be adopted as a universal medical rule. [Flo: missing ovulation predictions](https://help.flo.health/hc/en-us/articles/360015106672-Why-can-t-I-see-ovulation-predictions)
+
+## Clinical and public-health evidence
+
+- **Calendar dates are not observed ovulation.** CDC distinguishes timing assumptions in its Standard Days Method and says fertile-window timing varies greatly even among regular cycles. Its eligibility conditions concern that named contraceptive method, not a general-purpose prediction algorithm. Do not transplant its day ranges or cycle-length thresholds into the MVP. [CDC: Standard Days Method](https://www.cdc.gov/contraception/hcp/usspr/standard-days-method.html)
+- **There is direct prospective evidence of variability.** Wilcox and colleagues studied 221 healthy people planning pregnancy, estimating ovulation from urinary hormone metabolites across 696 cycles. They found broad fertile-window timing and unpredictability even with usually regular cycles. This selected cohort supports the uncertainty finding; it is not an accuracy benchmark for this PWA or every population. [Original prospective study, BMJ 2000](https://www.bmj.com/content/321/7271/1259)
+- **Fertility awareness involves more than period dates.** NHS describes daily temperature, discharge, and cycle recording, instruction by a trained practitioner, and a learning period. It says irregular periods can make the method unsuitable. A calendar estimate alone should not imply that this complete practice has occurred. [NHS: natural family planning](https://www.nhs.uk/contraception/methods-of-contraception/natural-family-planning/)
+- **Hormonal contraception needs method-specific treatment.** The combined pill prevents ovulation. In contrast, most hormonal-coil users continue to ovulate, according to NHS sexual-health guidance; an IUS can also change or stop bleeding. Therefore neither bleeding dates nor a generic hormonal-contraception flag establish a natural ovulatory cycle. [NHS: combined pill](https://www.nhs.uk/contraception/methods-of-contraception/combined-pill/what-is-it/), [Lincolnshire NHS: coils](https://www.greaterlincolnshiresexualhealth.nhs.uk/services/contraception/intrauterine-contraception-coil), [NHS: IUS bleeding effects](https://www.nhs.uk/contraception/methods-of-contraception/ius-hormonal-coil/side-effects-and-risks/)
+- **Pregnancy prevention and STI protection are different.** The combined pill does not protect against STIs. CDC says consistent, correct external latex-condom use reduces STI risk; its guidance does not describe all contraception as STI protection. [NHS: combined pill](https://www.nhs.uk/contraception/methods-of-contraception/combined-pill/what-is-it/), [CDC: Standard Days Method](https://www.cdc.gov/contraception/hcp/usspr/standard-days-method.html)
+
+## Product recommendations, not medical facts
+
+1. **Preserve estimate provenance.** Label predicted dates/windows as estimates; distinguish them from user reports and test observations. A positive test, reported symptom, and calendar calculation should retain their own meaning. Permit an unavailable estimate with a plain-language reason. Avoid safe-day labels or interpreting dates outside the window as infertile.
+2. **Choose logging granularity intentionally.** A daily aggregate is simpler for pattern reflection, but cannot reliably attach orgasm or methods to distinct encounters. If these relationships matter, permit multiple optional encounters per day and derive daily summaries. Exact time need not be mandatory. If choosing daily logging, explicitly allow mixed or unknown states and avoid implying a single encounter.
+3. **Keep absence distinct from missingness.** No entry means not recorded. Explicit no sexual activity is a separate answer. For optional protection and orgasm fields, omitted, explicit no, and unknown must remain distinguishable; consider prefer-not-to-answer only if it serves a user need. Desire belongs naturally to a daily state and need not imply activity.
+4. **Avoid a single protected boolean.** Permit multiple reported methods, such as ongoing contraception plus an encounter-specific barrier, without claiming effective use. Distinguish reported pregnancy-prevention methods from STI-related barrier use. Do not infer adherence, correct use, consent, or pregnancy risk from a selected method.
+5. **Make intimate logging opt-in and discreet.** Offer field-level omission, editing/deletion, and control over inclusion in exports, shared views, and notifications. These are product recommendations; Flo's privacy description establishes optional user-provided sex data and export/deletion controls, not the required architecture here. [Flo data explanation](https://flo.health/your-data-and-privacy)
+
+## Highest-value next discovery questions
+
+1. Are ovulation/fertile estimates intended for general cycle awareness, conception support, or both? What should users understand and do when an estimate is unavailable?
+2. Is sexual logging primarily daily pattern reflection or remembering individual encounters? Which optional details justify their privacy and input cost, especially orgasm and reported methods?
