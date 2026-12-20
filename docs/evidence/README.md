@@ -25,7 +25,7 @@ Each gate file has one status line directly under its title: `Status: unpassed`,
 - A gate is `failed` when required evidence fails or cannot be obtained. Stop the work the gate blocks, record the failure as an entry and escalate as the gate file states.
 - Tests written in advance never pass a gate, and a prototype never passes a production gate.
 
-Tick a required-evidence item only when an entry covering it has result `pass`. Reference the entry ID next to the item.
+Tick a required-evidence item only when entries covering it have result `pass`. An item that lists several checks is covered only when entries cover every listed check. Reference the entry IDs next to the item.
 
 Sign-off format: `- Signed off by <reviewer role or handle> on <YYYY-MM-DD>; entries <IDs>.`
 
