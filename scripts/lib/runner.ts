@@ -41,11 +41,12 @@ function failure(
   );
 }
 
-/** The real runner. */
-export const systemRunner: Runner = {
+/** The real runner, running commands in `cwd`, the current directory by default. */
+export const commandRunner = (cwd?: string): Runner => ({
   text(command, args, input) {
     try {
       return execFileSync(executable(command), args, {
+        cwd,
         encoding: "utf8",
         maxBuffer: 64 << 20,
         stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
@@ -58,6 +59,7 @@ export const systemRunner: Runner = {
   bytes(command, args) {
     try {
       return execFileSync(executable(command), args, {
+        cwd,
         maxBuffer: 64 << 20,
         stdio: ["ignore", "pipe", "pipe"],
       });
@@ -67,6 +69,7 @@ export const systemRunner: Runner = {
   },
   start(command, args) {
     const child = spawn(executable(command), args, {
+      cwd,
       stdio: ["ignore", "pipe", "pipe"],
     });
     return {
@@ -82,4 +85,7 @@ export const systemRunner: Runner = {
       },
     };
   },
-};
+});
+
+/** The real runner in the current directory. */
+export const systemRunner = commandRunner();
