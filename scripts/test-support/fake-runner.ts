@@ -1,10 +1,17 @@
-import type { Process, Runner } from "../lib/runner.ts";
+import type { Process, Result, Runner } from "../lib/runner.ts";
 
 type Command = Parameters<Runner["text"]>[0];
 
-/** A reply to a matched call: its stdout, an Error to throw, or a function of the call. */
+/**
+ * A reply to a matched call: its stdout, an Error to throw, a Result for `run`, or a function of
+ * the call. `text` and `bytes` throw a failed Result; `run` gives a string the status 0.
+ */
 type Reply =
-  string | Uint8Array | Error | ((call: Call) => string | Uint8Array);
+  | string
+  | Uint8Array
+  | Error
+  | Result
+  | ((call: Call) => string | Uint8Array | Result);
 
 interface Call {
   command: Command;
@@ -42,15 +49,20 @@ export function fakeRunner(routes: [match: string, reply: Reply][]) {
     if (reply instanceof Error) throw reply;
     return reply;
   };
+  const stdout = (reply: string | Uint8Array | Result) => {
+    if (typeof reply === "string" || reply instanceof Uint8Array) return reply;
+    if (reply.status !== 0) throw new Error(reply.output);
+    return reply.output;
+  };
   const runner: Runner = {
     text(command, args, input) {
-      const reply = answer(command, args, input);
+      const reply = stdout(answer(command, args, input));
       return typeof reply === "string"
         ? reply
         : new TextDecoder().decode(reply);
     },
     bytes(command, args) {
-      const reply = answer(command, args);
+      const reply = stdout(answer(command, args));
       return typeof reply === "string"
         ? new TextEncoder().encode(reply)
         : reply;
@@ -81,6 +93,17 @@ export function fakeRunner(routes: [match: string, reply: Reply][]) {
       };
       started.push(process);
       return process;
+    },
+    run(command, args) {
+      const reply = answer(command, args);
+      if (typeof reply === "string")
+        return Promise.resolve({ status: 0, output: reply });
+      if (reply instanceof Uint8Array)
+        return Promise.resolve({
+          status: 0,
+          output: new TextDecoder().decode(reply),
+        });
+      return Promise.resolve(reply);
     },
   };
   return { runner, calls, started };

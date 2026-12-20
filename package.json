@@ -21,7 +21,9 @@
     "issue:start": "node scripts/issue-start.ts",
     "pr:evidence": "node scripts/pr-evidence.ts",
     "pr:evidence-head": "node scripts/pr-evidence-head.ts",
-    "pr:wait": "node scripts/pr-wait.ts"
+    "pr:wait": "node scripts/pr-wait.ts",
+    "evidence:post": "node scripts/evidence-post.ts",
+    "verify:seeds": "node scripts/verify-seeds.ts"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",

@@ -36,6 +36,8 @@ gh issue comment <number> --body-file <path>
 
 `gh` prints the new comment's URL. Use that URL wherever the entry is referenced.
 
+`pnpm evidence:post <issue>` does this for you: it builds the entry below from flags or a filled template file, refuses missing or invalid fields, posts it and prints its URL. With `--gate <G> --item <n>` it also posts the gate record link, and `--corrects <url>` posts a correction. See `pnpm evidence:post --help`. `pnpm verify:seeds` produces the seeded-violation results table for O1.
+
 Entry format:
 
 ```markdown
