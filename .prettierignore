@@ -1,0 +1,6 @@
+pnpm-lock.yaml
+docs/adr/
+docs/agents/
+docs/architecture/
+docs/discovery/
+docs/spec/

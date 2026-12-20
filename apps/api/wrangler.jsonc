@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "bloom",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-16",
+  "send_metrics": false,
+  "assets": {
+    "directory": "../web/dist",
+  },
+}

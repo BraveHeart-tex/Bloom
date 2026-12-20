@@ -536,6 +536,28 @@ The operator must have no remote health-history inspection mechanism; health inf
 
 All earlier approved decisions and supersessions remain in force. The user requested documentation edits and consistency verification only; no application code, tooling configuration, implementation specification, or issues are authorized by this closing task.
 
+## Specification review refinements
+
+On 2026-12-20 the product owner approved the [implementation specification](../spec/README.md) with these decisions. They refine, and do not reopen, earlier answers.
+
+- Approved spec choices: reject overlapping periods with explicit conflict resolution; optional Solo or Partnered encounter classification (refines Q13); undo limited to the most recent change (refines Q53); "Not yet" dismisses the check-in for the current day (refines Q42); period reminder timing and default lead time; phase reminder frequency restrictions (refines Q30); optional backup export before deletion (refines Q48).
+- Spotting has three states: Spotting noticed, No spotting noticed, and not recorded, extending the Q7 separation with the same presence/explicit-absence/missing distinction used for No flow (Q59). Logging stays low-friction.
+- Insights may show historical averages alongside ranges and counts where statistically meaningful (refines Q39). They are labeled summaries of recorded history, not predictions, and never silently include incomplete or ineligible records (Q4, Q43).
+- The protection-method vocabulary was verified against NHS and CDC method lists and approved; omitted remains distinct from No method used, with no effectiveness or pregnancy-likelihood inference (Q11).
+- Approved interpretations: a later period does not establish an earlier period's end; unset contraception context does not pause estimates, with output-specific eligibility subject to P1; phase reminder events derive from validated phase outputs, not a fixed four-phase model; Delete tracking data preserves approved access while removing server reminder data.
+
+No validation gate was passed by this approval.
+
+## Accessibility scope and primary visual viewport
+
+On 2026-12-20, after specification approval and backlog publication, the product owner set the accessibility scope and the primary visual viewport. This supersedes earlier accessibility-evidence wording where it differs (final review feedback, spec story 111, A11.1 and the U1 gate). It does not reopen other scope.
+
+- Accessibility remains a mandatory implementation responsibility for affected work: semantic HTML and appropriate ARIA; accessible names and labels; logical keyboard navigation and visible focus; sufficient contrast; appropriate form labels, validation and error feedback; appropriate touch target sizes; reduced-motion support; no reliance on color alone for important information. Verify with automated accessibility checks where practical.
+- Not required: manual VoiceOver testing, 200% text-scaling validation, dedicated accessibility certification and separate manual real-device accessibility evidence. Story 111 is removed. This removes verification activities only; it is not permission to ignore accessibility fundamentals.
+- Primary visual design and verification viewport: iPhone 17 in portrait, 402×874 CSS pixels, in iOS Safari and the installed standalone PWA. These are CSS viewport dimensions, not physical screen pixels. Design reviews, visual concepts, visual screenshots and visual acceptance criteria use it; visual verification needs no device-size matrix. This refines Q67's note that discovery did not fix exact device dimensions.
+- The viewport constrains visual design verification only. The W1 supported iOS device/version matrix and its offline durability, storage, update and performance validation are unchanged.
+- The Q52 visual direction, visual concept review and general UI quality requirements are unchanged.
+
 ## Evidence gathered
 
 Reviewed 2026-12-20. Product documentation describes advertised/documented behavior; it is not hands-on verification of the current app. Competitor claims do not establish clinical validity.

@@ -60,6 +60,10 @@ _Avoid_: Long cycle (when completeness is unknown), invented period
 The inclusive calendar span between a recorded period's start and end dates, when both are known. It does not establish that bleeding occurred on every enclosed day or count only days with a recorded flow entry.
 _Avoid_: Number of confirmed bleeding days
 
+**No spotting noticed**:
+An explicit report that the user did not notice spotting on a calendar day, distinct from leaving spotting unrecorded. It does not establish absence of bleeding and does not change period boundaries.
+_Avoid_: Not recorded, no bleeding
+
 **No flow**:
 An explicit user report of no period flow on a calendar day, distinct from leaving flow unrecorded. It may coexist with spotting and does not itself end or split a recorded period.
 _Avoid_: Not recorded, no spotting
