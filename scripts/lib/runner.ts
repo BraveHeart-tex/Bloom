@@ -1,11 +1,17 @@
 import { execFileSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-/** The commands recipes run. `gh` always goes through scripts/gh.sh. */
-type Command = "git" | "gh";
+/** The commands recipes run: `git`, `gh` (always through scripts/gh.sh) and `pnpm`. */
+type Command = "git" | "gh" | "pnpm";
+
+/** How a command run to completion ended: its exit status and its stdout and stderr, interleaved. */
+export interface Result {
+  status: number;
+  output: string;
+}
 
 /**
- * Runs `git` and `gh` for a recipe. Recipes take one so tests can pass a fake that never touches
+ * Runs `git`, `gh` and `pnpm` for a recipe. Recipes take one so tests can pass a fake that never touches
  * the network or the real repository.
  */
 export interface Runner {
@@ -15,6 +21,15 @@ export interface Runner {
   bytes(command: Command, args: readonly string[]): Uint8Array;
   /** Starts a long-running command, such as `gh event listen`, whose output only signals. */
   start(command: Command, args: readonly string[]): Process;
+  /**
+   * Runs a command whose failure is a result, such as `pnpm verify`, and resolves when it exits.
+   * Aborting `signal` stops the command.
+   */
+  run(
+    command: Command,
+    args: readonly string[],
+    signal?: AbortSignal,
+  ): Promise<Result>;
 }
 
 /** A started command: each chunk of stdout or stderr calls `onOutput`; exit calls `onClose`. */
@@ -84,6 +99,35 @@ export const commandRunner = (cwd?: string): Runner => ({
         child.kill();
       },
     };
+  },
+  run(command, args, signal) {
+    return new Promise((resolve, reject) => {
+      // Its own process group, so aborting stops the tools it starts too, such as vitest.
+      const child = spawn(executable(command), args, {
+        cwd,
+        stdio: ["ignore", "pipe", "pipe"],
+        env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1" },
+        detached: true,
+      });
+      const stop = () => {
+        if (child.pid !== undefined) process.kill(-child.pid, "SIGTERM");
+      };
+      signal?.addEventListener("abort", stop, { once: true });
+      const chunks: Buffer[] = [];
+      child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
+      child.stderr.on("data", (chunk: Buffer) => chunks.push(chunk));
+      child.on("error", (error) => {
+        signal?.removeEventListener("abort", stop);
+        reject(failure(command, args, error));
+      });
+      child.on("close", (code, killed) => {
+        signal?.removeEventListener("abort", stop);
+        resolve({
+          status: code ?? (killed ? 128 : 1),
+          output: Buffer.concat(chunks).toString("utf8"),
+        });
+      });
+    });
   },
 });
 

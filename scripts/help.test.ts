@@ -9,6 +9,8 @@ const recipes = {
   "pr-evidence.ts": "pnpm pr:evidence",
   "pr-evidence-head.ts": "pnpm pr:evidence-head",
   "pr-wait.ts": "pnpm pr:wait",
+  "evidence-post.ts": "pnpm evidence:post",
+  "verify-seeds.ts": "pnpm verify:seeds",
 };
 
 test.each(Object.entries(recipes))(
