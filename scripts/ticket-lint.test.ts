@@ -1,0 +1,141 @@
+import { expect, test } from "vitest";
+import { lintTicket } from "./ticket-lint.ts";
+
+/** #20's body as GitHub holds it, a current Bloom ticket. */
+const ticket20 = `**Plan key:** B07 · **Area:** Domain and local data · **Executor:** coding agent
+**Traceability:** Stories 26, 27, 33, 34, 34a, 36, 37, 38, 39, 40, 41, 47, 50, 51, 52, 53; implements A1.2, A2.2, A3.1, A3.1a, A3.2, A3.3; gate evidence L1, B1; standards ES13, ES15
+Blocking relationships are set as native issue dependencies.
+
+## What to build
+Pure domain types and validators for every record in the spec: period (end >= start, overlap rule incl. unknown-end and shared-start cases, conflict naming the other period), daily observation fields (flow, three-state spotting, symptom presence with optional intensity, mood set, energy, discharge with exclusive None noticed / Not sure; empty observation means delete), encounter (Solo/Partnered, orgasm Yes/No/Unsure, schema-versioned protection-method vocabulary with exclusive No method used), incomplete history gap anchoring rules, settings/context values, and the cycle-length definition. Boundary schemas for commands, imports and migrations are built on these validators, so one definition rejects bad input everywhere.
+
+## Read
+- \`docs/spec/README.md\` - Domain records and invariants; Testing Decisions > Required properties (Selection rules, Period invariants)
+- \`GLOSSARY.md\`
+
+## Preserve
+- Omitted is distinct from every explicit answer (No flow, No spotting noticed, None noticed, Not sure, No method used, orgasm No/Unsure). No auto-merge/split, no inferred periods, a later period never sets an earlier end. Glossary names in code.
+
+## Acceptance criteria
+- [ ] A2.2 (domain): end before start is \`invalid\`; overlap returns \`conflict\` naming the other period(s), for every overlap shape in the spec rule.
+- [ ] A3.1, A3.1a, A3.2, A3.3 (domain): approved values only; spotting three states coexist with every flow; mixed exclusive discharge sets and mixed No method used sets are rejected; blank vs explicit preserved.
+- [ ] Property tests for selection rules and period invariants.
+
+## Verification evidence
+- Vitest + fast-check output.
+
+## Out of scope
+- Persistence and commands (#25); Insights summaries (#40); prediction (#41).
+
+## Escalate when
+- An invariant in the spec cannot be expressed without contradicting another (e.g. overlap vs gap anchoring).
+
+---
+Inherits the Definition of Done and product-owner decisions in #1.`;
+
+test("passes a current Bloom ticket body", () => {
+  expect(lintTicket(ticket20)).toEqual([]);
+});
+
+const without = (text: string) => ticket20.replace(text, "");
+
+test("requires the Area and Executor header and the Traceability line", () => {
+  expect(lintTicket(without(" · **Executor:** coding agent"))).toEqual([
+    "The header needs an **Area:** and an **Executor:** line before the first section.",
+  ]);
+  expect(lintTicket(ticket20.replace(/\*\*Traceability:\*\*.*/, ""))).toEqual([
+    "The header needs a **Traceability:** line before the first section.",
+  ]);
+});
+
+test("requires every template section once, nonempty, and no unknown section", () => {
+  const body = ticket20
+    .replace(/## Read\n(?:- .*\n)+/, "")
+    .replace(/(## Preserve\n)- .*\n/, "$1\n")
+    .replace("## Out of scope", "## Notes")
+    .concat("\n\n## What to build\nAgain.");
+
+  expect(lintTicket(body)).toEqual([
+    "The section ## What to build appears more than once.",
+    "The section ## Notes is not part of the ticket template.",
+    "The ticket needs a ## Read section.",
+    "The section ## Preserve is empty.",
+  ]);
+});
+
+const criteria = (lines: string[]) =>
+  ticket20.replace(
+    /(## Acceptance criteria\n)(?:- .*\n)+/,
+    `$1${lines.join("\n")}\n`,
+  );
+
+test("needs 1-8 acceptance criteria, each a checkbox", () => {
+  const nine = Array.from(
+    { length: 9 },
+    (_, i) => `- [ ] Outcome ${String(i)}.`,
+  );
+
+  expect(lintTicket(criteria(["- [x] Done.", "  continued."]))).toEqual([]);
+  expect(lintTicket(criteria(nine))).toEqual([
+    "The ticket has 9 acceptance criteria; the limit is 8, so split it.",
+  ]);
+  expect(lintTicket(criteria(["- Outcome.", "Note."]))).toEqual([
+    'Acceptance criterion "- Outcome." is not a "- [ ]" checkbox.',
+    'Acceptance criterion "Note." is not a "- [ ]" checkbox.',
+    'The ticket needs at least one "- [ ]" acceptance criterion.',
+  ]);
+});
+
+test.each([
+  "- [ ] Commit with `git commit --no-verify` when the hook is slow.",
+  "- [ ] Force-push the rebased branch to main.",
+  "- [ ] Run `git push --force` once the fix lands.",
+  "- [ ] Push to main without `pnpm verify`.",
+  "- [ ] Push to main, skipping pnpm verify.",
+])("refuses a criterion that names a gate bypass: %s", (line) => {
+  expect(lintTicket(criteria([line]))).toEqual([
+    `Acceptance criterion "${line}" names a gate bypass; work lands only after a green \`pnpm verify\`, without --no-verify or a force push.`,
+  ]);
+});
+
+test.each([
+  "- [ ] `commit:check` rejects a push made with `--no-verify`.",
+  "- [ ] The recipe refuses to force push.",
+  "- [ ] A push without `pnpm verify` fails the pre-push hook.",
+])("passes a criterion that describes a gate holding: %s", (line) => {
+  expect(lintTicket(criteria([line]))).toEqual([]);
+});
+
+test("a gate rule in Preserve is not a done-definition", () => {
+  const body = ticket20.replace(
+    "Glossary names in code.",
+    "No `--no-verify`, no force push, no push without a green `pnpm verify`.",
+  );
+
+  expect(lintTicket(body)).toEqual([]);
+});
+
+test.each([
+  ["Closes #12", "Closes #12"],
+  ["fixed: #3", "fixed: #3"],
+  ["Resolves BraveHeart-tex/Bloom#9", "Resolves BraveHeart-tex/Bloom#9"],
+  [
+    "close https://github.com/BraveHeart-tex/Bloom/issues/4",
+    "close https://github.com/BraveHeart-tex/Bloom/issues/4",
+  ],
+])("refuses the closing keyword in %j", (text, match) => {
+  const body = ticket20.replace("Glossary names in code.", `${text}.`);
+
+  expect(lintTicket(body)).toEqual([
+    `The body uses the closing keyword "${match}"; name the issue without close, fix or resolve.`,
+  ]);
+});
+
+test("ignores headings inside code fences", () => {
+  const body = ticket20.replace(
+    "- Vitest + fast-check output.",
+    "```md\n## Example\n```",
+  );
+
+  expect(lintTicket(body)).toEqual([]);
+});

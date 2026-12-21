@@ -122,8 +122,11 @@ export const projectRoutes: [string, Reply][] = [
             status: {
               id: "status-field",
               options: [
+                { id: "option-backlog", name: "Backlog" },
+                { id: "option-todo", name: "To Do" },
                 { id: "option-progress", name: "In Progress" },
                 { id: "option-review", name: "In Review" },
+                { id: "option-canceled", name: "Canceled" },
               ],
             },
           },

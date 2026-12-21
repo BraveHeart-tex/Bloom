@@ -4,13 +4,48 @@ const owner = "BraveHeart-tex";
 export const repo = `${owner}/Bloom`;
 const projectNumber = 6;
 
-/** The Bloom Project Status options recipes set. Field and option IDs are looked up by name. */
-type Status = "In Progress" | "In Review";
+/** The Bloom Project Status options. Field and option IDs are looked up by name. */
+export const statuses = [
+  "Backlog",
+  "To Do",
+  "In Progress",
+  "In Review",
+  "Done",
+  "Canceled",
+] as const;
+export type Status = (typeof statuses)[number];
 
-interface Project {
+export const priorities = ["Urgent", "High", "Medium", "Low"] as const;
+export type Priority = (typeof priorities)[number];
+
+/** The triage state labels; an issue carries exactly one. See docs/agents/triage-labels.md. */
+export const triageStates = [
+  "needs-triage",
+  "needs-info",
+  "ready-for-agent",
+  "ready-for-human",
+  "wontfix",
+] as const;
+export type TriageState = (typeof triageStates)[number];
+
+/** The Status that keeps step with a triage state label. */
+export const statusFor = (state: TriageState): Status =>
+  state === "wontfix"
+    ? "Canceled"
+    : state.startsWith("ready-for-")
+      ? "To Do"
+      : "Backlog";
+
+interface SingleSelect {
+  id: string;
+  options: { id: string; name: string }[];
+}
+
+export interface Project {
   id: string;
   title: string;
-  status: { id: string; options: { id: string; name: string }[] } | null;
+  status: SingleSelect | null;
+  priority: SingleSelect | null;
 }
 
 interface ProjectItem {
@@ -37,7 +72,7 @@ function graphql(
   return (JSON.parse(raw) as { data: unknown }).data;
 }
 
-function readProject(runner: Runner): Project {
+export function readProject(runner: Runner): Project {
   const { user } = graphql(
     runner,
     `
@@ -47,6 +82,15 @@ function readProject(runner: Runner): Project {
             id
             title
             status: field(name: "Status") {
+              ... on ProjectV2SingleSelectField {
+                id
+                options {
+                  id
+                  name
+                }
+              }
+            }
+            priority: field(name: "Priority") {
               ... on ProjectV2SingleSelectField {
                 id
                 options {
@@ -134,7 +178,7 @@ function findProjectIssue(runner: Runner, project: Project, number: number) {
   return undefined;
 }
 
-function ensureProjectIssue(
+export function ensureProjectIssue(
   runner: Runner,
   project: Project,
   number: number,
@@ -149,34 +193,92 @@ function ensureProjectIssue(
   return JSON.parse(added) as { id: string };
 }
 
+/** The option of a Project single-select field named `value`, or an actionable Error. */
+export function option(
+  project: Project,
+  field: "status" | "priority",
+  value: string,
+) {
+  const found = project[field]?.options.find((o) => o.name === value);
+  const name = field === "status" ? "Status" : "Priority";
+  if (!project[field] || !found)
+    throw new Error(`Bloom Project has no ${name} option named ${value}.`);
+  return { field: project[field].id, option: found.id };
+}
+
+/** A Project item's Status and Priority names, null when unset. */
+export function readItemFields(runner: Runner, project: Project, id: string) {
+  const { node } = graphql(
+    runner,
+    `
+      query BloomProjectItem($id: ID!) {
+        node(id: $id) {
+          ... on ProjectV2Item {
+            project {
+              id
+            }
+            status: fieldValueByName(name: "Status") {
+              ... on ProjectV2ItemFieldSingleSelectValue {
+                name
+              }
+            }
+            priority: fieldValueByName(name: "Priority") {
+              ... on ProjectV2ItemFieldSingleSelectValue {
+                name
+              }
+            }
+          }
+        }
+      }
+    `,
+    { id },
+  ) as {
+    node: {
+      project: { id: string } | null;
+      status: { name?: string } | null;
+      priority: { name?: string } | null;
+    } | null;
+  };
+  if (node?.project?.id !== project.id)
+    throw new Error(`Project item ${id} is not on the Bloom Project.`);
+  return {
+    status: node.status?.name ?? null,
+    priority: node.priority?.name ?? null,
+  };
+}
+
+/** Sets one single-select field of a Project item. */
+export function editField(
+  runner: Runner,
+  project: Project,
+  item: string,
+  selection: { field: string; option: string },
+) {
+  runner.text("gh", [
+    ...["project", "item-edit", "--id", item, "--project-id", project.id],
+    ...["--field-id", selection.field],
+    ...["--single-select-option-id", selection.option],
+  ]);
+}
+
 const SCOPE_HINT =
   "Run `gh auth refresh -s project` to grant the project scope.";
+
+/** `error` with the project scope refresh hint added when GitHub refused for a missing scope. */
+export function withScopeHint(error: unknown) {
+  if (error instanceof Error && /scope/i.test(error.message))
+    return new Error(`${error.message}\n${SCOPE_HINT}`, { cause: error });
+  return error;
+}
 
 /** Sets a Bloom issue's Project Status, adding the issue to the Project first when missing. */
 export function setStatus(runner: Runner, number: number, name: Status) {
   try {
-    writeStatus(runner, number, name);
+    const project = readProject(runner);
+    const selection = option(project, "status", name);
+    const item = ensureProjectIssue(runner, project, number);
+    editField(runner, project, item.id, selection);
   } catch (error) {
-    if (error instanceof Error && /scope/i.test(error.message)) {
-      throw new Error(`${error.message}\n${SCOPE_HINT}`, { cause: error });
-    }
-    throw error;
+    throw withScopeHint(error);
   }
-}
-
-function writeStatus(runner: Runner, number: number, name: Status) {
-  const project = readProject(runner);
-  const option = project.status?.options.find((o) => o.name === name);
-  if (!project.status || !option)
-    throw new Error(`Bloom Project has no Status option named ${name}.`);
-  const item = ensureProjectIssue(runner, project, number);
-  runner.text("gh", [
-    ...["project", "item-edit", "--id", item.id, "--project-id", project.id],
-    ...[
-      "--field-id",
-      project.status.id,
-      "--single-select-option-id",
-      option.id,
-    ],
-  ]);
 }

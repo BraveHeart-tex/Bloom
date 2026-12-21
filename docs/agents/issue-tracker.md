@@ -8,14 +8,21 @@ Use the `gh` CLI from this repository.
 - Verify the target before the first issue creation of a session:
   `gh repo view --json nameWithOwner`.
   The expected repository is `BraveHeart-tex/Bloom`.
-- Create: `gh issue create --title "..." --body-file <path>`.
-  For multiline bodies, write the exact text to a temporary file.
+- Create a non-parent ticket: write the body to a temporary file, then run
+  `pnpm issue:create --title "..." --body-file <path> --priority <Urgent|High|Medium|Low>`
+  with `--state`, `--category`, `--parent` and `--blocked-by` as needed.
+  It lints the body and checks every input and the Project before writing, then sets the
+  state label, Project Priority and Status, and the native relations. After a partial failure,
+  rerun with the same inputs and `--resume <n>`. See `pnpm issue:create --help`.
+- Create a parent or map ticket: `gh issue create --title "..." --body-file <path>`.
 - Read: `gh issue view <number> --json number,title,body,labels,comments`.
 - List: `gh issue list --state open --json number,title,labels`
   with appropriate label filters.
 - Comment: `gh issue comment <number> --body-file <path>`.
 - Apply or remove labels:
   `gh issue edit <number> --add-label "..."` or `--remove-label "..."`.
+  After changing a triage state label, run `pnpm issue:status <number> <label>`
+  so the Project Status follows it.
 - Close: post the explanation as a comment, then run
   `gh issue close <number>`.
 - Use native sub-issues and issue dependencies when supported by the
@@ -23,6 +30,23 @@ Use the `gh` CLI from this repository.
   and `Blocked by: #<number>, #<number>` at the top of child bodies,
   and link children in the parent's task list.
 - A ticket is unblocked when every blocker is closed.
+
+## Ticket template
+
+`pnpm ticket:lint <body file>` checks a non-parent ticket body and `pnpm issue:create` runs it
+first. A ticket body has:
+
+- A header before the first section: a line with `**Area:**` and `**Executor:**`, and a
+  `**Traceability:**` line.
+- The sections `## What to build`, `## Read`, `## Preserve`, `## Acceptance criteria` and
+  `## Escalate when`, each once and nonempty. The only other sections are `## Out of scope`,
+  `## Verification evidence`, `## Evidence to collect` and `## Gate status`.
+- 1-8 acceptance criteria, each a `- [ ]` checkbox. No criterion names a gate bypass, such as
+  `--no-verify`, a force push or pushing without `pnpm verify`.
+- No closing keyword (close, fix or resolve followed by an issue reference).
+
+Project Status follows the triage state label: `To Do` for `ready-for-agent` and
+`ready-for-human`, `Canceled` for `wontfix`, `Backlog` otherwise.
 
 File issues only in this repository, never in the upstream skills repository.
 
