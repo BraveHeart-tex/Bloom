@@ -278,13 +278,13 @@ Each record has an opaque random ID and an integer revision unless stated.
 - An interval between consecutive recorded starts that contains a gap is never a cycle length.
 
 **Settings and context**
-- Ongoing hormonal contraception: Using / Not using / not set. Only "Using" pauses natural-cycle outputs. Whether an output's eligibility additionally requires the context to be explicitly set is a P1 decision per output.
+- Ongoing hormonal contraception: Using / Not using / not set, plus the local date the setting last changed away from "Using" (absent if it never was "Using"). Only "Using" pauses natural-cycle outputs. Whether an output's eligibility additionally requires the context to be explicitly set is a P1 decision per output; the possible-start window does not require it.
 - Manual prediction pause: on/off; no reason captured.
 - Sexual-activity section: enabled/disabled (presentation only; records retained).
 - Reminder preferences: period reminders on/off, phase reminders on/off, local time, detailed text opt-in, period lead time (below). Stored locally only.
 
 **Cycle length and descriptive intervals**
-- Cycle length = calendar days from one period start to the next consecutive recorded start, when no incomplete-gap marker lies between them. These are "recorded start-to-start intervals" in Insights. Whether a given interval is usable as prediction input (for example, robustness to unmarked missing periods) is decided by P1, not by this definition.
+- Cycle length = calendar days from one period start to the next consecutive recorded start, when no incomplete-gap marker lies between them. These are "recorded start-to-start intervals" in Insights. Whether a given interval is usable as prediction input (for example, robustness to unmarked missing periods) is decided by P1, not by this definition; the possible-start window's rule is in its [policy](#possible-start-window-policy-p1).
 
 **Insights summary eligibility** (descriptive history only; never prediction input, never shown on Today or in reminders)
 - Eligible cycle-length values: every cycle length as defined above. Excluded and shown as incomplete: intervals containing an incomplete-gap marker, the open interval after the latest start, and the open interval before the earliest start when an open-boundary gap exists.
@@ -344,13 +344,62 @@ Each result is one of:
 Rules:
 - Pause (manual or contraception "Using") yields `paused` for every output and removes their reminder eligibility. Resumption re-evaluates from current data; stale snapshots are never reused.
 - A policy is versioned. Until an output's P1 gate passes, its policy returns `unavailable: output not enabled`. **(product decision 2026-12-21)** With no usable recorded cycle length, the possible-start window starts from a 28-day cycle; dependent outputs follow from it. No other default, ovulation offset, minimum-history number, variability limit or window width is defined in this spec; each P1 policy supplies them with a cited source.
-- Passed window: when the reference date is after the snapshot's window end and no new start was recorded, the result keeps the past window (marked passed) and the check-in is offered. Daily advancement never rolls the window forward. Whether and when a new window is computed after a passed window is a P1 decision.
+- Passed window: when the reference date is after the snapshot's window end and no new start was recorded, the result keeps the past window (marked passed) and the check-in is offered. Daily advancement never rolls the window forward. Whether and when a new window is computed after a passed window is a P1 decision; the possible-start window's rule is in its [policy](#possible-start-window-policy-p1).
 - A recorded period start after the snapshot's reference date closes the planning episode; the next evaluation starts a new one.
 - Invalidation triggers: any period/gap correction, context or pause change, restore, policy version change. Invalidation discards the snapshot and marks reminder intent pending.
 - Estimates never become observations, are never stored in observation stores and never leave the device except as approved reminder instructions.
 - No remote model call, training telemetry or ML infrastructure.
 
 Check-in **(approved spec choice)**: "Log period" opens period start entry. "Not yet" stores the answer and its local date in the forecast snapshot (not as an observation), hides the check-in for the rest of that calendar day, and changes no estimate. The check-in is offered again on later days while the planning episode remains passed and open. The check-in never triggers a push notification.
+
+#### Possible-start window policy (P1)
+
+Policy `possible-start-calendar`, version 1. A calendar estimate, not a validated forecast: Bloom claims no measured accuracy. Until gate P1 passes for this output (this policy, product-owner approval on #29 and the #47 regression suite), it returns `unavailable: output not enabled`.
+
+Sources:
+- [S1] NHS, [Periods](https://www.nhs.uk/conditions/periods/): periods come "around every 28 days" for most women, and commonly every 21 to 35 days.
+- [S2] Li K, Urteaga I, Shea A, Vitzthum VJ, Wiggins CH, Elhadad N. [A predictive model for next cycle start date that accounts for adherence in menstrual self-tracking](https://pmc.ncbi.nlm.nih.gov/articles/PMC8714275/). J Am Med Inform Assoc 2022;29(1):3-11. Its mean baseline predicts the next cycle as the average of the user's previously observed cycle lengths; it also shows that an untracked period inflates an observed cycle length (27 + 35 days recorded as one 62-day cycle).
+- [S3] Munro MG, Critchley HOD, Fraser IS; FIGO Menstrual Disorders Committee. [The two FIGO systems for normal and abnormal uterine bleeding symptoms and classification of causes of abnormal uterine bleeding in the reproductive years: 2018 revisions](https://obgyn.onlinelibrary.wiley.com/doi/10.1002/ijgo.12666). Int J Gynaecol Obstet 2018;143(3):393-408, as summarized in Jain V, Munro MG, Critchley HOD, [Contemporary evaluation of women and girls with abnormal uterine bleeding: FIGO Systems 1 and 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC10952771/), Int J Gynaecol Obstet 2023;162(Suppl 2):29-42: normal cycle length 24 to 38 days; regular cycles vary between shortest and longest by up to 9 days (ages 18-25 and 42-45) or 7 days (26-41); norms are not well defined below 18 or after 45; all metrics use the previous 6 months.
+- [S4] Balen AH, Tamblyn J, Skorupskaite K, Munro MG. [A comprehensive review of the new FIGO classification of ovulatory disorders](https://academic.oup.com/humupd/article/30/3/355/7615073). Hum Reprod Update 2024;30(3):355-382: the normal variation in cycle length "can be alternatively expressed as 24-38 ± 4 days".
+- [S5] NHS, [Irregular periods](https://www.nhs.uk/symptoms/irregular-periods/): hormonal contraception can change bleeding patterns.
+
+Inputs: recorded period start dates, incomplete history gaps, the contraception setting with the date it last left "Using", manual pause and the reference date. Period end dates, known or unknown, are not used and are never imputed: cycle length runs start to start ([S1], [S3]).
+
+Evaluation, in order:
+1. Manual pause or contraception "Using": `paused` (Prediction contract rules).
+2. No recorded period: `unavailable: insufficient history`.
+3. An open-boundary incomplete gap after the latest recorded period: `unavailable: incomplete history`. The latest recorded start may not be the most recent one, so nothing can be anchored on it.
+4. The contraception setting left "Using" on date D and no period start is recorded on or after D: `unavailable: awaiting period after contraception`. Bleeding under hormonal contraception may not reflect a natural cycle ([S5]), so the anchor and every usable interval must come from after D. This rule withholds; it adds no number.
+5. Anchor A = the latest recorded period start.
+6. Usable cycle lengths: every cycle length (consecutive recorded starts with no incomplete gap between them) whose later start is on or after A minus 6 calendar months ([S3]'s 6-month basis), and whose earlier start is on or after D when D exists. No value is trimmed, smoothed or weighted, including very long intervals that may hide an unrecorded period ([S2]): they widen the window instead.
+7. Centre cycle length C: with no usable cycle length, the 28-day starting cycle ([S1]); otherwise the arithmetic mean of the usable lengths ([S2]), rounded to the nearest whole day, halves up.
+8. Window, in cycle-length days: from the smaller of the shortest usable length and C − 4, to the larger of the longest usable length and C + 4. The ±4-day minimum is FIGO's normal variation ([S4]), which is also within the 7-9 day shortest-to-longest spread FIGO calls regular ([S3]); Bloom does not record age, so no age band is chosen. A window day earlier than A + 1 becomes A + 1. With the starting cycle the window is A + 24 to A + 32.
+9. Result: `available` with the window dates [A + low, A + high] inclusive, an uncertainty basis (starting cycle, or the usable count, mean, shortest and longest) and provenance (policy ID and version, input data revision, reference date).
+
+Variability: irregular recorded cycles only widen this window; this output has no variability limit and never returns `unsupported variability`. The variability limit that withholds ovulation, fertile-window and phase estimates belongs to their own policies (#30, #31). Contraception "not set" is eligible.
+
+Passed window: when the reference date is after the window end and no start after A is recorded, the result is the same window marked passed, with the check-in. No new window is computed until a new period start is recorded; that start becomes the new anchor. Because evaluation depends only on current data, re-evaluating after an invalidation gives the same passed window unless the data changed.
+
+Corrections and invalidation: any period or gap create, edit or delete, contraception or pause change, restore, or policy version change re-evaluates from current data under the Prediction contract rules. Earlier windows are not kept or compared.
+
+Resumption: after a manual pause ends, evaluation uses all current history. After contraception leaves "Using", step 4 and the D bound in step 6 apply until enough post-D history exists; the first post-D start uses the 28-day starting cycle.
+
+Unavailable reasons for this output (closed set) and their copy:
+
+| Reason | Copy |
+| --- | --- |
+| `output not enabled` | Period estimates aren't available yet. |
+| `insufficient history` | Record a period to see when your next one may start. |
+| `incomplete history` | Your history after your last recorded period is marked incomplete. Record your latest period to see an estimate. |
+| `awaiting period after contraception` | Estimates return once you record a period after stopping hormonal contraception. |
+
+Label and explanation: every available or passed window carries the visible label "Estimate" and a "How this is calculated" link. Copy (illustrative values):
+- Available: "Your period may start December 24–28".
+- Passed: "Your estimate was December 24–28", then "Has your period started?" with Log period and Not yet.
+- Explanation, starting cycle: "Bloom doesn't have a full cycle from your history yet, so this assumes a 28-day cycle, a common length, counted from your last period start. The window runs 4 days either side, because even regular cycles vary. Once you've recorded two periods in a row, Bloom uses your own cycles instead. This is an estimate, not a tested forecast."
+- Explanation, recorded cycles: "Based on your 5 recorded cycles from the past 6 months: average 29 days, shortest 27, longest 33. The window covers your shortest to longest cycle, and at least 4 days either side of the average, because even regular cycles vary. This is an estimate, not a tested forecast."
+
+Known limitations: the sources define normal cycle variation and describe a baseline; none validates this window's coverage. FIGO norms are not well defined below 18 or after 45 ([S3]). Unrecorded periods inflate the mean and widen the window ([S2]); marking an incomplete gap removes that interval. Recent changes in cycle length take up to 6 months to leave the calculation.
 
 ### Presentation contracts
 
