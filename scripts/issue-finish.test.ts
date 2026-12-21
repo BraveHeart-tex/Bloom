@@ -121,8 +121,8 @@ test.each([
   ["a closed issue", { state: "CLOSED" }, "#76 is closed."],
   [
     "the maintenance issue",
-    { number: 79 },
-    "#79 is the pinned maintenance issue and is never closed.",
+    { number: 84 },
+    "#84 is the pinned maintenance issue and is never closed.",
   ],
   [
     "an issue with no criteria boxes",

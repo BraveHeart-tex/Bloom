@@ -11,7 +11,7 @@ const usage = `Usage: pnpm issue:finish <issue> --evidence <file> [--commit <sha
 Closes a Bloom issue once its work is pushed to main and CI is green: the single closeout path.
 
 A read-only preflight writes nothing on any refusal. It refuses a closed issue, the pinned
-maintenance issue (#79) and an issue with no Acceptance criteria boxes. With --evidence it also
+maintenance issue (#84) and an issue with no Acceptance criteria boxes. With --evidence it also
 refuses a commit (default: HEAD) that is not on a freshly fetched origin/main, or whose verify run
 on main is missing, failed or still running.
 
@@ -29,7 +29,7 @@ write back. A re-run after a partial failure reaches the same state without a du
 Project Status Done comes from the Project's "Item closed" workflow.`;
 
 /** The pinned maintenance issue, never closed. */
-const MAINTENANCE = 79;
+const MAINTENANCE = 84;
 
 const options = {
   evidence: { type: "string" },
