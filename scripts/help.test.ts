@@ -11,6 +11,7 @@ const recipes = {
   "pr-wait.ts": "pnpm pr:wait",
   "evidence-post.ts": "pnpm evidence:post",
   "verify-seeds.ts": "pnpm verify:seeds",
+  "commit-check.ts": "pnpm commit:check",
 };
 
 test.each(Object.entries(recipes))(

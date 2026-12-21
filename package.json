@@ -23,12 +23,17 @@
     "pr:evidence-head": "node scripts/pr-evidence-head.ts",
     "pr:wait": "node scripts/pr-wait.ts",
     "evidence:post": "node scripts/evidence-post.ts",
-    "verify:seeds": "node scripts/verify-seeds.ts"
+    "verify:seeds": "node scripts/verify-seeds.ts",
+    "prepare": "husky",
+    "commit:check": "node scripts/commit-check.ts"
   },
   "devDependencies": {
+    "@commitlint/cli": "catalog:",
+    "@commitlint/config-conventional": "catalog:",
     "@eslint/js": "catalog:",
     "@types/node": "catalog:",
     "eslint": "catalog:",
+    "husky": "catalog:",
     "knip": "catalog:",
     "prettier": "catalog:",
     "typescript": "catalog:",

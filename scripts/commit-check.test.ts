@@ -1,0 +1,219 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, test, type TestContext } from "vitest";
+import { checkCommits } from "./commit-check.ts";
+import { fakeRunner } from "./test-support/fake-runner.ts";
+
+/** A temporary git repository whose commits are made with `message`, hooks off. */
+function repository(t: TestContext) {
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), "bloom-commit-check-")));
+  t.onTestFinished(() => {
+    rmSync(cwd, { recursive: true, force: true });
+  });
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+  let count = 0;
+  const commit = (message: string) => {
+    writeFileSync(join(cwd, "file.txt"), String(++count));
+    git("add", "-A");
+    git(
+      "-c",
+      "core.hooksPath=/dev/null",
+      "-c",
+      "user.name=Fixture",
+      "-c",
+      "user.email=fixture@example.com",
+      "commit",
+      "-q",
+      "--cleanup=verbatim",
+      "-m",
+      message,
+    );
+    return git("rev-parse", "HEAD");
+  };
+  git("init", "-q", "-b", "main");
+  return { cwd, git, commit };
+}
+
+test("fails a pushed range with a bad commit and names that commit (spawns git and commitlint)", (t) => {
+  const { cwd, commit } = repository(t);
+  const before = commit("chore(#1): start");
+  const good = commit("feat(#12): add x");
+  const bad = commit("Update stuff");
+  const trailer = commit(
+    "fix(#12): repair x\n\nCo-Authored-By: Fixture <fixture@example.com>",
+  );
+  const after = commit("docs(#12): describe x");
+
+  const outcome = checkCommits([before, after], { cwd });
+
+  expect(outcome.status).toBe(1);
+  const report = outcome.stderr ?? "";
+  expect(report).toContain(`${bad.slice(0, 12)} Update stuff`);
+  expect(report).toContain(`${trailer.slice(0, 12)} fix(#12): repair x`);
+  expect(report).toContain("[no-trailers]");
+  expect(report).not.toContain(good.slice(0, 12));
+  expect(report).not.toContain(after.slice(0, 12));
+  expect(report).toContain("2 of 4 commits fail");
+});
+
+test("passes a pushed range whose commits all follow the convention (spawns git and commitlint)", (t) => {
+  const { cwd, commit } = repository(t);
+  const before = commit("Initial commit from before the convention");
+  commit("feat(#12): add x");
+  const after = commit("fix(#12): repair x\n\nWhy it broke.");
+
+  const outcome = checkCommits([before, after], { cwd });
+
+  expect(outcome).toEqual({
+    status: 0,
+    stdout: "2 commits follow the commit convention.",
+  });
+});
+
+/** A fake repository holding `messages` in `before..after` order, with a lint that fails "bad". */
+function fakes(messages: Record<string, string>, body = "") {
+  const { runner, calls } = fakeRunner([
+    ["git rev-parse --verify --end-of-options before^{commit}", "b0\n"],
+    ["git rev-parse --verify --end-of-options after^{commit}", "a0\n"],
+    [
+      "git rev-list --reverse --no-merges b0..a0",
+      `${Object.keys(messages).join("\n")}\n`,
+    ],
+    ...Object.entries(messages).map(([sha, message]): [string, string] => [
+      `git show --no-patch --format=%B ${sha}`,
+      `${message}\n\n`,
+    ]),
+  ]);
+  const linted: string[] = [];
+  const lint = (message: string) => {
+    linted.push(message);
+    return message.startsWith("bad")
+      ? { status: 1, stdout: "✖   subject may not be empty [subject-empty]" }
+      : { status: 0 };
+  };
+  const readFile = (path: string) => {
+    expect(path).toBe("body.md");
+    return body;
+  };
+  return { options: { runner, lint, readFile }, calls, linted };
+}
+
+test("lints each commit of the range by its full message, merges excluded by rev-list", () => {
+  const { options, calls, linted } = fakes({
+    c1: "feat(#12): add x\n\nBody.",
+    c2: "fix(#12): repair x",
+  });
+
+  const outcome = checkCommits(["before", "after"], options);
+
+  expect(outcome).toEqual({
+    status: 0,
+    stdout: "2 commits follow the commit convention.",
+  });
+  expect(linted).toEqual([
+    "feat(#12): add x\n\nBody.\n\n",
+    "fix(#12): repair x\n\n",
+  ]);
+  expect(calls.map((call) => call.line)).toContain(
+    "git rev-list --reverse --no-merges b0..a0",
+  );
+});
+
+test("passes an empty range, such as a push of merges only", () => {
+  const { options } = fakes({});
+
+  expect(checkCommits(["before", "after"], options)).toEqual({
+    status: 0,
+    stdout: "0 commits follow the commit convention.",
+  });
+});
+
+test.each([
+  "Co-Authored-By: Example <example@example.com>",
+  "  Generated with Example",
+  "🤖 Generated with [Example](https://example.com)",
+])("fails a pull request description with the attribution line %j", (line) => {
+  const { options } = fakes(
+    { c1: "feat(#12): add x" },
+    `## Evidence\r\n\r\nQuoted: "Co-Authored-By: Example".\r\n\r\n${line}\r\n`,
+  );
+
+  const outcome = checkCommits(
+    ["before", "after", "--body-file", "body.md"],
+    options,
+  );
+
+  expect(outcome).toEqual({
+    status: 1,
+    stderr: `The pull request description has standalone attribution lines. Remove them:\n    ${line.trim()}`,
+  });
+});
+
+test("reports failing commits and a failing description together", () => {
+  const { options } = fakes(
+    { c1: "bad commit", c2: "feat(#12): add x" },
+    "Generated with X",
+  );
+
+  const outcome = checkCommits(
+    ["--body-file", "body.md", "before", "after"],
+    options,
+  );
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr).toBe(
+    [
+      "1 of 2 commits fail the commit convention (docs/agents/commits.md):",
+      "",
+      "c1 bad commit",
+      "    ✖   subject may not be empty [subject-empty]",
+      "",
+      "The pull request description has standalone attribution lines. Remove them:",
+      "    Generated with X",
+    ].join("\n"),
+  );
+});
+
+test("refuses the null SHA a branch-creating push sends as its base", () => {
+  const { options, linted } = fakes({ c1: "feat(#12): add x" });
+
+  const outcome = checkCommits(
+    ["0000000000000000000000000000000000000000", "after"],
+    options,
+  );
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr).toMatch(/^base 0{40} is the null SHA/);
+  expect(linted).toEqual([]);
+});
+
+test("refuses a base that is not a commit here, telling to fetch it", () => {
+  const { options } = fakes({});
+
+  const outcome = checkCommits(["missing", "after"], options);
+
+  expect(outcome).toEqual({
+    status: 1,
+    stderr:
+      'base "missing" is not a commit here. Fetch it first, such as with a full-history checkout.',
+  });
+});
+
+test.each([
+  [[]],
+  [["before"]],
+  [["before", "after", "extra"]],
+  [["before", "after", "--body-file"]],
+  [["before", "after", "--all"]],
+])("refuses the arguments %j with the usage", (args) => {
+  const { options, calls } = fakes({});
+
+  const outcome = checkCommits(args, options);
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr).toContain("Usage: pnpm commit:check <base> <head>");
+  expect(calls).toEqual([]);
+});

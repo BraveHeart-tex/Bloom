@@ -12,9 +12,18 @@ export interface ToolOptions {
 
 const require = createRequire(import.meta.url);
 
+/** The package behind each dev dependency command a recipe runs with Node. */
+const packages = {
+  eslint: "eslint",
+  vitest: "vitest",
+  commitlint: "@commitlint/cli",
+} as const;
+
+type Tool = keyof typeof packages;
+
 /** The JavaScript file behind a dev dependency's command, such as eslint's `bin/eslint.js`. */
-function binaryPath(name: "eslint" | "vitest") {
-  const manifest = require.resolve(`${name}/package.json`);
+function binaryPath(name: Tool) {
+  const manifest = require.resolve(`${packages[name]}/package.json`);
   const { bin } = JSON.parse(readFileSync(manifest, "utf8")) as {
     bin: string | Record<string, string>;
   };
@@ -32,18 +41,19 @@ const withoutVitestVariables = () =>
     Object.entries(process.env).filter(([key]) => !key.startsWith("VITEST")),
   );
 
-/** Runs a dev dependency's command with Node and returns its exit status. */
+/** Runs a dev dependency's command with Node, `input` on its stdin, and returns its exit status. */
 export function runTool(
-  name: "eslint" | "vitest",
+  name: Tool,
   args: readonly string[],
-  { cwd, stdio = "inherit" }: ToolOptions = {},
+  { cwd, stdio = "inherit", input }: ToolOptions & { input?: string } = {},
 ): Outcome {
   const result = spawnSync(process.execPath, [binaryPath(name), ...args], {
     cwd,
     env: withoutVitestVariables(),
     encoding: "utf8",
     maxBuffer: 64 << 20,
-    stdio: ["ignore", stdio, stdio],
+    stdio: [input === undefined ? "ignore" : "pipe", stdio, stdio],
+    ...(input === undefined ? {} : { input }),
   });
   if (result.error) throw result.error;
   if (result.signal)

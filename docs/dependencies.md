@@ -4,11 +4,11 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 
 ## Toolchain
 
-| Tool    | Version | Pinned in                                                       | Enforcement                                                                             |
-| ------- | ------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Node.js | 26.15.1 | `.node-version`, `engines.node`                                 | `engineStrict` fails `pnpm install`, the first `pnpm verify` step, on any other version |
-| pnpm    | 12.30.1 | `packageManager`, `engines.pnpm`                                | `pmOnFail: error` fails any other pnpm before it runs; `engineStrict` backs it up       |
-| Actions | SHA     | [.github/workflows/verify.yml](../.github/workflows/verify.yml) | Each action is pinned to a full commit SHA with its release tag noted                   |
+| Tool    | Version | Pinned in                                   | Enforcement                                                                             |
+| ------- | ------- | ------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Node.js | 26.15.1 | `.node-version`, `engines.node`             | `engineStrict` fails `pnpm install`, the first `pnpm verify` step, on any other version |
+| pnpm    | 12.30.1 | `packageManager`, `engines.pnpm`            | `pmOnFail: error` fails any other pnpm before it runs; `engineStrict` backs it up       |
+| Actions | SHA     | [.github/workflows/](../.github/workflows/) | Each action is pinned to a full commit SHA with its release tag noted                   |
 
 ## Packages
 
@@ -27,6 +27,9 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 | `prettier`                         | root                               | Formatting check                                                                                            |
 | `knip`                             | root                               | Unused file, export and dependency check                                                                    |
 | `vitest`                           | root, `@bloom/tests`               | Test runner                                                                                                 |
+| `@commitlint/cli`                  | root                               | Commit message check for the commit hook and `pnpm commit:check` ([commits](agents/commits.md))             |
+| `@commitlint/config-conventional`  | root                               | Conventional commit rules that `commitlint.config.ts` extends                                               |
+| `husky`                            | root                               | Installs the `commit-msg` hook on `pnpm install`; a convenience, CI enforces                                |
 
 ## Compatibility constraints
 

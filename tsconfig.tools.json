@@ -4,7 +4,8 @@
     "types": ["node"],
     "allowJs": true,
     "checkJs": true,
-    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tools.tsbuildinfo"
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tools.tsbuildinfo",
+    "allowImportingTsExtensions": true
   },
-  "include": ["eslint.config.js", "vitest.config.ts"]
+  "include": ["eslint.config.js", "vitest.config.ts", "commitlint.config.ts"]
 }
