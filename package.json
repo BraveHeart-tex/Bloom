@@ -19,6 +19,7 @@
     "test": "vitest run",
     "test:related": "node scripts/test-related.ts",
     "issue:start": "node scripts/issue-start.ts",
+    "issue:finish": "node scripts/issue-finish.ts",
     "pr:evidence": "node scripts/pr-evidence.ts",
     "pr:evidence-head": "node scripts/pr-evidence-head.ts",
     "pr:wait": "node scripts/pr-wait.ts",

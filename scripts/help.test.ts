@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 
 const recipes = {
   "issue-start.ts": "pnpm issue:start",
+  "issue-finish.ts": "pnpm issue:finish",
   "lint-changed.ts": "pnpm lint:changed",
   "test-related.ts": "pnpm test:related",
   "pr-evidence.ts": "pnpm pr:evidence",

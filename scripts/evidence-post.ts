@@ -105,7 +105,7 @@ function refuse(message: string): never {
 }
 
 /** Reads a template's `- <Field>: <value>` lines; indented lines continue the field above. */
-function readTemplate(path: string, text: string) {
+export function readTemplate(path: string, text: string) {
   const fields: Partial<Record<Field, string>> = {};
   const known: readonly string[] = INPUTS;
   let current: Field | undefined;
@@ -199,6 +199,73 @@ function recordIssue(gate: string, record: string | undefined) {
   return issue;
 }
 
+/** Entry fields from flags or a template; Title and Commit become the heading and Environment. */
+export type EntryFields = Partial<Record<Field, string>>;
+
+/**
+ * Validates `fields` and renders the entry in the docs/agents/evidence.md format, refusing a
+ * missing or invalid field or a value the content rule forbids. Date defaults to `today`.
+ */
+export function buildEntry(
+  input: EntryFields,
+  today: Date,
+  heading: {
+    gate?: string | undefined;
+    feasibility?: boolean | undefined;
+    corrects?: string | undefined;
+  } = {},
+) {
+  const fields = { ...input };
+  fields.Date ??= isoDate(today);
+  for (const field of REQUIRED) {
+    if (!fields[field]?.trim()) {
+      refuse(
+        `Missing required field: ${field}. Pass --${field.toLowerCase()} or a \`- ${field}:\` template line.`,
+      );
+    }
+  }
+  const { Commit = "", Environment = "", Result = "", Date: date } = fields;
+  if (!/^[0-9a-f]{40}$/.test(Commit)) {
+    refuse(
+      `Commit must be a full 40-character SHA, got \`${Commit}\`. Use \`git rev-parse HEAD\`.`,
+    );
+  }
+  if (!ENVIRONMENTS.includes(Environment)) {
+    refuse(
+      `Environment must be one of ${ENVIRONMENTS.join(", ")}, got \`${Environment}\`.`,
+    );
+  }
+  if (!RESULTS.includes(Result)) {
+    refuse(`Result must be one of ${RESULTS.join(", ")}, got \`${Result}\`.`);
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    refuse(`Date must be YYYY-MM-DD, got \`${date}\`.`);
+  }
+  for (const [field, value] of Object.entries(fields))
+    checkContent(field, value);
+
+  const title = fields.Title ?? "";
+  const lines = [
+    ...(heading.corrects === undefined
+      ? []
+      : [`Corrects ${heading.corrects}`, ""]),
+    heading.feasibility
+      ? `## Feasibility (not gate evidence) - ${title}`
+      : `## Evidence: ${heading.gate ?? "acceptance"} - ${title}`,
+    "",
+    ...FIELDS.filter((field) => fields[field] !== undefined).map((field) =>
+      bullet(
+        field,
+        field === "Environment"
+          ? `${Environment}; commit ${Commit}`
+          : (fields[field] ?? ""),
+      ),
+    ),
+    "",
+  ];
+  return lines.join("\n");
+}
+
 /** Builds the entry from `args` and posts it, plus its gate-record link when a gate is given. */
 export function postEvidence(args: string[], deps: Deps): Outcome {
   try {
@@ -221,33 +288,6 @@ export function postEvidence(args: string[], deps: Deps): Outcome {
       const value = values[field.toLowerCase() as keyof typeof values];
       if (typeof value === "string") fields[field] = value;
     }
-    fields.Date ??= isoDate(deps.today());
-
-    for (const field of REQUIRED) {
-      if (!fields[field]?.trim()) {
-        refuse(
-          `Missing required field: ${field}. Pass --${field.toLowerCase()} or a \`- ${field}:\` template line.`,
-        );
-      }
-    }
-    const { Commit = "", Environment = "", Result = "", Date: date } = fields;
-    if (!/^[0-9a-f]{40}$/.test(Commit)) {
-      refuse(
-        `Commit must be a full 40-character SHA, got \`${Commit}\`. Use \`git rev-parse HEAD\`.`,
-      );
-    }
-    if (!ENVIRONMENTS.includes(Environment)) {
-      refuse(
-        `Environment must be one of ${ENVIRONMENTS.join(", ")}, got \`${Environment}\`.`,
-      );
-    }
-    if (!RESULTS.includes(Result)) {
-      refuse(`Result must be one of ${RESULTS.join(", ")}, got \`${Result}\`.`);
-    }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      refuse(`Date must be YYYY-MM-DD, got \`${date}\`.`);
-    }
-
     const { gate, item, corrects } = values;
     if (
       gate === undefined &&
@@ -271,27 +311,12 @@ export function postEvidence(args: string[], deps: Deps): Outcome {
         "--corrects needs the corrected entry's comment URL, such as https://github.com/<owner>/<repo>/issues/<n>#issuecomment-<id>.",
       );
     }
-    for (const [field, value] of Object.entries(fields))
-      checkContent(field, value);
-
-    const heading = values.feasibility
-      ? `## Feasibility (not gate evidence) - ${fields.Title ?? ""}`
-      : `## Evidence: ${gate ?? "acceptance"} - ${fields.Title ?? ""}`;
-    const lines = [
-      ...(corrects === undefined ? [] : [`Corrects ${corrects}`, ""]),
-      heading,
-      "",
-      ...FIELDS.filter((field) => fields[field] !== undefined).map((field) =>
-        bullet(
-          field,
-          field === "Environment"
-            ? `${Environment}; commit ${Commit}`
-            : (fields[field] ?? ""),
-        ),
-      ),
-      "",
-    ];
-    const url = postComment(deps.runner, issue, lines.join("\n"));
+    const body = buildEntry(fields, deps.today(), {
+      gate,
+      feasibility: values.feasibility,
+      corrects,
+    });
+    const url = postComment(deps.runner, issue, body);
     if (gate === undefined || record === undefined)
       return { status: 0, stdout: url };
     const line = `${gate} evidence, item ${item ?? ""}: ${url}`;
