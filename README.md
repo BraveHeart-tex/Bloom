@@ -19,3 +19,22 @@ pnpm verify
 `pnpm verify` is the single verification entry point, and CI runs exactly it on every pull request and on `main`. In order: frozen install, formatting check, strict type check, type-aware lint, unused file/export/dependency check, production build, tests.
 
 Evidence is posted as comments on GitHub issues, never committed; see [evidence](docs/agents/evidence.md).
+
+## Recipes
+
+Deterministic scripts for recurring work. Each prints its usage with `--help`. The agent skills in [.agents/skills](.agents/skills/) (`triage-issue`, `plan-issue-run`, `implement-issue`) run them in order; the workflow is in [tickets](docs/agents/tickets.md) and [verification](docs/agents/verification.md).
+
+| Recipe                                 | Purpose                                                                           |
+| -------------------------------------- | --------------------------------------------------------------------------------- |
+| `pnpm issue:start <n>`                 | Refuse a closed or blocked issue, set Status In Progress, print the issue as JSON |
+| `pnpm issue:create`                    | Lint a ticket body, create the issue with labels, Project fields and relations    |
+| `pnpm issue:status <n> <label>`        | Keep Project Status in step with a triage label or set it directly                |
+| `pnpm issue:finish <n>`                | After a green `verify` run on main, tick criteria, post evidence, close the issue |
+| `pnpm ticket:lint <file>`              | Check a ticket body against the template                                          |
+| `pnpm test:related <files>`            | Run the tests that reach the given files (iteration aid)                          |
+| `pnpm lint:changed <base>`             | Lint files changed since a base (iteration aid)                                   |
+| `pnpm commit:check <base> <head>`      | Check commit messages against the commit convention                               |
+| `pnpm evidence:post <n>`               | Post an evidence entry, optionally linked from a gate record issue                |
+| `pnpm verify:seeds`                    | Prove each `pnpm verify` step fails on a seeded violation                         |
+| `pnpm pr:evidence`, `pr:evidence-head` | Validate and refresh a PR's evidence, when a PR is requested                      |
+| `pnpm pr:wait [pr]`                    | Wait for a PR's checks and print the result, when a PR is requested               |

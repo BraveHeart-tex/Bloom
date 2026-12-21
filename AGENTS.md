@@ -1,5 +1,9 @@
 ## Agent skills
 
+### Workflow
+
+Run issue work through the repo skills in `.agents/skills/` (`/triage-issue`, `/plan-issue-run`, `/implement-issue`) and the `pnpm` recipes the README lists. Selecting and closing tickets is in `docs/agents/tickets.md`; validation order and pushing are in `docs/agents/verification.md`.
+
 ### Issue tracker
 
 Issues and specs live in GitHub Issues for `BraveHeart-tex/Bloom`. See `docs/agents/issue-tracker.md`.

@@ -45,8 +45,21 @@ first. A ticket body has:
   `--no-verify`, a force push or pushing without `pnpm verify`.
 - No closing keyword (close, fix or resolve followed by an issue reference).
 
-Project Status follows the triage state label: `To Do` for `ready-for-agent` and
-`ready-for-human`, `Canceled` for `wontfix`, `Backlog` otherwise.
+## Project Status lifecycle
+
+Every ticket is an item in the [Bloom Project](https://github.com/users/BraveHeart-tex/projects/6)
+(Project 6), which holds Status and Priority. Status moves with the work:
+
+| Status      | Set by                                                                |
+| ----------- | --------------------------------------------------------------------- |
+| Backlog     | `needs-triage` or `needs-info` (`pnpm issue:status`)                  |
+| To Do       | `ready-for-agent` or `ready-for-human` (`pnpm issue:status`)          |
+| In Progress | `pnpm issue:start`                                                    |
+| In Review   | `pnpm pr:evidence`, only while a PR the maintainer asked for waits    |
+| Done        | closing (`pnpm issue:finish`), through the Project's Item closed flow |
+| Canceled    | `wontfix` (`pnpm issue:status`)                                       |
+
+Selecting, shaping and closing tickets is in [tickets](tickets.md).
 
 File issues only in this repository, never in the upstream skills repository.
 
