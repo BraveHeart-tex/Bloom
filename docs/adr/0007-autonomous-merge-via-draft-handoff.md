@@ -1,6 +1,6 @@
 # Autonomous merge through draft handoff and declared closeout
 
-Status: accepted, 2026-12-20. Merge-queue product (Mergify or GitHub's native merge queue) is decided in #16 against the repository's actual plan and capabilities.
+Status: superseded by [ADR 0008](0008-direct-push-to-main.md) on 2026-12-21. Originally accepted 2026-12-20.
 
 Agents open every PR to main as a draft. The maintainer marks it ready for review; no approving review is required. A merge queue squash-merges a ready PR once a single required `Merge check` passes on its current head, and `Merge check` fails unless every verification and PR-metadata job succeeded, because GitHub counts a skipped required check as passing. A PR completes an issue by carrying exactly one `Complete Bloom issue: #<n>` line and a nonempty `## Evidence` section; after merge, a closeout workflow ticks that issue's acceptance criteria, records the merged commit and evidence link in one marked comment and closes it, idempotently. This follows the Meddies workflow, which proved routine autonomous integration without repeated permission requests while keeping gates enforced by GitHub rather than by agent instructions.
 

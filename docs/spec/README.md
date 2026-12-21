@@ -487,7 +487,7 @@ Physical-device limitation and residual trust risks are disclosed in-app (Settin
 - Precache the complete static shell, routes/chunks, icons, local fonts. Navigation fallback for app routes only; never `/api`, auth callbacks or provider requests. API/auth/push/backup traffic is network-only and never cached. Offline readiness is reported only when the worker controls the page and required assets are present.
 - Update: waiting-worker prompt; commit active edits, offer backup before a storage upgrade, quiesce tabs, then activate/reload deliberately. No unconditional `skipWaiting` or auto-reload; keep old assets for supported clients; content-hashed immutable assets; HTML/worker/version revalidate. Backend contracts deploy before clients that need them. Never roll old code onto newer data.
 - Foreground start/resume checks updates and reconciles pending work when authorized; no reliance on background sync, timers or worker memory.
-- Separate development, preview/test and production environments, D1 databases, Access policies and Firebase projects; preview never gets real health fixtures or production destinations. Deploy the checked immutable artifact from the reviewed commit; pinned tooling/actions; protected credentials and environments; no direct dashboard edits; audited production changes; rehearsed rollback.
+- Separate development, preview/test and production environments, D1 databases, Access policies and Firebase projects; preview never gets real health fixtures or production destinations. Deploy the checked immutable artifact from the verified commit; pinned tooling/actions; protected credentials and environments; no direct dashboard edits; audited production changes; rehearsed rollback.
 
 ### Supported platform
 
@@ -615,7 +615,7 @@ Each criterion is observable through the named seam. Stories map in parentheses.
 - A12.1 With synthetic sensitive markers in every store, triggered storage, prediction, backup and network failures produce no marker in Worker logs, metrics, provider reporting or any outbound request beyond approved reminder fields. (115)
 - A12.2 No route, endpoint or role can read health history; the API surface equals the operation table above. (114)
 - A12.3 Built artifact contains no remote script references; CSP header enforced on every response; outbound destinations per runtime match the allowlist.
-- A12.4 Each CI gate fails on a seeded representative violation; required checks block merge. (118, 119)
+- A12.4 Each CI gate fails on a seeded representative violation; CI runs every gate on every push to `main` and a failure marks the commit red. (118, 119)
 
 ### Validation gates (engineering obligations)
 
@@ -633,7 +633,7 @@ All gates are **unpassed**. A gate passes only with recorded evidence; tests wri
 | R1 retention | Measured sweeps; least-privilege roles; provider retention inventory incl. D1 Time Travel and FID deletion; no health-bearing logs; disaster restore cannot reactivate schedules | Any production server persistence | Product review if provider bounds materially conflict with approved deletion/privacy behavior |
 | W1 PWA durability/update | Real installed iPhone offline cold start, all routes/logging, quota/storage denial/loss, update during drafts and old tabs, failed migration/activation, file restore; declared support matrix; performance baselines on slowest supported device | Offline/update release | Fix; budgets set from measurement |
 | U1 accessibility/design | Reviewed visual concepts with real states at the primary visual viewport; automated checks (axe, keyboard/focus, names, labels and announcements, touch targets, contrast tokens, reduced motion, grayscale non-color) passing on every listed state; product-owner visual review of screenshots at the primary visual viewport. Not required (product-owner decision, 2026-12-20): manual VoiceOver testing, 200% text-scaling validation, dedicated accessibility certification and separate manual real-device accessibility evidence | Affected UI integration/release; visual tokens | Quality-gate failure for affected work |
-| O1 operations | CI gate violations demonstrably fail; protected integration; secret/dependency checks; synthetic egress tests; safe alerts; expiry failure drill; rollback rehearsal | Production release | Fix before release |
+| O1 operations | CI gate violations demonstrably fail; protected `main` (ruleset plus verify on every push); secret/dependency checks; synthetic egress tests; safe alerts; expiry failure drill; rollback rehearsal | Production release | Fix before release |
 
 Discovery's engineering-owned gates map onto these: prediction evidence → P1; security and access → T1, A1, R1; recovery → B1; reminder lifecycle → N1, N2; storage/durability → L1, W1; dates/reminder clock → date properties in L1/B1 plus DST in N2; accessibility → U1; support/UX → W1, U1; codebase enforcement → O1.
 

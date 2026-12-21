@@ -121,7 +121,7 @@ test.each([
     defect: "a closing keyword in the body",
     pr: { title, body: body({ after: "Fixes #73" }) },
     message:
-      "Remove closing keywords such as `Fixes #73`; closeout closes the issue after merge.",
+      "Remove closing keywords such as `Fixes #73`; pnpm issue:finish closes the issue.",
   },
   {
     defect: "a closing keyword with an issue URL",
@@ -132,13 +132,13 @@ test.each([
       }),
     },
     message:
-      "Remove closing keywords such as `Resolves: https://github.com/BraveHeart-tex/Bloom/issues/73`; closeout closes the issue after merge.",
+      "Remove closing keywords such as `Resolves: https://github.com/BraveHeart-tex/Bloom/issues/73`; pnpm issue:finish closes the issue.",
   },
   {
     defect: "a closing keyword in the title",
     pr: { title: `${title}, closes BraveHeart-tex/Bloom#73`, body: body() },
     message:
-      "Remove closing keywords such as `closes BraveHeart-tex/Bloom#73`; closeout closes the issue after merge.",
+      "Remove closing keywords such as `closes BraveHeart-tex/Bloom#73`; pnpm issue:finish closes the issue.",
   },
   {
     defect: "a Co-Authored-By line",

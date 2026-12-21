@@ -8,7 +8,7 @@ Evidence means a record of a check that was performed: what ran, where, what was
 
 - **The issue being worked on.** Post every evidence entry as a comment there, including evidence that a ticket produces for a gate it does not own.
 - **The gate record issue.** When the entry counts toward a validation gate, also post a one-line comment on that gate's record issue linking the entry: `<GATE> evidence, item <n>: <comment URL>`.
-- **Pull requests** link the evidence comments. A PR description does not replace them.
+- **Pull requests**, when the maintainer asks for one, link the evidence comments. A PR description does not replace them. Work normally lands by direct push to `main` ([ADR 0008](../adr/0008-direct-push-to-main.md)) and `pnpm issue:finish` records the pushed commit and CI run.
 
 Gate record issues:
 

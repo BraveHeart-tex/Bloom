@@ -1,6 +1,6 @@
 # Dependencies
 
-Every direct dependency, its workspace and its purpose. Versions are pinned exactly in the `catalog` of [pnpm-workspace.yaml](../pnpm-workspace.yaml). A new dependency needs a row here and review in its pull request.
+Every direct dependency, its workspace and its purpose. Versions are pinned exactly in the `catalog` of [pnpm-workspace.yaml](../pnpm-workspace.yaml). A new dependency needs a row here and review in the change that adds it.
 
 ## Toolchain
 

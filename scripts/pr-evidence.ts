@@ -7,7 +7,7 @@ import { type Runner, systemRunner } from "./lib/runner.ts";
 
 const usage = `Usage: pnpm pr:evidence --title <PR title> --body-file <path>
 
-Validates a PR title and body before \`gh pr create\` (ADR 0007): exactly one
+Validates a PR title and body before \`gh pr create\` (ADR 0008, when a PR is requested): exactly one
 \`Complete Bloom issue: #<n>\` line, a nonempty \`## Evidence\` section whose \`Head commit:\` line
 names the local HEAD, no TODO, no closing keywords and no attribution lines. Evidence entries are
 issue comments (docs/agents/evidence.md); the section links them. On success sets the issue's
@@ -67,7 +67,7 @@ function check({ title, body }: { title: string; body: string }, head: string) {
   const closing = CLOSING.exec(text);
   if (closing) {
     return {
-      defect: `Remove closing keywords such as \`${closing[0]}\`; closeout closes the issue after merge.`,
+      defect: `Remove closing keywords such as \`${closing[0]}\`; pnpm issue:finish closes the issue.`,
     };
   }
   if ([title, ...lines].some((line) => ATTRIBUTION.test(line.trimStart()))) {
