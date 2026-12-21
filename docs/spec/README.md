@@ -278,7 +278,7 @@ Each record has an opaque random ID and an integer revision unless stated.
 - An interval between consecutive recorded starts that contains a gap is never a cycle length.
 
 **Settings and context**
-- Ongoing hormonal contraception: Using / Not using / not set, plus the local date the setting last changed away from "Using" (absent if it never was "Using"). Only "Using" pauses natural-cycle outputs. Whether an output's eligibility additionally requires the context to be explicitly set is a P1 decision per output; the possible-start window does not require it, and the estimated ovulation date and fertile-window estimate require an explicit "Not using".
+- Ongoing hormonal contraception: Using / Not using / not set, plus the local date the setting last changed away from "Using" (absent if it never was "Using"). Only "Using" pauses natural-cycle outputs. Whether an output's eligibility additionally requires the context to be explicitly set is a P1 decision per output; the possible-start window does not require it, and the estimated ovulation date, fertile-window estimate and estimated cycle phase require an explicit "Not using".
 - Manual prediction pause: on/off; no reason captured.
 - Sexual-activity section: enabled/disabled (presentation only; records retained).
 - Reminder preferences: period reminders on/off, phase reminders on/off, local time, detailed text opt-in, period lead time (below). Stored locally only.
@@ -376,7 +376,7 @@ Evaluation, in order:
 8. Window, in cycle-length days: from the smaller of the shortest usable length and C − 4, to the larger of the longest usable length and C + 4. The ±4-day minimum is FIGO's normal variation ([S4]), which is also within the 7-9 day shortest-to-longest spread FIGO calls regular ([S3]); Bloom does not record age, so no age band is chosen. A window day earlier than A + 1 becomes A + 1. With the starting cycle the window is A + 24 to A + 32.
 9. Result: `available` with the window dates [A + low, A + high] inclusive, an uncertainty basis (starting cycle, or the usable count, mean, shortest and longest) and provenance (policy ID and version, input data revision, reference date).
 
-Variability: irregular recorded cycles only widen this window; this output has no variability limit and never returns `unsupported variability`. The variability limit that withholds ovulation, fertile-window and phase estimates belongs to their own policies ([ovulation and fertile window](#ovulation-and-fertile-window-policies-p1); phase, #31). Contraception "not set" is eligible.
+Variability: irregular recorded cycles only widen this window; this output has no variability limit and never returns `unsupported variability`. The variability limit that withholds ovulation, fertile-window and phase estimates belongs to their own policies ([ovulation and fertile window](#ovulation-and-fertile-window-policies-p1); [phase](#estimated-cycle-phase-policy-p1)). Contraception "not set" is eligible.
 
 Passed window: when the reference date is after the window end and no start after A is recorded, the result is the same window marked passed, with the check-in. No new window is computed until a new period start is recorded; that start becomes the new anchor. Because evaluation depends only on current data, re-evaluating after an invalidation gives the same passed window unless the data changed.
 
@@ -453,6 +453,62 @@ Label and explanation: every available or passed result carries the visible labe
 Forbidden in all copy: safe or unsafe days, effectiveness, chance, likelihood, risk or probability of pregnancy, "confirmed", "expected", accuracy claims, and any day ranking inside the window.
 
 Known limitations: the offset is the conventional model; measured luteal phases average 12.4 days and range wider than 10-16 ([S7]), so the true ovulation day can fall outside the range. Fertile-window timing is unpredictable even in regular cycles ([S8]). The ovulation range is wide by design and is not a fertility test. FIGO norms are not well defined below 18 or after 45 ([S3]). Contraception methods other than the combined pill are not distinguished: "Using" pauses every method.
+
+#### Estimated cycle phase policy (P1)
+
+Policy `phase-calendar`, version 1. A calendar estimate derived from the [ovulation and fertile-window policies](#ovulation-and-fertile-window-policies-p1), not a validated forecast: Bloom claims no measured accuracy, never measures hormones and never confirms which phase the user is in. Until gate P1 passes for this output (this policy, product-owner approval on #31 and the #49 regression suite), it returns `unavailable: output not enabled`. It is not enabled before the possible-start window.
+
+Sources, in addition to [S1]-[S10] above:
+- [S7] (above) defines the phases this policy uses: "The follicular phase was defined as the first day of recorded menstruation to the EDO" (estimated day of ovulation), and "Luteal phase length was defined as the day after the EDO to the day before the next day of recorded menstruation". It measured a mean follicular phase of 16.9 days (95% CI 10-30) and a mean luteal phase of 12.4 days (95% CI 7-17).
+- [S11] NICHD, [About menstruation](https://www.nichd.nih.gov/health/topics/factsheets/menstruation): "The first day of bleeding is considered the first day of the menstrual cycle"; "Ovulation can occur anywhere between 10 and 21 days after the first day of a woman's menstrual cycle."
+
+Phases: exactly two, follicular and luteal, separated by the estimated ovulation date ([S7]). Menstrual bleeding starts the cycle ([S11]) and falls inside the follicular phase; it is a recorded observation, not a separate estimated phase. There is no four-phase model, no "ovulation phase" and no premenstrual phase.
+
+Inputs: the same as the possible-start window. Period end dates are not used. Daily observations and encounters cannot change this output.
+
+Evaluation, in order:
+1. Manual pause or contraception "Using": `paused` (Prediction contract rules).
+2. Possible-start steps 2-4 apply unchanged: `unavailable: insufficient history`, `unavailable: incomplete history` or `unavailable: awaiting period after contraception`, with the same conditions.
+3. Contraception not set: `unavailable: unsupported context`, as ovulation step 3. The combined pill stops the ovaries releasing an egg ([S9]), so an unanswered setting cannot be read as a cycle with ovulation and a luteal phase. This rule withholds; it adds no number.
+4. Anchor A, usable cycle lengths, centre C, and low and high come from possible-start steps 5-8, whether or not that output is shown.
+5. Variability limit: ovulation step 5 applies unchanged (`unavailable: unsupported variability`).
+6. Estimated ovulation date O = A + C − 14 and its range [A + low − 16, A + high − 10], from the ovulation policy, whether or not that output is shown.
+7. Estimated luteal start L = O + 1 = A + C − 13 ([S7]: the luteal phase starts the day after ovulation). Its uncertainty range is the day after every date in the ovulation range: [A + low − 15, A + high − 9] inclusive. With the starting cycle: O = A + 14, L = A + 15, range A + 9 to A + 23.
+8. Phase on the reference date R:
+   - A ≤ R ≤ O: `available`, estimated phase follicular, from A through O.
+   - O < R ≤ A + high: `available`, estimated phase luteal, from L until the next recorded period start.
+   - R > A + high and no start after A is recorded: the luteal result marked passed.
+
+Each available result carries the phase, its start date, the estimated luteal start L with its range, an uncertainty basis (starting cycle, or the usable count, mean, shortest and longest, plus the 10-16 day offset range) and provenance (policy ID and version, input data revision, reference date). Within the variability limit, L is always before the possible-start window's first day.
+
+Reminder-eligible transition events (closed set): one, the estimated luteal start, due on L. It is eligible only while this output is `available`, not passed, and L is on or after the reference date (the planner drops a due time already past); it carries the template parameter phase name "luteal" and nothing else. The follicular phase starts on a recorded period start, an observation, so it has no estimated event; the period reminder covers its approach. [Reminder planning](#reminder-planning-client) bounds, same-date merging and the consecutive-day rule apply.
+
+Passed: from A + high + 1 with no start after A, the result is the luteal phase marked passed, with no reminder event. It has no check-in; the possible-start window's check-in covers the episode. No new phase is computed until a new period start becomes the anchor. A new start on any date (even before L) closes the episode and starts a new follicular phase from that start.
+
+Corrections, invalidation and resumption: as the ovulation policy. A correction that moves O moves the phase boundary and the reminder event; earlier phase results are not kept or compared.
+
+Unavailable reasons for this output (closed set) and their copy:
+
+| Reason | Copy |
+| --- | --- |
+| `output not enabled` | Cycle phase estimates aren't available yet. |
+| `insufficient history` | Record a period to see an estimated cycle phase. |
+| `incomplete history` | Your history after your last recorded period is marked incomplete. Record your latest period to see an estimate. |
+| `awaiting period after contraception` | Estimates return once you record a period after stopping hormonal contraception. |
+| `unsupported context` | To see this estimate, choose whether you use hormonal contraception in Settings. |
+| `unsupported variability` | Your recent cycles vary by more than 9 days, or include one shorter than 24 or longer than 38 days. A calendar estimate can't follow that, so Bloom doesn't show one. |
+
+Label and explanation: every available or passed result carries the visible label "Estimate" and a "How this is calculated" link. Copy (illustrative values: anchor November 26; 5 recorded cycles, average 29, shortest 27, longest 33; O December 11, L December 12, range December 6-20):
+- Follicular, available: "Estimated phase: follicular", with "Your luteal phase may start around December 12".
+- Luteal, available: "Estimated phase: luteal", with "Since around December 12".
+- Passed: "Estimated phase: luteal", with "Your period window has passed. This estimate updates when you record a period."
+- Explanation, starting cycle: "Bloom doesn't have a full cycle from your history yet, so this assumes a 28-day cycle, a common length. The follicular phase runs from the first day of your period through ovulation; the luteal phase runs from the day after ovulation until your next period. Bloom uses its ovulation estimate, 14 days before your next period may start, so the change could come anywhere from December 5 to December 19. This is a calendar estimate: it doesn't measure your hormones and can't tell you how you'll feel." (With the starting cycle from November 26.)
+- Explanation, recorded cycles: "Based on your 5 recorded cycles from the past 6 months: average 29 days, shortest 27, longest 33. The follicular phase runs from the first day of your period through ovulation; the luteal phase runs from the day after ovulation until your next period. Bloom uses its ovulation estimate, 14 days before your next period may start, so the change could come anywhere from December 6 to December 20. This is a calendar estimate: it doesn't measure your hormones and can't tell you how you'll feel."
+- Phase reminder, detailed text (illustrative): "You may be entering your luteal phase, by estimate. Take things at your own pace." Generic text names no phase.
+
+Forbidden in all copy, including reminders: any prediction or prescription of mood, energy, productivity, sociability, creativity, appetite or capability; fertility, ovulation or pregnancy in reminders; "confirmed", "expected" and accuracy claims; PMS or other diagnoses.
+
+Known limitations: the 14-day offset is the conventional model; measured luteal phases average 12.4 days with a 95% CI of 7-17 ([S7]), so the true transition can fall outside the range. Most cycle-length variation is in the follicular phase ([S7]), and ovulation can come anywhere from day 10 to 21 ([S11]). A cycle may have no ovulation, which a period calendar cannot detect. FIGO norms are not well defined below 18 or after 45 ([S3]). Contraception methods other than the combined pill are not distinguished: "Using" pauses every method.
 
 ### Presentation contracts
 
@@ -535,7 +591,7 @@ Delete tracking data: confirmation dialog stating what is erased (local history,
 
 - Planning input: current forecast results, reminder preferences, local time and IANA zone, now. Only `available` results are eligible; `paused`/`unavailable`/passed windows produce no instructions.
 - Period reminder **(approved spec choice)**: one reminder per planning episode, at the chosen local time, on the first date of the possible-start window or a chosen lead of 1, 2 or 3 days before it; default 1 day before.
-- Phase reminders **(approved spec choice)**: at most one reminder per estimated phase transition that the P1 phase policy defines, never on consecutive days, never mentioning fertility, pregnancy or encounter data; if a phase and period reminder fall on the same date, send one. Phase copy acknowledges estimated timing and never prescribes feelings (for example, "You may be approaching your luteal phase. Take things at your own pace." is illustrative).
+- Phase reminders **(approved spec choice)**: at most one reminder per estimated phase transition that the [P1 phase policy](#estimated-cycle-phase-policy-p1) defines (version 1: the estimated luteal start only), never on consecutive days, never mentioning fertility, pregnancy or encounter data; if a phase and period reminder fall on the same date, send one. Phase copy acknowledges estimated timing and never prescribes feelings (for example, "You may be approaching your luteal phase. Take things at your own pace." is illustrative).
 - Generic default text: one fixed template with no health category or dates. Detailed text (opt-in): template ID plus the minimum parameters (period window dates; phase name). Changing the detail setting replaces the schedule; already accepted detailed pushes may still display.
 - Bounds (proposed operational bounds, not biological rules, validated in N2): ≤ 16 instructions, ≤ 60 days ahead, within the current planning episode; delivery deadline 15 minutes after due; no indefinite roll-forward when the app is unopened. Exhausted/stale schedules are shown as such.
 - DST: nonexistent local time moves forward by the gap; repeated local time uses the earlier occurrence, sent once; Temporal compatible disambiguation; tested.
@@ -762,7 +818,7 @@ Performance: record baselines on the slowest supported physical iPhone for cold/
 
 - "Do not infer a past period is complete merely because a later one exists" is read as: a later period never establishes an earlier period's end date. Interval completeness for cycle length rests on the absence of an incomplete-gap marker, as the glossary and architecture define; P1 may add robustness rules for prediction input.
 - "Ongoing hormonal contraception" not set is treated as not pausing; only an explicit "Using" pauses. P1 decides per output whether fertility/phase eligibility requires the context to be explicitly answered. Discovery forbids sexual questions in onboarding; contraception context stays in Settings unless a future product decision changes onboarding.
-- Phase-reminder events are defined by the P1 phase policy rather than by a fixed four-phase model, because research shows the four-part model is an educational simplification.
+- Phase-reminder events are defined by the [P1 phase policy](#estimated-cycle-phase-policy-p1) rather than by a fixed four-phase model, because research shows the four-part model is an educational simplification.
 - "Delete tracking data removes server reminder records" and "preserves approved access" are satisfied by deleting route, instructions and control metadata while keeping account eligibility.
 
 ### Specification review outcome
