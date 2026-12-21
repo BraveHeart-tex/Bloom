@@ -487,7 +487,7 @@ Physical-device limitation and residual trust risks are disclosed in-app (Settin
 - Precache the complete static shell, routes/chunks, icons, local fonts. Navigation fallback for app routes only; never `/api`, auth callbacks or provider requests. API/auth/push/backup traffic is network-only and never cached. Offline readiness is reported only when the worker controls the page and required assets are present.
 - Update: waiting-worker prompt; commit active edits, offer backup before a storage upgrade, quiesce tabs, then activate/reload deliberately. No unconditional `skipWaiting` or auto-reload; keep old assets for supported clients; content-hashed immutable assets; HTML/worker/version revalidate. Backend contracts deploy before clients that need them. Never roll old code onto newer data.
 - Foreground start/resume checks updates and reconciles pending work when authorized; no reliance on background sync, timers or worker memory.
-- Separate development, preview/test and production environments, D1 databases, Access policies and Firebase projects; preview never gets real health fixtures or production destinations. Deploy the checked immutable artifact from the verified commit; pinned tooling/actions; protected credentials and environments; no direct dashboard edits; audited production changes; rehearsed rollback.
+- Separate development and production environments, D1 databases, Access policies and Firebase projects; remote development doubles as staging and never gets real health fixtures or production destinations ([ADR 0009](../adr/0009-two-remote-environments.md)). Deploy the checked immutable artifact from the verified commit; pinned tooling/actions; protected credentials and environments; no direct dashboard edits; audited production changes; rehearsed rollback.
 
 ### Supported platform
 
@@ -514,7 +514,7 @@ Test external behavior through the highest available seam; never assert on imple
 1. **Domain interface**: pure functions for calendar dates, validation, summaries, prediction evaluation and reminder planning. Vitest plus fast-check properties.
 2. **Local command/query interface**: account-scoped commands and projections, against fake IndexedDB in Vitest for breadth and confirmed in Playwright WebKit for browser semantics (transactions, versionchange, quota, cross-tab). Primary seam for logging, corrections, gaps, pause, sign-out fence, delete, restore and reminder intent.
 3. **Backup file interface**: export/inspect/replace, invoked through seam 2; known-answer vectors from standard primitives, tamper/wrong-password/owner/version/size failures, round trips.
-4. **Worker boundary**: HTTP operations and the Cron handler against local D1 in Cloudflare's supported local test environment, with injected clock and a fake FCM/OAuth transport at the outbound fetch edge; plus remote staging for real SQL/cron/auth.
+4. **Worker boundary**: HTTP operations and the Cron handler against local D1 in Cloudflare's supported local test environment, with injected clock and a fake FCM/OAuth transport at the outbound fetch edge; plus the remote development environment for real SQL/cron/auth.
 
 Plus Playwright journeys over the built PWA and local Worker (synthetic data, storage and network-egress inspection, axe checks), and a recorded real-iPhone evidence protocol (model, OS/build, installed context, release, result) for gates that desktop or simulator runs cannot satisfy.
 
