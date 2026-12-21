@@ -278,7 +278,7 @@ Each record has an opaque random ID and an integer revision unless stated.
 - An interval between consecutive recorded starts that contains a gap is never a cycle length.
 
 **Settings and context**
-- Ongoing hormonal contraception: Using / Not using / not set, plus the local date the setting last changed away from "Using" (absent if it never was "Using"). Only "Using" pauses natural-cycle outputs. Whether an output's eligibility additionally requires the context to be explicitly set is a P1 decision per output; the possible-start window does not require it.
+- Ongoing hormonal contraception: Using / Not using / not set, plus the local date the setting last changed away from "Using" (absent if it never was "Using"). Only "Using" pauses natural-cycle outputs. Whether an output's eligibility additionally requires the context to be explicitly set is a P1 decision per output; the possible-start window does not require it, and the estimated ovulation date and fertile-window estimate require an explicit "Not using".
 - Manual prediction pause: on/off; no reason captured.
 - Sexual-activity section: enabled/disabled (presentation only; records retained).
 - Reminder preferences: period reminders on/off, phase reminders on/off, local time, detailed text opt-in, period lead time (below). Stored locally only.
@@ -376,7 +376,7 @@ Evaluation, in order:
 8. Window, in cycle-length days: from the smaller of the shortest usable length and C − 4, to the larger of the longest usable length and C + 4. The ±4-day minimum is FIGO's normal variation ([S4]), which is also within the 7-9 day shortest-to-longest spread FIGO calls regular ([S3]); Bloom does not record age, so no age band is chosen. A window day earlier than A + 1 becomes A + 1. With the starting cycle the window is A + 24 to A + 32.
 9. Result: `available` with the window dates [A + low, A + high] inclusive, an uncertainty basis (starting cycle, or the usable count, mean, shortest and longest) and provenance (policy ID and version, input data revision, reference date).
 
-Variability: irregular recorded cycles only widen this window; this output has no variability limit and never returns `unsupported variability`. The variability limit that withholds ovulation, fertile-window and phase estimates belongs to their own policies (#30, #31). Contraception "not set" is eligible.
+Variability: irregular recorded cycles only widen this window; this output has no variability limit and never returns `unsupported variability`. The variability limit that withholds ovulation, fertile-window and phase estimates belongs to their own policies ([ovulation and fertile window](#ovulation-and-fertile-window-policies-p1); phase, #31). Contraception "not set" is eligible.
 
 Passed window: when the reference date is after the window end and no start after A is recorded, the result is the same window marked passed, with the check-in. No new window is computed until a new period start is recorded; that start becomes the new anchor. Because evaluation depends only on current data, re-evaluating after an invalidation gives the same passed window unless the data changed.
 
@@ -400,6 +400,59 @@ Label and explanation: every available or passed window carries the visible labe
 - Explanation, recorded cycles: "Based on your 5 recorded cycles from the past 6 months: average 29 days, shortest 27, longest 33. The window covers your shortest to longest cycle, and at least 4 days either side of the average, because even regular cycles vary. This is an estimate, not a tested forecast."
 
 Known limitations: the sources define normal cycle variation and describe a baseline; none validates this window's coverage. FIGO norms are not well defined below 18 or after 45 ([S3]). Unrecorded periods inflate the mean and widen the window ([S2]); marking an incomplete gap removes that interval. Recent changes in cycle length take up to 6 months to leave the calculation.
+
+#### Ovulation and fertile-window policies (P1)
+
+Two outputs, each with its own policy, version and result: estimated ovulation date, policy `ovulation-calendar` version 1; fertile-window estimate, policy `fertile-window-calendar` version 1. Both are calendar estimates derived from the [possible-start window policy](#possible-start-window-policy-p1), not validated forecasts: Bloom claims no measured accuracy and never confirms ovulation. Until gate P1 passes for an output (its policy here, product-owner approval on #30 and the #48 regression suite), that output returns `unavailable: output not enabled`. Neither is enabled before the possible-start window.
+
+Sources, in addition to [S1]-[S5] above:
+- [S6] NHS, [Periods and fertility in the menstrual cycle](https://www.nhs.uk/conditions/periods/fertility-in-the-menstrual-cycle/): ovulation "in most women ... happens around 10 to 16 days before the next period"; "The time from the release of an egg to the start of a period is around 10 to 16 days"; the day-14 fertility estimate for a 28-day cycle "won't apply to women whose cycles are shorter or longer".
+- [S7] Bull JR, Rowland SP, Berglund Scherwitzl E, Scherwitzl R, Gemzell Danielsson K, Harper J. [Real-world menstrual cycle characteristics of more than 600,000 menstrual cycles](https://pmc.ncbi.nlm.nih.gov/articles/PMC6710244/). NPJ Digit Med 2019;2:83: describes the conventional calendar model as assuming "ovulation 14 days before the next period"; measured mean luteal phase 12.4 days (95% CI 7-17); cycle length differences are "predominantly caused by follicular phase length differences".
+- [S8] Wilcox AJ, Dunson D, Baird DD. [The timing of the "fertile window" in the menstrual cycle: day specific estimates from a prospective study](https://pmc.ncbi.nlm.nih.gov/articles/PMC27529/). BMJ 2000;321(7271):1259-1262: the fertile window "comprises the five days before ovulation and the day of ovulation itself"; its timing "can be highly unpredictable, even if their cycles are usually regular".
+- [S9] NHS, [Combined pill](https://www.nhs.uk/contraception/methods-of-contraception/combined-pill/what-is-it/): it works "by stopping the ovaries releasing an egg each month".
+- [S10] NHS, [Natural family planning](https://www.nhs.uk/contraception/methods-of-contraception/natural-family-planning/): it "may not be suitable for you if ... you have irregular periods"; no fertility app is officially recommended by the NHS.
+
+Inputs: the same as the possible-start window. Period end dates are not used. Daily observations and encounters cannot change either output.
+
+Evaluation, in order, identical for both outputs up to step 6:
+1. Manual pause or contraception "Using": `paused` (Prediction contract rules).
+2. Possible-start steps 2-4 apply unchanged: `unavailable: insufficient history`, `unavailable: incomplete history` or `unavailable: awaiting period after contraception`, with the same conditions.
+3. Contraception not set: `unavailable: unsupported context`. Only an explicit "Not using" is eligible. The combined pill stops the ovaries releasing an egg ([S9]), so an unanswered setting cannot be read as a natural ovulatory cycle. This rule withholds; it adds no number.
+4. Anchor A, usable cycle lengths, centre C, and the window bounds low and high (in cycle-length days, after the A + 1 clamp) come from possible-start steps 5-8, whether or not that output is shown.
+5. Variability limit: when there is at least one usable cycle length and either the longest minus the shortest is more than 9 days, or any usable length is under 24 or over 38 days: `unavailable: unsupported variability`. 24-38 days is FIGO's normal cycle frequency and 9 days its widest shortest-to-longest variation for regular cycles ([S3]); Bloom does not record age, so the widest band is used. Calendar estimates are not suitable with irregular periods ([S10]). The 28-day starting cycle passes this step. Within the limit, C is 24-38, low is at least 20 and high at most 42.
+6. Estimated ovulation range, in cycle-length days: from low − 16 to high − 10. Ovulation happens 10 to 16 days before the next period ([S6]), and that next period may start anywhere from low to high, so every combination is covered. With the starting cycle: A + 8 to A + 22.
+
+Then, per output:
+- Estimated ovulation date: `available` with the date A + C − 14, the conventional calendar offset ([S7]) and NHS's day 14 of a 28-day cycle ([S6]); its uncertainty is the ovulation range [A + low − 16, A + high − 10] inclusive. With the starting cycle: A + 14, range A + 8 to A + 22.
+- Fertile-window estimate: `available` with the window [A + low − 21, A + high − 10] inclusive: the 5 days before the earliest estimated ovulation date through the latest ([S8]), so it covers the fertile window of every date in the ovulation range. A day earlier than A becomes A; the window never reaches into the previous cycle. There is no narrower "central" window and no ranking of days. With the starting cycle: A + 3 to A + 22.
+
+Each available result carries an uncertainty basis (starting cycle, or the usable count, mean, shortest and longest, plus the 10-16 day offset range) and provenance (policy ID and version, input data revision, reference date).
+
+Passed: when the reference date is after an output's last date (the ovulation range end; the fertile window end) and no start after A is recorded, the result is the same value marked passed. Neither output has a check-in; the possible-start window's check-in covers the episode. No new value is computed until a new period start becomes the anchor.
+
+Corrections, invalidation and resumption: as the possible-start window. A context change from not set to "Not using" re-evaluates; after "Using" ends, step 2's `awaiting period after contraception` applies, and the first post-D start uses the starting cycle.
+
+Unavailable reasons for each output (closed set) and their copy:
+
+| Reason | Estimated ovulation date | Fertile-window estimate |
+| --- | --- | --- |
+| `output not enabled` | Ovulation estimates aren't available yet. | Fertile-window estimates aren't available yet. |
+| `insufficient history` | Record a period to see an ovulation estimate. | Record a period to see a fertile-window estimate. |
+| `incomplete history` | Your history after your last recorded period is marked incomplete. Record your latest period to see an estimate. | (same) |
+| `awaiting period after contraception` | Estimates return once you record a period after stopping hormonal contraception. | (same) |
+| `unsupported context` | To see this estimate, choose whether you use hormonal contraception in Settings. | (same) |
+| `unsupported variability` | Your recent cycles vary by more than 9 days, or include one shorter than 24 or longer than 38 days. A calendar estimate can't follow that, so Bloom doesn't show one. | (same) |
+
+Label and explanation: every available or passed result carries the visible label "Estimate" and a "How this is calculated" link. Copy (illustrative values: anchor November 26; 5 recorded cycles, average 29, shortest 27, longest 33):
+- Ovulation, available: "Estimated ovulation: around December 11", with "Could be December 5–19". Passed: "Estimated ovulation was around December 11".
+- Fertile window, available: "Fertile-window estimate: November 30 – December 19". Passed: "Fertile-window estimate was November 30 – December 19".
+- Ovulation explanation, starting cycle: "Bloom doesn't have a full cycle from your history yet, so this assumes a 28-day cycle, a common length. Ovulation usually happens 10 to 16 days before a period starts; Bloom counts 14 days back from when your next period may start. The range covers 10 to 16 days back from the whole period window. This is a calendar estimate: it can't tell you whether or when you ovulate."
+- Ovulation explanation, recorded cycles: "Based on your 5 recorded cycles from the past 6 months: average 29 days, shortest 27, longest 33. Ovulation usually happens 10 to 16 days before a period starts; Bloom counts 14 days back from your average. The range covers 10 to 16 days back from your shortest to longest cycle. This is a calendar estimate: it can't tell you whether or when you ovulate."
+- Fertile-window explanation (both cases, with the ovulation basis sentence first): "The fertile window is the 5 days before ovulation and the day of ovulation. This estimate runs from 5 days before the earliest estimated ovulation date to the latest. Ovulation timing varies, even in regular cycles, so don't use this estimate to prevent pregnancy."
+
+Forbidden in all copy: safe or unsafe days, effectiveness, chance, likelihood, risk or probability of pregnancy, "confirmed", "expected", accuracy claims, and any day ranking inside the window.
+
+Known limitations: the offset is the conventional model; measured luteal phases average 12.4 days and range wider than 10-16 ([S7]), so the true ovulation day can fall outside the range. Fertile-window timing is unpredictable even in regular cycles ([S8]). The ovulation range is wide by design and is not a fertility test. FIGO norms are not well defined below 18 or after 45 ([S3]). Contraception methods other than the combined pill are not distinguished: "Using" pauses every method.
 
 ### Presentation contracts
 
