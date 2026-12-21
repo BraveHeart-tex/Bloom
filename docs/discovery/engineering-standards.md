@@ -35,17 +35,19 @@ The retention policy must cover application storage, provider-side handling, and
 
 ## Mandatory prediction safety and validation
 
-These are confirmed requirements for period, ovulation, fertile-window, and phase estimates. They preserve required MVP scope under Q68 and the period-history-only inputs/pause rules; they do not select an algorithm. [Provenance](period-tracker.md#final-review-feedback)
+These are confirmed requirements for period, ovulation, fertile-window, and phase estimates, as narrowed by the [prediction approach decision of 2026-12-21](period-tracker.md#prediction-approach-cited-calendar-estimates). They preserve required MVP scope under Q68 and the period-history-only inputs/pause rules. Estimates are suggestions for awareness from cited calendar methods, not validated forecasts. [Provenance](period-tracker.md#final-review-feedback)
 
-- Define and document data-sufficiency criteria separately for each output before enabling it: required inputs, amount and quality of usable history, completeness/consecutive-start assumptions, relevant context, and supported variability. Unknown period ends remain unknown; their effect on eligibility must follow the particular output's evidence requirements.
-- Base every criterion and numerical threshold on evidence and evaluation. Do not transplant research inclusion criteria, competitor behavior, or a typical clinical range into an invented universal rule. Record limitations and validation evidence.
-- Handle uncertainty conservatively. Insufficient, inapplicable, or unsupported data produces an unavailable output with a concise explanation, not a manufactured date, falsely narrow window, or silent assumption of a regular cycle. A label saying "estimated" alone does not validate precision.
-- Define and validate behavior for irregular cycles, explicitly incomplete gaps, missing history, retrospective corrections, forecasts whose windows have passed, contraception changes, and manual pause/resumption. Variable-cycle users retain logging/history. Whether to widen or withhold a particular estimate is an evidence-backed engineering decision, not an automatic blanket rejection of every irregular cycle.
+- Document each output's policy before enabling it: the cited method, required inputs, which recorded intervals it uses, how it treats incomplete gaps, unknown ends and corrections, its uncertainty representation and its unavailable cases. Unknown period ends remain unknown.
+- Cite a published source for every method and numerical rule, including the 28-day starting assumption, ovulation offset, fertile-window length, minimum window width and variability limit. Record each method's known limitations in its policy.
+- The possible-start window uses a 28-day cycle when no usable recorded cycle length exists and the user's recorded cycle lengths once they do. No other default is invented. The window reflects recorded variability and is never narrower than its policy's cited minimum.
+- Irregular recorded cycles widen the possible-start window. Ovulation, fertile-window and phase estimates are withheld with a concise explanation past the policy's cited variability limit. Variable-cycle users retain logging/history.
+- Define behavior for explicitly incomplete gaps, missing history, retrospective corrections, forecasts whose windows have passed, contraception changes, and manual pause/resumption.
+- Label every estimate as an estimate and link a short explanation of how it is calculated, including when the 28-day assumption is in use. Bloom claims no measured accuracy.
 - Keep predicted ovulation distinct from confirmed ovulation. Calendar inference and optional observations must never be promoted to confirmation. All current MVP ovulation outputs are estimates; no ovulation-confirmation feature is introduced.
 - Fertile-window estimates must not imply safe days, contraceptive effectiveness, or pregnancy likelihood. Do not add probability labels or infer pregnancy risk from reported encounters/protection methods.
 - Require regression evidence for unsupported/inappropriate predictions, input-boundary violations, misrepresented uncertainty/provenance, and related stale reminder behavior. Test both supported outputs and conditions in which no output should be shown. Optional logs cannot change forecast dates under Q55.
 
-**Unresolved engineering gates:** algorithm/source selection, exact sufficiency and variability criteria, minimum history, calibration/coverage and useful window widths, fertility/phase reference validation, and resumption criteria. Evidence and functional validation are required before the corresponding outputs are released; no clinical rules or thresholds are finalized here. [Research](period-history-prediction-validation-research.md)
+**Engineering gate P1:** per output, a documented policy with cited sources and a passing regression suite, approved by the product owner. No dataset evaluation is required. [Research](period-history-prediction-validation-research.md)
 
 ## Mandatory accessibility quality gates
 

@@ -39,3 +39,5 @@ These are engineering/research recommendations, not clinical instructions or a s
 5. **Gate fertility independently.** Require a defensible reference/validation strategy for ovulation and fertile timing, with uncertainty and applicability stated. Until supported, unavailable optional fertility estimates are preferable to an exact-looking date inherited from period history. Do not label surrounding days safe or infer pregnancy chances.
 
 Unresolved gates are dataset access, minimum-history eligibility, meaningful interval coverage/width expectations, performance for variable cycles and broader adult ages, and resumption after contraception. No final algorithm or numerical promise is selected here.
+
+**Superseded in part (2026-12-21):** the product owner chose cited calendar methods without dataset validation ([prediction approach](period-tracker.md#prediction-approach-cited-calendar-estimates)). The validation gates above are no longer required; the findings remain the record of what such estimates cannot claim.

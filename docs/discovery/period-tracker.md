@@ -510,7 +510,7 @@ Acceptance should target the installed iPhone experience, with standard accessib
 
 The user rejected deferring ovulation, fertile-window, and phase estimates from the MVP. Include them in the MVP alongside the core tracker. Confirmed by the user on 2026-12-20.
 
-Rationale: PWA deployment is under the user's control without an app-store release dependency, so the user can release updates whenever desired. Do not remove these planned features or redefine the MVP to omit them without a new scope decision. Their evidence review, applicability rules, honest uncertainty, unavailable states, and functional validation are part of MVP delivery. The user did not waive Q64 quality gates or authorize invented algorithms/medical claims. This does not promise an estimate for every user or data state; Q18/Q31/Q32/Q55 and prediction-validation gates still apply.
+Rationale: PWA deployment is under the user's control without an app-store release dependency, so the user can release updates whenever desired. Do not remove these planned features or redefine the MVP to omit them without a new scope decision. Their evidence review, applicability rules, honest uncertainty, unavailable states, and functional validation are part of MVP delivery. The user did not waive Q64 quality gates or authorize invented algorithms/medical claims. This does not promise an estimate for every user or data state; Q18/Q31/Q32/Q55 and prediction-validation gates still apply. The [prediction approach decision of 2026-12-21](#prediction-approach-cited-calendar-estimates) later replaced dataset validation with cited calendar methods; it keeps this scope.
 
 ### Q69: Same-account backup restoration
 
@@ -544,7 +544,7 @@ On 2026-12-20 the product owner approved the [implementation specification](../s
 - Spotting has three states: Spotting noticed, No spotting noticed, and not recorded, extending the Q7 separation with the same presence/explicit-absence/missing distinction used for No flow (Q59). Logging stays low-friction.
 - Insights may show historical averages alongside ranges and counts where statistically meaningful (refines Q39). They are labeled summaries of recorded history, not predictions, and never silently include incomplete or ineligible records (Q4, Q43).
 - The protection-method vocabulary was verified against NHS and CDC method lists and approved; omitted remains distinct from No method used, with no effectiveness or pregnancy-likelihood inference (Q11).
-- Approved interpretations: a later period does not establish an earlier period's end; unset contraception context does not pause estimates, with output-specific eligibility subject to P1; phase reminder events derive from validated phase outputs, not a fixed four-phase model; Delete tracking data preserves approved access while removing server reminder data.
+- Approved interpretations: a later period does not establish an earlier period's end; unset contraception context does not pause estimates, with output-specific eligibility subject to P1; phase reminder events derive from the defined phase output, not a fixed four-phase model; Delete tracking data preserves approved access while removing server reminder data.
 
 No validation gate was passed by this approval.
 
@@ -557,6 +557,15 @@ On 2026-12-20, after specification approval and backlog publication, the product
 - Primary visual design and verification viewport: iPhone 17 in portrait, 402×874 CSS pixels, in iOS Safari and the installed standalone PWA. These are CSS viewport dimensions, not physical screen pixels. Design reviews, visual concepts, visual screenshots and visual acceptance criteria use it; visual verification needs no device-size matrix. This refines Q67's note that discovery did not fix exact device dimensions.
 - The viewport constrains visual design verification only. The W1 supported iOS device/version matrix and its offline durability, storage, update and performance validation are unchanged.
 - The Q52 visual direction, visual concept review and general UI quality requirements are unchanged.
+
+## Prediction approach: cited calendar estimates
+
+On 2026-12-21 the product owner set how estimates are produced. Bloom offers estimates as suggestions for awareness, as mainstream consumer cycle apps do, not as scientifically validated forecasts. This supersedes the dataset, evaluation and reference-validation requirements in final review feedback, the engineering standards and gate P1 where they differ. Q68 scope is unchanged: all four outputs remain MVP features.
+
+- Each output uses a published calendar method, cited in its policy. No dataset acquisition, temporal held-out evaluation, calibration or ovulation-reference validation is required before enabling it.
+- With no usable recorded cycle length, the possible-start window starts from a 28-day cycle; the user's recorded cycle lengths replace it as they exist. Dependent outputs follow from it.
+- Kept: every estimate is labelled as an estimate and links a short explanation of how it is calculated, including when the 28-day assumption is in use; fertile-window estimates never imply safe days, contraceptive effectiveness or pregnancy likelihood; ovulation estimates never become confirmation; contraception "Using" and manual pause still pause every output; irregular recorded cycles widen the possible-start window, and ovulation, fertile-window and phase estimates are withheld past a cited variability limit.
+- Bloom remains not a contraceptive method, conception-support workflow, pregnancy-risk calculator or diagnostic product.
 
 ## Evidence gathered
 
