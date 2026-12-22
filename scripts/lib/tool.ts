@@ -15,6 +15,7 @@ const packages = {
   eslint: "eslint",
   vitest: "vitest",
   commitlint: "@commitlint/cli",
+  prettier: "prettier",
 } as const;
 
 type Tool = keyof typeof packages;

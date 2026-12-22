@@ -34,7 +34,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm issue:finish <n>`                | After the PR merges and main is green, tick criteria, post evidence, close issue  |
 | `pnpm ticket:lint [--parent] <file>`   | Check a ticket or tracking-parent body against the template                       |
 | `pnpm test:related <files>`            | Run the tests that reach the given files (iteration aid)                          |
-| `pnpm lint:changed <base>`             | Lint files changed since a base (iteration aid)                                   |
+| `pnpm lint:changed <base>`             | Format-check and lint files changed since a base (iteration aid)                  |
 | `pnpm commit:check <base> <head>`      | Check commit messages against the commit convention                               |
 | `pnpm evidence:post <n>`               | Post an evidence entry, optionally linked from a gate record issue                |
 | `pnpm bundle:check`                    | Fail when the built API Worker bundles health-domain code (a `pnpm verify` step)  |

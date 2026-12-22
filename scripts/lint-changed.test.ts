@@ -152,3 +152,26 @@ test("rejects a bad base and wrong arguments with actionable errors (spawns git)
     expect(usage.stderr).toMatch(/^Usage: pnpm lint:changed <base>/);
   }
 });
+
+test("fails on a changed file Prettier would reformat, Markdown and YAML included (spawns git, Prettier and ESLint)", (t) => {
+  const { write, commit, lint } = repository(t);
+  write("unchanged.md", "#  Left alone\n");
+  const base = commit();
+
+  write("clean.ts", "export const value = 1;\n");
+  write("clean.md", "# Title\n");
+  write("data.bin", "not a format Prettier knows\n");
+  const clean = lint([base]);
+  expect(clean.status, clean.stderr).toBe(0);
+
+  write("messy.md", "#  Title\n");
+  write("messy.yml", "key:   value\n");
+  write("messy.ts", "export const value=1\n");
+  const result = lint([base]);
+  expect(result.status).toBe(1);
+  const report = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
+  for (const file of ["messy.md", "messy.yml", "messy.ts"])
+    expect(report).toContain(file);
+  for (const file of ["unchanged.md", "clean.md", "clean.ts", "data.bin"])
+    expect(report).not.toContain(file);
+});
