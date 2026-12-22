@@ -1,7 +1,8 @@
 # Verification
 
 `pnpm verify` is the single verification entry point; the README lists its steps. CI runs the
-same `pnpm verify` in the `verify` workflow on every pull request and every push to `main`.
+same `pnpm verify` in the `verify` workflow on every push to `main` and every pull request
+outside [Markdown mode](#verify-modes).
 Work lands only through a pull request that the Mergify merge queue squash-merges
 ([ADR 0010](../adr/0010-pr-only-integration-through-a-merge-queue.md)): the `main` ruleset
 rejects a direct push and requires `Merge check`, so a change is checked before it lands.
@@ -51,7 +52,8 @@ judge an edit to the check itself, so the maintainer reviews it in the session t
 - the guardrail tests: `scripts/bundle-check.test.ts`, `scripts/commit-check.test.ts`,
   `scripts/commitlint.test.ts`, `scripts/dependency-policy.test.ts`,
   `scripts/eslint-boundaries.test.ts`, `scripts/eslint-no-comments.test.ts`,
-  `scripts/merge-check.test.ts` and `scripts/verify-seeds.test.ts`
+  `scripts/merge-check.test.ts`, `scripts/verify-mode.test.ts` and
+  `scripts/verify-seeds.test.ts`
 - `.mergify.yml`
 - the `main` ruleset (id 30151075), which requires a pull request and `Merge check`, rejects
   deletion and non-fast-forward pushes and requires linear history
@@ -88,38 +90,42 @@ review or for the ruleset.
    ([closing](tickets.md#closing)), until closeout on merge
    ([#95](https://github.com/BraveHeart-tex/Bloom/issues/95)) replaces it.
 
-The PR's checks: `verify` runs `pnpm verify` on each push and a newer push cancels the older
-head's run; `commit-metadata` checks the commits, the description and the title, and its
-`Merge check` job passes only when that check and the `verify` run for the PR's exact head both
-succeeded (`pnpm merge:check`). Editing the title or description reruns only
-`commit-metadata`, never `verify`. `Merge check` reads the runs with the default token's
-`actions: read` and fails when no `verify` run appears within 10 minutes or one has not
-finished after 40.
+The PR's checks: `verify` runs in the mode its diff selects ([verify modes](#verify-modes)) on
+each push and a newer push cancels the older head's run; `commit-metadata` checks the commits,
+the description and the title, and its `Merge check` job passes only when that check and the
+`verify` run for the PR's exact head both succeeded, with exactly one successful
+`Verify mode: <mode>` job, every job of that mode succeeded and the other mode's job skipped
+(`pnpm merge:check`). A missing, failed or contradictory mode fails it, so skipped jobs alone
+never pass. Editing the title or description reruns only `commit-metadata`, never `verify`.
+`Merge check` reads the runs and their jobs with the default token's `actions: read` and fails
+when no `verify` run appears within 10 minutes or one has not finished after 40.
 
 Mergify tests a queued PR through its own draft on a `mergify/merge-queue/` branch. There the
 metadata check passes without validation (`pnpm commit:check --event-file`), because the
-queued PR's own `Merge check` validated the metadata `main` receives, while `verify` and
-`Merge check` run as on any PR. An edit to that draft runs in its own concurrency group and
-skips both `commit-metadata` jobs, so it neither cancels the queue's gate nor publishes a
-skipped `Merge check`.
+queued PR's own `Merge check` validated the metadata `main` receives, while `verify`, in the
+mode the draft's own diff selects, and `Merge check` run as on any PR. An edit to that draft
+runs in its own concurrency group and skips both `commit-metadata` jobs, so it neither cancels
+the queue's gate nor publishes a skipped `Merge check`.
 
-## Evidence` section whose `Head commit:` names the local HEAD and links the evidence
-   comments. Validate it before creating:
-   `pnpm pr:evidence --title "<type(#n): subject>" --body-file <path>` (sets Status In Review).
-2. `gh pr create --base main --title "<type(#n): subject>" --body-file <path>`.
-3. The PR's checks: `verify` runs `pnpm verify` on each push and a newer push cancels the
-   older head's run; `commit-metadata` checks the commits, the description and the title, and
-   its `Merge check` job passes only when that check and the `verify` run for the PR's exact
-   head both succeeded (`pnpm merge:check`). Editing the title or description reruns only
-   `commit-metadata`, never `verify`. `Merge check` reads the runs with the default token's
-   `actions: read` and fails when no `verify` run appears within 10 minutes or one has not
-   finished after 40.
-4. From the PR's branch, run `pnpm pr:wait <n>` in the background and act on its `result`:
-   `passed` hands off; `failed` means fix and push; `conflict` means rebase on `origin/main`
-   and push; `head-changed` means push or pull, then wait again. After each push run
-   `pnpm pr:evidence-head <n>` before waiting again.
-5. The maintainer merges. The issue still closes through `pnpm issue:finish` on the merged
-   commit.
+## Verify modes
+
+`pnpm verify:mode` (`scripts/verify-mode.ts`) picks the `verify` workflow's mode from the
+pull request's `git diff --raw` between its merge base and head, and the `Verify mode: <mode>`
+job publishes it:
+
+- **Markdown mode** runs only `pnpm install --frozen-lockfile` and `pnpm format:check`, in the
+  `Markdown checks` job. It applies only when every changed file is an added or edited
+  regular, non-executable `.md` file under `docs/`, at `.agents/skills/<skill>/SKILL.md`, or at
+  the root `README.md`, `GLOSSARY.md` or `AGENTS.md`. `docs/dependencies.md` is excluded
+  because `scripts/dependency-policy.test.ts` reads it. `.prettierignore` skips most of
+  `docs/`, so the format check covers only the Markdown it does not ignore.
+- **Full mode** runs `pnpm verify` unchanged, in the `Full verify` job, for everything else: a
+  rename, copy, delete, type or mode change, any other path, an empty or unreadable diff, a git
+  failure, and every run that is not a `pull_request`, so every push to `main` verifies in
+  full.
+
+A Markdown file that a build, test or lint step reads leaves the allowlist in the same change
+that starts reading it.
 
 ## Evidence
 
