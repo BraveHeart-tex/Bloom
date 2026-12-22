@@ -6,10 +6,11 @@ import { runTool, type ToolOptions } from "./lib/tool.ts";
 
 const usage = `Usage: pnpm lint:changed <base>
 
-Lints the JavaScript and TypeScript files that differ from <base> (a branch, tag or SHA, such as
-origin/main) in the working tree, untracked files included and deleted files excluded, with the
-same ESLint config and --max-warnings=0 as pnpm lint. Exits 0 when no such file changed. An
-iteration aid: pnpm verify stays the final gate.`;
+Checks the files that differ from <base> (a branch, tag or SHA, such as origin/main) in the
+working tree, untracked files included and deleted files excluded: prettier --check on every one
+Prettier knows, as pnpm format:check does, then ESLint on the JavaScript and TypeScript ones with
+the same config and --max-warnings=0 as pnpm lint. Exits 0 when nothing changed or every check
+passes. An iteration aid: pnpm verify stays the final gate.`;
 
 const EXTENSIONS = new Set([".js", ".cjs", ".mjs", ".ts", ".tsx", ".jsx"]);
 const lintable = (file: string) => EXTENSIONS.has(extname(file));
@@ -78,7 +79,7 @@ function changedFiles(base: string, runner: Runner, cwd: string) {
   for (let index = 0; index + 1 < diff.length; index += 2) {
     const status = diff[index];
     const file = diff[index + 1];
-    if (!file || !lintable(file)) continue;
+    if (!file) continue;
     if (status !== "D") files.add(file);
     else if (files.has(file) && matchesBase(runner, cwd, commit, file))
       files.delete(file);
@@ -86,8 +87,7 @@ function changedFiles(base: string, runner: Runner, cwd: string) {
 
   return [...files].filter(
     (file) =>
-      lintable(file) &&
-      statSync(join(cwd, file), { throwIfNoEntry: false })?.isFile(),
+      file && statSync(join(cwd, file), { throwIfNoEntry: false })?.isFile(),
   );
 }
 
@@ -102,18 +102,32 @@ export function lintChanged(
   const [base, ...rest] = args;
   if (!base || rest.length) return failed(new Error(usage));
   try {
-    const files = changedFiles(base, runner, cwd);
+    const files = changedFiles(base, runner, cwd).map((file) => `./${file}`);
     if (!files.length) return { status: 0 };
-    return runTool(
-      "eslint",
-      [
-        "--max-warnings=0",
-        "--no-warn-ignored",
-        "--",
-        ...files.map((file) => `./${file}`),
-      ],
-      { cwd, stdio },
-    );
+    const outcomes = [
+      runTool(
+        "prettier",
+        ["--check", "--ignore-unknown", "--log-level=warn", "--", ...files],
+        { cwd, stdio },
+      ),
+    ];
+    const scripts = files.filter(lintable);
+    if (scripts.length)
+      outcomes.push(
+        runTool(
+          "eslint",
+          ["--max-warnings=0", "--no-warn-ignored", "--", ...scripts],
+          { cwd, stdio },
+        ),
+      );
+    const status = outcomes.some((outcome) => outcome.status !== 0) ? 1 : 0;
+    if (stdio !== "pipe") return { status };
+    const joined = (key: "stdout" | "stderr") =>
+      outcomes
+        .map((outcome) => outcome[key])
+        .filter(Boolean)
+        .join("\n");
+    return { status, stdout: joined("stdout"), stderr: joined("stderr") };
   } catch (error) {
     return failed(error);
   }
