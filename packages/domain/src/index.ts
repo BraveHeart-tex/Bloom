@@ -20,3 +20,27 @@ export {
   validateOngoingContraceptionContext,
 } from "./prediction-context";
 export type { OngoingContraceptionContext } from "./prediction-context";
+export {
+  dischargeDescriptors,
+  energyValues,
+  flowValues,
+  moodValues,
+  spottingValues,
+  symptomIntensities,
+  symptoms,
+  validateDailyObservation,
+} from "./daily-observation";
+export type {
+  DailyObservation,
+  Discharge,
+  Symptom,
+  SymptomIntensity,
+} from "./daily-observation";
+export {
+  activityLabels,
+  currentProtectionMethodVocabularyVersion,
+  orgasmAnswers,
+  protectionMethodVocabularies,
+  validateSexualEncounter,
+} from "./sexual-encounter";
+export type { ProtectionMethod, SexualEncounter } from "./sexual-encounter";
