@@ -120,18 +120,14 @@ export function lintChanged(
           { cwd, stdio },
         ),
       );
+    const status = outcomes.some((outcome) => outcome.status !== 0) ? 1 : 0;
+    if (stdio !== "pipe") return { status };
     const joined = (key: "stdout" | "stderr") =>
       outcomes
         .map((outcome) => outcome[key])
         .filter(Boolean)
-        .join("\n") || undefined;
-    return {
-      status: outcomes.some((outcome) => outcome.status !== 0) ? 1 : 0,
-      ...(stdio === "pipe" && {
-        stdout: joined("stdout"),
-        stderr: joined("stderr"),
-      }),
-    };
+        .join("\n");
+    return { status, stdout: joined("stdout"), stderr: joined("stderr") };
   } catch (error) {
     return failed(error);
   }
