@@ -1,0 +1,113 @@
+---
+name: design-ticket
+description: Run a Bloom design ticket from directions on a Design canvas to product-owner approval, the frame table and build tickets that cite frames by ID. Use for a design ticket, design directions, a design review round, design approval, or rewriting a build ticket to cite approved frames.
+user-invocable: true
+---
+
+A design ticket ends with an approved page on its Design canvas, an approval entry, an
+`## Approved design` table, and build tickets that cite its frames by ID; then it closes. You
+act as the designer. The rules (canvas pages, frame names and IDs, approval, citations) are in
+[docs/agents/design.md](../../../docs/agents/design.md); read it once. Invoked without a design
+ticket: ask what to design. Work that needs approval and has no design ticket gets one first,
+from [templates/design-ticket.md](templates/design-ticket.md) and `pnpm issue:create --state
+ready-for-human`. Worked example: #15 (U1 visual concepts).
+
+Work **lean**: the "Work lean" list in [implement-issue](../implement-issue/SKILL.md) governs
+every step here. Read the Design type's own instructions (the canvas's `SKILL.md`) once, before
+the first canvas write, and only its Creating, Checking and Revising sections. Read canvas
+files you need by path, and of the type's `artifact-type/` files only the references its
+instructions send you to.
+
+Write `<n>` for the design ticket's number; examples show `15`.
+
+## Steps
+
+1. **Load the issue.** Handed off from implement-issue: reuse its `issue.json` and `base`.
+   Otherwise follow implement-issue step 1.
+   _Done when_ the issue is In Progress and `base` is saved. A refusal stops the run: report it
+   and ask.
+
+2. **Map states.** Name the target screens. Read the spec's
+   [presentation contracts](../../../docs/spec/README.md#presentation-contracts) and the rule
+   sections the ticket cites, then the `## Approved design` tables of earlier design tickets
+   (`scripts/gh.sh issue list --state closed --search 'Design: in:title'`, plus #15). List
+   every screen and state the criteria name, with its copy from the spec, and the approved
+   frames to reuse by ID.
+   _Done when_ each criterion maps to at least one listed state and every reused frame is
+   named by ID.
+
+3. **Draw three directions** on the canvas page `round1`
+   ([canvas](../../../docs/agents/design.md#canvas)): create the canvas from the Design type
+   titled `Bloom #<n> <topic>`, or add the page to the ticket's canvas. Each direction is a row
+   of `<L>-<Screen>-<state>` frames from the approved material; shared states are
+   `S-<Screen>-<state>`. Give each row its title note, its pitch-and-trade-offs sticky, and
+   add one recommendation sticky. Draw only what is new; place reused frames' IDs on the
+   sticky instead of redrawing them. A ticket that names fewer directions gets that many.
+   _Done when_ every listed state has a frame in each direction (or an `S-` frame), and the
+   recommendation names one direction with its reasons.
+
+4. **Check every frame.** Run the Design type's "Checking a new canvas" pass on each frame,
+   then check against the rules: 402x874 portrait, safe-area bands for the installed app and
+   for Safari where they differ, a non-color cue per state, spec copy, and WCAG 2.2 contrast
+   computed (sRGB relative luminance) for every new text and indicator color pair. Fix in one
+   pass.
+   _Done when_ every frame passes and you have a contrast table for the new pairs.
+
+5. **Get the pick.** Send the product owner the round's page link and ask which direction to
+   take, recommended first (`AskUserQuestion` in Claude Code). Requested changes go on a new
+   page `round<k+1>`; repeat steps 3-5 there.
+   _Done when_ the product owner has named one direction.
+
+6. **Complete the approved page.** Add the page `approved`, named `Direction <L> · all
+states`, and copy the winner's frames to it under their `<L>-` stems, adding every listed
+   state still missing and the Safari variants. Run step 4 on the page. Send the page link
+   and ask for approval of the whole page and of each open spec choice; repeat on requested
+   changes. Then record the canvas version with `get_artifact`.
+   _Done when_ the product owner has approved the page, the frames on it match the step 2
+   list, and the version is saved to `/tmp/bloom-issue-<n>/canvas-version`.
+
+7. **Record the decisions.** For each decision that settles a spec choice or refines copy,
+   rewrite its rule in place in the spec or discovery docs
+   ([approval](../../../docs/agents/design.md#approval)). Commit and push as
+   `docs(#<n>): …` and wait for green per implement-issue steps 7-9. Skip when nothing
+   changed.
+   _Done when_ every decision sits at its rule on `main` with a green `verify` run, or there is
+   no decision.
+
+8. **Post the approval entry** from [templates/approval-entry.md](templates/approval-entry.md)
+   with `pnpm evidence:post <n> --from <file>`; add `--gate U1 --item <i>` when it counts
+   toward U1. Save the printed URL to `/tmp/bloom-issue-<n>/approval-url`.
+   _Done when_ the read-back entry names the canvas version and every approved frame with its
+   non-color cue.
+
+9. **Add the frame table** to the design ticket's description as `## Approved design`, from
+   [templates/approved-design.md](templates/approved-design.md), per
+   [changing scope](../../../docs/agents/tickets.md#changing-scope): `pnpm ticket:lint`, edit,
+   read back, comment what changed. A criterion the frames do not meet moves to a follow-up
+   ticket first.
+   _Done when_ the read-back description lists every approved frame by ID with what it shows.
+
+10. **List data needs.** Match every frame rule to what supplies it
+    ([data needs](../../../docs/agents/design.md#data-needs)): a domain function, local
+    command or query, spec rule, or an owning ticket's criterion. A need nothing supplies
+    becomes a criterion on its owner, a new ticket, or a question for the product owner.
+    _Done when_ the table (need, frames, met by) is posted on the design ticket and every row
+    names what meets it or the product owner's drop.
+
+11. **Write the build tickets.** Give each ticket that builds approved frames a `## Frames`
+    section from [templates/frames.md](templates/frames.md), and cite frame IDs in its
+    criteria ([citations](../../../docs/agents/design.md#citations)). Split by screen when a
+    ticket would pass eight criteria ([shape](../../../docs/agents/tickets.md#shape)). Rewrite
+    an existing ticket per changing scope; create a new one with `pnpm issue:create`, blocked
+    by what it needs.
+    _Done when_ every approved frame has exactly one owning ticket, every body passes
+    `pnpm ticket:lint`, and every rewritten ticket has its scope comment.
+
+12. **Finish.** No commit in step 7:
+    `pnpm issue:finish <n> --existing-evidence "$(cat /tmp/bloom-issue-<n>/approval-url)"`.
+    Otherwise `pnpm issue:finish <n> --evidence <file> --commit <sha>` with the approval entry
+    in Artifacts ([closing](../../../docs/agents/tickets.md#closing)).
+    _Done when_ the issue is closed with ticked criteria and its evidence named.
+
+Report: the canvas and approved-page links, the approval entry, the build tickets and their
+frames, what failed, what's next.

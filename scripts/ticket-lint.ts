@@ -5,7 +5,8 @@ const usage = `Usage: pnpm ticket:lint <body file>
 
 Checks a non-parent Bloom ticket body against the ticket template and prints each problem as a
 sentence. Exits 0 when it finds none. Parent and map tickets have their own shape and are not
-linted. Rules: docs/agents/issue-tracker.md, under Ticket template.`;
+linted. Rules: docs/agents/issue-tracker.md, under Ticket template; frame citations:
+docs/agents/design.md, under Citations.`;
 
 const required = [
   "What to build",
@@ -20,6 +21,8 @@ const optional = [
   "Verification evidence",
   "Evidence to collect",
   "Gate status",
+  "Approved design",
+  "Frames",
 ];
 
 /** The `## ` sections of a ticket body in order, outside code fences, with their lines. */
@@ -47,6 +50,36 @@ const gateHolds =
 /** GitHub's issue-closing keywords followed by an issue reference. */
 const closing =
   /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:[\w.-]+\/[\w.-]+#\d+|#\d+|https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+)/gi;
+
+/** A design frame ID: the design ticket's number, a middle dot and the canvas artboard's stem. */
+const frameId = /\b\d+·[A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*/g;
+/** Prose pointing at approved design work, which must then name the frames it means. */
+const approvedWork = /\bapproved\s+(?:U1\s+)?(?:frames?|concepts?)\b/i;
+
+/** Frame citations: approved work named by ID, and every frame under ## Frames proven by a criterion. */
+function frameProblems(
+  body: string,
+  found: readonly { name: string; lines: string[] }[],
+) {
+  const problems: string[] = [];
+  const mention = approvedWork.exec(body);
+  if (mention && !body.match(frameId))
+    problems.push(
+      `The body mentions "${mention[0]}" without a frame ID; cite each frame as <issue>·<frame>, such as 15·A-Today-3-window.`,
+    );
+  const text = (name: string) =>
+    found.find((section) => section.name === name)?.lines.join("\n") ?? "";
+  if (!found.some(({ name }) => name === "Frames")) return problems;
+  const owned = new Set(text("Frames").match(frameId));
+  if (!owned.size) problems.push("The section ## Frames names no frame ID.");
+  const cited = new Set(text("Acceptance criteria").match(frameId));
+  for (const frame of owned)
+    if (!cited.has(frame))
+      problems.push(
+        `The frame ${frame} under ## Frames is cited by no acceptance criterion; name it in the criterion that proves it.`,
+      );
+  return problems;
+}
 
 /** Checkbox criteria, 1-8 of them. Indented lines continue the criterion above. */
 function criteriaProblems(lines: readonly string[]) {
@@ -106,6 +139,7 @@ export function lintTicket(body: string): string[] {
       problems.push(`The section ## ${name} is empty.`);
   const criteria = found.find(({ name }) => name === "Acceptance criteria");
   if (criteria) problems.push(...criteriaProblems(criteria.lines));
+  problems.push(...frameProblems(body, found));
   for (const match of new Set(body.match(closing)))
     problems.push(
       `The body uses the closing keyword "${match}"; name the issue without close, fix or resolve.`,

@@ -139,3 +139,64 @@ test("ignores headings inside code fences", () => {
 
   expect(lintTicket(body)).toEqual([]);
 });
+
+/** ticket20 as a build ticket that cites approved design frames. */
+const buildTicket = (frames: string, criterion: string) =>
+  criteria([criterion]).replace(
+    "## Verification evidence",
+    `## Frames\n${frames}\n\n## Verification evidence`,
+  );
+
+const framesTable = [
+  "| Frame | Proof | State setup |",
+  "| --- | --- | --- |",
+  "| 15·A-Today-1-no-history | Today journey | empty history |",
+  "| 15·A-Today-3-window | Today journey | three periods |",
+].join("\n");
+
+test("accepts the Approved design and Frames sections", () => {
+  const designTicket = ticket20.replace(
+    "## Out of scope",
+    "## Approved design\n| Frame | Shows |\n| --- | --- |\n| 15·A-Settings | Settings |\n\n## Out of scope",
+  );
+
+  expect(lintTicket(designTicket)).toEqual([]);
+  expect(
+    lintTicket(
+      buildTicket(
+        framesTable,
+        "- [ ] Today shows the empty and window states (15·A-Today-1-no-history, 15·A-Today-3-window).",
+      ),
+    ),
+  ).toEqual([]);
+});
+
+test("rejects approved frames or concepts mentioned without a frame ID", () => {
+  const body = ticket20.replace(
+    "- `GLOSSARY.md`",
+    "- `GLOSSARY.md`\n- Apply the approved concepts from #15.",
+  );
+
+  expect(lintTicket(body)).toEqual([
+    'The body mentions "approved concepts" without a frame ID; cite each frame as <issue>·<frame>, such as 15·A-Today-3-window.',
+  ]);
+  expect(
+    lintTicket(body.replace("from #15.", "from #15 (15·A-Calendar).")),
+  ).toEqual([]);
+});
+
+test("rejects a Frames entry that no acceptance criterion cites", () => {
+  expect(
+    lintTicket(
+      buildTicket(
+        framesTable,
+        "- [ ] Today shows the empty state (15·A-Today-1-no-history).",
+      ),
+    ),
+  ).toEqual([
+    "The frame 15·A-Today-3-window under ## Frames is cited by no acceptance criterion; name it in the criterion that proves it.",
+  ]);
+  expect(
+    lintTicket(buildTicket("| Frame | Proof |", "- [ ] Today renders.")),
+  ).toEqual(["The section ## Frames names no frame ID."]);
+});

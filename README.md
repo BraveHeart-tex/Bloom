@@ -22,7 +22,7 @@ Evidence is posted as comments on GitHub issues, never committed; see [evidence]
 
 ## Recipes
 
-Deterministic scripts for recurring work. Each prints its usage with `--help`. The agent skills in [.agents/skills](.agents/skills/) (`triage-issue`, `plan-issue-run`, `implement-issue`) run them in order; the workflow is in [tickets](docs/agents/tickets.md) and [verification](docs/agents/verification.md).
+Deterministic scripts for recurring work. Each prints its usage with `--help`. The agent skills in [.agents/skills](.agents/skills/) (`triage-issue`, `plan-issue-run`, `implement-issue`, and `design-ticket` for designs) run them in order; the workflow is in [tickets](docs/agents/tickets.md) and [verification](docs/agents/verification.md).
 
 | Recipe                                 | Purpose                                                                           |
 | -------------------------------------- | --------------------------------------------------------------------------------- |

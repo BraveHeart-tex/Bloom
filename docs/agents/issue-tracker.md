@@ -40,10 +40,13 @@ first. A ticket body has:
   `**Traceability:**` line.
 - The sections `## What to build`, `## Read`, `## Preserve`, `## Acceptance criteria` and
   `## Escalate when`, each once and nonempty. The only other sections are `## Out of scope`,
-  `## Verification evidence`, `## Evidence to collect` and `## Gate status`.
+  `## Verification evidence`, `## Evidence to collect`, `## Gate status`, and for design work
+  `## Approved design` and `## Frames` ([design](design.md)).
 - 1-8 acceptance criteria, each a `- [ ]` checkbox. No criterion names a gate bypass, such as
   `--no-verify`, a force push or pushing without `pnpm verify`.
 - No closing keyword (close, fix or resolve followed by an issue reference).
+- A mention of approved frames or concepts names a frame ID (`<n>·<stem>`), and every frame under
+  `## Frames` is cited by an acceptance criterion ([citations](design.md#citations)).
 
 ## Project Status lifecycle
 

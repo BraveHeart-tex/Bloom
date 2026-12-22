@@ -2,7 +2,7 @@
 
 ### Workflow
 
-Run issue work through the repo skills in `.agents/skills/` (`/triage-issue`, `/plan-issue-run`, `/implement-issue`) and the `pnpm` recipes the README lists. Selecting and closing tickets is in `docs/agents/tickets.md`; validation order and pushing are in `docs/agents/verification.md`.
+Run issue work through the repo skills in `.agents/skills/` (`/triage-issue`, `/plan-issue-run`, `/implement-issue`, `/design-ticket`) and the `pnpm` recipes the README lists. Selecting and closing tickets is in `docs/agents/tickets.md`; validation order and pushing are in `docs/agents/verification.md`.
 
 ### Issue tracker
 
@@ -19,6 +19,10 @@ Single-context layout: root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/doma
 ### Commits
 
 Commit messages follow `type(#n): subject` with no trailers or attribution lines; CI checks every commit pushed to `main`. See `docs/agents/commits.md`.
+
+### Design
+
+A look that needs the product owner's approval gets a `Design:` ticket, run with `/design-ticket` on a claude.ai Design canvas; build tickets cite approved frames by ID, such as `15·A-Today-3-window`. See `docs/agents/design.md`.
 
 ### Evidence
 

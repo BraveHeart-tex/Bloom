@@ -43,6 +43,8 @@ Work **lean** throughout:
    [shape](../../../docs/agents/tickets.md#shape). If it bundles independently shippable
    outcomes or will not fit one context window: stop, propose a split by layer, and ask. On
    approval, rescope per [changing scope](../../../docs/agents/tickets.md#changing-scope).
+   A design ticket (title `Design: …`) continues in
+   [design-ticket](../design-ticket/SKILL.md) from its step 2 with this `issue.json` and `base`.
    _Done when_ the issue is one tracer bullet, or the user approved building it as it is.
 
 3. **Find the owner and its rules.** Read the files the issue's `## Read` section names, else

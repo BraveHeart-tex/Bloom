@@ -1,0 +1,99 @@
+# Design
+
+How a Bloom screen's design is drawn, approved and handed to the tickets that build it. The
+[`design-ticket` skill](../../.agents/skills/design-ticket/SKILL.md) follows these rules. The
+approved visual direction is in the
+[U1 record](../discovery/period-tracker.md#u1-visual-direction-and-remaining-spec-choices);
+behavior and copy contracts are in the [spec](../spec/README.md#presentation-contracts). A design
+draws them and never changes them: a design that needs a behavior change escalates it.
+
+## Design tickets
+
+Work needs a design ticket first when its look needs the product owner's approval and no
+approved frame covers it: a new screen, state, dialog or component treatment. A build ticket
+that only reuses approved frames needs none.
+
+- Title `Design: <flow>`, Executor `coding agent with product-owner approval`, written from the
+  [design-ticket template](../../.agents/skills/design-ticket/templates/design-ticket.md) and
+  created with `pnpm issue:create --state ready-for-human`, blocking each build ticket it feeds.
+- It owns the design, its approval and the frame citations in its build tickets. The build
+  tickets own building the frames.
+- [#15](https://github.com/BraveHeart-tex/Bloom/issues/15) (U1 visual concepts) is the worked
+  example.
+
+## Canvas
+
+Each design ticket has one claude.ai Design canvas, titled `Bloom #<n> <topic>`, private to the
+product owner. Canvas content uses synthetic data only
+([content rule](evidence.md#content-rule)).
+
+- **Pages.** One page per review round (`round1`, `round2`, …) shows the directions side by
+  side: one row per direction under a title note `Direction <L> "<name>"`, a sticky with its
+  pitch and trade-offs, and one recommendation sticky naming a single direction with its
+  reasons. After the pick, the page `approved`, named `Direction <L> · all states`, holds the
+  winner's frame for every listed state. Round pages stay as the record; only `approved` is
+  citable.
+- **Frames.** Artboards of 402x874 CSS px in portrait, the
+  [primary visual viewport](../spec/README.md#presentation-contracts), at
+  `project/<L>-<Screen>-<state>.dc.html`: the direction letter, the screen and the state in
+  kebab case, such as `A-Today-3-window`. A state every direction shares uses `S` for the
+  letter. Where the installed app and iOS Safari differ (safe-area insets, the browser
+  toolbar), add the Safari variant with a `-safari` suffix. The artboard title reads
+  `<Screen> <k> · <state>`.
+- **Material.** Earlier approved frames (read their `.dc.html` from their canvas) and, once
+  [#35](https://github.com/BraveHeart-tex/Bloom/issues/35) lands, the production tokens and
+  primitives. New work extends the approved direction; a new direction needs the product
+  owner's ask.
+- **Every frame** carries a non-color cue for its state, copy from the spec's contracts, and
+  text and indicator colors at WCAG 2.2 AA (4.5:1 text, 3:1 large text and non-text),
+  computed for every new color pair.
+
+## Frame IDs
+
+A frame ID is `<n>·<stem>`: the design ticket's number, a middle dot, and the artboard's file
+name without `.dc.html`. `15·A-Today-3-window` is `A-Today-3-window.dc.html` on #15's approved
+page. Link a frame as `<canvas URL>#artboard-<stem>` and a page with the `#page-…` link the
+canvas gives.
+
+Approved frames are frozen. A change to one is a new design ticket, whose approved frame gets
+that ticket's number and names the frame it supersedes; build tickets citing the old ID move to
+the new one in the same rescope.
+
+## Approval
+
+- **Entry.** The approval is an evidence entry on the design ticket, posted with
+  `pnpm evidence:post <n> --from <file>` from the
+  [approval template](../../.agents/skills/design-ticket/templates/approval-entry.md): the
+  direction picked and the ones compared, the canvas URL and version, every approved frame
+  with its non-color cue, contrast values, the decisions made in review and what was not
+  verified. Its commit is the `origin/main` head the design was drawn against. A design that
+  counts toward U1 also posts the gate link with `--gate U1 --item <i>`
+  ([where to post](evidence.md#where-to-post)).
+- **Decisions.** A decision that settles a spec choice or refines copy is rewritten in place
+  at its rule in the spec or discovery docs, as `docs(#<n>): …`, pushed and green before the
+  ticket closes ([verification](verification.md#validation-order)).
+- **Frame table.** The design ticket's description gains an `## Approved design` section from
+  the [frame table template](../../.agents/skills/design-ticket/templates/approved-design.md):
+  every approved frame by ID with what it shows
+  ([changing scope](tickets.md#changing-scope)).
+- **Closing.** With no commit, `pnpm issue:finish <n> --existing-evidence <approval URL>`. With
+  a decisions commit, `pnpm issue:finish <n> --evidence <file> --commit <sha>`, whose
+  Artifacts link the approval entry ([closing](tickets.md#closing)).
+
+## Data needs
+
+Every frame rule shows something the app must know or do: "Today 3: the possible-start window
+dates from P1". Before writing build tickets, match each to the domain function, local
+command or query, or spec rule that supplies it, or to the criterion of the ticket that will.
+A need nothing supplies becomes a criterion on its owning ticket, a ticket of its own, or a
+question for the product owner. Post the table (need, frames, met by) as a comment on the
+design ticket.
+
+## Citations
+
+A ticket that builds approved frames has a `## Frames` section from the
+[Frames template](../../.agents/skills/design-ticket/templates/frames.md): one row per frame it
+owns, with the test or visual review that proves it and the setup that reaches a non-default
+state. Every approved frame has exactly one owning ticket. Its criteria cite the frames they
+prove by ID. `pnpm ticket:lint` rejects a frame under `## Frames` that no criterion cites, and
+any mention of approved frames or concepts that names no frame ID.

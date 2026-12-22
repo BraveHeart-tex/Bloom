@@ -1,7 +1,8 @@
 # Tickets
 
 How a Bloom issue is selected, shaped, rescoped and closed so an agent can finish it without
-guessing. The `triage-issue`, `plan-issue-run` and `implement-issue` skills follow these rules.
+guessing. The `triage-issue`, `plan-issue-run`, `implement-issue` and `design-ticket` skills follow these rules;
+design tickets and frame citations are in [design](design.md).
 Labels are in [triage labels](triage-labels.md); creating, reading and the ticket template are in
 the [issue tracker](issue-tracker.md). Product behavior lives in the
 [MVP spec](../spec/README.md) and the [ADRs](../adr/): an issue cites and narrows it, never
