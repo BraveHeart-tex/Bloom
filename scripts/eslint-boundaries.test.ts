@@ -1,6 +1,7 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ESLint } from "eslint";
-import { describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 const root = join(import.meta.dirname, "..");
 
@@ -160,4 +161,21 @@ describe("only apps/web/src/reminders/ uses reminder-instruction contracts and F
       'import { instruction } from "@bloom/contracts/reminders";\nimport { getToken } from "firebase/messaging";\nimport { send } from "./fcm/adapter";',
     ],
   ]);
+});
+
+describe("pnpm lint skips other sessions' git worktrees, which CI never sees", () => {
+  const worktrees = join(root, ".claude/worktrees");
+  let fixture: string;
+  beforeAll(() => {
+    mkdirSync(worktrees, { recursive: true });
+    fixture = mkdtempSync(join(worktrees, "lint-fixture-"));
+    writeFileSync(join(fixture, "stray.ts"), "export const stray = 1;\n");
+  });
+  afterAll(() => {
+    rmSync(fixture, { recursive: true, force: true });
+  });
+
+  test("a worktree folder holds no lintable file", async () => {
+    await expect(eslint.lintFiles([fixture])).rejects.toThrow(/are ignored/);
+  });
 });

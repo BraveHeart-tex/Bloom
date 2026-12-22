@@ -67,7 +67,12 @@ const featureStore = [
 ];
 
 export default defineConfig(
-  globalIgnores(["**/dist/", "**/.wrangler/", "**/node_modules/"]),
+  globalIgnores([
+    "**/dist/",
+    "**/.wrangler/",
+    "**/node_modules/",
+    ".claude/worktrees/",
+  ]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,
