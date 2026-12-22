@@ -1,7 +1,7 @@
 import { checkPeriodOverlap, today, validatePeriod } from "@bloom/domain";
-import type { DeviceClock, Period } from "@bloom/domain";
+import type { DeviceClock, Invalid, Period } from "@bloom/domain";
 import type { StoredPeriod } from "./databases";
-import type { CommandResult, Conflict, Invalid } from "./results";
+import type { CommandResult, Conflict } from "./results";
 import { runCommand } from "./runner";
 import type { CommandContext, Outcome } from "./runner";
 

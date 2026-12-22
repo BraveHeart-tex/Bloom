@@ -1,4 +1,4 @@
-import type { InvalidReason } from "@bloom/domain";
+import type { Invalid } from "@bloom/domain";
 import type { StoredPeriod } from "./databases";
 
 type StorageFailureCode = "quota-exceeded" | "unavailable" | "interrupted";
@@ -7,11 +7,6 @@ interface Committed<T> {
   readonly kind: "committed";
   readonly dataRevision: number;
   readonly value: T;
-}
-
-export interface Invalid {
-  readonly kind: "invalid";
-  readonly reasons: readonly InvalidReason[];
 }
 
 export type Conflict =
