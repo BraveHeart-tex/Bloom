@@ -25,6 +25,7 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 | `typescript`                       | root                               | Strict type check (`tsc --build`)                                                                           |
 | `eslint`, `@eslint/js`             | root                               | Lint                                                                                                        |
 | `typescript-eslint`                | root                               | Type-aware lint rules                                                                                       |
+| `@vitest/eslint-plugin`            | root                               | Lint rules that block skipped, focused, assertion-free and conditional tests (ADR 0011 guardrails)          |
 | `prettier`                         | root                               | Formatting check                                                                                            |
 | `knip`                             | root                               | Unused file, export and dependency check                                                                    |
 | `vitest`                           | root, `@bloom/api`, `@bloom/tests` | Test runner                                                                                                 |

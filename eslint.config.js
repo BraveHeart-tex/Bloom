@@ -1,5 +1,6 @@
 import js from "@eslint/js";
 import { defineConfig, globalIgnores } from "eslint/config";
+import vitest from "@vitest/eslint-plugin";
 import tseslint from "typescript-eslint";
 import { noComments } from "./scripts/eslint/no-comments.ts";
 
@@ -54,16 +55,35 @@ const reminderInstructions = [
   },
 ];
 
-const featureStore = [
+const localStore = [
   {
     group: ["dexie", "dexie/**", "dexie-*"],
-    message: "Feature views use local commands and queries, never Dexie.",
+    message:
+      "ADR 0011: Dexie is used only inside apps/web/src/local/; call the local command/query interface instead.",
   },
   {
     regex: String.raw`(^|/)local/.`,
     message:
-      "Feature views import the local command/query interface from the local/ root only.",
+      "ADR 0011: import the local command/query interface from the local/ root only; its databases and internals stay in apps/web/src/local/.",
   },
+];
+
+const compositionRootsOnly =
+  "ADR 0011: the real clock and randomness are read only in the composition roots apps/web/src/local/local-store.ts and apps/api/src/index.ts and injected from there.";
+
+const clockAndRandomness = [
+  { object: "Date", property: "now" },
+  { object: "Math", property: "random" },
+  { object: "performance", property: "now" },
+  { property: "randomUUID" },
+  { property: "getRandomValues" },
+].map((restriction) => ({ ...restriction, message: compositionRootsOnly }));
+
+const testAssertions = [
+  "expect",
+  "expectTypeOf",
+  "expectBlocked",
+  "expectAllowed",
 ];
 
 export default defineConfig(
@@ -188,21 +208,79 @@ export default defineConfig(
     },
   },
   {
-    name: "bloom/web-reminder-boundary",
+    name: "bloom/web-boundary",
     files: ["apps/web/src/**"],
-    ignores: ["apps/web/src/reminders/**"],
+    ignores: ["apps/web/src/local/**", "apps/web/src/reminders/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [...reminderInstructions, ...localStore] },
+      ],
+    },
+  },
+  {
+    name: "bloom/web-local-boundary",
+    files: ["apps/web/src/local/**"],
     rules: {
       "no-restricted-imports": ["error", { patterns: reminderInstructions }],
     },
   },
   {
-    name: "bloom/feature-boundary",
-    files: ["apps/web/src/features/**"],
+    name: "bloom/web-reminders-boundary",
+    files: ["apps/web/src/reminders/**"],
     rules: {
-      "no-restricted-imports": [
+      "no-restricted-imports": ["error", { patterns: localStore }],
+    },
+  },
+  {
+    name: "bloom/composition-roots",
+    files: ["apps/**"],
+    ignores: ["apps/web/src/local/local-store.ts", "apps/api/src/index.ts"],
+    rules: {
+      "no-restricted-properties": ["error", ...clockAndRandomness],
+      "no-restricted-syntax": [
         "error",
-        { patterns: [...reminderInstructions, ...featureStore] },
+        {
+          selector: "NewExpression[callee.name='Date']",
+          message: compositionRootsOnly,
+        },
+        {
+          selector: "CallExpression[callee.name='Date']",
+          message: compositionRootsOnly,
+        },
       ],
+    },
+  },
+  {
+    name: "bloom/no-console",
+    files: ["apps/**", "packages/**"],
+    rules: { "no-console": "error" },
+  },
+  {
+    name: "bloom/exhaustive-results",
+    files: ["**/*.{ts,tsx,mts,cts}"],
+    rules: {
+      "@typescript-eslint/switch-exhaustiveness-check": [
+        "error",
+        { considerDefaultExhaustiveForUnions: false },
+      ],
+    },
+  },
+  {
+    name: "bloom/test-shortcuts",
+    files: ["**/*.test.{ts,tsx}"],
+    plugins: { vitest },
+    rules: {
+      "vitest/no-disabled-tests": "error",
+      "vitest/no-focused-tests": "error",
+      "vitest/expect-expect": [
+        "error",
+        { assertFunctionNames: testAssertions },
+      ],
+      "vitest/valid-expect": ["error", { maxArgs: 2 }],
+      "vitest/no-conditional-expect": "error",
+      "vitest/no-identical-title": "error",
+      "vitest/no-standalone-expect": "error",
     },
   },
 );

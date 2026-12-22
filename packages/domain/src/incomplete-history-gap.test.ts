@@ -17,14 +17,10 @@ describe("incomplete history gap validation", () => {
     const result = validateIncompleteHistoryGap({
       anchor: { kind: "before-earliest", earliest: "period-a" },
     });
-    expect(result.kind).toBe("valid");
-    if (result.kind === "valid") {
-      expect(Object.keys(result.value)).toEqual(["anchor"]);
-      expect(Object.keys(result.value.anchor).sort()).toEqual([
-        "earliest",
-        "kind",
-      ]);
-    }
+    expect(result).toStrictEqual({
+      kind: "valid",
+      value: { anchor: { kind: "before-earliest", earliest: "period-a" } },
+    });
   });
 
   test.each([

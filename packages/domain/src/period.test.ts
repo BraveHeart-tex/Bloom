@@ -168,17 +168,14 @@ describe("period overlap", () => {
             return otherAt !== undefined && intersects(candidateAt, otherAt);
           });
           const result = checkPeriodOverlap(periodAt(candidateAt), others);
-          if (expected.length === 0) {
-            expect(result.kind).toBe("accepted");
-          } else {
-            expect(result.kind).toBe("conflict");
-            if (result.kind === "conflict") {
-              expect(result.conflicts).toHaveLength(expected.length);
-              result.conflicts.forEach((conflict, index) => {
-                expect(conflict).toBe(expected[index]);
-              });
-            }
-          }
+          const conflicts = result.kind === "conflict" ? result.conflicts : [];
+          expect(result.kind).toBe(
+            expected.length === 0 ? "accepted" : "conflict",
+          );
+          expect(conflicts).toHaveLength(expected.length);
+          conflicts.forEach((conflict, index) => {
+            expect(conflict).toBe(expected[index]);
+          });
         },
       ),
     );
@@ -242,9 +239,9 @@ describe("period overlap", () => {
             history.map((entry) => Object.freeze(entry)),
           );
           expect(result).toEqual({ kind: "accepted", period: candidate });
-          if (result.kind === "accepted") {
-            expect(result.period).toBe(candidate);
-          }
+          expect(result.kind === "accepted" ? result.period : result).toBe(
+            candidate,
+          );
           expect(history).toEqual(snapshot);
           history.forEach((entry, index) => {
             expect("end" in entry).toBe(snapshot[index]?.end !== undefined);
@@ -264,11 +261,13 @@ describe("period overlap", () => {
           const snapshot = others.map((entry) => ({ ...entry }));
           const result = checkPeriodOverlap(periodAt(candidateAt), others);
           expect(others).toEqual(snapshot);
-          if (result.kind === "conflict") {
-            expect(Object.keys(result).sort()).toEqual(["conflicts", "kind"]);
-            for (const conflict of result.conflicts) {
-              expect(others).toContain(conflict);
-            }
+          const conflict =
+            result.kind === "conflict"
+              ? result
+              : { kind: "conflict", conflicts: [] };
+          expect(Object.keys(conflict).sort()).toEqual(["conflicts", "kind"]);
+          for (const period of conflict.conflicts) {
+            expect(others).toContain(period);
           }
         },
       ),
