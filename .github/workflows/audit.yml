@@ -1,0 +1,63 @@
+name: audit
+
+# Vulnerability scan of the committed lockfile, kept out of `pnpm verify` so verify makes no
+# advisory-database call. Exceptions are single advisories in `audit.ignore` of
+# pnpm-workspace.yaml, each justified in docs/dependencies.md; see docs/agents/dependencies.md.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.event_name == 'push' && github.sha || github.event_name }}
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm audit
+
+  # Proves the scan still finds advisories: the same `pnpm audit` must fail on a committed
+  # lockfile that pins minimist 1.2.5 (GHSA-xvch-5gv4-984h).
+  audit-detects-fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: pnpm audit fails on the vulnerable fixture
+        working-directory: scripts/fixtures/audit-vulnerable
+        run: |
+          set +e
+          pnpm audit > "$RUNNER_TEMP/audit.log" 2>&1
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/audit.log"
+          if [ "$status" -eq 0 ]; then
+            echo "::error::pnpm audit passed on a lockfile with a known advisory"
+            exit 1
+          fi
+          grep -q GHSA-xvch-5gv4-984h "$RUNNER_TEMP/audit.log" || {
+            echo "::error::pnpm audit failed without reporting GHSA-xvch-5gv4-984h"
+            exit 1
+          }

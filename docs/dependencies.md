@@ -1,6 +1,6 @@
 # Dependencies
 
-Every direct dependency, its workspace and its purpose. Versions are pinned exactly in the `catalog` of [pnpm-workspace.yaml](../pnpm-workspace.yaml). A new dependency needs a row here and review in the change that adds it.
+Every direct dependency, its workspace and its purpose. Versions are pinned exactly in the `catalog` of [pnpm-workspace.yaml](../pnpm-workspace.yaml). A new dependency needs a row here and review in the change that adds it; the policy is in [dependencies](agents/dependencies.md). A direct dependency without a row, or a row naming no current dependency, fails `pnpm test` (`scripts/dependency-policy.test.ts`).
 
 ## Toolchain
 
@@ -33,12 +33,22 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 | `@commitlint/config-conventional`  | root                               | Conventional commit rules that `commitlint.config.ts` extends                                               |
 | `husky`                            | root                               | Installs the `commit-msg` hook on `pnpm install`; a convenience, CI enforces                                |
 
+## Audit exceptions
+
+An advisory `pnpm audit` reports and that is reviewed as not applicable, or accepted until a fix ships, goes in `audit.ignore` of [pnpm-workspace.yaml](../pnpm-workspace.yaml) by its GHSA ID, with a row here. A listed advisory without a row, or a row without a listed advisory, fails `pnpm test`.
+
+| Advisory | Package | Justification |
+| -------- | ------- | ------------- |
+
+None are listed.
+
 ## Compatibility constraints
 
 - TypeScript is pinned to 6.0.x because `typescript-eslint` 8.76 supports `typescript <6.1.0`.
 - Vitest is pinned to 4.1.x because `@cloudflare/vitest-pool-workers`, the supported Worker test environment later tickets need, supports `vitest ^4.1` only.
 - The domain imports `Temporal` from `temporal-polyfill`, the side-effect-free entry that uses native `Temporal` when the engine has it and the pinned implementation otherwise. The supported iPhone matrix is not declared yet, so it ships until #22 records native `Temporal` (row 5) on every supported device; revisit then. The domain tests check native results against `temporal-polyfill/implementation`; a disagreement on a supported engine is escalated, not patched.
 - fast-check 5 `fc.assert` returns a promise: tests `await` it, or a failing property surfaces only as an unhandled rejection outside its test.
+- `strictDepBuilds: true` fails `pnpm install` on any dependency whose install or build script is not decided in `allowBuilds`; pnpm 12 defaults to it, and the setting keeps the rule from resting on a default.
 - `esbuild` and `workerd` install scripts are denied in `allowBuilds`; both ship their platform binaries as optional dependencies, so the scripts are not needed.
 - pnpm's default minimum release age applies with `minimumReleaseAgeStrict: true`, so pnpm cannot silently add release-age exclusions; none are configured.
 - `verifyDepsBeforeRun: false` stops pnpm 12 from re-resolving and rewriting the lockfile before `pnpm verify` starts; the frozen install inside `pnpm verify` is the lockfile check.
@@ -47,4 +57,5 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 
 - Knip runs twice. `knip --include-entry-exports` fails on any file, export, dependency or catalog entry nothing uses, tests included. `knip --production` fails on internal exports and files kept alive only by tests; `scripts/test-support/` and `packages/*/src/test-support/` are test-only by design and excluded from it. A package's entry exports may be covered by tests before their first consumer lands. `treatConfigHintsAsErrors` fails on stale Knip configuration.
 - Prettier skips the pre-existing approved documents under `docs/adr/`, `docs/agents/`, `docs/architecture/`, `docs/discovery/` and `docs/spec/` so this change does not rewrite normative text. Formatting them is a separate, reviewed change. Every other file is checked.
-- Import restrictions, comment rules and vulnerability scanning are owned by #16; artifact/privacy assertions by the tickets that introduce the artifacts.
+- Vulnerability scanning is the `audit` workflow ([audit.yml](../.github/workflows/audit.yml)), not a `pnpm verify` step, so verify stays deterministic and makes no advisory-database call. It runs `pnpm audit` with no severity floor on every push to `main`, daily and on demand, and proves on each run that the same command fails on a committed lockfile pinning a known-vulnerable version (`scripts/fixtures/audit-vulnerable/`).
+- Import restrictions and comment rules are owned by #16; artifact/privacy assertions by the tickets that introduce the artifacts.

@@ -1,0 +1,3 @@
+# A lockfile pinning minimist 1.2.5 (GHSA-xvch-5gv4-984h). The audit workflow checks that
+# `pnpm audit` still fails on it, so a muted or broken scan turns the workflow red.
+packages: []

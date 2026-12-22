@@ -28,6 +28,10 @@ A look that needs the product owner's approval gets a `Design:` ticket, run with
 
 Post evidence as a comment on the GitHub issue whose work produced it, and link it from the gate record issue when it counts toward a gate. Never write evidence to files in the repository. Format, gate status and the content rule are in `docs/agents/evidence.md`.
 
+### Dependencies
+
+Adding or changing a dependency records its purpose in `docs/dependencies.md`, reviews its install scripts through `allowBuilds`, and scopes any audit exception to one justified advisory. See `docs/agents/dependencies.md`.
+
 ## Testing
 
 ### Cheapest proof

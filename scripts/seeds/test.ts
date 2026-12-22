@@ -16,5 +16,18 @@ export const test: StepSeeds = {
       fails:
         /AssertionError: expected .* to contain '<title>Not Bloom<\/title>'/,
     },
+    {
+      name: "Dependency without a purpose",
+      change: "`fast-check` row removed from docs/dependencies.md",
+      edits: [
+        {
+          file: "docs/dependencies.md",
+          find: "| `fast-check`                       | `@bloom/domain`                    | Property-based domain tests                                                                                 |\n",
+          replace: "",
+        },
+      ],
+      fails:
+        /\+ {3}"fast-check in @bloom\/domain \(packages\/domain\/package\.json\)",/,
+    },
   ],
 };

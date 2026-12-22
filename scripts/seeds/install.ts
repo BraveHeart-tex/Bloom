@@ -15,5 +15,17 @@ export const install: StepSeeds = {
       ],
       fails: /Cannot proceed with the frozen installation/,
     },
+    {
+      name: "Unreviewed install script",
+      change: "`esbuild: false` removed from `allowBuilds`",
+      edits: [
+        {
+          file: "pnpm-workspace.yaml",
+          find: "  esbuild: false\n",
+          replace: "",
+        },
+      ],
+      fails: /Ignored build scripts: esbuild/,
+    },
   ],
 };

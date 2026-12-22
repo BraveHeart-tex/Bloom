@@ -1,0 +1,7 @@
+{
+  "name": "bloom-audit-fixture",
+  "private": true,
+  "dependencies": {
+    "minimist": "1.2.5"
+  }
+}
