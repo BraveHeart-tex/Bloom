@@ -1,0 +1,214 @@
+import { describe, expect, onTestFinished, test } from "vitest";
+import type { PeriodHistory, QueryResult } from "./index";
+import { openLocalStore } from "./index";
+import {
+  freshStorage,
+  openTestAccount,
+  sequentialIds,
+  setSignedOutFenceForTest,
+} from "./test-support/fake-indexeddb";
+import { day, localClock } from "@bloom/domain/test-support/calendar-dates";
+
+interface Emissions<T> {
+  readonly listener: (value: T) => void;
+  readonly values: T[];
+  readonly next: () => Promise<T>;
+}
+
+function emissions<T>(): Emissions<T> {
+  const values: T[] = [];
+  const waiting: ((value: T) => void)[] = [];
+  let consumed = 0;
+  return {
+    values,
+    listener(value) {
+      values.push(value);
+      waiting.shift()?.(value);
+    },
+    next() {
+      const index = consumed;
+      consumed += 1;
+      const ready = values[index];
+      if (ready !== undefined) {
+        return Promise.resolve(ready);
+      }
+      return new Promise((resolve) => waiting.push(resolve));
+    },
+  };
+}
+
+function starts(result: QueryResult<PeriodHistory>): readonly string[] {
+  if (result.kind !== "read") {
+    throw new Error(`projection did not read: ${result.kind}`);
+  }
+  return result.value.periods.map((period) => period.start);
+}
+
+describe("period history projection", () => {
+  test("emits the new history after each committed command and nothing for invalid or conflict", async () => {
+    const { account, close } = await openTestAccount();
+    onTestFinished(close);
+    const seen = emissions<QueryResult<PeriodHistory>>();
+    account.observePeriods(seen.listener);
+
+    expect(await seen.next()).toEqual({
+      kind: "read",
+      value: { accountId: "account-test-1", dataRevision: 0, periods: [] },
+    });
+
+    const first = await account.recordPeriodStart({ start: "2026-06-01" });
+    expect(first.kind).toBe("committed");
+    expect(await seen.next()).toMatchObject({
+      kind: "read",
+      value: { dataRevision: 1, periods: [{ start: "2026-06-01" }] },
+    });
+
+    expect(
+      (
+        await account.setPeriodEnd({
+          id: "period-1",
+          expectedRevision: 1,
+          end: "2026-05-30",
+        })
+      ).kind,
+    ).toBe("invalid");
+    expect(
+      (await account.recordPeriodStart({ start: "2026-06-01" })).kind,
+    ).toBe("conflict");
+    expect(
+      (await account.deletePeriod({ id: "period-1", expectedRevision: 9 }))
+        .kind,
+    ).toBe("conflict");
+
+    expect(
+      (
+        await account.setPeriodEnd({
+          id: "period-1",
+          expectedRevision: 1,
+          end: "2026-06-05",
+        })
+      ).kind,
+    ).toBe("committed");
+    expect(await seen.next()).toMatchObject({
+      kind: "read",
+      value: {
+        dataRevision: 2,
+        periods: [{ start: "2026-06-01", end: "2026-06-05" }],
+      },
+    });
+    expect(seen.values).toHaveLength(3);
+  });
+
+  test("returns only the periods whose start falls in the requested range", async () => {
+    const { account, close } = await openTestAccount();
+    onTestFinished(close);
+    for (const start of ["2026-03-01", "2026-04-01", "2026-05-01"]) {
+      await account.recordPeriodStart({ start });
+    }
+    const seen = emissions<QueryResult<PeriodHistory>>();
+    account.observePeriods(seen.listener, {
+      from: day("2026-03-15"),
+      to: day("2026-05-01"),
+    });
+
+    expect(starts(await seen.next())).toEqual(["2026-04-01", "2026-05-01"]);
+  });
+
+  test("an unsubscribed listener receives no later history", async () => {
+    const { account, close } = await openTestAccount();
+    onTestFinished(close);
+    const stopped = emissions<QueryResult<PeriodHistory>>();
+    const live = emissions<QueryResult<PeriodHistory>>();
+    const stop = account.observePeriods(stopped.listener);
+    account.observePeriods(live.listener);
+    await stopped.next();
+    await live.next();
+
+    stop();
+    await account.recordPeriodStart({ start: "2026-06-01" });
+
+    expect(starts(await live.next())).toEqual(["2026-06-01"]);
+    expect(stopped.values).toHaveLength(1);
+  });
+});
+
+describe("account switch", () => {
+  test("disposes account A's subscriptions before B emits, and B emits only B's records", async () => {
+    const storage = freshStorage();
+    const store = openLocalStore({
+      storage,
+      clock: localClock("2026-06-15", "12:00", "UTC"),
+      newId: sequentialIds(),
+    });
+    onTestFinished(store.close);
+    const openedA = await store.openAccount("account-a");
+    if (openedA.kind !== "opened") {
+      throw new Error(openedA.kind);
+    }
+    const a = openedA.account;
+    onTestFinished(a.close);
+    await a.recordPeriodStart({ start: "2026-05-01" });
+
+    const log: string[] = [];
+    const seenA = emissions<QueryResult<PeriodHistory>>();
+    a.observePeriods((result) => {
+      log.push("A");
+      seenA.listener(result);
+    });
+    expect(starts(await seenA.next())).toEqual(["2026-05-01"]);
+
+    const openedB = await store.openAccount("account-b");
+    if (openedB.kind !== "opened") {
+      throw new Error(openedB.kind);
+    }
+    const b = openedB.account;
+    onTestFinished(b.close);
+    const seenB = emissions<QueryResult<PeriodHistory>>();
+    b.observePeriods((result) => {
+      log.push("B");
+      seenB.listener(result);
+    });
+
+    expect(await seenB.next()).toEqual({
+      kind: "read",
+      value: { accountId: "account-b", dataRevision: 0, periods: [] },
+    });
+
+    const writerA = openLocalStore({ storage, newId: sequentialIds("a") });
+    onTestFinished(writerA.close);
+    const reopenedA = await writerA.openAccount("account-a");
+    if (reopenedA.kind !== "opened") {
+      throw new Error(reopenedA.kind);
+    }
+    onTestFinished(reopenedA.account.close);
+    expect(
+      (await reopenedA.account.recordPeriodStart({ start: "2026-06-01" })).kind,
+    ).toBe("committed");
+    await b.recordPeriodStart({ start: "2026-06-10" });
+
+    expect(await seenB.next()).toMatchObject({
+      kind: "read",
+      value: {
+        accountId: "account-b",
+        periods: [{ start: "2026-06-10" }],
+      },
+    });
+    expect(log).toEqual(["A", "B", "B"]);
+  });
+
+  test("a fenced switch keeps account A's subscriptions", async () => {
+    const { account, storage, store, close } = await openTestAccount();
+    onTestFinished(close);
+    const seen = emissions<QueryResult<PeriodHistory>>();
+    account.observePeriods(seen.listener);
+    await seen.next();
+    await setSignedOutFenceForTest(storage, "account-fenced");
+
+    expect(await store.openAccount("account-fenced")).toEqual({
+      kind: "fenced",
+    });
+    await account.recordPeriodStart({ start: "2026-06-01" });
+
+    expect(starts(await seen.next())).toEqual(["2026-06-01"]);
+  });
+});

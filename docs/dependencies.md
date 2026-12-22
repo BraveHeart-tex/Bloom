@@ -33,7 +33,7 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 | `@commitlint/cli`                  | root                               | Commit message check for the commit hook and `pnpm commit:check` ([commits](agents/commits.md))             |
 | `@commitlint/config-conventional`  | root                               | Conventional commit rules that `commitlint.config.ts` extends                                               |
 | `husky`                            | root                               | Installs the `commit-msg` hook on `pnpm install`; a convenience, CI enforces                                |
-| `dexie`                            | `@bloom/web`                       | IndexedDB wrapper for the account and control databases and their read-write transactions (ADR 0002)        |
+| `dexie`                            | `@bloom/web`                       | IndexedDB wrapper: account and control databases, transactions and live projections (ADR 0002)              |
 | `fake-indexeddb`                   | `@bloom/web`                       | In-memory IndexedDB for local command tests in Vitest (local command/query seam), a fresh factory per test  |
 
 ## Audit exceptions
