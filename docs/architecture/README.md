@@ -111,12 +111,12 @@ Use one Dexie database per opaque account ID plus a small origin-level control d
 | settings | Explicit context, pause and local preferences |
 | forecastState | Current versioned planning snapshot and input revision |
 | reminderIntent | Latest desired revision, pending replacement/cancellation state; no event history |
-| meta | Owner, schema/data revision, local dataset generation, backup metadata |
+| meta | Owner, schema/data revision, local dataset generation, backup metadata, the account's copy of the signed-out fence |
 | control database | Active offline-access state, signed-out fence, minimal pending remote cleanup; no erased health records |
 
 Use only necessary indexes. Indexing sensitive fields unnecessarily exposes extra local copies. No generic event-sourcing log or indefinite undo history.
 
-A command validates its input and reads/writes all affected stores in one read-write transaction, including data revision and reminder-dirty marker. Check current account/access fence inside the command. Use unique keys and expected revisions to detect conflicts. Compute network/crypto work before or after transactions, never hold an IndexedDB transaction across those awaits. Derive forecasts from a consistent snapshot and publish only if its revision still matches. A crash after saving but before upload leaves durable pending intent for foreground reconciliation.
+A command validates its input and reads/writes all affected stores in one read-write transaction, including data revision and reminder-dirty marker. Check the current account and the signed-out fence inside the command's transaction: setting the fence writes it to the control database, which decides whether an account opens, and to the account's `meta` record, which every command reads in its own read-write transaction, because one IndexedDB transaction cannot span two databases. IndexedDB serializes the fence write against commands, so a command either commits before the fence or sees it, in every tab. Use unique keys and expected revisions to detect conflicts. Compute network/crypto work before or after transactions, never hold an IndexedDB transaction across those awaits. Derive forecasts from a consistent snapshot and publish only if its revision still matches. A crash after saving but before upload leaves durable pending intent for foreground reconciliation.
 
 Version schemas monotonically; released migration code is immutable. Migrations preserve calendar-date strings and unknown/explicit distinctions, use transactional upgrades, and have representative old-version fixtures. Handle blocked upgrades/versionchange by closing old connections and prompting reload. Failure leaves the previous data intact with a recovery path; never clear a database to fix a migration. [Dexie migration/transaction rules](https://dexie.org/docs/Tutorial/Design).
 

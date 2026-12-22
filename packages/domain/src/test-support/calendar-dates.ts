@@ -176,16 +176,33 @@ const ambient = (
   }
 ).process.env;
 
-export function withAmbientTimeZone(timeZone: string, run: () => void): void {
+export function withAmbientTimeZone(
+  timeZone: string,
+  run: () => Promise<void>,
+): Promise<void>;
+export function withAmbientTimeZone(timeZone: string, run: () => void): void;
+export function withAmbientTimeZone(
+  timeZone: string,
+  run: () => void | Promise<void>,
+): void | Promise<void> {
   const previous = ambient.TZ;
-  ambient.TZ = timeZone;
-  try {
-    run();
-  } finally {
+  const restore = () => {
     if (previous === undefined) {
       delete ambient.TZ;
     } else {
       ambient.TZ = previous;
     }
+  };
+  ambient.TZ = timeZone;
+  let result: void | Promise<void>;
+  try {
+    result = run();
+  } catch (error) {
+    restore();
+    throw error;
   }
+  if (result instanceof Promise) {
+    return result.finally(restore);
+  }
+  restore();
 }

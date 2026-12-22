@@ -1,0 +1,73 @@
+import type { AccountDatabase } from "./databases";
+import { storageFailed } from "./results";
+import type { CommandResult, Refusal } from "./results";
+
+export interface CommandProbes {
+  readonly afterValidation?: () => void | Promise<void>;
+  readonly beforeCommit?: () => void;
+}
+
+export interface CommandContext {
+  readonly accountId: string;
+  readonly db: AccountDatabase;
+  readonly isActive: () => boolean;
+  readonly probes: CommandProbes;
+}
+
+export type Outcome<T> =
+  { readonly kind: "write"; readonly value: T } | Refusal;
+
+class Refused extends Error {
+  readonly result: Refusal;
+
+  constructor(result: Refusal) {
+    super(result.kind);
+    this.result = result;
+  }
+}
+
+export async function runCommand<T>(
+  context: CommandContext,
+  write: () => Promise<Outcome<T>>,
+): Promise<CommandResult<T>> {
+  const { db, probes } = context;
+  await probes.afterValidation?.();
+  try {
+    return await db.transaction(
+      "rw",
+      [db.periods, db.meta, db.reminderIntent],
+      async () => {
+        const meta = await db.meta.get("account");
+        if (
+          meta === undefined ||
+          meta.signedOut ||
+          meta.owner !== context.accountId
+        ) {
+          throw new Refused({ kind: "fenced" });
+        }
+        const outcome = await write();
+        if (outcome.kind !== "write") {
+          throw new Refused(outcome);
+        }
+        const dataRevision = meta.dataRevision + 1;
+        await db.meta.put({ ...meta, dataRevision });
+        await db.reminderIntent.put({
+          key: "reminders",
+          dirty: true,
+          dataRevision,
+        });
+        if (!context.isActive()) {
+          throw new Refused({ kind: "fenced" });
+        }
+        probes.beforeCommit?.();
+        return {
+          kind: "committed" as const,
+          dataRevision,
+          value: outcome.value,
+        };
+      },
+    );
+  } catch (error) {
+    return error instanceof Refused ? error.result : storageFailed(error);
+  }
+}

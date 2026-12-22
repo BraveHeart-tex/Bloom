@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./test-support/calendar-dates": "./src/test-support/calendar-dates.ts"
   },
   "dependencies": {
     "temporal-polyfill": "catalog:"

@@ -6,6 +6,8 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@bloom/domain": "workspace:*",
+    "dexie": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
@@ -14,6 +16,8 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
+    "fake-indexeddb": "catalog:",
+    "fast-check": "catalog:",
     "vite": "catalog:"
   }
 }

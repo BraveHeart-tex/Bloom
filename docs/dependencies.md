@@ -29,10 +29,12 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 | `knip`                             | root                               | Unused file, export and dependency check                                                                    |
 | `vitest`                           | root, `@bloom/api`, `@bloom/tests` | Test runner                                                                                                 |
 | `temporal-polyfill`                | `@bloom/domain`                    | `Temporal.PlainDate` arithmetic for `CalendarDate` (ADR 0003); delegates to native `Temporal` when present  |
-| `fast-check`                       | `@bloom/domain`                    | Property-based domain tests                                                                                 |
+| `fast-check`                       | `@bloom/domain`, `@bloom/web`      | Property-based domain and local command tests                                                               |
 | `@commitlint/cli`                  | root                               | Commit message check for the commit hook and `pnpm commit:check` ([commits](agents/commits.md))             |
 | `@commitlint/config-conventional`  | root                               | Conventional commit rules that `commitlint.config.ts` extends                                               |
 | `husky`                            | root                               | Installs the `commit-msg` hook on `pnpm install`; a convenience, CI enforces                                |
+| `dexie`                            | `@bloom/web`                       | IndexedDB wrapper for the account and control databases and their read-write transactions (ADR 0002)        |
+| `fake-indexeddb`                   | `@bloom/web`                       | In-memory IndexedDB for local command tests in Vitest (local command/query seam), a fresh factory per test  |
 
 ## Audit exceptions
 
@@ -57,7 +59,7 @@ None are listed.
 
 ## Verification scope
 
-- Knip runs twice. `knip --include-entry-exports` fails on any file, export, dependency or catalog entry nothing uses, tests included. `knip --production` fails on internal exports and files kept alive only by tests; `scripts/test-support/` and `packages/*/src/test-support/` are test-only by design and excluded from it. A package's entry exports may be covered by tests before their first consumer lands. `treatConfigHintsAsErrors` fails on stale Knip configuration.
+- Knip runs twice. `knip --include-entry-exports` fails on any file, export, dependency or catalog entry nothing uses, tests included. `knip --production` fails on internal exports and files kept alive only by tests; `scripts/test-support/` and `packages/*/src/test-support/` are test-only by design and excluded from it. A package's entry exports may be covered by tests before their first consumer lands. The same holds for the local store root `apps/web/src/local/index.ts`, a production entry until the first feature view imports it; `apps/web/src/**/test-support/` is test-only. `treatConfigHintsAsErrors` fails on stale Knip configuration.
 - Prettier skips the pre-existing approved documents under `docs/adr/`, `docs/agents/`, `docs/architecture/`, `docs/discovery/` and `docs/spec/` so this change does not rewrite normative text. Formatting them is a separate, reviewed change. Every other file is checked.
 - Vulnerability scanning is the `audit` workflow ([audit.yml](../.github/workflows/audit.yml)), not a `pnpm verify` step, so verify stays deterministic and makes no advisory-database call. It runs `pnpm audit` with no severity floor on every push to `main`, daily and on demand, and proves on each run that the same command fails on a committed lockfile pinning a known-vulnerable version (`scripts/fixtures/audit-vulnerable/`).
 - Import restrictions and comment rules are owned by #16; artifact/privacy assertions by the tickets that introduce the artifacts.
