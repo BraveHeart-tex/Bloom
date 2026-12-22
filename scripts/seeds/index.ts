@@ -1,5 +1,6 @@
 import type { StepSeeds } from "../lib/seeds.ts";
 import { build } from "./build.ts";
+import { bundleCheck } from "./bundle-check.ts";
 import { format } from "./format.ts";
 import { install } from "./install.ts";
 import { knip } from "./knip.ts";
@@ -18,5 +19,6 @@ export const registry: readonly StepSeeds[] = [
   lint,
   knip,
   build,
+  bundleCheck,
   test,
 ];

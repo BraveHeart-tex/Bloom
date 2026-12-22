@@ -16,7 +16,7 @@ Requires Node.js 26.15.1 and pnpm 12.30.1 (see [dependencies](docs/dependencies.
 pnpm verify
 ```
 
-`pnpm verify` is the single verification entry point, and CI runs exactly it on every pull request and on `main`. In order: frozen install, formatting check, strict type check, type-aware lint, unused file/export/dependency check, production build, tests.
+`pnpm verify` is the single verification entry point, and CI runs exactly it on every pull request and on `main`. In order: frozen install, formatting check, strict type check, type-aware lint, unused file/export/dependency check, production build, Worker bundle check for health-domain code, tests.
 
 Evidence is posted as comments on GitHub issues, never committed; see [evidence](docs/agents/evidence.md).
 
@@ -35,6 +35,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm lint:changed <base>`             | Lint files changed since a base (iteration aid)                                   |
 | `pnpm commit:check <base> <head>`      | Check commit messages against the commit convention                               |
 | `pnpm evidence:post <n>`               | Post an evidence entry, optionally linked from a gate record issue                |
+| `pnpm bundle:check`                    | Fail when the built API Worker bundles health-domain code (a `pnpm verify` step)  |
 | `pnpm verify:seeds`                    | Prove each `pnpm verify` step fails on a seeded violation                         |
 | `pnpm pr:evidence`, `pr:evidence-head` | Validate and refresh a PR's evidence, when a PR is requested                      |
 | `pnpm pr:wait [pr]`                    | Wait for a PR's checks and print the result, when a PR is requested               |

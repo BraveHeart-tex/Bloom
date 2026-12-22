@@ -8,7 +8,7 @@
     "pnpm": "12.30.1"
   },
   "scripts": {
-    "verify": "pnpm install --frozen-lockfile && pnpm format:check && pnpm typecheck && pnpm lint && pnpm knip && pnpm build && pnpm test",
+    "verify": "pnpm install --frozen-lockfile && pnpm format:check && pnpm typecheck && pnpm lint && pnpm knip && pnpm build && pnpm bundle:check && pnpm test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --build",
@@ -16,6 +16,7 @@
     "lint:changed": "node scripts/lint-changed.ts",
     "knip": "knip --include-entry-exports && knip --production",
     "build": "pnpm --filter @bloom/web build && pnpm --filter @bloom/api build",
+    "bundle:check": "node scripts/bundle-check.ts",
     "test": "vitest run",
     "test:related": "node scripts/test-related.ts",
     "issue:start": "node scripts/issue-start.ts",

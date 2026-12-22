@@ -232,7 +232,7 @@ Follow the [architecture's proposed workspace layout and import rules](../archit
 | API Worker | Auth/session, eligibility, reminder lifecycle, D1, Cron scheduler, FCM HTTP v1 transport, safe metrics, expiry | HTTP operations and Cron handler (below) |
 | Contracts | Versioned, small server-control schemas shared by web and API | Request/response schemas only; never health records |
 
-Dependency rules (enforced by lint import restrictions): domain imports no React, Dexie, browser, network, transport schema or SDK; API imports contracts only, never domain, local or backup; feature views call local command/query interfaces only; only the reminder coordinator may send instructions; the Worker bundle contains no health-domain code. No generic repository, DI framework, global state store or pluggable storage abstraction.
+Dependency rules (enforced by lint import restrictions): domain imports no React, Dexie, browser, network, transport schema or SDK; API imports contracts only, never domain, local or backup; feature views call local command/query interfaces only; only the reminder coordinator may send instructions; the Worker bundle contains no health-domain code, which `pnpm bundle:check` enforces on the built Worker from the bundler's metadata, so a transitive or re-exported import is caught too. No generic repository, DI framework, global state store or pluggable storage abstraction.
 
 ### Calendar-date contract
 
