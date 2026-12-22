@@ -53,7 +53,7 @@ judge an edit to the check itself, so the maintainer reviews it in the session t
   `scripts/commit-check.test.ts`, `scripts/commitlint.test.ts`,
   `scripts/dependency-policy.test.ts`,  `scripts/deploy-guard.test.ts`, `scripts/eslint-boundaries.test.ts`,
   `scripts/eslint-no-comments.test.ts`, `scripts/merge-check.test.ts`,
-  `scripts/verify-mode.test.ts` and
+  `scripts/outbound-check.test.ts`, `scripts/verify-mode.test.ts` and
   `scripts/verify-seeds.test.ts`
 - `.mergify.yml`
 - the `main` ruleset (id 30151075), which requires a pull request and `Merge check`, rejects
