@@ -26,7 +26,7 @@ An adult who tracks their own period, including variable cycle timing, wants to 
 
 ## Solution
 
-Bloom is an installed iPhone Home Screen PWA, in English, for a small email allowlist of approved users. After one online sign-in, the user can view, log and correct history offline. Period start dates alone provide core value: Today shows where the user is with their period and, when evidence supports it, a possible-start window such as "Your period may start December 24–28." Optional daily observations (flow, spotting, symptoms, mood, energy, discharge) and an opt-in sexual-activity section are descriptive and never change forecast dates. Calendar holds dated entries and corrections; Insights summarizes recorded history with incomplete data visible.
+Bloom is an installed iPhone Home Screen PWA, in English, for a small email allowlist of approved users. After one online sign-in, the user can view, log and correct history offline. Period start dates alone provide core value: Today shows where the user is with their period and, when evidence supports it, a possible-start window such as "Your period may start December 24 to 28." Optional daily observations (flow, spotting, symptoms, mood, energy, discharge) and an opt-in sexual-activity section are descriptive and never change forecast dates. Calendar holds dated entries and corrections; Insights summarizes recorded history with incomplete data visible.
 
 Estimates (possible-start window, estimated ovulation date, fertile-window estimate, estimated cycle phase) are always visibly distinct from recorded observations, each follows its own documented, cited policy, and each is unavailable rather than invented when its policy cannot support the data, when the user has paused predictions, or when ongoing hormonal contraception is set. Reminders are off by default, generic by default, occasional for phases, and routed to one active device. Full history stays in account-local browser storage; the server holds only identity, session and minimal upcoming reminder metadata under bounded retention. Recovery is a user-saved, password-encrypted backup file, encrypted and decrypted on-device and restorable only by the same approved email.
 
@@ -53,7 +53,7 @@ Estimates (possible-start window, estimated ovulation date, fertile-window estim
 14. As a user with too little history, I want no personalized forecast shown, so that I am not misled by invented dates.
 15. As a user, I want Today to answer "Where am I with my period?" with one clear logging action, so that the most common task is one tap away.
 16. As a user whose period has started and whose last day is not yet recorded, I want Today to show when it started and offer to add the last day, without implying I am still bleeding, so that unknown stays unknown.
-17. As a user with an eligible estimate, I want a headline like "Your period may start December 24–28", so that I can prepare with honest uncertainty.
+17. As a user with an eligible estimate, I want a headline like "Your period may start December 24 to 28", so that I can prepare with honest uncertainty.
 18. As a user whose possible-start window passed without a new entry, I want the past estimate kept and an optional "Has your period started?" check-in with Log period and Not yet, so that the estimate is not silently rolled forward.
 19. As a user who answers Not yet, I want that answer to change nothing in my records or forecasts, so that a passing check-in does not become a fake observation.
 20. As a user, I want fertility and phase information available as secondary detail on Today, so that it does not compete with period status.
@@ -291,7 +291,7 @@ Each record has an opaque random ID and an integer revision unless stated.
 - Eligible cycle-length values: every cycle length as defined above. Excluded and shown as incomplete: intervals containing an incomplete-gap marker, the open interval after the latest start, and the open interval before the earliest start when an open-boundary gap exists.
 - Eligible period-duration values: every period with both start and end known. Excluded and shown as incomplete: periods with unknown end.
 - No other record is silently dropped: no outlier trimming, no smoothing, no weighting. Range always shows the full spread of eligible values.
-- Average: arithmetic mean of eligible values, displayed rounded to the nearest whole day, always with its eligible count and range, and labeled as a summary of recorded history (for example "Average of 6 recorded cycles: 29 days · range 26–33"; illustrative copy). **(approved spec choice, U1 2026-12-22)** Shown only when at least 3 eligible values exist; below that, show the individual values and count only, with a line such as "An average appears after 3 cycles" (illustrative). This minimum is a descriptive display rule, not a clinical, prediction or eligibility threshold, and does not constrain P1.
+- Average: arithmetic mean of eligible values, displayed rounded to the nearest whole day, always with its eligible count and range, and labeled as a summary of recorded history (for example "29 days on average" with "Average of 6 recorded cycles, from 26 to 33 days"; illustrative copy). **(approved spec choice, U1 2026-12-22)** Shown only when at least 3 eligible values exist; below that, show the individual values and count only, with a line such as "An average appears after 3 cycles" (illustrative). This minimum is a descriptive display rule, not a clinical, prediction or eligibility threshold, and does not constrain P1.
 - Excluded values are counted and visible ("2 intervals not included: incomplete history"), never hidden.
 - Symptom summaries: count of days each symptom was recorded present, and the dates; days without a record are not counted as absence. No average, rate, intensity score, correlation or causal statement.
 - Historical intervals carry no per-interval contraception context; summaries describe recorded dates only and make no applicability claim.
@@ -395,8 +395,8 @@ Unavailable reasons for this output (closed set) and their copy:
 | `awaiting period after contraception` | Estimates return once you record a period after stopping hormonal contraception. |
 
 Label and explanation: every available or passed window carries the visible label "Estimate" and a "How this is calculated" link. Copy (illustrative values):
-- Available: "Your period may start December 24–28".
-- Passed: "Your estimate was December 24–28", then "Has your period started?" with Log period and Not yet.
+- Available: "Your period may start December 24 to 28".
+- Passed: "Your estimate was December 24 to 28", then "Has your period started?" with Log period and Not yet.
 - Explanation, starting cycle: "Bloom doesn't have a full cycle from your history yet, so this assumes a 28-day cycle, a common length, counted from your last period start. The window runs 4 days either side, because even regular cycles vary. Once you've recorded two periods in a row, Bloom uses your own cycles instead. This is an estimate, not a tested forecast."
 - Explanation, recorded cycles: "Based on your 5 recorded cycles from the past 6 months: average 29 days, shortest 27, longest 33. The window covers your shortest to longest cycle, and at least 4 days either side of the average, because even regular cycles vary. This is an estimate, not a tested forecast."
 
@@ -445,8 +445,8 @@ Unavailable reasons for each output (closed set) and their copy:
 | `unsupported variability` | Your recent cycles vary by more than 9 days, or include one shorter than 24 or longer than 38 days. A calendar estimate can't follow that, so Bloom doesn't show one. | (same) |
 
 Label and explanation: every available or passed result carries the visible label "Estimate" and a "How this is calculated" link. Copy (illustrative values: anchor November 26; 5 recorded cycles, average 29, shortest 27, longest 33):
-- Ovulation, available: "Estimated ovulation: around December 11", with "Could be December 5–19". Passed: "Estimated ovulation was around December 11".
-- Fertile window, available: "Fertile-window estimate: November 30 – December 19". Passed: "Fertile-window estimate was November 30 – December 19".
+- Ovulation, available: "Estimated ovulation: around December 11", with "Could be December 5 to 19". Passed: "Estimated ovulation was around December 11".
+- Fertile window, available: "Fertile-window estimate: November 30 to December 19". Passed: "Fertile-window estimate was November 30 to December 19".
 - Ovulation explanation, starting cycle: "Bloom doesn't have a full cycle from your history yet, so this assumes a 28-day cycle, a common length. Ovulation usually happens 10 to 16 days before a period starts; Bloom counts 14 days back from when your next period may start. The range covers 10 to 16 days back from the whole period window. This is a calendar estimate: it can't tell you whether or when you ovulate."
 - Ovulation explanation, recorded cycles: "Based on your 5 recorded cycles from the past 6 months: average 29 days, shortest 27, longest 33. Ovulation usually happens 10 to 16 days before a period starts; Bloom counts 14 days back from your average. The range covers 10 to 16 days back from your shortest to longest cycle. This is a calendar estimate: it can't tell you whether or when you ovulate."
 - Fertile-window explanation (both cases, with the ovulation basis sentence first): "The fertile window is the 5 days before ovulation and the day of ovulation. This estimate runs from 5 days before the earliest estimated ovulation date to the latest. Ovulation timing varies, even in regular cycles, so don't use this estimate to prevent pregnancy."
@@ -518,7 +518,7 @@ Navigation: bottom navigation Today, Calendar, Insights; Settings via a separate
 Today states (each must be demonstrable in U1 review):
 1. No history: empty state with Record period action.
 2. Period recorded, end unknown: start date and Add last day action; no ongoing-bleeding assertion and no "day N of your period" wording.
-3. Possible-start window available: headline in the form "Your period may start December 24–28" (illustrative copy).
+3. Possible-start window available: headline in the form "Your period may start December 24 to 28" (illustrative copy).
 4. Window passed: past estimate retained and labeled, plus check-in.
 5. Paused: estimates paused (manual or contraception), logging available, how to resume.
 6. Unavailable: concise reason.
@@ -528,7 +528,7 @@ Calendar: month view; day cells distinguish recorded period days (by period span
 
 Insights: period history list, recorded start-to-start intervals, known period durations, symptoms alongside dates, and the summaries defined in Insights summary eligibility (average where eligible, range, count, visible exclusions). Averages are labeled as summaries of recorded history and are visually and verbally distinct from estimates; they never use estimate styling, "may", "expected" or "next". No causal or recurring-pattern claims, no fertility or encounter analytics.
 
-Copy: natural, polished, economical English; explanation only where it resolves ambiguity, uncertainty, consequence or decision. Never "safe", "confirmed ovulation", probabilities or phase-to-feeling claims. Visual direction per discovery; exact tokens only after concepts pass U1. shadcn/Base UI defaults are starting code, not the design.
+Copy: natural, polished, economical English; explanation only where it resolves ambiguity, uncertainty, consequence or decision. UI copy uses no middle dots or dashes as separators; ranges read "December 24 to 28" and separate facts get their own line or element **(product-owner decision, U1 refinement #85, 2026-12-22)**. Never "safe", "confirmed ovulation", probabilities or phase-to-feeling claims. Visual direction per discovery; exact tokens only after concepts pass U1. shadcn/Base UI defaults are starting code, not the design.
 
 Primary visual viewport **(product-owner decision, 2026-12-20)**: iPhone 17 in portrait, 402×874 CSS pixels, in iOS Safari and the installed standalone PWA. These are CSS viewport dimensions, not physical screen pixels. Visual concepts, design reviews, visual screenshots and visual acceptance criteria target this viewport; visual verification needs no device-size matrix. It constrains visual design verification only and does not replace the W1 supported-platform matrix (Supported platform).
 
