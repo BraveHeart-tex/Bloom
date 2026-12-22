@@ -16,7 +16,6 @@ import { describe, expect, test } from "vitest";
 const root = join(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
-/** The rows of the first Markdown table under `## <heading>`, header and divider dropped. */
 function tableRows(markdown: string, heading: string): string[][] {
   const lines = markdown.split("\n");
   const start = lines.indexOf(`## ${heading}`);
@@ -34,14 +33,12 @@ function tableRows(markdown: string, heading: string): string[][] {
     );
 }
 
-/** Each `` `name` `` in a table cell; `root` names the root workspace. */
 const names = (value: string) =>
   value
     .split(",")
     .map((name) => name.trim().replace(/^`(.*)`$/, "$1"))
     .filter((name) => name !== "");
 
-/** Every recorded `package workspace` pair, with its purpose. */
 function recordedPurposes(markdown: string) {
   const purposes = new Map<string, string>();
   for (const [packages = "", workspaces = "", purpose = ""] of tableRows(
@@ -57,7 +54,6 @@ function recordedPurposes(markdown: string) {
   return purposes;
 }
 
-/** The workspace's package.json files: the root and each `packages` glob of pnpm-workspace.yaml. */
 function manifests(workspaceYaml: string) {
   const block = /^packages:\n((?: {2}- .*\n)+)/m.exec(workspaceYaml)?.[1];
   if (block === undefined)
@@ -76,11 +72,9 @@ const dependencyFields = [
   "peerDependencies",
 ] as const;
 
-/** The record's name for a manifest's workspace: `root`, or its package name. */
 const workspaceName = (file: string, manifest: { name?: unknown }) =>
   file === "package.json" ? "root" : String(manifest.name);
 
-/** Each direct dependency with no recorded purpose, as `package in workspace (manifest)`. */
 function unrecorded(
   manifestFiles: readonly string[],
   readManifest: (path: string) => string,
@@ -103,7 +97,6 @@ function unrecorded(
   return missing;
 }
 
-/** The advisories `audit.ignore` in pnpm-workspace.yaml exempts from `pnpm audit`. */
 function auditIgnores(workspaceYaml: string) {
   const block = /^audit:\n((?: {2}.*\n)*)/m.exec(workspaceYaml)?.[1];
   if (block === undefined) return [];
@@ -205,11 +198,6 @@ describe("audit exceptions", () => {
   });
 });
 
-/**
- * Installs, offline, a temp workspace with the repository's pnpm-workspace.yaml plus `extra`
- * appended, whose one dependency is a local package with a `postinstall` script. Resolves to
- * the install's outcome and whether the script ran.
- */
 async function installPostinstallFixture(extra = "") {
   const workspace = mkdtempSync(join(tmpdir(), "bloom-install-scripts-"));
   try {

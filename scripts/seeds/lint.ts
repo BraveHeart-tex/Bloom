@@ -15,5 +15,17 @@ export const lint: StepSeeds = {
       ],
       fails: /@typescript-eslint\/require-await/,
     },
+    {
+      name: "Comment",
+      change: "Narration comment above the Worker `fetch()`",
+      edits: [
+        {
+          file: "apps/api/src/index.ts",
+          find: "  fetch() {",
+          replace: "  // Answers every request with 404.\n  fetch() {",
+        },
+      ],
+      fails: /bloom\/no-comments/,
+    },
   ],
 };

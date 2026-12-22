@@ -76,7 +76,6 @@ const oneOf = <T extends string>(
   return value as T;
 };
 
-/** The issue to create, from checked inputs. Reads only the body file. */
 function spec(args: readonly string[]) {
   const options = parse(args);
   for (const name of ["title", "body-file", "priority"] as const)
@@ -151,7 +150,6 @@ function view(runner: Runner, number: number): Saved {
   ) as Saved;
 }
 
-/** Why the saved issue differs from the spec, or undefined when it matches. */
 function difference(saved: Saved, expected: Spec, complete: boolean) {
   const n = `#${String(saved.number)}`;
   if (saved.title !== expected.title) return `${n} has a different title.`;
@@ -172,7 +170,6 @@ function difference(saved: Saved, expected: Spec, complete: boolean) {
   return undefined;
 }
 
-/** The REST database ID of a Bloom issue, refusing a pull request or a missing issue. */
 function databaseId(runner: Runner, number: number) {
   let raw: string;
   try {

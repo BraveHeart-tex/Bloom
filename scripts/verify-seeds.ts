@@ -21,7 +21,6 @@ interrupt.
 Seeds are registered per step in scripts/seeds/. It is an evidence tool, not part of
 \`pnpm verify\`.`;
 
-/** The working tree, relative to the repository root. */
 interface Files {
   read(path: string): string;
   write(path: string, text: string): void;
@@ -30,9 +29,7 @@ interface Files {
 interface Deps {
   runner: Runner;
   files: Files;
-  /** Aborted on interrupt: the running step stops, the tree is restored and no seed follows. */
   signal?: AbortSignal;
-  /** The repository's absolute path, shown as `.` in observed lines. */
   root?: string;
 }
 
@@ -44,19 +41,16 @@ interface Row {
   problem?: string;
 }
 
-/**
- * Strips colour codes and cell delimiters from an output line, and shows `root` as `.`, for one
- * table cell.
- */
+// eslint-disable-next-line no-control-regex -- ANSI color codes start with the ESC control character.
+const ANSI_COLOR = /\u001b\[[0-9;]*m/g;
+
 const cell = (line: string, root?: string) =>
   (root ? line.replaceAll(root, ".") : line)
-    // eslint-disable-next-line no-control-regex
-    .replace(/\u001b\[[0-9;]*m/g, "")
+    .replace(ANSI_COLOR, "")
     .replace(/[`|]/g, "'")
     .trim()
     .slice(0, 200);
 
-/** The `pnpm verify` steps, each with the `$ <command>` line pnpm prints when it starts. */
 function verifySteps(files: Files) {
   const { scripts = {} } = JSON.parse(files.read("package.json")) as {
     scripts?: Record<string, string>;
@@ -71,7 +65,6 @@ function verifySteps(files: Files) {
   });
 }
 
-/** The step that failed: the last whose `$ <command>` line was printed, or else the first. */
 function failingStep(
   steps: ReturnType<typeof verifySteps>,
   lines: readonly string[],
@@ -89,7 +82,6 @@ function porcelain(runner: Runner) {
   return runner.text("git", ["status", "--porcelain"]).trimEnd();
 }
 
-/** Applies a seed's edits, refusing one whose find text does not occur exactly once. */
 function apply(seed: Seed, files: Files) {
   for (const edit of seed.edits) {
     if ("create" in edit) {
@@ -107,7 +99,6 @@ function apply(seed: Seed, files: Files) {
   }
 }
 
-/** Puts back every tracked file and removes the files the seed created. */
 function restore(seed: Seed, runner: Runner) {
   runner.text("git", [
     "restore",
@@ -196,7 +187,6 @@ function table(rows: readonly Row[]) {
   ];
 }
 
-/** Runs each seed of `registry` (only `options.step`'s, when set) and reports the results. */
 export async function verifySeeds(
   registry: readonly StepSeeds[],
   options: { step?: string },

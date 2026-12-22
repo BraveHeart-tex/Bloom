@@ -2,10 +2,6 @@ import type { Process, Result, Runner } from "../lib/runner.ts";
 
 type Command = Parameters<Runner["text"]>[0];
 
-/**
- * A reply to a matched call: its stdout, an Error to throw, a Result for `run`, or a function of
- * the call. `text` and `bytes` throw a failed Result; `run` gives a string the status 0.
- */
 type Reply =
   | string
   | Uint8Array
@@ -17,11 +13,9 @@ interface Call {
   command: Command;
   args: readonly string[];
   input: string | undefined;
-  /** `command` and `args` joined by spaces, for matching and assertions. */
   line: string;
 }
 
-/** A scripted `gh event listen`: the test emits output and closes it. */
 export interface FakeProcess extends Process {
   args: readonly string[];
   emit(): void;
@@ -29,10 +23,6 @@ export interface FakeProcess extends Process {
   killed: boolean;
 }
 
-/**
- * A Runner that answers each call from `routes`, the first whose text occurs in the call's line,
- * and records every call. An unmatched call throws, so a test names every command it allows.
- */
 export function fakeRunner(routes: [match: string, reply: Reply][]) {
   const calls: Call[] = [];
   const started: FakeProcess[] = [];
@@ -109,7 +99,6 @@ export function fakeRunner(routes: [match: string, reply: Reply][]) {
   return { runner, calls, started };
 }
 
-/** Routes that answer every Bloom Project call, with the issue already on the Project. */
 export const projectRoutes: [string, Reply][] = [
   [
     "query BloomProject(",

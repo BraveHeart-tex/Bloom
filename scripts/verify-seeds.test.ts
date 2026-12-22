@@ -48,10 +48,6 @@ const registry: StepSeeds[] = [
   },
 ];
 
-/**
- * A fake repository: `files` is the working tree, `git restore` and `git clean` reset it to
- * `original`, and `git status --porcelain` lists what differs. `verify` answers `pnpm` runs.
- */
 function repository(verifyReply: (files: Map<string, string>) => Result) {
   const files = new Map(Object.entries(original));
   const porcelain = () =>
@@ -94,7 +90,6 @@ function repository(verifyReply: (files: Map<string, string>) => Result) {
   return { deps, files, calls: fake.calls, porcelain };
 }
 
-/** `pnpm verify` against the fake tree: each seed's violation fails its own step. */
 function verifyOutput(files: Map<string, string>): Result {
   const lines = [`$ ${verify}`, "Done in 39ms", "$ prettier --check ."];
   if (files.get("src/index.ts")?.includes("{status:404}")) {

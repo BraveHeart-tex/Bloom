@@ -1,6 +1,7 @@
 import js from "@eslint/js";
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
+import { noComments } from "./scripts/eslint/no-comments.ts";
 
 /** @param {string[]} allowed */
 const domainImports = (allowed) => ({
@@ -81,6 +82,12 @@ export default defineConfig(
       reportUnusedDisableDirectives: "error",
       reportUnusedInlineConfigs: "error",
     },
+  },
+  {
+    name: "bloom/no-comments",
+    files: ["**/*.{ts,tsx,mts,cts}"],
+    plugins: { bloom: { rules: { "no-comments": noComments } } },
+    rules: { "bloom/no-comments": "error" },
   },
   {
     name: "bloom/domain-boundary",

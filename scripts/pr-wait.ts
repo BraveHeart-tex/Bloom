@@ -10,7 +10,6 @@ an excerpt of its failing job log), conflict, head-changed or timeout. Run it fr
 checks of an older push never count. Progress goes to stderr.
 Exit: 0 passed, 8 timeout, 1 otherwise. Default timeout: 3600 seconds.`;
 
-/** Injected time, so tests never wait. `sleep` ends early when `signal` aborts. */
 export interface Clock {
   now(): number;
   sleep(ms: number, signal: AbortSignal): Promise<void>;
@@ -30,14 +29,11 @@ const events = [
 ]
   .map((type) => `com.github.pull_request.${type}.v1`)
   .join(",");
-// Rereads cover a lagging API after an event, missed events and commit statuses, which send none.
-const SOON = 15_000;
-const LISTENING = 300_000;
-const NOT_LISTENING = 60_000;
-// How long the PR may lag behind a push before another head means the push was superseded.
+const REREAD_SOON = 15_000;
+const REREAD_WHILE_LISTENING = 300_000;
+const REREAD_WITHOUT_LISTENER = 60_000;
 const PUSH_LAG = 60_000;
-// A listener that lived this long expired normally and is restarted; a faster failure is not.
-const RELISTEN_AFTER = 60_000;
+const EXPIRED_LISTENER_AGE = 60_000;
 const EXIT: Partial<Record<string, number>> = { passed: 0, timeout: 8 };
 const HEARTBEAT = 75_000;
 const LOG_LINES = 30;
@@ -92,7 +88,6 @@ interface Check {
   conclusion: string;
   url: string | null;
   required: boolean;
-  /** The Actions job behind a workflow check run, whose failing log can be read. */
   job: number | null;
 }
 
@@ -129,7 +124,6 @@ function readPr(runner: Runner, url: string) {
   ).data.repository.pullRequest;
 }
 
-/** The latest run of each check name: a head can have several, such as a cancelled one. */
 function latestRuns(commit: Commit) {
   const latest = new Map<string, CheckRun & { workflow: boolean }>();
   for (const suite of commit.checkSuites.nodes) {
@@ -149,10 +143,8 @@ const succeeded = ({ conclusion }: Check) =>
   ["SUCCESS", "NEUTRAL", "SKIPPED"].includes(conclusion);
 
 function judge(pr: PullRequest, commit: Commit): Judgement {
-  // GitHub does not run pull_request workflows on a conflicting PR.
   if (pr.mergeable === "CONFLICTING") return { result: "conflict" };
 
-  // Other apps can leave empty suites queued forever; only workflow runs are sure to finish.
   const runs = commit.checkSuites.nodes.filter((suite) => suite.workflowRun);
   if (!runs.length || runs.some((run) => run.status !== "COMPLETED"))
     return { result: "pending" };
@@ -192,7 +184,6 @@ function judge(pr: PullRequest, commit: Commit): Judgement {
   };
 }
 
-/** The last lines of a failing job's log, without the job, step and timestamp columns. */
 function logExcerpt(runner: Runner, url: string, job: number | null) {
   if (job === null) return null;
   const { owner, name } = parts(url);
@@ -220,7 +211,6 @@ function logExcerpt(runner: Runner, url: string, job: number | null) {
   }
 }
 
-/** Stderr progress: each check's state once per change, and a periodic summary. */
 function checkProgress(write: (line: string) => void) {
   let previous = new Map<string, string>();
   let summary = "waiting for checks";
@@ -252,11 +242,6 @@ function checkProgress(write: (line: string) => void) {
   };
 }
 
-/**
- * Waits for the checks of the local HEAD on a PR. `gh event listen` says when to read, never what
- * happened: every event and (re)connection triggers one read of the PR, and rereads are the
- * fallback. Its subscription is shared by every session waiting on the PR and expires by itself.
- */
 export async function waitPr(
   {
     selector,
@@ -316,12 +301,10 @@ export async function waitPr(
       ],
     ]);
     listener = process;
-    // stdout carries events; stderr reports each (re)connection, before which events are lost.
     process.onOutput(signal);
     process.onClose(() => {
       if (listener === process) listener = undefined;
-      // An expired subscription ends a working listener. One that fails at once is not retried.
-      if (clock.now() - opened > RELISTEN_AFTER && left() > 0) listen();
+      if (clock.now() - opened > EXPIRED_LISTENER_AGE && left() > 0) listen();
       signal();
     });
   };
@@ -354,7 +337,7 @@ export async function waitPr(
         } else if (commit && (seenHead || elapsed() > PUSH_LAG)) {
           outcome = { result: "head-changed", current: commit.oid };
         } else {
-          soon = true; // The PR can lag behind a push.
+          soon = true;
         }
       } catch (error) {
         if (
@@ -393,7 +376,13 @@ export async function waitPr(
         lastHeartbeat = elapsed();
         progress.heartbeat(Math.floor(lastHeartbeat / 1000));
       }
-      woken = await pause(soon ? SOON : listener ? LISTENING : NOT_LISTENING);
+      woken = await pause(
+        soon
+          ? REREAD_SOON
+          : listener
+            ? REREAD_WHILE_LISTENING
+            : REREAD_WITHOUT_LISTENER,
+      );
     }
   } finally {
     const open = listener;
@@ -428,18 +417,17 @@ if (import.meta.main) {
     const timeoutSeconds = Number(values.timeout);
     if (positionals.length > 1 || !(timeoutSeconds > 0))
       return failed(new Error(usage));
-    // A signal exits without unwinding, so kill any listener on the way out.
-    const started: Process[] = [];
+    const listenersToKillOnSignal: Process[] = [];
     const runner: Runner = {
       ...systemRunner,
       start: (command, startArgs) => {
         const process = systemRunner.start(command, startArgs);
-        started.push(process);
+        listenersToKillOnSignal.push(process);
         return process;
       },
     };
     process.on("exit", () => {
-      for (const listener of started) listener.kill();
+      for (const listener of listenersToKillOnSignal) listener.kill();
     });
     for (const [name, code] of Object.entries({
       SIGHUP: 129,

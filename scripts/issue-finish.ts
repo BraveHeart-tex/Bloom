@@ -28,7 +28,6 @@ write back. A re-run after a partial failure reaches the same state without a du
 
 Project Status Done comes from the Project's "Item closed" workflow.`;
 
-/** The pinned maintenance issue, never closed. */
 const MAINTENANCE = 84;
 
 const options = {
@@ -62,10 +61,6 @@ function refuse(message: string): never {
   throw new Error(`Not finishing: ${message}`);
 }
 
-/**
- * Ticks every `- [ ]` box in the Acceptance criteria section, a `**Acceptance criteria:**` line or
- * `## Acceptance criteria` heading up to the next bold label or heading; every other byte is kept.
- */
 function tickCriteria(text: string) {
   let inCriteria = false;
   let boxes = 0;
@@ -95,7 +90,6 @@ function readIssue(runner: Runner, number: string): Issue {
   ) as Issue;
 }
 
-/** The commit's full SHA, refusing one not on a freshly fetched origin/main. */
 function pushedCommit(runner: Runner, ref: string) {
   const sha = runner
     .text("git", ["rev-parse", "--verify", `${ref}^{commit}`])
@@ -109,7 +103,6 @@ function pushedCommit(runner: Runner, ref: string) {
   return sha;
 }
 
-/** The URL of the commit's latest verify run on main, refusing one that is missing or not green. */
 function greenRun(runner: Runner, sha: string) {
   const runs = JSON.parse(
     runner.text("gh", [
@@ -136,7 +129,6 @@ function greenRun(runner: Runner, sha: string) {
   return run.url;
 }
 
-/** The entry from the template, with the commit, Environment CI by default and the run link. */
 function entry(fields: EntryFields, sha: string, ci: string, today: Date) {
   if (fields.Commit !== undefined && fields.Commit !== sha) {
     refuse(
@@ -159,7 +151,6 @@ function entry(fields: EntryFields, sha: string, ci: string, today: Date) {
   return `${body}\n${marker(sha)}\n`;
 }
 
-/** Everything the writes need, read without writing to GitHub. */
 function preflight(
   ref: string,
   values: Record<string, string | undefined>,

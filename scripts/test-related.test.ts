@@ -12,10 +12,6 @@ import { dirname, join } from "node:path";
 import { afterAll, expect, test } from "vitest";
 import { testRelated } from "./test-related.ts";
 
-/**
- * A test that records its own path under `ran/` when it runs. With a subject it uses the subject's
- * export, so the import stays in the graph.
- */
 const recording = (path: string, subject?: string) =>
   `import { mkdirSync, writeFileSync } from "node:fs";
 ${subject ? `import { value } from "${subject}";\n` : ""}test("runs", () => {
@@ -24,7 +20,6 @@ ${subject ? `import { value } from "${subject}";\n` : ""}test("runs", () => {
 });
 `;
 
-/** A Vitest workspace shaped like Bloom's: an app project and a tooling project. */
 const fixture = {
   "package.json": `{ "type": "module" }\n`,
   "vitest.config.js": `export default {
@@ -57,7 +52,6 @@ const fixture = {
     "../packages/one/src/one.ts",
   ),
   "apps/api/src/index.ts": "export default {};\n",
-  // Reaches the Worker through its wrangler config, outside the import graph.
   "tests/worker-serves-web.test.ts": recording(
     "tests/worker-serves-web.test.ts",
   ),
@@ -69,7 +63,6 @@ for (const [file, content] of Object.entries(fixture)) {
   writeFileSync(join(cwd, file), content);
 }
 
-/** The test files that ran, sorted. */
 function ran(files: string[]) {
   const outcome = testRelated(files, { cwd, stdio: "pipe" });
   expect(outcome.status, outcome.stderr).toBe(0);

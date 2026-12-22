@@ -14,7 +14,6 @@ bundle, however it was imported. It reads the esbuild metadata the Worker build 
 
 const root = realpathSync(new URL("..", import.meta.url));
 
-/** Repository folders whose code is health-domain code, which the Worker bundle must exclude. */
 const healthDomain = [
   "packages/domain/",
   "apps/web/src/local/",
@@ -28,10 +27,6 @@ interface Metafile {
   >;
 }
 
-/**
- * Each source module the bundle's outputs hold code from, with the bytes it put there. Throws
- * when an output no longer matches the built file, as after a build that wrote no metadata.
- */
 function bundledModules(meta: Metafile, base: string) {
   const modules = new Map<string, number>();
   for (const [output, { bytes, inputs = {} }] of Object.entries(
@@ -53,7 +48,6 @@ function bundledModules(meta: Metafile, base: string) {
   return modules;
 }
 
-/** Checks the Worker build in `worker` for health-domain code. */
 export function bundleCheck({
   worker = join(root, "apps/api"),
 }: {

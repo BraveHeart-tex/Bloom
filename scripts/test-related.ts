@@ -9,20 +9,17 @@ Vitest project except tooling (pnpm verify runs the tooling tests in full). Adds
 that reach a file outside the import graph, such as the Worker tests for files under apps/api/.
 An iteration aid: pnpm verify stays the final gate.`;
 
-/** Tests that exercise matching files without importing them. */
-const CROSS_LAYER: [match: RegExp, test: string][] = [
-  // The Worker harness loads apps/api through its wrangler config.
+const TESTS_OUTSIDE_IMPORT_GRAPH: [match: RegExp, test: string][] = [
   [/^apps\/api\//, "tests/worker-serves-web.test.ts"],
 ];
 
-/** Runs the recipe in `cwd`, the current directory by default. */
 export function testRelated(
   args: readonly string[],
   { cwd = process.cwd(), stdio = "inherit" }: ToolOptions = {},
 ): Outcome {
   if (!args.length) return failed(new Error(usage));
   const files = args.map((file) => relative(cwd, resolve(cwd, file)));
-  for (const [match, test] of CROSS_LAYER)
+  for (const [match, test] of TESTS_OUTSIDE_IMPORT_GRAPH)
     if (files.some((file) => match.test(file)) && !files.includes(test))
       files.push(test);
   try {

@@ -35,7 +35,6 @@ export function refreshEvidenceHead(selector: string, runner: Runner): Outcome {
       );
     }
 
-    // Split on \n only, so each line keeps its carriage return and the join restores the body.
     const lines = pr.body.split("\n");
     const range = evidenceRange(lines);
     const matches: number[] = [];

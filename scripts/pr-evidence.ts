@@ -14,13 +14,11 @@ issue comments (docs/agents/evidence.md); the section links them. On success set
 Bloom Project Status to In Review.`;
 
 const COMPLETION = /^Complete Bloom issue: #([1-9]\d*)$/;
-// GitHub's closing keywords followed by an issue reference: #n, owner/repo#n or an issue URL.
-const CLOSING =
+const CLOSING_KEYWORD_REFERENCE =
   /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:[\w.-]+\/[\w.-]+#\d+|#\d+|https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+)/i;
 const ATTRIBUTION =
   /^(?:Co-Authored-By[ \t]*:|(?:\p{RGI_Emoji}\s*)*Generated[ \t]+with\b)/iv;
 
-/** The defect that stops this PR's handoff, or the issue number it completes. */
 function check({ title, body }: { title: string; body: string }, head: string) {
   if (!title.trim() || /[\r\n]/.test(title))
     return { defect: "PR title must be one nonempty line." };
@@ -64,7 +62,7 @@ function check({ title, body }: { title: string; body: string }, head: string) {
   const text = `${title}\n${body}`;
   if (/\bTODO\b/.test(text))
     return { defect: "Replace every TODO in the title and body." };
-  const closing = CLOSING.exec(text);
+  const closing = CLOSING_KEYWORD_REFERENCE.exec(text);
   if (closing) {
     return {
       defect: `Remove closing keywords such as \`${closing[0]}\`; pnpm issue:finish closes the issue.`,
@@ -79,7 +77,6 @@ function check({ title, body }: { title: string; body: string }, head: string) {
   return { issue: Number(issue) };
 }
 
-/** Validates a PR's title and body for handoff and, when valid, sets its issue In Review. */
 export function validateHandoff(
   pr: { title: string; body: string },
   runner: Runner,

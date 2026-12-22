@@ -270,6 +270,15 @@ Use one pnpm workspace without a separate build orchestrator. Web imports domain
 
 Create a future `pnpm verify` entry point shared by CI: frozen install, formatting, strict type checking, targeted type-aware lint, unused-code/dependency checks, import restrictions, relevant tests, production build and artifact/privacy checks. No tools are configured by this review. Ban comments by default with the approved legal/tool/essential-constraint exceptions; enforce mechanically where sound and review the remainder. No coverage percentage, file-size or comment quota.
 
+`pnpm lint` fails on any comment in a TS or TSX file, `scripts/` included, through the `bloom/no-comments` rule in `scripts/eslint/no-comments.ts`; `scripts/eslint-no-comments.test.ts` fails if it stops firing. The declared exceptions are the whole list, with no folder exemption or per-file disable:
+
+- `eslint-disable`, `eslint-disable-line` and `eslint-disable-next-line` naming the rules they disable, other than `bloom/no-comments`, with a reason after ` -- `; `eslint-enable`.
+- `@ts-expect-error` followed by its reason.
+- A legal header before any code: `SPDX-License-Identifier:`, `Copyright ` or `@license `.
+- `CONSTRAINT: <text>` for a rare essential constraint the code cannot express.
+
+A block or same-line disable of `bloom/no-comments` suppresses the rule's own report, so review catches that one.
+
 Integrate by direct push to `main` ([ADR 0008](../adr/0008-direct-push-to-main.md)): `pnpm verify` green locally before every push, CI runs it on every push to `main`, and a red `main` is fixed forward first. A ruleset rejects force pushes and deletion of `main`. Check actual repository plan/capabilities during tooling work; local hooks are not enforcement. No scripts that skip or weaken gates (`--no-verify`, force push, pushing without a green verify). Pin Node/pnpm/tool versions when implementing. Security/dependency updates follow the same push path and gates; prioritize exploitable shipping-code issues, record justified temporary exceptions rather than muting audit failures globally. Review copied shadcn changes manually. Update SW/client/backend/schema compatibility as a coordinated release.
 
 | Gate | Required evidence and owner of next work | Blocks |

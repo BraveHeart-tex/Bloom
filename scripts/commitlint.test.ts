@@ -6,7 +6,6 @@ import { expect, test } from "vitest";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const cli = createRequire(import.meta.url).resolve("@commitlint/cli/cli.js");
 
-/** Runs the repository's commitlint on `message`, as the commit hook and commit:check do. */
 function lint(message: string) {
   return new Promise<{ status: number | null; output: string }>(
     (resolve, reject) => {

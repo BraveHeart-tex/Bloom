@@ -15,7 +15,6 @@ const required = [
   "Acceptance criteria",
   "Escalate when",
 ];
-/** Sections current Bloom tickets use beside the required ones. */
 const optional = [
   "Out of scope",
   "Verification evidence",
@@ -25,7 +24,6 @@ const optional = [
   "Frames",
 ];
 
-/** The `## ` sections of a ticket body in order, outside code fences, with their lines. */
 function sections(body: string) {
   const found: { name: string; lines: string[] }[] = [];
   const preamble: string[] = [];
@@ -41,22 +39,16 @@ function sections(body: string) {
 
 const maxCriteria = 8;
 const checkbox = /^- \[[ xX]\] +\S/;
-/** A done-definition that skips a gate: --no-verify, a force push, or pushing without `pnpm verify`. */
 const gateBypass =
   /--no-verify|\bforce[- ]?push|\bpush\b[^.]*\s(?:--force|-f)\b|\b(?:without|skip(?:s|ping)?|bypass(?:es|ing)?)\b[^.]*\bpnpm verify\b/i;
-/** A criterion that describes a gate holding against a bypass rather than taking one. */
 const gateHolds =
   /\b(?:reject|refuse|block|fail|prevent|forbid|den(?:y|ie)|catch|stop)\w*\b/i;
-/** GitHub's issue-closing keywords followed by an issue reference. */
 const closing =
   /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:[\w.-]+\/[\w.-]+#\d+|#\d+|https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+)/gi;
 
-/** A design frame ID: the design ticket's number, a middle dot and the canvas artboard's stem. */
 const frameId = /\b\d+·[A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*/g;
-/** Prose pointing at approved design work, which must then name the frames it means. */
 const approvedWork = /\bapproved\s+(?:U1\s+)?(?:frames?|concepts?)\b/i;
 
-/** Frame citations: approved work named by ID, and every frame under ## Frames proven by a criterion. */
 function frameProblems(
   body: string,
   found: readonly { name: string; lines: string[] }[],
@@ -81,7 +73,6 @@ function frameProblems(
   return problems;
 }
 
-/** Checkbox criteria, 1-8 of them. Indented lines continue the criterion above. */
 function criteriaProblems(lines: readonly string[]) {
   const problems: string[] = [];
   const top = lines.filter((line) => /^\S/.test(line));
@@ -107,7 +98,6 @@ function criteriaProblems(lines: readonly string[]) {
   return problems;
 }
 
-/** The problems with a non-parent ticket body, one sentence each; an empty list passes. */
 export function lintTicket(body: string): string[] {
   const problems: string[] = [];
   const { preamble, found } = sections(body);

@@ -19,7 +19,6 @@ const config = `export default [
 ];
 `;
 
-/** A temporary git repository with a committed ESLint config that warns on `debugger`. */
 function repository(t: TestContext) {
   const cwd = realpathSync(mkdtempSync(join(tmpdir(), "bloom-lint-changed-")));
   t.onTestFinished(() => {
@@ -53,7 +52,6 @@ function repository(t: TestContext) {
   write(".gitignore", "/git-ignored.ts\n");
   write("eslint.config.js", config);
 
-  /** The files ESLint reported, one per `debugger` warning, sorted. */
   const lint = (args: string[]) => {
     const outcome = lintChanged(args, { cwd, stdio: "pipe" });
     const reported = [...(outcome.stdout ?? "").matchAll(/^\S.*$/gm)]
@@ -108,12 +106,10 @@ test("lints exactly the changed and untracked JS/TS files (spawns git and ESLint
   chmodSync(join(cwd, "mode.ts"), 0o755);
   git("rm", "-q", "staged-removal-recreated.ts");
   write("staged-removal-recreated.ts", `${DEBUGGER}// edited\n`);
-  // An untracked copy identical to the base is no change.
   git("rm", "-q", "staged-removal-restored.ts");
   write("staged-removal-restored.ts", DEBUGGER);
 
   const result = lint([base]);
-  // Warnings fail the run, as `--max-warnings=0` does in `pnpm lint`.
   expect(result.status, result.stderr).toBe(1);
   expect(result.reported).toEqual(
     [

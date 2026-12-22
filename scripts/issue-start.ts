@@ -36,7 +36,6 @@ interface RawIssue {
 const ATTACHMENT = /https:\/\/github\.com\/user-attachments\/assets\/[\w-]+/g;
 const PNG = [0x89, 0x50, 0x4e, 0x47];
 
-/** Each attachment with its saved path, or null for a failed download or another file type. */
 function saveImages(body: string, runner: Runner) {
   const urls = [...new Set(body.match(ATTACHMENT))];
   const folder = urls.length ? mkdtempSync(join(tmpdir(), "bloom-issue-")) : "";

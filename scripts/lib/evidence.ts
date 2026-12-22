@@ -1,7 +1,3 @@
-/**
- * Where a PR body's `## Evidence` section lies in its lines: from the line after the heading up to
- * the next `#` or `##` heading. Lines may keep a trailing carriage return.
- */
 export function evidenceRange(lines: readonly string[]) {
   const heading = lines.findIndex((line) =>
     /^## Evidence[ \t]*\r?$/.test(line),

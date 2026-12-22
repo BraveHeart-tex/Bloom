@@ -4,7 +4,6 @@ const owner = "BraveHeart-tex";
 export const repo = `${owner}/Bloom`;
 const projectNumber = 6;
 
-/** The Bloom Project Status options. Field and option IDs are looked up by name. */
 export const statuses = [
   "Backlog",
   "To Do",
@@ -18,7 +17,6 @@ export type Status = (typeof statuses)[number];
 export const priorities = ["Urgent", "High", "Medium", "Low"] as const;
 export type Priority = (typeof priorities)[number];
 
-/** The triage state labels; an issue carries exactly one. See docs/agents/triage-labels.md. */
 export const triageStates = [
   "needs-triage",
   "needs-info",
@@ -28,7 +26,6 @@ export const triageStates = [
 ] as const;
 export type TriageState = (typeof triageStates)[number];
 
-/** The Status that keeps step with a triage state label. */
 export const statusFor = (state: TriageState): Status =>
   state === "wontfix"
     ? "Canceled"
@@ -193,7 +190,6 @@ export function ensureProjectIssue(
   return JSON.parse(added) as { id: string };
 }
 
-/** The option of a Project single-select field named `value`, or an actionable Error. */
 export function option(
   project: Project,
   field: "status" | "priority",
@@ -206,7 +202,6 @@ export function option(
   return { field: project[field].id, option: found.id };
 }
 
-/** A Project item's Status and Priority names, null when unset. */
 export function readItemFields(runner: Runner, project: Project, id: string) {
   const { node } = graphql(
     runner,
@@ -247,7 +242,6 @@ export function readItemFields(runner: Runner, project: Project, id: string) {
   };
 }
 
-/** Sets one single-select field of a Project item. */
 export function editField(
   runner: Runner,
   project: Project,
@@ -264,14 +258,12 @@ export function editField(
 const SCOPE_HINT =
   "Run `gh auth refresh -s project` to grant the project scope.";
 
-/** `error` with the project scope refresh hint added when GitHub refused for a missing scope. */
 export function withScopeHint(error: unknown) {
   if (error instanceof Error && /scope/i.test(error.message))
     return new Error(`${error.message}\n${SCOPE_HINT}`, { cause: error });
   return error;
 }
 
-/** Sets a Bloom issue's Project Status, adding the issue to the Project first when missing. */
 export function setStatus(runner: Runner, number: number, name: Status) {
   try {
     const project = readProject(runner);

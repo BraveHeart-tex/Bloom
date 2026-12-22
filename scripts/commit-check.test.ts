@@ -6,7 +6,6 @@ import { expect, test, type TestContext } from "vitest";
 import { checkCommits } from "./commit-check.ts";
 import { fakeRunner } from "./test-support/fake-runner.ts";
 
-/** A temporary git repository whose commits are made with `message`, hooks off. */
 function repository(t: TestContext) {
   const cwd = realpathSync(mkdtempSync(join(tmpdir(), "bloom-commit-check-")));
   t.onTestFinished(() => {
@@ -73,7 +72,6 @@ test("passes a pushed range whose commits all follow the convention (spawns git 
   });
 });
 
-/** A fake repository holding `messages` in `before..after` order, with a lint that fails "bad". */
 function fakes(messages: Record<string, string>, body = "") {
   const { runner, calls } = fakeRunner([
     ["git rev-parse --verify --end-of-options before^{commit}", "b0\n"],

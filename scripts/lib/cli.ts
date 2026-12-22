@@ -1,4 +1,3 @@
-/** What a recipe run produced: the exit status and the text for stdout and stderr. */
 export interface Outcome {
   status: number;
   stdout?: string;
@@ -10,7 +9,6 @@ export const failed = (error: unknown): Outcome => ({
   stderr: error instanceof Error ? error.message : String(error),
 });
 
-/** Runs a recipe from the command line: `--help` prints its usage, anything else runs it. */
 export async function runCli(
   usage: string,
   run: (args: string[]) => Outcome | Promise<Outcome>,

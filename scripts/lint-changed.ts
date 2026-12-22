@@ -14,7 +14,6 @@ iteration aid: pnpm verify stays the final gate.`;
 const EXTENSIONS = new Set([".js", ".cjs", ".mjs", ".ts", ".tsx", ".jsx"]);
 const lintable = (file: string) => EXTENSIONS.has(extname(file));
 
-/** Whether `file` in the working tree is a regular file with the same content and mode as at `commit`. */
 function matchesBase(
   runner: Runner,
   cwd: string,
@@ -51,7 +50,6 @@ function matchesBase(
   return runner.text("git", ["hash-object", "--", file]).trim() === blob;
 }
 
-/** The lintable files that differ from `base`, as paths relative to `cwd`. */
 function changedFiles(base: string, runner: Runner, cwd: string) {
   let commit: string;
   try {
@@ -82,7 +80,6 @@ function changedFiles(base: string, runner: Runner, cwd: string) {
     const file = diff[index + 1];
     if (!file || !lintable(file)) continue;
     if (status !== "D") files.add(file);
-    // A staged removal can leave an untracked copy identical to the base.
     else if (files.has(file) && matchesBase(runner, cwd, commit, file))
       files.delete(file);
   }
@@ -94,7 +91,6 @@ function changedFiles(base: string, runner: Runner, cwd: string) {
   );
 }
 
-/** Runs the recipe in `cwd`, the current directory by default, with git through `runner`. */
 export function lintChanged(
   args: readonly string[],
   {

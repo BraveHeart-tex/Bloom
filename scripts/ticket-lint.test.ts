@@ -1,7 +1,6 @@
 import { expect, test } from "vitest";
 import { lintTicket } from "./ticket-lint.ts";
 
-/** #20's body as GitHub holds it, a current Bloom ticket. */
 const ticket20 = `**Plan key:** B07 · **Area:** Domain and local data · **Executor:** coding agent
 **Traceability:** Stories 26, 27, 33, 34, 34a, 36, 37, 38, 39, 40, 41, 47, 50, 51, 52, 53; implements A1.2, A2.2, A3.1, A3.1a, A3.2, A3.3; gate evidence L1, B1; standards ES13, ES15
 Blocking relationships are set as native issue dependencies.
@@ -140,7 +139,6 @@ test("ignores headings inside code fences", () => {
   expect(lintTicket(body)).toEqual([]);
 });
 
-/** ticket20 as a build ticket that cites approved design frames. */
 const buildTicket = (frames: string, criterion: string) =>
   criteria([criterion]).replace(
     "## Verification evidence",

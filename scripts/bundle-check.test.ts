@@ -13,7 +13,6 @@ afterEach(() => {
   for (const dir of workers.splice(0)) rmSync(dir, { recursive: true });
 });
 
-/** A synthetic Worker folder, holding the given files, outside the repository. */
 function worker(files: Record<string, string>) {
   const dir = mkdtempSync(join(tmpdir(), "bloom-bundle-check-"));
   workers.push(dir);
@@ -24,7 +23,6 @@ function worker(files: Record<string, string>) {
   return dir;
 }
 
-/** A Worker whose bundle metadata says these repository files put these many bytes in it. */
 function bundled(inputs: Record<string, number>) {
   const dir = worker({});
   const meta = {
@@ -47,7 +45,6 @@ function bundled(inputs: Record<string, number>) {
   return dir;
 }
 
-/** Builds a Worker folder the way `pnpm build` builds the API Worker. */
 function build(dir: string) {
   const wrangler = join(root, "apps/api/node_modules/wrangler/bin/wrangler.js");
   execFileSync(

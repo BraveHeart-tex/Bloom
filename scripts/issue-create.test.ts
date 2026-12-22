@@ -46,10 +46,6 @@ interface Saved {
   blockedBy: number[];
 }
 
-/**
- * A fake GitHub holding issues, their relations and the Bloom Project, answering the calls the
- * recipe makes. `fail` makes the first call containing its text throw.
- */
 function github(
   options: {
     issues?: Record<number, Saved>;

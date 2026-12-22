@@ -33,7 +33,6 @@ interface Comment {
   body: string;
 }
 
-/** A fake GitHub issue and repository the routes read and write. */
 function github(
   overrides: {
     number?: number;

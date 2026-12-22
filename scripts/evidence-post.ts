@@ -47,7 +47,6 @@ const FIELDS = [
 
 type Field = (typeof FIELDS)[number] | "Title" | "Commit";
 
-/** Every field a flag or template line can set. */
 const INPUTS = ["Title", "Commit", ...FIELDS] as const;
 const POSITIVE = /^[1-9]\d*$/;
 
@@ -85,7 +84,6 @@ const isoDate = (date: Date) =>
     String(date.getDate()).padStart(2, "0"),
   ].join("-");
 
-/** Gate record issues from docs/agents/evidence.md. P1 has one per estimate. */
 const RECORDS: Record<string, readonly number[]> = {
   T1: [65],
   P1: [29, 30, 31],
@@ -104,7 +102,6 @@ function refuse(message: string): never {
   throw new Error(message);
 }
 
-/** Reads a template's `- <Field>: <value>` lines; indented lines continue the field above. */
 export function readTemplate(path: string, text: string) {
   const fields: Partial<Record<Field, string>> = {};
   const known: readonly string[] = INPUTS;
@@ -150,22 +147,19 @@ const ENVIRONMENTS = ["local", "CI", "preview", "staging", "production"];
 const RESULTS = ["pass", "fail", "blocked"];
 const COMMENT_URL =
   /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+#issuecomment-\d+$/;
-// Shapes of GitHub, cloud and API tokens, bearer headers, JWTs and private keys.
-const SECRET =
+const TOKEN_OR_PRIVATE_KEY =
   /\b(?:gh[opsur]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|sk-[\w-]{20,}|AKIA[0-9A-Z]{16}|xox[abpors]-[\w-]{10,}|eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.)|\bBearer\s+[\w.~+/-]{16,}|-----BEGIN [A-Z ]*PRIVATE KEY-----/;
 const EMAIL = /[\w.+-]+@((?:[\w-]+\.)+[\w-]+)/g;
-// Reserved for testing and documentation (RFC 2606): designated test accounts live here.
-const RESERVED_DOMAIN =
+const RFC2606_TEST_DOMAIN =
   /(?:^|\.)(?:example\.(?:com|org|net)|test|example|invalid|localhost)$/i;
 
-/** Refuses a value the content rule forbids: a token or key, or a non-test email address. */
 function checkContent(field: string, value: string) {
   const rule =
     "The content rule in docs/agents/evidence.md forbids posting it.";
-  if (SECRET.test(value))
+  if (TOKEN_OR_PRIVATE_KEY.test(value))
     refuse(`${field} looks like it holds a token or key. ${rule}`);
   for (const [, domain = ""] of value.matchAll(EMAIL)) {
-    if (!RESERVED_DOMAIN.test(domain)) {
+    if (!RFC2606_TEST_DOMAIN.test(domain)) {
       refuse(
         `${field} holds an email address outside the reserved test domains. ${rule}`,
       );
@@ -173,7 +167,6 @@ function checkContent(field: string, value: string) {
   }
 }
 
-/** The record issue a gate's entry is linked on. */
 function recordIssue(gate: string, record: string | undefined) {
   const records = RECORDS[gate];
   if (!records) {
@@ -199,13 +192,8 @@ function recordIssue(gate: string, record: string | undefined) {
   return issue;
 }
 
-/** Entry fields from flags or a template; Title and Commit become the heading and Environment. */
 export type EntryFields = Partial<Record<Field, string>>;
 
-/**
- * Validates `fields` and renders the entry in the docs/agents/evidence.md format, refusing a
- * missing or invalid field or a value the content rule forbids. Date defaults to `today`.
- */
 export function buildEntry(
   input: EntryFields,
   today: Date,
@@ -266,7 +254,6 @@ export function buildEntry(
   return lines.join("\n");
 }
 
-/** Builds the entry from `args` and posts it, plus its gate-record link when a gate is given. */
 export function postEvidence(args: string[], deps: Deps): Outcome {
   try {
     const { values, positionals } = parseArgs({
@@ -342,7 +329,6 @@ Post the link by hand on #${record}: ${line}`,
   }
 }
 
-/** Posts `body` on `issue` and returns the new comment's URL. */
 function postComment(runner: Runner, issue: string, body: string) {
   return runner
     .text("gh", ["issue", "comment", issue, "--body-file", "-"], body)

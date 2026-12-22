@@ -15,10 +15,8 @@ for standalone attribution lines. Exits 1 when any commit or the description fai
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
-/** How commitlint judged one message: its exit status and its report. */
 type Lint = (message: string) => Outcome;
 
-/** The repository's commitlint, run from its root so it loads commitlint.config.ts. */
 const commitlint: Lint = (message) =>
   runTool("commitlint", [], { cwd: root, stdio: "pipe", input: message });
 
@@ -74,7 +72,6 @@ const indent = (text: string) =>
     .map((line) => `    ${line}`)
     .join("\n");
 
-/** Checks the commits in `<base>..<head>` and, with --body-file, a pull request description. */
 export function checkCommits(
   args: readonly string[],
   {

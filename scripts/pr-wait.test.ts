@@ -6,7 +6,6 @@ const head = "a".repeat(40);
 const older = "b".repeat(40);
 const url = "https://github.com/BraveHeart-tex/Bloom/pull/7";
 
-/** Injected time: each sleep returns at once, advancing `now` unless an event cut it short. */
 function fakeClock(): Clock & { elapsed(): number } {
   let now = 0;
   return {
@@ -55,8 +54,7 @@ function suite(
     },
   };
 }
-// An app that never reports leaves an empty suite queued forever.
-const idleApp = {
+const neverReportingAppSuite = {
   status: "QUEUED",
   workflowRun: null,
   checkRuns: { nodes: [] },
@@ -87,7 +85,7 @@ function pr(
                 commit: {
                   oid,
                   status: null,
-                  checkSuites: { nodes: [idleApp, ...suites] },
+                  checkSuites: { nodes: [neverReportingAppSuite, ...suites] },
                 },
               },
             ],
@@ -99,7 +97,6 @@ function pr(
   });
 }
 
-/** Serves one PR state per read, then repeats the last; `onRead` can emit listener events. */
 async function wait(
   states: string[],
   {

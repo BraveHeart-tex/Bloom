@@ -8,10 +8,6 @@ import { lint } from "./lint.ts";
 import { test } from "./test.ts";
 import { typecheck } from "./typecheck.ts";
 
-/**
- * Every `pnpm verify` step's seeds, in verify order. A new step adds a module beside these and
- * registers it here.
- */
 export const registry: readonly StepSeeds[] = [
   install,
   format,
