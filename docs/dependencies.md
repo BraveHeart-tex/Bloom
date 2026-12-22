@@ -21,12 +21,13 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 | `@types/node`                      | root, `@bloom/web`, `@bloom/tests` | Node type definitions for config files and tests                                                            |
 | `wrangler`                         | `@bloom/api`, `@bloom/tests`       | Worker build (`deploy --dry-run`), CI deploys and D1 migrations (deployment.md), and a local Worker harness |
 | `@cloudflare/workers-types`        | `@bloom/api`                       | Workers runtime type definitions                                                                            |
+| `@cloudflare/vitest-plugin`        | `@bloom/api`                       | Worker tests inside the local Workers runtime (Worker boundary seam); reads `wrangler.jsonc` and its assets |
 | `typescript`                       | root                               | Strict type check (`tsc --build`)                                                                           |
 | `eslint`, `@eslint/js`             | root                               | Lint                                                                                                        |
 | `typescript-eslint`                | root                               | Type-aware lint rules                                                                                       |
 | `prettier`                         | root                               | Formatting check                                                                                            |
 | `knip`                             | root                               | Unused file, export and dependency check                                                                    |
-| `vitest`                           | root, `@bloom/tests`               | Test runner                                                                                                 |
+| `vitest`                           | root, `@bloom/api`, `@bloom/tests` | Test runner                                                                                                 |
 | `temporal-polyfill`                | `@bloom/domain`                    | `Temporal.PlainDate` arithmetic for `CalendarDate` (ADR 0003); delegates to native `Temporal` when present  |
 | `fast-check`                       | `@bloom/domain`                    | Property-based domain tests                                                                                 |
 | `@commitlint/cli`                  | root                               | Commit message check for the commit hook and `pnpm commit:check` ([commits](agents/commits.md))             |
@@ -45,7 +46,8 @@ None are listed.
 ## Compatibility constraints
 
 - TypeScript is pinned to 6.0.x because `typescript-eslint` 8.76 supports `typescript <6.1.0`.
-- Vitest is pinned to 4.1.x because `@cloudflare/vitest-pool-workers`, the supported Worker test environment later tickets need, supports `vitest ^4.1` only.
+- `@cloudflare/vitest-plugin`, the supported Worker test environment, supports `vitest ^4.1 || ^5`, so it no longer holds Vitest at 4.1.x. It replaces `@cloudflare/vitest-pool-workers`, which Cloudflare renamed to it and no longer updates.
+- `@cloudflare/vitest-plugin` is pinned to 1.13.0 because its `miniflare` dependency, 5.20261216.0, is the one `wrangler` 4.176.0 uses, so the Worker tests and the build run one local runtime. Upgrade the two together. Its Worker project reads the assets directory `apps/web/dist`, so it runs after `pnpm build`, as `pnpm verify` orders it.
 - The domain imports `Temporal` from `temporal-polyfill`, the side-effect-free entry that uses native `Temporal` when the engine has it and the pinned implementation otherwise. The supported iPhone matrix is not declared yet, so it ships until #22 records native `Temporal` (row 5) on every supported device; revisit then. The domain tests check native results against `temporal-polyfill/implementation`; a disagreement on a supported engine is escalated, not patched.
 - fast-check 5 `fc.assert` returns a promise: tests `await` it, or a failing property surfaces only as an unhandled rejection outside its test.
 - `strictDepBuilds: true` fails `pnpm install` on any dependency whose install or build script is not decided in `allowBuilds`; pnpm 12 defaults to it, and the setting keeps the rule from resting on a default.
