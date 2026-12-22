@@ -12,8 +12,66 @@ concurrency:
   group: verify-${{ github.ref }}
   cancel-in-progress: true
 
+# Markdown mode (docs/agents/verification.md, under Verify modes): `pnpm verify:mode` selects
+# `markdown` only for a pull request whose whole diff is allowlisted Markdown; every other run,
+# each push to main included, selects `full`. scripts/merge-check.ts reads the selected mode
+# from the `Verify mode:` job's name and requires that mode's jobs by name; change both together.
 jobs:
+  select:
+    name: Select verify mode
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - id: mode
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/verify-mode.ts
+
+  mode:
+    name: "Verify mode: ${{ needs.select.outputs.mode }}"
+    needs: select
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Confirm the selected mode
+        env:
+          MODE: ${{ needs.select.outputs.mode }}
+        run: |
+          [[ "$MODE" == full || ( "$MODE" == markdown && "$GITHUB_EVENT_NAME" == pull_request ) ]]
+
+  markdown:
+    name: Markdown checks
+    needs: select
+    if: needs.select.outputs.mode == 'markdown'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+
   verify:
+    name: Full verify
+    needs: select
+    if: needs.select.outputs.mode == 'full'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
