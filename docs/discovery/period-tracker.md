@@ -558,6 +558,14 @@ On 2026-12-20, after specification approval and backlog publication, the product
 - The viewport constrains visual design verification only. The W1 supported iOS device/version matrix and its offline durability, storage, update and performance validation are unchanged.
 - The Q52 visual direction, visual concept review and general UI quality requirements are unchanged.
 
+## U1 visual direction and remaining spec choices
+
+On 2026-12-22 the product owner approved the U1 visual concepts ([#15](https://github.com/BraveHeart-tex/Bloom/issues/15)), direction A, after comparing three directions. This refines the Q52 principles; it does not change behavior.
+
+- Visual direction: cute, warm and friendly; girlie but polished rather than mature and restrained. Blush grounds, one rose accent, pastel supports, rounded native type, a companion character on Today whose expression follows the screen state and never reacts to logged data, a floating tab bar, sheets for editing and icon tiles for logging. This supersedes Q52's "avoiding an overly feminine" wording.
+- Estimates are distinguished by wording ("may start", "Your estimate was") and by hatched, dashed day styling, without separate Estimate badges or explanatory lines on Today.
+- The four remaining spec choices are approved as recorded in the [specification](../spec/README.md): the gap resolution flow, generic reminder copy, the Insights average minimum and the protection-method grouping presentation.
+
 ## Prediction approach: cited calendar estimates
 
 On 2026-12-21 the product owner set how estimates are produced. Bloom offers estimates as suggestions for awareness, as mainstream consumer cycle apps do, not as scientifically validated forecasts. This supersedes the dataset, evaluation and reference-validation requirements in final review feedback, the engineering standards and gate P1 where they differ. Q68 scope is unchanged: all four outputs remain MVP features.
@@ -590,7 +598,7 @@ Not accepted decisions.
 - P.C. means Simple Design Ltd.'s Period Calendar Period Tracker; confirm opportunistically if a different reference emerges.
 - Q9 establishes optional cycle awareness as the purpose of fertility estimates. Applicability and target reproductive circumstances remain open.
 - Q3 and Q4 confirm that missing entries remain unknown and estimates do not become recorded observations. Further observation types and prediction rules remain open.
-- Q52 establishes approved visual principles and the private-wellness-companion direction. Exact palette, typography, illustrations, motion, and component treatments remain open for visual concepts. Do not treat observed competitor styling as proof of effectiveness.
+- Q52 establishes approved visual principles and the private-wellness-companion direction. The [U1 approval](#u1-visual-direction-and-remaining-spec-choices) sets the palette, typography, illustration and component direction; exact tokens and motion remain open. Do not treat observed competitor styling as proof of effectiveness.
 
 ## Discovery status and remaining work
 
