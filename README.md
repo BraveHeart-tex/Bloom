@@ -22,6 +22,8 @@ A pull request that only adds or edits regular `.md` files under `docs/` (except
 
 Evidence is posted as comments on GitHub issues, never committed; see [evidence](docs/agents/evidence.md).
 
+A merge to `main` that changes more than allowlisted Markdown deploys its verified artifact to remote development (`bloom-dev`); a maintainer-approved dispatch promotes that same artifact to production (`bloom-prod`). See [deployment](docs/deployment.md).
+
 ## Recipes
 
 Deterministic scripts for recurring work. Each prints its usage with `--help`. The agent skills in [.agents/skills](.agents/skills/) (`triage-issue`, `plan-issue-run`, `implement-issue`, and `design-ticket` for designs) run them in order; the workflow is in [tickets](docs/agents/tickets.md) and [verification](docs/agents/verification.md). Work lands only through a draft PR that the maintainer marks ready and the Mergify merge queue squash-merges ([ADR 0010](docs/adr/0010-pr-only-integration-through-a-merge-queue.md)).
@@ -43,6 +45,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm bundle:check`                    | Fail when the built API Worker bundles health-domain code (a `pnpm verify` step)  |
 | `pnpm verify:seeds`                    | Prove each `pnpm verify` step fails on a seeded violation                         |
 | `pnpm verify:mode`                     | Select the CI `verify` mode, Markdown or full, from a pull request's diff         |
+| `pnpm deploy:guard`                    | Refuse a deploy superseded on `main` by more than allowlisted Markdown            |
 | `pnpm pr:evidence`, `pr:evidence-head` | Validate a PR's title and evidence before `gh pr create`, refresh after a push    |
 | `pnpm pr:wait [pr]`                    | Wait for a PR's checks and print the result                                       |
 | `pnpm merge:check`                     | The PR `Merge check` CI job: metadata and exact-head `verify` in one mode passed  |

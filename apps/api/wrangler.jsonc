@@ -4,7 +4,41 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-16",
   "send_metrics": false,
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": {
     "directory": "../web/dist",
+  },
+  "env": {
+    "dev": {
+      "name": "bloom-dev",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [
+        { "pattern": "bloom-dev.borakaraca.dev", "custom_domain": true },
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "bloom-dev",
+          "database_id": "0eb82170-4ad8-4564-b2bd-a67d9c5936a8",
+          "migrations_dir": "migrations",
+        },
+      ],
+    },
+    "prod": {
+      "name": "bloom-prod",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "bloom.borakaraca.dev", "custom_domain": true }],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "bloom-prod",
+          "database_id": "af54d8c2-e6a0-4dfb-8269-083f81d3f1cc",
+          "migrations_dir": "migrations",
+        },
+      ],
+    },
   },
 }

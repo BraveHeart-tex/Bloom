@@ -19,7 +19,7 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 | `@vitejs/plugin-react`             | `@bloom/web`                       | JSX transform for Vite                                                                                      |
 | `@types/react`, `@types/react-dom` | `@bloom/web`                       | React type definitions                                                                                      |
 | `@types/node`                      | root, `@bloom/web`, `@bloom/tests` | Node type definitions for config files and tests                                                            |
-| `wrangler`                         | `@bloom/api`, `@bloom/tests`       | Worker build (`deploy --dry-run`) and local Worker test harness (architecture stack: Workers Static Assets) |
+| `wrangler`                         | `@bloom/api`, `@bloom/tests`       | Worker build (`deploy --dry-run`), CI deploys and D1 migrations (deployment.md), and a local Worker harness |
 | `@cloudflare/workers-types`        | `@bloom/api`                       | Workers runtime type definitions                                                                            |
 | `typescript`                       | root                               | Strict type check (`tsc --build`)                                                                           |
 | `eslint`, `@eslint/js`             | root                               | Lint                                                                                                        |
