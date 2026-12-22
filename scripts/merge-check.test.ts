@@ -1,9 +1,13 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import {
   judgeMergeCheck,
   MISSING_AFTER,
+  MODE_JOBS,
+  MODE_PROOF,
   runMergeCheck,
   TIMEOUT,
+  type VerifyJob,
   type VerifyRun,
 } from "./merge-check.ts";
 import { fakeRunner } from "./test-support/fake-runner.ts";
@@ -31,14 +35,159 @@ function run(overrides: Partial<VerifyRun> = {}): VerifyRun {
   };
 }
 
-const judge = (runs: VerifyRun[], elapsed = 0, needs = passedMetadata) =>
-  judgeMergeCheck({ needs, runs, head, elapsed });
+const job = (name: string, conclusion: string | null = "success") => ({
+  name,
+  conclusion,
+});
+const fullJobs: VerifyJob[] = [
+  job("Select verify mode"),
+  job("Verify mode: full"),
+  job("Markdown checks", "skipped"),
+  job("Full verify"),
+];
+const markdownJobs: VerifyJob[] = [
+  job("Select verify mode"),
+  job("Verify mode: markdown"),
+  job("Markdown checks"),
+  job("Full verify", "skipped"),
+];
 
-test("passes when metadata and the exact-head verify run both succeeded", () => {
+const judge = (
+  runs: VerifyRun[],
+  elapsed = 0,
+  needs = passedMetadata,
+  jobs: VerifyJob[] | undefined = fullJobs,
+) => judgeMergeCheck({ needs, runs, jobs, head, elapsed });
+const judgeJobs = (jobs: VerifyJob[] | undefined) =>
+  judgeMergeCheck({
+    needs: passedMetadata,
+    runs: [run()],
+    jobs,
+    head,
+    elapsed: 0,
+  });
+
+test("passes when metadata and the exact-head full verify run both succeeded", () => {
   expect(judge([run()])).toEqual({
     result: "passed",
     run: run(),
-    reason: `verify run 10 succeeded for ${head.sha}`,
+    reason: `verify run 10 succeeded in full mode for ${head.sha}`,
+  });
+});
+
+test("passes a markdown run whose mode proof and Markdown checks succeeded and full job skipped", () => {
+  expect(judgeJobs(markdownJobs)).toEqual({
+    result: "passed",
+    run: run(),
+    reason: `verify run 10 succeeded in markdown mode for ${head.sha}`,
+  });
+});
+
+test("passes when the other mode's jobs are absent rather than skipped", () => {
+  expect(
+    judgeJobs([job("Verify mode: markdown"), job("Markdown checks")]).result,
+  ).toBe("passed");
+});
+
+const url = "https://github.com/BraveHeart-tex/Bloom/actions/runs/10";
+
+test.each([
+  ["no job list", undefined, "has no job list"],
+  [
+    "no mode proof, only skipped heavy jobs",
+    [job("Markdown checks", "skipped"), job("Full verify", "skipped")],
+    "published 0 `Verify mode: ` jobs, not exactly one",
+  ],
+  [
+    "two mode proofs",
+    [...markdownJobs, job("Verify mode: full")],
+    "published 2 `Verify mode: ` jobs, not exactly one",
+  ],
+  [
+    "a skipped mode proof",
+    [job("Verify mode: ", "skipped"), job("Full verify", "skipped")],
+    "`Verify mode: ` concluded skipped",
+  ],
+  [
+    "an empty mode",
+    [job("Verify mode: "), job("Full verify")],
+    'selected unknown mode ""',
+  ],
+  [
+    "an unknown mode",
+    [job("Verify mode: quick"), job("Full verify")],
+    'selected unknown mode "quick"',
+  ],
+  [
+    "markdown mode with Markdown checks skipped",
+    [job("Verify mode: markdown"), job("Markdown checks", "skipped")],
+    "in markdown mode: Markdown checks concluded skipped",
+  ],
+  [
+    "markdown mode with Markdown checks missing",
+    [job("Verify mode: markdown"), job("Full verify", "skipped")],
+    "in markdown mode: Markdown checks is missing",
+  ],
+  [
+    "markdown mode with the full job also run",
+    [job("Verify mode: markdown"), job("Markdown checks"), job("Full verify")],
+    "in markdown mode: full-mode job Full verify concluded success, not skipped",
+  ],
+  [
+    "full mode with the full job skipped",
+    [job("Verify mode: full"), job("Full verify", "skipped")],
+    "in full mode: Full verify concluded skipped",
+  ],
+  [
+    "full mode with Markdown checks also run",
+    [job("Verify mode: full"), job("Full verify"), job("Markdown checks")],
+    "in full mode: markdown-mode job Markdown checks concluded success, not skipped",
+  ],
+])("fails a green run with %s", (_name, jobs, reason) => {
+  expect(judgeJobs(jobs)).toEqual({
+    result: "failed",
+    run: run(),
+    reason: `verify run 10 ${reason}: ${url}`,
+  });
+});
+
+test("names the jobs the verify workflow publishes", () => {
+  const workflow = readFileSync(
+    new URL("../.github/workflows/verify.yml", import.meta.url),
+    "utf8",
+  );
+  const names = [...workflow.matchAll(/^ {4}name: (.+)$/gm)].map(
+    ([, name = ""]) => name,
+  );
+
+  expect(names).toEqual([
+    "Select verify mode",
+    `"${MODE_PROOF}\${{ needs.select.outputs.mode }}"`,
+    ...MODE_JOBS.markdown,
+    ...MODE_JOBS.full,
+  ]);
+  const jobs = Object.fromEntries(
+    workflow
+      .split(/^ {2}(?=\w+:$)/m)
+      .slice(1)
+      .map((block) => [
+        block.slice(0, block.indexOf(":")),
+        {
+          when: /^ {4}if: (.+)$/m.exec(block)?.[1],
+          runs: [...block.matchAll(/^ {6}- run: (.+)$/gm)].map(
+            ([, command = ""]) => command,
+          ),
+        },
+      ]),
+  );
+
+  expect(jobs.markdown).toEqual({
+    when: "needs.select.outputs.mode == 'markdown'",
+    runs: ["pnpm install --frozen-lockfile", "pnpm format:check"],
+  });
+  expect(jobs.verify).toEqual({
+    when: "needs.select.outputs.mode == 'full'",
+    runs: ["pnpm verify"],
   });
 });
 
@@ -139,12 +288,16 @@ function clock() {
   };
 }
 
-test("polls verify runs for the exact head until the run finishes", async () => {
+test("polls verify runs for the exact head until the run finishes, then reads its jobs", async () => {
   const replies = [[run({ status: "queued", conclusion: null })], [run()]];
   const { runner, calls } = fakeRunner([
     [
       "gh api repos/BraveHeart-tex/Bloom/actions/workflows/verify.yml/runs",
       () => JSON.stringify({ workflow_runs: replies.shift() }),
+    ],
+    [
+      "gh api repos/BraveHeart-tex/Bloom/actions/runs/10/jobs",
+      JSON.stringify({ jobs: markdownJobs }),
     ],
   ]);
   const progress: string[] = [];
@@ -158,11 +311,18 @@ test("polls verify runs for the exact head until the run finishes", async () => 
 
   expect(outcome).toEqual({
     status: 0,
-    stdout: `Merge check passed: verify run 10 succeeded for ${head.sha}`,
+    stdout: `Merge check passed: verify run 10 succeeded in markdown mode for ${head.sha}`,
   });
-  expect(calls[0]?.args).toEqual([
-    "api",
-    `repos/BraveHeart-tex/Bloom/actions/workflows/verify.yml/runs?event=pull_request&head_sha=${head.sha}&per_page=100`,
+  expect(calls.map((call) => call.args)).toEqual([
+    [
+      "api",
+      `repos/BraveHeart-tex/Bloom/actions/workflows/verify.yml/runs?event=pull_request&head_sha=${head.sha}&per_page=100`,
+    ],
+    [
+      "api",
+      `repos/BraveHeart-tex/Bloom/actions/workflows/verify.yml/runs?event=pull_request&head_sha=${head.sha}&per_page=100`,
+    ],
+    ["api", "repos/BraveHeart-tex/Bloom/actions/runs/10/jobs?per_page=100"],
   ]);
   expect(time.sleeps).toEqual([15_000]);
   expect(progress).toEqual([`verify run 10 is queued for ${head.sha}`]);

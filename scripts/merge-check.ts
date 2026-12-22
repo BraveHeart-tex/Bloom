@@ -5,6 +5,11 @@ export const MISSING_AFTER = 10 * 60_000;
 export const TIMEOUT = 40 * 60_000;
 const POLL = 15_000;
 const METADATA_JOB = "commit-metadata";
+export const MODE_PROOF = "Verify mode: ";
+export const MODE_JOBS = {
+  full: ["Full verify"],
+  markdown: ["Markdown checks"],
+} as const satisfies Record<string, readonly string[]>;
 const minutes = (ms: number) => String(ms / 60_000);
 
 const usage = `Usage: pnpm merge:check
@@ -12,7 +17,9 @@ const usage = `Usage: pnpm merge:check
 The pull request's Merge check, run by the commit-metadata workflow after its ${METADATA_JOB} job
 whatever that job's outcome, because GitHub counts a skipped required check as passing. Passes only
 when the ${METADATA_JOB} job succeeded and the latest pull_request verify run for the PR's exact head
-SHA, branch and repository succeeded, waiting while that run is queued or in progress. Fails on a
+SHA, branch and repository succeeded with exactly one successful \`${MODE_PROOF}<mode>\` job, every job of
+that mode succeeded and the other mode's jobs skipped, waiting while that run is queued or in
+progress. Fails on a missing or contradictory mode, on a
 failed, cancelled or skipped run, on no run after ${minutes(MISSING_AFTER)} minutes, on a run unfinished
 after ${minutes(TIMEOUT)} minutes, and on a metadata job that did not succeed. Reads NEEDS (the
 workflow's toJSON(needs)), GITHUB_REPOSITORY, PR_HEAD, PR_BRANCH and PR_REPOSITORY; calls GitHub with
@@ -27,6 +34,11 @@ export interface VerifyRun {
   status: string | null;
   conclusion: string | null;
   html_url: string;
+}
+
+export interface VerifyJob {
+  name: string;
+  conclusion: string | null;
 }
 
 interface Head {
@@ -67,20 +79,8 @@ function metadataVerdict(needs: string | undefined): Verdict | undefined {
   };
 }
 
-export function judgeMergeCheck({
-  needs,
-  runs,
-  head,
-  elapsed,
-}: {
-  needs: string | undefined;
-  runs: readonly VerifyRun[];
-  head: Head;
-  elapsed: number;
-}): Verdict {
-  const metadata = metadataVerdict(needs);
-  if (metadata) return metadata;
-  const run = runs
+function latestRun(runs: readonly VerifyRun[], head: Head) {
+  return runs
     .filter(
       (candidate) =>
         candidate.head_sha === head.sha &&
@@ -93,6 +93,72 @@ export function judgeMergeCheck({
         latest && latest.id > candidate.id ? latest : candidate,
       undefined,
     );
+}
+
+const isMode = (name: string): name is keyof typeof MODE_JOBS =>
+  Object.hasOwn(MODE_JOBS, name);
+
+function modeVerdict(
+  run: VerifyRun,
+  jobs: readonly VerifyJob[] | undefined,
+  sha: string,
+): Verdict {
+  const fail = (reason: string): Verdict => ({
+    result: "failed",
+    run,
+    reason: `verify run ${String(run.id)} ${reason}: ${run.html_url}`,
+  });
+  if (!jobs) return fail("has no job list");
+  const proofs = jobs.filter((job) => job.name.startsWith(MODE_PROOF));
+  const [proof] = proofs;
+  if (proofs.length !== 1 || !proof)
+    return fail(
+      `published ${String(proofs.length)} \`${MODE_PROOF}\` jobs, not exactly one`,
+    );
+  if (proof.conclusion !== "success")
+    return fail(`\`${proof.name}\` concluded ${proof.conclusion ?? "nothing"}`);
+  const mode = proof.name.slice(MODE_PROOF.length);
+  if (!isMode(mode)) return fail(`selected unknown mode "${mode}"`);
+  for (const name of MODE_JOBS[mode]) {
+    const job = jobs.find((candidate) => candidate.name === name);
+    if (job?.conclusion !== "success")
+      return fail(
+        `in ${mode} mode: ${name} ${job ? `concluded ${job.conclusion ?? "nothing"}` : "is missing"}`,
+      );
+  }
+  for (const [other, names] of Object.entries(MODE_JOBS)) {
+    if (other === mode) continue;
+    for (const name of names) {
+      const job = jobs.find((candidate) => candidate.name === name);
+      if (job && job.conclusion !== "skipped")
+        return fail(
+          `in ${mode} mode: ${other}-mode job ${name} concluded ${job.conclusion ?? "nothing"}, not skipped`,
+        );
+    }
+  }
+  return {
+    result: "passed",
+    run,
+    reason: `verify run ${String(run.id)} succeeded in ${mode} mode for ${sha}`,
+  };
+}
+
+export function judgeMergeCheck({
+  needs,
+  runs,
+  jobs,
+  head,
+  elapsed,
+}: {
+  needs: string | undefined;
+  runs: readonly VerifyRun[];
+  jobs: readonly VerifyJob[] | undefined;
+  head: Head;
+  elapsed: number;
+}): Verdict {
+  const metadata = metadataVerdict(needs);
+  if (metadata) return metadata;
+  const run = latestRun(runs, head);
   if (!run) {
     if (elapsed >= MISSING_AFTER)
       return {
@@ -120,11 +186,7 @@ export function judgeMergeCheck({
       run,
       reason: `verify run ${String(run.id)} concluded ${run.conclusion ?? "without a conclusion"}: ${run.html_url}`,
     };
-  return {
-    result: "passed",
-    run,
-    reason: `verify run ${String(run.id)} succeeded for ${head.sha}`,
-  };
+  return modeVerdict(run, jobs, head.sha);
 }
 
 interface Deps {
@@ -164,9 +226,22 @@ export async function runMergeCheck(
       const { workflow_runs: runs } = JSON.parse(
         runner.text("gh", ["api", path]),
       ) as { workflow_runs: VerifyRun[] };
+      const run = latestRun(runs, head);
+      const jobs =
+        run?.status === "completed" && run.conclusion === "success"
+          ? (
+              JSON.parse(
+                runner.text("gh", [
+                  "api",
+                  `repos/${repo}/actions/runs/${String(run.id)}/jobs?per_page=100`,
+                ]),
+              ) as { jobs: VerifyJob[] }
+            ).jobs
+          : undefined;
       const verdict = judgeMergeCheck({
         needs,
         runs,
+        jobs,
         head,
         elapsed: clock.now() - started,
       });

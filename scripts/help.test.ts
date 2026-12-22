@@ -18,6 +18,7 @@ const recipes = {
   "merge-check.ts": "pnpm merge:check",
   "evidence-post.ts": "pnpm evidence:post",
   "verify-seeds.ts": "pnpm verify:seeds",
+  "verify-mode.ts": "pnpm verify:mode",
   "commit-check.ts": "pnpm commit:check",
   "bundle-check.ts": "pnpm bundle:check",
 };

@@ -16,7 +16,9 @@ Requires Node.js 26.15.1 and pnpm 12.30.1 (see [dependencies](docs/dependencies.
 pnpm verify
 ```
 
-`pnpm verify` is the single verification entry point, and CI runs exactly it on every pull request and on `main`. In order: frozen install, formatting check, strict type check, type-aware lint, unused file/export/dependency check, production build, Worker bundle check for health-domain code, tests.
+`pnpm verify` is the single verification entry point, and CI runs exactly it on every push to `main` and every pull request that changes more than Markdown. In order: frozen install, formatting check, strict type check, type-aware lint, unused file/export/dependency check, production build, Worker bundle check for health-domain code, tests.
+
+A pull request that only adds or edits regular `.md` files under `docs/` (except `docs/dependencies.md`), at `.agents/skills/<skill>/SKILL.md`, or at the root `README.md`, `GLOSSARY.md` or `AGENTS.md` runs in Markdown mode instead: frozen install and formatting check only. Anything else, a rename or delete included, runs in full ([verify modes](docs/agents/verification.md#verify-modes)).
 
 Evidence is posted as comments on GitHub issues, never committed; see [evidence](docs/agents/evidence.md).
 
@@ -39,6 +41,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm evidence:post <n>`               | Post an evidence entry, optionally linked from a gate record issue                |
 | `pnpm bundle:check`                    | Fail when the built API Worker bundles health-domain code (a `pnpm verify` step)  |
 | `pnpm verify:seeds`                    | Prove each `pnpm verify` step fails on a seeded violation                         |
+| `pnpm verify:mode`                     | Select the CI `verify` mode, Markdown or full, from a pull request's diff         |
 | `pnpm pr:evidence`, `pr:evidence-head` | Validate a PR's title and evidence before `gh pr create`, refresh after a push    |
 | `pnpm pr:wait [pr]`                    | Wait for a PR's checks and print the result                                       |
-| `pnpm merge:check`                     | The PR `Merge check` CI job: metadata and exact-head `verify` both succeeded      |
+| `pnpm merge:check`                     | The PR `Merge check` CI job: metadata and exact-head `verify` in one mode passed  |
