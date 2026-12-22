@@ -656,9 +656,9 @@ Installed iPhone Home Screen PWA. The supported matrix (current iOS plus a decla
 
 - Production quality despite small audience.
 - `pnpm verify` is the single verification entry point reused by CI: frozen install, formatting, strict type check, type-aware lint, unused code/dependency checks, import restrictions, tests, production build, artifact/privacy checks.
-- Gates must pass before integration; no agent weakens a check to make a change pass; guardrail changes are explicitly scoped, justified and reviewed.
+- `pnpm verify` passes locally before every push and runs in CI on every push to `main`; a red `main` is fixed forward; no agent weakens a check to make a change pass; guardrail changes are explicitly scoped, justified, and pushed only after the maintainer approves the diff.
 - No code comments by default (exceptions: legal/tool metadata, rare essential non-obvious constraints); enforced mechanically where sound plus review. No coverage, file-size or comment quotas.
-- Autonomous integration of routine approved work after required checks and review; no direct-to-main or bypass scripts; required status checks match the integration path.
+- Routine approved work integrates by direct push to `main` ([ADR 0008](../adr/0008-direct-push-to-main.md)); no bypass scripts, `--no-verify` or force pushes.
 - Pin Node, pnpm and tool versions; dependency additions documented and reviewed; copied shadcn code reviewed as application code.
 - No personal health data or secret values in fixtures, examples, traces or screenshots; synthetic data only.
 
