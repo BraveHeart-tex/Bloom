@@ -48,6 +48,7 @@ function github(
     issueBody?: string;
     comments?: Comment[];
     runs?: object[];
+    commitPulls?: object[];
     fail?: string;
   } = {},
 ) {
@@ -93,6 +94,18 @@ function github(
   };
   const fake = fakeRunner([
     ["gh api repos/BraveHeart-tex/Bloom/pulls/101", JSON.stringify(pr)],
+    [
+      `gh api repos/BraveHeart-tex/Bloom/commits/${merged}/pulls`,
+      JSON.stringify(
+        overrides.commitPulls ?? [
+          {
+            number: 101,
+            merged_at: "2026-12-22T10:00:00Z",
+            merge_commit_sha: merged,
+          },
+        ],
+      ),
+    ],
     [
       "gh api repos/BraveHeart-tex/Bloom/actions/workflows/verify.yml/runs",
       JSON.stringify({ workflow_runs: runs }),
@@ -283,6 +296,54 @@ test("refuses a PR number that is not a positive integer", () => {
 
   expect(outcome.status).toBe(1);
   expect(outcome.stderr).toContain("Usage: pnpm closeout:pr <pr>");
+  expect(fake.calls).toEqual([]);
+});
+
+test("--commit closes out the PR that merged as that commit", () => {
+  const fake = github();
+
+  const outcome = run(fake, ["--commit", merged]);
+
+  expect(outcome.status).toBe(0);
+  expect(JSON.parse(outcome.stdout ?? "")).toMatchObject({
+    pr: prUrl,
+    commit: merged,
+    state: "CLOSED",
+  });
+  expect(fake.issue.state).toBe("CLOSED");
+});
+
+test("--commit skips a commit that no PR merged and writes nothing", () => {
+  const fake = github({
+    commitPulls: [
+      { number: 101, merged_at: null, merge_commit_sha: merged },
+      { number: 99, merged_at: "2026-12-20T10:00:00Z", merge_commit_sha: head },
+    ],
+  });
+
+  const outcome = run(fake, ["--commit", merged]);
+
+  expect(outcome).toMatchObject({
+    status: 0,
+    stdout: `Skipped: no PR merged as ${merged}.`,
+  });
+  expect(fake.calls.map((call) => call.line)).toEqual([
+    `gh api repos/BraveHeart-tex/Bloom/commits/${merged}/pulls`,
+  ]);
+});
+
+test("--commit refuses anything but a full commit SHA", () => {
+  const fake = github();
+
+  for (const args of [
+    ["--commit"],
+    ["--commit", "abc123"],
+    ["--commit", merged, "x"],
+  ]) {
+    const outcome = run(fake, args);
+    expect(outcome.status).toBe(1);
+    expect(outcome.stderr).toContain("pnpm closeout:pr --commit <sha>");
+  }
   expect(fake.calls).toEqual([]);
 });
 
