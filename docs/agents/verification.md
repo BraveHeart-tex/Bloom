@@ -74,6 +74,8 @@ review or for the ruleset.
    `Complete Bloom issue: #<n>` line and an `## Evidence` section whose `Head commit:` names the
    local HEAD and links the evidence comments. Validate it before creating:
    `pnpm pr:evidence --title "<type(#n): subject>" --body-file <path>` (sets Status In Review).
+   A maintenance PR under #84 carries no completion line or Evidence section and ends
+   `Maintenance under #84, which stays open.`; validate it with `--maintenance` added.
 3. **Open it as a draft**: push the branch, then
    `gh pr create --draft --base main --title "<type(#n): subject>" --body-file <path>`.
 4. **Wait** with `pnpm pr:wait <n>` in the background and act on its `result`: `passed` hands

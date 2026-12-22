@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { validateHandoff } from "./pr-evidence.ts";
 import { fakeRunner, projectRoutes } from "./test-support/fake-runner.ts";
 
@@ -185,4 +185,70 @@ test("does not count prose that mentions fixing an issue as a closing keyword", 
   });
 
   expect(outcome.status).toBe(0);
+});
+
+describe("--maintenance", () => {
+  const maintenanceTitle = "chore(#84): add pnpm worktree";
+  const maintenanceBody =
+    "Ports the helper.\n\nMaintenance under #84, which stays open.\n";
+
+  function maintenance(pr: { title: string; body: string }) {
+    const fake = fakeRunner([]);
+    return {
+      outcome: validateHandoff(pr, fake.runner, { maintenance: true }),
+      calls: fake.calls,
+    };
+  }
+
+  test("accepts a #84 PR with no completion line or Evidence and changes no Status", () => {
+    const { outcome, calls } = maintenance({
+      title: maintenanceTitle,
+      body: maintenanceBody,
+    });
+
+    expect(outcome).toEqual({
+      status: 0,
+      stdout:
+        "Maintenance PR title and body validated. #84 stays open; no Status changed.",
+    });
+    expect(calls).toEqual([]);
+  });
+
+  test.each([
+    {
+      defect: "an attribution footer",
+      pr: {
+        title: maintenanceTitle,
+        body: `${maintenanceBody}\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n`,
+      },
+      message:
+        "Remove attribution lines such as Co-Authored-By or Generated with.",
+    },
+    {
+      defect: "a title naming another issue",
+      pr: { title: "chore(#85): add pnpm worktree", body: maintenanceBody },
+      message: "A maintenance PR title names (#84), as in chore(#84): subject.",
+    },
+    {
+      defect: "a completion line",
+      pr: {
+        title: maintenanceTitle,
+        body: `Complete Bloom issue: #84\n\n${maintenanceBody}`,
+      },
+      message: "Remove the `Complete Bloom issue` line: #84 stays open.",
+    },
+    {
+      defect: "a closing keyword",
+      pr: { title: maintenanceTitle, body: `Fixes #84\n${maintenanceBody}` },
+      message:
+        "Remove closing keywords such as `Fixes #84`; closeout on merge closes the issue.",
+    },
+    {
+      defect: "a TODO",
+      pr: { title: maintenanceTitle, body: `TODO\n${maintenanceBody}` },
+      message: "Replace every TODO in the title and body.",
+    },
+  ])("refuses $defect", ({ pr, message }) => {
+    expect(maintenance(pr).outcome).toEqual({ status: 1, stderr: message });
+  });
 });
