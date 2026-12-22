@@ -44,3 +44,4 @@ export {
   validateSexualEncounter,
 } from "./sexual-encounter";
 export type { ProtectionMethod, SexualEncounter } from "./sexual-encounter";
+export type { InvalidReason } from "./validation";

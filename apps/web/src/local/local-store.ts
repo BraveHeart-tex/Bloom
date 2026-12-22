@@ -1,0 +1,156 @@
+import type { DeviceClock } from "@bloom/domain";
+import { openAccountDatabase, openControlDatabase } from "./databases";
+import type {
+  AccountDatabase,
+  AccountMeta,
+  IndexedDbAccess,
+  StoredPeriod,
+} from "./databases";
+import { periodCommands } from "./period-commands";
+import type { PeriodCommands } from "./period-commands";
+import { storageFailed } from "./results";
+import type { Fenced, QueryResult, StorageFailed } from "./results";
+import type { CommandProbes } from "./runner";
+
+export interface LocalStoreOptions {
+  readonly storage?: IndexedDbAccess;
+  readonly clock?: DeviceClock;
+  readonly newId?: () => string;
+  readonly probes?: CommandProbes;
+}
+
+interface AccountStatus {
+  readonly dataRevision: number;
+  readonly reminderDirty: boolean;
+}
+
+export interface AccountSession extends PeriodCommands {
+  readonly accountId: string;
+  readonly readPeriods: () => Promise<QueryResult<readonly StoredPeriod[]>>;
+  readonly readStatus: () => Promise<QueryResult<AccountStatus>>;
+  readonly close: () => void;
+}
+
+type OpenAccountResult =
+  | { readonly kind: "opened"; readonly account: AccountSession }
+  | Fenced
+  | StorageFailed;
+
+export interface LocalStore {
+  readonly openAccount: (accountId: string) => Promise<OpenAccountResult>;
+  readonly close: () => void;
+}
+
+const deviceClock: DeviceClock = {
+  epochMilliseconds: () => Date.now(),
+  timeZone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+};
+
+function browserStorage(): IndexedDbAccess {
+  return {
+    indexedDB: globalThis.indexedDB,
+    IDBKeyRange: globalThis.IDBKeyRange,
+  };
+}
+
+function usable(
+  meta: AccountMeta | undefined,
+  accountId: string,
+): meta is AccountMeta {
+  return meta !== undefined && !meta.signedOut && meta.owner === accountId;
+}
+
+async function ownedMeta(
+  db: AccountDatabase,
+  accountId: string,
+): Promise<AccountMeta> {
+  return db.transaction("rw", db.meta, async () => {
+    const existing = await db.meta.get("account");
+    if (existing !== undefined) {
+      return existing;
+    }
+    const created: AccountMeta = {
+      key: "account",
+      owner: accountId,
+      dataRevision: 0,
+      datasetGeneration: 0,
+      signedOut: false,
+    };
+    await db.meta.add(created);
+    return created;
+  });
+}
+
+export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
+  const storage = options.storage ?? browserStorage();
+  const clock = options.clock ?? deviceClock;
+  const newId = options.newId ?? (() => crypto.randomUUID());
+  const probes = options.probes ?? {};
+  const control = openControlDatabase(storage);
+  let active: string | undefined;
+
+  function session(accountId: string, db: AccountDatabase): AccountSession {
+    let closed = false;
+    const isActive = () => !closed && active === accountId;
+
+    async function read<T>(
+      query: (meta: AccountMeta) => Promise<T>,
+    ): Promise<QueryResult<T>> {
+      try {
+        return await db.transaction(
+          "r",
+          [db.periods, db.meta, db.reminderIntent],
+          async () => {
+            const meta = await db.meta.get("account");
+            if (!isActive() || !usable(meta, accountId)) {
+              return { kind: "fenced" as const };
+            }
+            return { kind: "read" as const, value: await query(meta) };
+          },
+        );
+      } catch (error) {
+        return storageFailed(error);
+      }
+    }
+
+    return {
+      accountId,
+      ...periodCommands({ accountId, db, isActive, probes }, clock, newId),
+      readPeriods: () => read(() => db.periods.orderBy("start").toArray()),
+      readStatus: () =>
+        read(async (meta) => ({
+          dataRevision: meta.dataRevision,
+          reminderDirty:
+            (await db.reminderIntent.get("reminders"))?.dirty === true,
+        })),
+      close() {
+        closed = true;
+        db.close();
+      },
+    };
+  }
+
+  return {
+    async openAccount(accountId) {
+      try {
+        const access = await control.access.get(accountId);
+        if (access?.signedOut === true) {
+          return { kind: "fenced" };
+        }
+        const db = openAccountDatabase(storage, accountId);
+        if (!usable(await ownedMeta(db, accountId), accountId)) {
+          db.close();
+          return { kind: "fenced" };
+        }
+        active = accountId;
+        return { kind: "opened", account: session(accountId, db) };
+      } catch (error) {
+        return storageFailed(error);
+      }
+    },
+    close() {
+      active = undefined;
+      control.close();
+    },
+  };
+}

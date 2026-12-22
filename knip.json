@@ -8,6 +8,10 @@
     },
     "packages/*": {
       "project": ["src/**/*.ts!", "!src/test-support/**!"]
+    },
+    "apps/web": {
+      "entry": ["src/local/index.ts!"],
+      "project": ["src/**/*.{ts,tsx}!", "!src/**/test-support/**!"]
     }
   }
 }

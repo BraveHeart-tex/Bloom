@@ -1,0 +1,135 @@
+import { describe, expect, onTestFinished, test } from "vitest";
+import type { AccountSession, CommandResult, LocalStore } from "./index";
+import type { IndexedDbAccess } from "./databases";
+import {
+  dumpAccountStores,
+  openTestAccount,
+  quotaExceeded,
+  setSignedOutFenceForTest,
+  testAccountId,
+} from "./test-support/fake-indexeddb";
+
+const commands: readonly (readonly [
+  string,
+  (account: AccountSession) => Promise<CommandResult<unknown>>,
+])[] = [
+  ["record period start", (a) => a.recordPeriodStart({ start: "2026-07-20" })],
+  [
+    "set period end",
+    (a) =>
+      a.setPeriodEnd({
+        id: "period-1",
+        expectedRevision: 1,
+        end: "2026-06-18",
+      }),
+  ],
+  [
+    "clear period end",
+    (a) => a.clearPeriodEnd({ id: "period-1", expectedRevision: 1 }),
+  ],
+  [
+    "correct period dates",
+    (a) =>
+      a.correctPeriodDates({
+        id: "period-1",
+        expectedRevision: 1,
+        start: "2026-06-13",
+      }),
+  ],
+  [
+    "delete period",
+    (a) => a.deletePeriod({ id: "period-1", expectedRevision: 1 }),
+  ],
+];
+
+interface Probed {
+  readonly account: AccountSession;
+  readonly store: LocalStore;
+  readonly storage: IndexedDbAccess;
+  readonly hooks: {
+    afterValidation: () => Promise<void>;
+    beforeCommit: () => void;
+  };
+}
+
+async function probedAccount(): Promise<Probed> {
+  const hooks = {
+    afterValidation: () => Promise.resolve(),
+    beforeCommit: () => undefined,
+  };
+  const opened = await openTestAccount({
+    probes: {
+      afterValidation: () => hooks.afterValidation(),
+      beforeCommit: () => {
+        hooks.beforeCommit();
+      },
+    },
+  });
+  onTestFinished(opened.close);
+  await opened.account.recordPeriodStart({ start: "2026-06-14" });
+  return { ...opened, hooks };
+}
+
+describe("fence", () => {
+  test.each(commands)(
+    "%s returns fenced and writes nothing when the fence is set after validation",
+    async (_, command) => {
+      const { account, storage, store, hooks } = await probedAccount();
+      const before = await dumpAccountStores(storage, testAccountId);
+      hooks.afterValidation = () =>
+        setSignedOutFenceForTest(storage, testAccountId);
+
+      expect(await command(account)).toEqual({ kind: "fenced" });
+
+      const after = await dumpAccountStores(storage, testAccountId);
+      expect(after.periods).toEqual(before.periods);
+      expect(after.reminderIntent).toEqual(before.reminderIntent);
+      expect(after.meta).toEqual(
+        (before.meta ?? []).map((meta) => ({
+          ...(meta as object),
+          signedOut: true,
+        })),
+      );
+      expect(await account.readStatus()).toEqual({ kind: "fenced" });
+      expect(await store.openAccount(testAccountId)).toEqual({
+        kind: "fenced",
+      });
+    },
+  );
+
+  test.each(commands)(
+    "%s returns fenced and writes nothing when the active account changes after validation",
+    async (_, command) => {
+      const { account, storage, store, hooks } = await probedAccount();
+      const before = await dumpAccountStores(storage, testAccountId);
+      hooks.afterValidation = async () => {
+        const other = await store.openAccount("account-test-2");
+        if (other.kind === "opened") {
+          onTestFinished(other.account.close);
+        }
+      };
+
+      expect(await command(account)).toEqual({ kind: "fenced" });
+
+      expect(await dumpAccountStores(storage, testAccountId)).toEqual(before);
+    },
+  );
+});
+
+describe("storage failure", () => {
+  test.each(commands)(
+    "%s returns storage-failed with a safe code and leaves every store unchanged",
+    async (_, command) => {
+      const { account, storage, hooks } = await probedAccount();
+      const before = await dumpAccountStores(storage, testAccountId);
+      hooks.beforeCommit = quotaExceeded;
+
+      expect(await command(account)).toEqual({
+        kind: "storage-failed",
+        code: "quota-exceeded",
+      });
+
+      expect(await dumpAccountStores(storage, testAccountId)).toEqual(before);
+    },
+  );
+});
