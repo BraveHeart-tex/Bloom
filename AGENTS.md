@@ -2,7 +2,7 @@
 
 ### Workflow
 
-Run issue work through the repo skills in `.agents/skills/` (`/triage-issue`, `/plan-issue-run`, `/implement-issue`, `/design-ticket`) and the `pnpm` recipes the README lists. Selecting and closing tickets is in `docs/agents/tickets.md`; validation order and the PR handoff are in `docs/agents/verification.md`.
+Run issue work through the repo skills in `.agents/skills/` (`/triage-issue`, `/plan-issue-run`, `/implement-issue`, `/design-ticket`, and `/pr-review` to review a PR past CI) and the `pnpm` recipes the README lists. Selecting and closing tickets is in `docs/agents/tickets.md`; validation order and the PR handoff are in `docs/agents/verification.md`.
 
 ### Issue tracker
 
