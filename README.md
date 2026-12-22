@@ -46,3 +46,4 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm pr:evidence`, `pr:evidence-head` | Validate a PR's title and evidence before `gh pr create`, refresh after a push    |
 | `pnpm pr:wait [pr]`                    | Wait for a PR's checks and print the result                                       |
 | `pnpm merge:check`                     | The PR `Merge check` CI job: metadata and exact-head `verify` in one mode passed  |
+| `pnpm worktree <n>`, `--prune-closed`  | Create `../bloom-<n>` off origin/main; remove landed, closed-issue worktrees      |
