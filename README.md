@@ -28,9 +28,11 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | -------------------------------------- | --------------------------------------------------------------------------------- |
 | `pnpm issue:start <n>`                 | Refuse a closed or blocked issue, set Status In Progress, print the issue as JSON |
 | `pnpm issue:create`                    | Lint a ticket body, create the issue with labels, Project fields and relations    |
-| `pnpm issue:status <n> <label>`        | Keep Project Status in step with a triage label or set it directly                |
+| `pnpm issue:edit <n>`                  | Lint and change an issue's body, title, parent or triage state, reading it back   |
+| `pnpm issue:split <manifest>`          | Publish an approved split: parent and slices, filled-in numbers, resumable        |
+| `pnpm issue:status <n> <label>`        | Make a triage label the only one and set its Project Status, or set Status alone  |
 | `pnpm issue:finish <n>`                | After a green `verify` run on main, tick criteria, post evidence, close the issue |
-| `pnpm ticket:lint <file>`              | Check a ticket body against the template                                          |
+| `pnpm ticket:lint [--parent] <file>`   | Check a ticket or tracking-parent body against the template                       |
 | `pnpm test:related <files>`            | Run the tests that reach the given files (iteration aid)                          |
 | `pnpm lint:changed <base>`             | Lint files changed since a base (iteration aid)                                   |
 | `pnpm commit:check <base> <head>`      | Check commit messages against the commit convention                               |

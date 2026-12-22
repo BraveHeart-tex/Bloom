@@ -14,15 +14,19 @@ Use the `gh` CLI from this repository.
   It lints the body and checks every input and the Project before writing, then sets the
   state label, Project Priority and Status, and the native relations. After a partial failure,
   rerun with the same inputs and `--resume <n>`. See `pnpm issue:create --help`.
-- Create a parent or map ticket: `gh issue create --title "..." --body-file <path>`.
+- Create a tracking parent: the same command with `--parent-ticket`, which lints the body with
+  `pnpm ticket:lint --parent`. Publish a parent with its slices through `pnpm issue:split`
+  ([splitting](tickets.md#splitting)). Create an area map issue with `gh issue create`.
+- Edit an existing ticket: `pnpm issue:edit <n>` with `--body-file` (plus `--parent-ticket` for a
+  parent), `--title`, `--parent` or `--state`. It lints the body before writing, moves the
+  issue to the new parent, and reads every change back.
 - Read: `gh issue view <number> --json number,title,body,labels,comments`.
 - List: `gh issue list --state open --json number,title,labels`
   with appropriate label filters.
 - Comment: `gh issue comment <number> --body-file <path>`.
-- Apply or remove labels:
-  `gh issue edit <number> --add-label "..."` or `--remove-label "..."`.
-  After changing a triage state label, run `pnpm issue:status <number> <label>`
-  so the Project Status follows it.
+- Change the triage state: `pnpm issue:status <number> <label>` makes it the only triage label
+  and sets the matching Project Status. Other labels: `gh issue edit <number> --add-label "..."`
+  or `--remove-label "..."`.
 - Close: post the explanation as a comment, then run
   `gh issue close <number>`.
 - Use native sub-issues and issue dependencies when supported by the
@@ -33,8 +37,10 @@ Use the `gh` CLI from this repository.
 
 ## Ticket template
 
-`pnpm ticket:lint <body file>` checks a non-parent ticket body and `pnpm issue:create` runs it
-first. A ticket body has:
+`pnpm ticket:lint <body file>` checks a ticket body; `pnpm issue:create`, `issue:edit` and
+`issue:split` run it first. Every body is free of unfilled placeholders such as `{{key}}` or `#A`.
+A tracking parent (`pnpm ticket:lint --parent`) needs only the header below and one
+`## Acceptance criteria` criterion that its sub-issues are closed. A ticket body has:
 
 - A header before the first section: a line with `**Area:**` and `**Executor:**`, and a
   `**Traceability:**` line.

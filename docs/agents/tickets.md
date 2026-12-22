@@ -39,18 +39,42 @@ atomic invariant (one transaction, no partial state) stays whole in the lowest s
   manual or device check. The assertion is the evidence, not a record of a measurement.
 - **Ownership:** every item has exactly one owner ticket, named wherever the item is mentioned.
 - **Parents:** a ticket with sub-issues holds the shared rules and the slice list; its only
-  criterion is that the sub-issues are closed. Parents are created with `gh issue create` and
-  are not linted.
+  criterion is that the sub-issues are closed. Parents are linted with
+  `pnpm ticket:lint --parent` and published with their slices through
+  [splitting](#splitting).
 
 ## Changing scope
 
 Rewrite the description so it states the current scope as a whole, then comment what changed
 and why. A hand-off moves the item into the receiving ticket's description in the same change
-and comments on both. Check every non-parent body with `pnpm ticket:lint <file>` before
-`gh issue edit <n> --body-file <file>`, then read it back.
+and comments on both. Write the body with `pnpm issue:edit <n> --body-file <file>` (add
+`--parent-ticket` for a parent): it lints first and reads the body back.
 
 For a criterion that will not be finished, first create a follow-up ticket with a single owner
 (`pnpm issue:create`), link it, and remove the item here.
+
+## Splitting
+
+Publish an approved split with one command. Bodies are files beside the manifest and name each
+other as `{{key}}`; the recipe fills in the issue numbers after creating them:
+
+```sh
+pnpm issue:split "$dir/split.json"
+```
+
+```json
+{
+  "parent": { "key": "parent", "number": 91, "body": "parent.md", "state": "ready-for-agent", "parent": 2 },
+  "tickets": [
+    { "key": "checks", "title": "...", "body": "checks.md", "priority": "Medium", "state": "ready-for-agent", "category": "enhancement" },
+    { "key": "switch", "title": "...", "body": "switch.md", "priority": "Medium", "state": "ready-for-agent", "blockedBy": ["checks", 84] }
+  ]
+}
+```
+
+Omit the parent's `number` to create a new parent; it then needs `title` and `priority`.
+`blockedBy` takes keys and existing issue numbers. Progress goes to `split.state.json`
+beside the manifest: after a failure, fix the cause and rerun the same command.
 
 ## Closing
 

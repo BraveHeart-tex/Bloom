@@ -14,14 +14,16 @@ import {
   type TriageState,
   withScopeHint,
 } from "./lib/project.ts";
+import { databaseId, issueNumber, normalized } from "./lib/issue.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
-import { lintTicket } from "./ticket-lint.ts";
+import { lintParent, lintTicket } from "./ticket-lint.ts";
 
 const usage = `Usage: pnpm issue:create --title <title> --body-file <path> --priority <Urgent|High|Medium|Low>
          [--state <triage label>] [--category <bug|enhancement>]
-         [--parent <n>] [--blocked-by <n,n>] [--resume <n>]
+         [--parent <n>] [--blocked-by <n,n>] [--resume <n>] [--parent-ticket]
 
-Creates one non-parent Bloom issue. Before writing anything it lints the body (pnpm ticket:lint),
+Creates one Bloom issue. Before writing anything it lints the body (pnpm ticket:lint, or
+pnpm ticket:lint --parent with --parent-ticket for a tracking parent),
 checks every input, reads the Bloom Project's Status and Priority options and the relation targets.
 Then it creates the issue with exactly one triage state label (default needs-triage) and the
 category label, adds it to the Bloom Project with its Priority and the Status that matches the
@@ -45,8 +47,12 @@ const valued = [
 ] as const;
 type Name = (typeof valued)[number];
 
-function parse(args: readonly string[]) {
+function parse(input: readonly string[]) {
   const options: Partial<Record<Name, string>> = {};
+  const parentTicket = input.includes("--parent-ticket");
+  const args = input.filter((arg) => arg !== "--parent-ticket");
+  if (input.length - args.length > 1)
+    throw new Error("--parent-ticket is given twice.");
   for (let i = 0; i < args.length; i += 2) {
     const name = args[i]?.replace(/^--/, "") as Name;
     const value = args[i + 1];
@@ -57,13 +63,7 @@ function parse(args: readonly string[]) {
       throw new Error(`--${name} needs a value.`);
     options[name] = value;
   }
-  return options;
-}
-
-function issueNumber(value: string, name: string) {
-  if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value)))
-    throw new Error(`--${name} takes issue numbers, not ${value}.`);
-  return Number(value);
+  return { options, parentTicket };
 }
 
 const oneOf = <T extends string>(
@@ -77,7 +77,7 @@ const oneOf = <T extends string>(
 };
 
 function spec(args: readonly string[]) {
-  const options = parse(args);
+  const { options, parentTicket } = parse(args);
   for (const name of ["title", "body-file", "priority"] as const)
     if (!options[name]) throw new Error(`--${name} is required.\n\n${usage}`);
   const title = options.title?.trim() ?? "";
@@ -107,10 +107,10 @@ function spec(args: readonly string[]) {
     throw new Error(`#${String(resume)} cannot be related to itself.`);
   const bodyFile = options["body-file"] ?? "";
   const body = readFileSync(bodyFile, "utf8");
-  const problems = lintTicket(body);
+  const problems = (parentTicket ? lintParent : lintTicket)(body);
   if (problems.length)
     throw new Error(
-      `The body fails pnpm ticket:lint:\n- ${problems.join("\n- ")}`,
+      `The body fails pnpm ticket:lint${parentTicket ? " --parent" : ""}:\n- ${problems.join("\n- ")}`,
     );
   return {
     title,
@@ -137,7 +137,6 @@ interface Saved {
   blockedBy: { nodes: { number: number }[] } | null;
 }
 
-const normalized = (text: string) => text.replace(/\r\n?/g, "\n").trimEnd();
 const sorted = (values: readonly (string | number)[]) =>
   JSON.stringify([...values].map(String).sort());
 
@@ -168,21 +167,6 @@ function difference(saved: Saved, expected: Spec, complete: boolean) {
   if (complete && blockers.length !== expected.blockedBy.length)
     return `${n} is missing a blocked-by relation.`;
   return undefined;
-}
-
-function databaseId(runner: Runner, number: number) {
-  let raw: string;
-  try {
-    raw = runner.text("gh", ["api", `repos/${repo}/issues/${String(number)}`]);
-  } catch (error) {
-    throw new Error(`#${String(number)} is not an issue in ${repo}.`, {
-      cause: error,
-    });
-  }
-  const found = JSON.parse(raw) as { id: number; pull_request?: unknown };
-  if (found.pull_request)
-    throw new Error(`#${String(number)} is a pull request, not an issue.`);
-  return found.id;
 }
 
 export function createIssue(args: readonly string[], runner: Runner): Outcome {
