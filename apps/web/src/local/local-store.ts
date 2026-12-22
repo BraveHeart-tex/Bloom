@@ -1,6 +1,7 @@
 import type { CalendarDate, DeviceClock } from "@bloom/domain";
 import { Dexie } from "dexie";
 import { openAccountDatabase, openControlDatabase } from "./databases";
+import type { Migration } from "./migrations";
 import type {
   AccountDatabase,
   AccountMeta,
@@ -12,7 +13,12 @@ import type { PeriodCommands } from "./period-commands";
 import { projections } from "./projections";
 import type { ProjectionListener } from "./projections";
 import { storageFailed } from "./results";
-import type { Fenced, QueryResult, StorageFailed } from "./results";
+import type {
+  Fenced,
+  MigrationFailed,
+  QueryResult,
+  StorageFailed,
+} from "./results";
 import type { CommandProbes } from "./runner";
 
 export interface LocalStoreOptions {
@@ -20,6 +26,7 @@ export interface LocalStoreOptions {
   readonly clock?: DeviceClock;
   readonly newId?: () => string;
   readonly probes?: CommandProbes;
+  readonly migrations?: readonly Migration[];
 }
 
 interface AccountStatus {
@@ -52,6 +59,7 @@ export interface AccountSession extends PeriodCommands {
 type OpenAccountResult =
   | { readonly kind: "opened"; readonly account: AccountSession }
   | Fenced
+  | MigrationFailed
   | StorageFailed;
 
 export interface LocalStore {
@@ -104,6 +112,7 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
   const clock = options.clock ?? deviceClock;
   const newId = options.newId ?? (() => crypto.randomUUID());
   const probes = options.probes ?? {};
+  const { migrations } = options;
   const control = openControlDatabase(storage);
   let active: string | undefined;
   let disposeActive: (() => void) | undefined;
@@ -174,12 +183,19 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
 
   return {
     async openAccount(accountId) {
+      let db: AccountDatabase | undefined;
+      const upgrade = { failed: false };
       try {
         const access = await control.access.get(accountId);
         if (access?.signedOut === true) {
           return { kind: "fenced" };
         }
-        const db = openAccountDatabase(storage, accountId);
+        db = openAccountDatabase(storage, accountId, {
+          migrations,
+          onUpgradeFailure: () => {
+            upgrade.failed = true;
+          },
+        });
         if (!usable(await ownedMeta(db, accountId), accountId)) {
           db.close();
           return { kind: "fenced" };
@@ -190,7 +206,10 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
         active = accountId;
         return { kind: "opened", account: session(accountId, db, live) };
       } catch (error) {
-        return storageFailed(error);
+        db?.close();
+        return upgrade.failed
+          ? { kind: "migration-failed" }
+          : storageFailed(error);
       }
     },
     close() {

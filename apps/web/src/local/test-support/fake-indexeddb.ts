@@ -3,6 +3,7 @@ import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { localClock } from "@bloom/domain/test-support/calendar-dates";
 import { openAccountDatabase, openControlDatabase } from "../databases";
 import type { IndexedDbAccess } from "../databases";
+import type { Migration } from "../migrations";
 import { openLocalStore } from "../index";
 import type { AccountSession, LocalStore, LocalStoreOptions } from "../index";
 
@@ -86,8 +87,9 @@ export type StoreDump = Readonly<Record<string, readonly unknown[]>>;
 export async function dumpAccountStores(
   storage: IndexedDbAccess,
   accountId: string,
+  migrations?: readonly Migration[],
 ): Promise<StoreDump> {
-  const db = openAccountDatabase(storage, accountId);
+  const db = openAccountDatabase(storage, accountId, { migrations });
   await db.open();
   try {
     const entries = await Promise.all(
@@ -96,6 +98,24 @@ export async function dumpAccountStores(
       ),
     );
     return Object.fromEntries(entries);
+  } finally {
+    db.close();
+  }
+}
+
+export async function seedAccountStores(
+  storage: IndexedDbAccess,
+  accountId: string,
+  stores: StoreDump,
+  migrations: readonly Migration[],
+): Promise<void> {
+  const db = openAccountDatabase(storage, accountId, { migrations });
+  try {
+    await db.transaction("rw", db.tables, async () => {
+      for (const [name, rows] of Object.entries(stores)) {
+        await db.table(name).bulkAdd([...rows]);
+      }
+    });
   } finally {
     db.close();
   }
