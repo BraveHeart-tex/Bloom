@@ -1,11 +1,11 @@
 name: closeout
 
-# Closes the issue a merged PR declares (docs/agents/tickets.md "Closing"). pull_request_target
-# runs main's script with an issue-writing token and never checks out PR code; the script reads
-# the PR text as data through the API, never interpolated here. Dispatch replays a merge.
+# Closes the issue a merged PR declares (docs/agents/tickets.md "Closing"). Each push to main is
+# a queue merge: main's script finds the PR merged as the pushed commit and reads its text as data
+# through the API, never interpolated here. GitHub blocks pull_request_target in public repos by
+# default, so closeout runs on push. Dispatch replays a merge.
 on:
-  pull_request_target:
-    types: [closed]
+  push:
     branches: [main]
   workflow_dispatch:
     inputs:
@@ -21,12 +21,11 @@ permissions:
   actions: read
 
 concurrency:
-  group: closeout-${{ github.event.pull_request.number || inputs.pr }}
+  group: closeout-${{ inputs.pr || github.sha }}
 
 jobs:
   closeout:
     name: Complete Bloom issue
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -43,5 +42,7 @@ jobs:
       - name: Close out the declared issue
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number || inputs.pr }}
-        run: pnpm closeout:pr "$PR"
+          PR: ${{ inputs.pr }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ -n "$PR" ]; then pnpm closeout:pr "$PR"; else pnpm closeout:pr --commit "$SHA"; fi

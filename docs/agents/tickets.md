@@ -80,9 +80,9 @@ beside the manifest: after a failure, fix the cause and rerun the same command.
 
 PR work closes on merge
 ([ADR 0010](../adr/0010-pr-only-integration-through-a-merge-queue.md)). When the merge queue
-squash-merges a PR into `main`, the `closeout` workflow runs `pnpm closeout:pr <pr>` from
-`main`, never the PR's code. A PR with exactly one `Complete Bloom issue: #<n>` line and a
-nonempty `## Evidence` section completes issue `n`: closeout ticks its Acceptance criteria,
+squash-merges a PR into `main`, its push runs the `closeout` workflow, which finds the PR merged
+as the pushed commit with `pnpm closeout:pr --commit <sha>` from `main`, never the PR's code. A
+PR with exactly one `Complete Bloom issue: #<n>` line and a nonempty `## Evidence` section completes issue `n`: closeout ticks its Acceptance criteria,
 posts one evidence comment naming the PR, the merged commit, the PR's exact-head `verify` run
 that `Merge check` accepted and the PR's Evidence links, closes it as completed and reads each
 write back. The Project's Item closed workflow sets Done. A PR with no line closes nothing; two

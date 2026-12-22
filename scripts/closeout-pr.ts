@@ -15,9 +15,11 @@ import { exactHeadRun, verifyRunsPath, type VerifyRun } from "./merge-check.ts";
 import { declaredIssue } from "./pr-evidence.ts";
 
 const usage = `Usage: pnpm closeout:pr <pr>
+       pnpm closeout:pr --commit <sha>
 
-Closeout on merge (docs/agents/tickets.md "Closing"), run by .github/workflows/closeout.yml when a
-PR merges into main and replayable with workflow_dispatch. A PR merged into main whose description
+Closeout on merge (docs/agents/tickets.md "Closing"), run by .github/workflows/closeout.yml on
+each push to main and replayable with workflow_dispatch. --commit <sha> closes out the merged PR
+whose merge commit is sha, and skips a commit that no PR merged. A PR merged into main whose description
 has exactly one \`Complete Bloom issue: #<n>\` line and a nonempty \`## Evidence\` section completes
 issue n: it ticks the Acceptance criteria, posts one evidence entry naming the PR, the merged
 commit, the PR's exact-head verify run that Merge check accepted and the PR's Evidence links, and
@@ -150,8 +152,27 @@ function closeout(ref: string, { runner, today }: Deps): Outcome {
   return { status: 0, stdout: JSON.stringify(result, null, 2) };
 }
 
+function mergedBy(sha: string, { runner, today }: Deps): Outcome {
+  const prs = JSON.parse(
+    runner.text("gh", ["api", `repos/${repo}/commits/${sha}/pulls`]),
+  ) as {
+    number: number;
+    merged_at: string | null;
+    merge_commit_sha: string | null;
+  }[];
+  const pr = prs.find((pr) => pr.merged_at && pr.merge_commit_sha === sha);
+  if (!pr) return { status: 0, stdout: `Skipped: no PR merged as ${sha}.` };
+  return closeout(String(pr.number), { runner, today });
+}
+
 export function closeoutPr(args: string[], deps: Deps): Outcome {
   try {
+    if (args[0] === "--commit") {
+      const [, sha, ...extra] = args;
+      if (sha === undefined || extra.length || !/^[0-9a-f]{40}$/.test(sha))
+        throw new Error(usage);
+      return mergedBy(sha, deps);
+    }
     const [ref, ...extra] = args;
     if (ref === undefined || extra.length || !/^[1-9]\d*$/.test(ref))
       throw new Error(usage);
