@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "wrangler deploy --dry-run --outdir dist --metafile && rm -f dist/README.md"
+    "build": "wrangler deploy --dry-run --outdir dist --metafile && rm -f dist/README.md",
+    "types": "wrangler types --include-runtime=false"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "catalog:",

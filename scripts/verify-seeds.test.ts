@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import type { Result } from "./lib/runner.ts";
 import type { StepSeeds } from "./lib/seeds.ts";
+import { registry as seeded } from "./seeds/index.ts";
 import { verifySeeds } from "./verify-seeds.ts";
 import { fakeRunner } from "./test-support/fake-runner.ts";
 
@@ -418,4 +420,12 @@ test("shows the repository root as . in observed lines", async () => {
   );
 
   expect(outcome.stdout).toContain("| `./src/seeded.ts:1:7 no-unused-vars` |");
+});
+
+test("registers seeds for every step of the repository's pnpm verify", () => {
+  const { scripts } = JSON.parse(
+    readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+  ) as { scripts: { verify: string } };
+
+  expect(seeded.map(({ step }) => step)).toEqual(scripts.verify.split(" && "));
 });

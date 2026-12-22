@@ -95,6 +95,16 @@ export default defineConfig(
     rules: { "bloom/no-comments": "error" },
   },
   {
+    name: "bloom/worker-env-adapter",
+    files: ["apps/api/src/env.d.ts"],
+    rules: {
+      "@typescript-eslint/no-empty-object-type": [
+        "error",
+        { allowInterfaces: "with-single-extends" },
+      ],
+    },
+  },
+  {
     name: "bloom/domain-boundary",
     files: ["packages/domain/**"],
     rules: {
