@@ -1,12 +1,14 @@
 import { readFileSync } from "node:fs";
 import { failed, runCli, type Outcome } from "./lib/cli.ts";
 
-const usage = `Usage: pnpm ticket:lint <body file>
+const usage = `Usage: pnpm ticket:lint [--parent] <body file>
 
-Checks a non-parent Bloom ticket body against the ticket template and prints each problem as a
-sentence. Exits 0 when it finds none. Parent and map tickets have their own shape and are not
-linted. Rules: docs/agents/issue-tracker.md, under Ticket template; frame citations:
-docs/agents/design.md, under Citations.`;
+Checks a Bloom ticket body against the ticket template and prints each problem as a sentence.
+Exits 0 when it finds none. --parent checks a tracking parent instead: the same header, exactly
+one criterion that its sub-issues are closed, and no closing keyword. Both refuse an unfilled
+placeholder such as {{key}} or #A. Area map issues are not linted. Rules:
+docs/agents/issue-tracker.md, under Ticket template; frame citations: docs/agents/design.md,
+under Citations.`;
 
 const required = [
   "What to build",
@@ -27,14 +29,50 @@ const optional = [
 function sections(body: string) {
   const found: { name: string; lines: string[] }[] = [];
   const preamble: string[] = [];
+  const prose: string[] = [];
   let fenced = false;
   for (const line of body.split(/\r\n|\n|\r/)) {
-    if (/^\s*(?:```|~~~)/.test(line)) fenced = !fenced;
+    const fence = /^\s*(?:```|~~~)/.test(line);
+    if (fence) fenced = !fenced;
+    if (!fenced && !fence) prose.push(line);
     const heading = fenced ? null : /^## +(.+?)\s*$/.exec(line);
     if (heading?.[1]) found.push({ name: heading[1], lines: [] });
     else (found.at(-1)?.lines ?? preamble).push(line);
   }
-  return { preamble, found };
+  return { preamble, found, prose };
+}
+
+const placeholder = /\{\{[^{}\n]*\}\}|(?<![\w&/#])#[A-Z]\b/g;
+
+function placeholderProblems(prose: readonly string[]) {
+  return [...new Set(prose.join("\n").match(placeholder))].map(
+    (match) =>
+      `The body has the unfilled placeholder "${match}"; replace it with the issue number.`,
+  );
+}
+
+function headerProblems(preamble: readonly string[]) {
+  const problems: string[] = [];
+  if (
+    !preamble.some((line) =>
+      /\*\*Area:\*\* *\S.*\*\*Executor:\*\* *\S/.test(line),
+    )
+  )
+    problems.push(
+      "The header needs an **Area:** and an **Executor:** line before the first section.",
+    );
+  if (!preamble.some((line) => /^\*\*Traceability:\*\* *\S/.test(line)))
+    problems.push(
+      "The header needs a **Traceability:** line before the first section.",
+    );
+  return problems;
+}
+
+function closingProblems(body: string) {
+  return [...new Set(body.match(closing))].map(
+    (match) =>
+      `The body uses the closing keyword "${match}"; name the issue without close, fix or resolve.`,
+  );
 }
 
 const maxCriteria = 8;
@@ -99,20 +137,8 @@ function criteriaProblems(lines: readonly string[]) {
 }
 
 export function lintTicket(body: string): string[] {
-  const problems: string[] = [];
-  const { preamble, found } = sections(body);
-  if (
-    !preamble.some((line) =>
-      /\*\*Area:\*\* *\S.*\*\*Executor:\*\* *\S/.test(line),
-    )
-  )
-    problems.push(
-      "The header needs an **Area:** and an **Executor:** line before the first section.",
-    );
-  if (!preamble.some((line) => /^\*\*Traceability:\*\* *\S/.test(line)))
-    problems.push(
-      "The header needs a **Traceability:** line before the first section.",
-    );
+  const { preamble, found, prose } = sections(body);
+  const problems = headerProblems(preamble);
   const names = found.map(({ name }) => name);
   for (const name of new Set(names.filter((n, i) => names.indexOf(n) !== i)))
     problems.push(`The section ## ${name} appears more than once.`);
@@ -130,17 +156,36 @@ export function lintTicket(body: string): string[] {
   const criteria = found.find(({ name }) => name === "Acceptance criteria");
   if (criteria) problems.push(...criteriaProblems(criteria.lines));
   problems.push(...frameProblems(body, found));
-  for (const match of new Set(body.match(closing)))
-    problems.push(
-      `The body uses the closing keyword "${match}"; name the issue without close, fix or resolve.`,
-    );
+  problems.push(...closingProblems(body));
+  problems.push(...placeholderProblems(prose));
   return problems;
 }
 
-function lintTicketFile(file: string | undefined): Outcome {
+export function lintParent(body: string): string[] {
+  const { preamble, found, prose } = sections(body);
+  const problems = headerProblems(preamble);
+  const criteria = found.filter(({ name }) => name === "Acceptance criteria");
+  const boxes = (criteria[0]?.lines ?? []).filter((line) =>
+    checkbox.test(line),
+  );
+  if (criteria.length !== 1 || boxes.length !== 1)
+    problems.push(
+      'A parent needs one ## Acceptance criteria section with exactly one "- [ ]" criterion.',
+    );
+  else if (!/\bsub-issues\b.*\bclosed\b/i.test(boxes[0] ?? ""))
+    problems.push(
+      'The parent criterion states that its sub-issues are closed, such as "- [ ] All sub-issues are closed."',
+    );
+  problems.push(...closingProblems(body));
+  problems.push(...placeholderProblems(prose));
+  return problems;
+}
+
+function lintFile(file: string | undefined, parent: boolean): Outcome {
   try {
     if (!file) throw new Error(usage);
-    const problems = lintTicket(readFileSync(file, "utf8"));
+    const body = readFileSync(file, "utf8");
+    const problems = parent ? lintParent(body) : lintTicket(body);
     return problems.length
       ? { status: 1, stderr: problems.join("\n") }
       : { status: 0 };
@@ -150,7 +195,9 @@ function lintTicketFile(file: string | undefined): Outcome {
 }
 
 if (import.meta.main) {
-  await runCli(usage, ([file, ...rest]) =>
-    rest.length ? failed(new Error(usage)) : lintTicketFile(file),
-  );
+  await runCli(usage, (args) => {
+    const parent = args[0] === "--parent";
+    const [file, ...rest] = parent ? args.slice(1) : args;
+    return rest.length ? failed(new Error(usage)) : lintFile(file, parent);
+  });
 }

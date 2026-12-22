@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { lintTicket } from "./ticket-lint.ts";
+import { lintParent, lintTicket } from "./ticket-lint.ts";
 
 const ticket20 = `**Plan key:** B07 · **Area:** Domain and local data · **Executor:** coding agent
 **Traceability:** Stories 26, 27, 33, 34, 34a, 36, 37, 38, 39, 40, 41, 47, 50, 51, 52, 53; implements A1.2, A2.2, A3.1, A3.1a, A3.2, A3.3; gate evidence L1, B1; standards ES13, ES15
@@ -197,4 +197,52 @@ test("rejects a Frames entry that no acceptance criterion cites", () => {
   expect(
     lintTicket(buildTicket("| Frame | Proof |", "- [ ] Today renders.")),
   ).toEqual(["The section ## Frames names no frame ID."]);
+});
+
+test("rejects unfilled placeholders outside code fences", () => {
+  const body = ticket20
+    .replace("Persistence and commands (#25)", "Persistence (#A) and {{store}}")
+    .concat("\n\n```\n#B {{fenced}}\n```\nC# code and #FFF colors stay.");
+
+  expect(lintTicket(body)).toEqual([
+    'The body has the unfilled placeholder "#A"; replace it with the issue number.',
+    'The body has the unfilled placeholder "{{store}}"; replace it with the issue number.',
+  ]);
+});
+
+const parent = `**Area:** Foundation and delivery · **Executor:** coding agents per slice
+**Traceability:** reverses ADR 0008
+
+Tracking parent.
+
+## Slices
+
+| Slice | Blocked by |
+| --- | --- |
+| #92 Merge check | - |
+
+## Acceptance criteria
+
+- [ ] All sub-issues are closed.`;
+
+test("passes a tracking parent body", () => {
+  expect(lintParent(parent)).toEqual([]);
+});
+
+test("rejects a parent with a missing header, extra criteria or a placeholder", () => {
+  const body = parent
+    .replace(/\*\*Traceability:\*\*.*/, "")
+    .replace("#92 Merge", "#A Merge")
+    .concat("\n- [ ] The README lists them.");
+
+  expect(lintParent(body)).toEqual([
+    "The header needs a **Traceability:** line before the first section.",
+    'A parent needs one ## Acceptance criteria section with exactly one "- [ ]" criterion.',
+    'The body has the unfilled placeholder "#A"; replace it with the issue number.',
+  ]);
+  expect(
+    lintParent(parent.replace("All sub-issues are closed.", "It ships.")),
+  ).toEqual([
+    'The parent criterion states that its sub-issues are closed, such as "- [ ] All sub-issues are closed."',
+  ]);
 });

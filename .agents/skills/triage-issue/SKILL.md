@@ -61,8 +61,8 @@ spec, ADR or GLOSSARY.md commit, waits for the user's approval of the exact writ
    layer before feature. For a split, the parent becomes a tracking parent (slice list, shared
    rules and Preserve items, sole criterion: sub-issues closed), and every criterion, owner,
    blocker and proof belongs to exactly one slice.
-   _Done when_ every non-parent body passes `pnpm ticket:lint <body-file>` with no orphaned
-   criteria.
+   _Done when_ every body passes `pnpm ticket:lint <body-file>` (`--parent` for a parent)
+   with no orphaned criteria.
 
 5. **Prepare the smallest write plan.** An issue already ready with no changes needed is
    reported **ready as-is**, with no GitHub writes. Otherwise show the proposed body changes
@@ -74,14 +74,14 @@ spec, ADR or GLOSSARY.md commit, waits for the user's approval of the exact writ
    _Done when_ the exact writes are visible and the user approves them. On requested changes,
    revise and ask again.
 
-6. **Apply approved writes only.** Create blockers first so targets exist, each non-parent
-   with `pnpm issue:create` (`--state`, `--category`, `--priority`, `--parent`,
-   `--blocked-by`); parents with `gh issue create`. Rewrite existing bodies per
-   [changing scope](../../../docs/agents/tickets.md#changing-scope). After a label change run
-   `pnpm issue:status <n> <label>`. Commit approved doc edits as `docs(#<n>): subject` per
+6. **Apply approved writes only.** Publish a split with `pnpm issue:split`
+   ([splitting](../../../docs/agents/tickets.md#splitting)); create a single issue with
+   `pnpm issue:create`. Rewrite existing bodies, parents and titles with `pnpm issue:edit` per
+   [changing scope](../../../docs/agents/tickets.md#changing-scope), and change a triage state
+   with `pnpm issue:status <n> <label>`. These recipes read their writes back. Commit approved doc edits as `docs(#<n>): subject` per
    [commits](../../../docs/agents/commits.md) and push per
    [verification](../../../docs/agents/verification.md#validation-order): `pnpm verify` green
-   first. Read every write back (`gh issue view`, `git show --stat`).
+   first. Read back every other write (`gh issue view`, `git show --stat`).
    _Done when_ every approved write matches its read-back; report any mismatch or failure
    rather than changing scope silently.
 

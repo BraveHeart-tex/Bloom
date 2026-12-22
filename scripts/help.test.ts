@@ -6,6 +6,8 @@ const recipes = {
   "issue-start.ts": "pnpm issue:start",
   "issue-finish.ts": "pnpm issue:finish",
   "issue-create.ts": "pnpm issue:create",
+  "issue-edit.ts": "pnpm issue:edit",
+  "issue-split.ts": "pnpm issue:split",
   "issue-status.ts": "pnpm issue:status",
   "ticket-lint.ts": "pnpm ticket:lint",
   "lint-changed.ts": "pnpm lint:changed",

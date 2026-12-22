@@ -22,6 +22,8 @@
     "issue:start": "node scripts/issue-start.ts",
     "issue:finish": "node scripts/issue-finish.ts",
     "issue:create": "node scripts/issue-create.ts",
+    "issue:edit": "node scripts/issue-edit.ts",
+    "issue:split": "node scripts/issue-split.ts",
     "issue:status": "node scripts/issue-status.ts",
     "ticket:lint": "node scripts/ticket-lint.ts",
     "pr:evidence": "node scripts/pr-evidence.ts",
