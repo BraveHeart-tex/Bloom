@@ -63,6 +63,15 @@
           "ticket": "#73"
         },
         {
+          "reference": "https://github.com",
+          "purpose": "Pinned zizmor release download in the Full verify job of .github/workflows/verify.yml, checked against its SHA-256; GitHub redirects it to the release asset host",
+          "resolves": [
+            "https://github.com",
+            "https://release-assets.githubusercontent.com"
+          ],
+          "ticket": "#141"
+        },
+        {
           "reference": "https://$domain",
           "purpose": "Deploy smoke check: scripts/deploy.sh fetches the environment's custom domain after wrangler deploy",
           "resolves": [

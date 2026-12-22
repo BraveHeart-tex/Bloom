@@ -1,0 +1,16 @@
+# A workflow with a template injection: the untrusted pull request title is expanded straight
+# into the shell. The `Full verify` job of .github/workflows/verify.yml proves that zizmor fails
+# on it. It never runs: it is outside .github/workflows.
+name: zizmor-injection-fixture
+
+on:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  greet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo "${{ github.event.pull_request.title }}"

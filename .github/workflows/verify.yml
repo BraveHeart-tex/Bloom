@@ -97,6 +97,34 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # Workflow linting with zizmor (docs/dependencies.md): steps, not a job, so
+      # scripts/merge-check.ts sees no new job names. The release binary is pinned by version and
+      # SHA-256 and runs offline.
+      - name: Install zizmor
+        env:
+          ZIZMOR_VERSION: v1.33.1
+          ZIZMOR_SHA256: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+        run: |
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/zizmor.tar.gz" "https://github.com/zizmorcore/zizmor/releases/download/$ZIZMOR_VERSION/zizmor-x86_64-unknown-linux-gnu.tar.gz"
+          echo "$ZIZMOR_SHA256  $RUNNER_TEMP/zizmor.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/zizmor.tar.gz" -C "$RUNNER_TEMP" zizmor
+      - name: zizmor fails on the template injection fixture
+        run: |
+          set +e
+          "$RUNNER_TEMP/zizmor" --offline scripts/fixtures/zizmor-template-injection.yml > "$RUNNER_TEMP/zizmor-fixture.log" 2>&1
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/zizmor-fixture.log"
+          if [ "$status" -eq 0 ]; then
+            echo "::error::zizmor passed a workflow with a template injection"
+            exit 1
+          fi
+          grep -q 'error\[template-injection\]' "$RUNNER_TEMP/zizmor-fixture.log" || {
+            echo "::error::zizmor failed without reporting template-injection"
+            exit 1
+          }
+      - name: Lint workflows with zizmor
+        run: '"$RUNNER_TEMP/zizmor" --offline .github/workflows'
       - run: pnpm verify
       - name: Record the deploy artifact's hash
         id: artifact

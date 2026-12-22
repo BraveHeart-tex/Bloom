@@ -77,6 +77,11 @@ review or for the ruleset.
    `pnpm pr:evidence --title "<type(#n): subject>" --body-file <path>` (sets Status In Review).
    A maintenance PR under #84 carries no completion line or Evidence section and ends
    `Maintenance under #84, which stays open.`; validate it with `--maintenance` added.
+   Any PR whose diff from its merge base deletes a `*.test.ts` or `*.test.tsx` file, or renames
+   one to a non-test path, carries a `Removed tests:` line followed by a list naming each such
+   file with a reason, as `` - `<path>`: <reason> `` or `- <path> - <reason>`; a maintenance PR
+   puts it before its closing line. A rename from one test path to another needs no entry.
+   `commit:check` fails the PR naming each file the list omits.
 3. **Open it as a draft**: push the branch, then
    `gh pr create --draft --base main --title "<type(#n): subject>" --body-file <path>`.
 4. **Wait** with `pnpm pr:wait <n>` in the background and act on its `result`: `passed` hands
