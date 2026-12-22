@@ -34,6 +34,7 @@
     "evidence:post": "node scripts/evidence-post.ts",
     "verify:seeds": "node scripts/verify-seeds.ts",
     "verify:mode": "node scripts/verify-mode.ts",
+    "worktree": "node scripts/worktree.ts",
     "prepare": "husky",
     "commit:check": "node scripts/commit-check.ts"
   },

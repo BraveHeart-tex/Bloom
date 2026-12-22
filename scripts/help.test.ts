@@ -22,6 +22,7 @@ const recipes = {
   "verify-mode.ts": "pnpm verify:mode",
   "commit-check.ts": "pnpm commit:check",
   "bundle-check.ts": "pnpm bundle:check",
+  "worktree.ts": "pnpm worktree",
 };
 
 test.each(Object.entries(recipes))(
