@@ -8,7 +8,8 @@ import { type Runner, systemRunner } from "./lib/runner.ts";
 const usage = `Usage: pnpm issue:finish <issue> --evidence <file> [--commit <sha>]
        pnpm issue:finish <issue> --existing-evidence <comment URL>
 
-Closes a Bloom issue once its PR is merged into main and CI is green: the single closeout path.
+Closes a Bloom issue whose work has no PR to close it on merge (closeout:pr closes PR work), once
+its commit is on main and CI is green, or with an existing evidence comment.
 
 A read-only preflight writes nothing on any refusal. It refuses a closed issue, the pinned
 maintenance issue (#84) and an issue with no Acceptance criteria boxes. With --evidence it also
@@ -42,7 +43,7 @@ interface Deps {
   today: () => Date;
 }
 
-interface Issue {
+export interface Issue {
   number: number;
   url: string;
   state: string;
@@ -57,7 +58,7 @@ interface Run {
   url: string;
 }
 
-function refuse(message: string): never {
+export function refuse(message: string): never {
   throw new Error(`Not finishing: ${message}`);
 }
 
@@ -79,9 +80,9 @@ function tickCriteria(text: string) {
   return { body: lines.join("\n"), boxes };
 }
 
-const marker = (sha: string) => `<!-- issue:finish ${sha} -->`;
+export const marker = (sha: string) => `<!-- issue:finish ${sha} -->`;
 
-function readIssue(runner: Runner, number: string): Issue {
+export function readIssue(runner: Runner, number: string): Issue {
   return JSON.parse(
     runner.text("gh", [
       ...["issue", "view", number, "--repo", repo, "--json"],
@@ -151,6 +152,123 @@ function entry(fields: EntryFields, sha: string, ci: string, today: Date) {
   return `${body}\n${marker(sha)}\n`;
 }
 
+export function eligibleIssue(issue: Issue) {
+  const number = String(issue.number);
+  if (issue.url !== `https://github.com/${repo}/issues/${number}`) {
+    refuse(`expected an issue in ${repo}, got ${issue.url}.`);
+  }
+  if (issue.number === MAINTENANCE) {
+    refuse(`#${number} is the pinned maintenance issue and is never closed.`);
+  }
+  const ticked = tickCriteria(issue.body);
+  if (!ticked.boxes) refuse(`#${number} has no Acceptance criteria boxes.`);
+  return ticked;
+}
+
+type Evidence = { existing: string } | { commit: string; body: string };
+
+export const evidenceComment = (
+  comments: Issue["comments"],
+  evidence: Evidence,
+) =>
+  comments.find((c) =>
+    "existing" in evidence
+      ? c.url === evidence.existing
+      : c.body.includes(marker(evidence.commit)),
+  );
+
+export function completeIssue(
+  runner: Runner,
+  issue: Issue,
+  ticked: { body: string; boxes: number },
+  evidence: Evidence,
+) {
+  const number = String(issue.number);
+  let comment = "";
+
+  const steps: [name: string, step: () => void][] = [
+    [
+      "tick criteria",
+      () => {
+        if (ticked.body !== issue.body) {
+          runner.text(
+            "gh",
+            ["issue", "edit", number, "--repo", repo, "--body-file", "-"],
+            ticked.body,
+          );
+        }
+        const read = readIssue(runner, number).body;
+        const check = tickCriteria(read);
+        if (check.body !== read || check.boxes !== ticked.boxes) {
+          throw new Error(`read-back: #${number} criteria are not all ticked.`);
+        }
+      },
+    ],
+    [
+      "existing" in evidence ? "verify existing evidence" : "post evidence",
+      () => {
+        if (
+          "commit" in evidence &&
+          !evidenceComment(issue.comments, evidence)
+        ) {
+          runner.text(
+            "gh",
+            ["issue", "comment", number, "--repo", repo, "--body-file", "-"],
+            evidence.body,
+          );
+        }
+        const read = evidenceComment(
+          readIssue(runner, number).comments,
+          evidence,
+        );
+        if (!read) {
+          throw new Error(
+            `read-back: no evidence comment ${"existing" in evidence ? evidence.existing : `citing ${evidence.commit}`} on #${number}.`,
+          );
+        }
+        comment = read.url;
+      },
+    ],
+    [
+      "close as completed",
+      () => {
+        if (readIssue(runner, number).state === "OPEN") {
+          runner.text("gh", [
+            ...["issue", "close", number, "--repo", repo],
+            ...["--reason", "completed"],
+          ]);
+        }
+        const read = readIssue(runner, number);
+        if (read.state !== "CLOSED" || read.stateReason !== "COMPLETED") {
+          throw new Error(`read-back: #${number} is not closed as completed.`);
+        }
+      },
+    ],
+  ];
+
+  const verified: string[] = [];
+  for (const [index, [name, step]] of steps.entries()) {
+    try {
+      step();
+      verified.push(name);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(
+        [
+          `Stopped at "${name}" for ${issue.url}: ${reason}`,
+          `Verified writes: ${verified.join(", ") || "none"}.`,
+          `Remaining steps: ${steps
+            .slice(index)
+            .map(([remaining]) => remaining)
+            .join(", ")}.`,
+        ].join("\n"),
+        { cause: error },
+      );
+    }
+  }
+  return comment;
+}
+
 function preflight(
   ref: string,
   values: Record<string, string | undefined>,
@@ -161,16 +279,9 @@ function preflight(
   const existing = values["existing-evidence"];
   const issue = readIssue(runner, ref);
   const number = String(issue.number);
-  if (issue.url !== `https://github.com/${repo}/issues/${number}`) {
-    refuse(`expected an issue in ${repo}, got ${issue.url}.`);
-  }
-  if (issue.number === MAINTENANCE) {
-    refuse(`#${number} is the pinned maintenance issue and is never closed.`);
-  }
+  const ticked = eligibleIssue(issue);
   if (issue.state !== "OPEN")
     refuse(`#${number} is ${issue.state.toLowerCase()}.`);
-  const ticked = tickCriteria(issue.body);
-  if (!ticked.boxes) refuse(`#${number} has no Acceptance criteria boxes.`);
 
   if (existing !== undefined) {
     if (!issue.comments.some((comment) => comment.url === existing)) {
@@ -204,97 +315,17 @@ export function finishIssue(args: string[], deps: Deps): Outcome {
     ) {
       throw new Error(usage);
     }
-    const { runner } = deps;
     const { issue, ticked, commit, ci, existing, body } = preflight(
       ref,
       values,
       deps,
     );
-    const number = String(issue.number);
-    let comment = existing ?? "";
-
-    const steps: [name: string, step: () => void][] = [
-      [
-        "tick criteria",
-        () => {
-          if (ticked.body !== issue.body) {
-            runner.text(
-              "gh",
-              ["issue", "edit", number, "--repo", repo, "--body-file", "-"],
-              ticked.body,
-            );
-          }
-          const read = readIssue(runner, number).body;
-          const check = tickCriteria(read);
-          if (check.body !== read || check.boxes !== ticked.boxes) {
-            throw new Error(
-              `read-back: #${number} criteria are not all ticked.`,
-            );
-          }
-        },
-      ],
-      [
-        existing === undefined ? "post evidence" : "verify existing evidence",
-        () => {
-          const find = (comments: Issue["comments"]) =>
-            comments.find((c) =>
-              commit === null
-                ? c.url === existing
-                : c.body.includes(marker(commit)),
-            );
-          if (commit !== null && !find(issue.comments)) {
-            runner.text(
-              "gh",
-              ["issue", "comment", number, "--repo", repo, "--body-file", "-"],
-              body,
-            );
-          }
-          const read = find(readIssue(runner, number).comments);
-          if (!read) {
-            throw new Error(
-              `read-back: no evidence comment ${commit === null ? existing : `citing ${commit}`} on #${number}.`,
-            );
-          }
-          comment = read.url;
-        },
-      ],
-      [
-        "close as completed",
-        () => {
-          runner.text("gh", [
-            ...["issue", "close", number, "--repo", repo],
-            ...["--reason", "completed"],
-          ]);
-          const read = readIssue(runner, number);
-          if (read.state !== "CLOSED" || read.stateReason !== "COMPLETED") {
-            throw new Error(
-              `read-back: #${number} is not closed as completed.`,
-            );
-          }
-        },
-      ],
-    ];
-
-    const verified: string[] = [];
-    for (const [index, [name, step]] of steps.entries()) {
-      try {
-        step();
-        verified.push(name);
-      } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
-        return {
-          status: 1,
-          stderr: [
-            `Stopped at "${name}" for ${issue.url}: ${reason}`,
-            `Verified writes: ${verified.join(", ") || "none"}.`,
-            `Remaining steps: ${steps
-              .slice(index)
-              .map(([remaining]) => remaining)
-              .join(", ")}.`,
-          ].join("\n"),
-        };
-      }
-    }
+    const comment = completeIssue(
+      deps.runner,
+      issue,
+      ticked,
+      commit === null ? { existing } : { commit, body },
+    );
     const result = {
       issue: issue.url,
       commit,

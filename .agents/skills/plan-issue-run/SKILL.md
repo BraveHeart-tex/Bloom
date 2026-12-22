@@ -46,7 +46,7 @@ implementation sessions.
    ```
    /implement-issue #<first>
 
-   Then run, in this same session and in this order, each after the previous one is closed by issue:finish:
+   Then run, in this same session and in this order, each after closeout closes the previous one:
    1. /implement-issue #<next>
 
    Rules for the whole run:

@@ -1,12 +1,12 @@
 ---
 name: implement-issue
-description: Implement one Bloom GitHub issue end to end, from issue:start through a draft PR the merge queue merges to issue:finish.
+description: Implement one Bloom GitHub issue end to end, from issue:start through a draft PR the merge queue merges to closeout on merge.
 disable-model-invocation: true
 ---
 
 Implement the GitHub issue the user passed with the invocation (a URL or `#n`). No issue
 given: ask for one. Done means the merge queue has squash-merged the work's PR into `main`, the
-merged commit's `verify` run is green, and `pnpm issue:finish` has closed the issue with its
+merged commit's `verify` run is green, and the `closeout` workflow has closed the issue with its
 evidence ([ADR 0010](../../../docs/adr/0010-pr-only-integration-through-a-merge-queue.md)).
 Nothing is pushed to `main`: the ruleset rejects it.
 
@@ -84,7 +84,8 @@ Work **lean** throughout:
    `printf '%s\n' "$msg" | pnpm exec commitlint` first, and run
    `pnpm commit:check origin/main HEAD`. Write the description to
    `/tmp/bloom-issue-<n>/pr.md` per [handoff](../../../docs/agents/verification.md#handoff)
-   (one `Complete Bloom issue: #<n>` line, `## Evidence` naming the head commit), validate it
+   (one `Complete Bloom issue: #<n>` line; `## Evidence` naming the head commit and each
+   criterion with its proof, which closeout links from the issue), validate it
    with `pnpm pr:evidence --title "$title" --body-file /tmp/bloom-issue-<n>/pr.md`, push the
    branch and run `gh pr create --draft --base main --title "$title" --body-file /tmp/bloom-issue-<n>/pr.md`.
    _Done when_ the draft PR exists and its number is saved to `/tmp/bloom-issue-<n>/pr`.
@@ -98,13 +99,14 @@ Work **lean** throughout:
    are green; rerun a `verify` run a newer merge cancelled with `gh run rerun <run>`. A red run
    on `main` is fixed forward first, with a new PR.
 
-10. **Finish.** Write the evidence template to `/tmp/bloom-issue-<n>/evidence.md` (the
-    `evidence:post` field lines without `Commit`; `Who: coding agent`; `Covers` lists every
-    criterion with its proof), following the
-    [content rule](../../../docs/agents/evidence.md#content-rule). Run
-    `pnpm issue:finish <n> --evidence /tmp/bloom-issue-<n>/evidence.md --commit "$(cat /tmp/bloom-issue-<n>/sha)"`. For each gate-counted check, also post
-    `pnpm evidence:post <n> --gate <G> --item <i> ...`.
-    _Done when_ the issue is closed with ticked criteria and an evidence comment naming the
-    merged commit and its `verify` run.
+10. **Finish.** The `closeout` workflow closes the issue on merge
+    ([closing](../../../docs/agents/tickets.md#closing)): check its run with
+    `scripts/gh.sh run list --workflow closeout.yml --limit 5 --json url,conclusion,displayTitle`.
+    A failed run: fix the cause, then replay it with
+    `scripts/gh.sh workflow run closeout.yml -f pr="$(cat /tmp/bloom-issue-<n>/pr)"`. For each
+    gate-counted check, also post `pnpm evidence:post <n> --gate <G> --item <i> ...`
+    ([content rule](../../../docs/agents/evidence.md#content-rule)).
+    _Done when_ the issue is closed with ticked criteria and closeout's evidence comment naming
+    the merged commit and the PR's exact-head `verify` run.
 
 Report: the PR, merged commit and run links, what changed, what failed, what's next.

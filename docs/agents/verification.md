@@ -86,9 +86,10 @@ review or for the ruleset.
 6. **The maintainer marks the PR ready for review**; no approval is required. Mergify queues a
    ready PR to `main` without the `do-not-merge` label, and squash-merges it once `Merge check`
    is green. A push, a return to draft or that label takes the PR out of the queue.
-7. **Close the issue** through `pnpm issue:finish` on the merged commit
-   ([closing](tickets.md#closing)), until closeout on merge
-   ([#95](https://github.com/BraveHeart-tex/Bloom/issues/95)) replaces it.
+7. **Closeout closes the issue** once the queue merges the PR: the `closeout` workflow ticks
+   the declared issue's criteria, posts its evidence comment and closes it
+   ([closing](tickets.md#closing)). Check its run; replay a failed one with
+   `gh workflow run closeout.yml -f pr=<n>`.
 
 The PR's checks: `verify` runs in the mode its diff selects ([verify modes](#verify-modes)) on
 each push and a newer push cancels the older head's run; `commit-metadata` checks the commits,
@@ -130,7 +131,8 @@ that starts reading it.
 ## Evidence
 
 Evidence is an issue comment, never a file in the repository: format, gate links and the
-content rule are in [evidence](evidence.md). `pnpm issue:finish` records the merged commit and
-its `verify` run; post further entries with `pnpm evidence:post`, adding `--gate <G> --item <n>`
+content rule are in [evidence](evidence.md). Closeout records the merged commit and the PR's
+exact-head `verify` run, and `pnpm issue:finish` records a commit's `verify` run on `main` for
+work with no PR; post further entries with `pnpm evidence:post`, adding `--gate <G> --item <n>`
 when a check counts toward a validation gate. Record a failed or blocked check explicitly: it
 keeps the work open.

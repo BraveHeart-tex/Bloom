@@ -1,0 +1,333 @@
+import { expect, test } from "vitest";
+import { closeoutPr } from "./closeout-pr.ts";
+import { fakeRunner } from "./test-support/fake-runner.ts";
+
+const merged = "0123456789abcdef0123456789abcdef01234567";
+const head = "a".repeat(40);
+const prUrl = "https://github.com/BraveHeart-tex/Bloom/pull/101";
+const issueUrl = "https://github.com/BraveHeart-tex/Bloom/issues/76";
+const runUrl = "https://github.com/BraveHeart-tex/Bloom/actions/runs/9001";
+const evidenceUrl = `${issueUrl}#issuecomment-3`;
+const today = new Date(2026, 11, 22);
+
+const issueBody = [
+  "## Acceptance criteria",
+  "- [ ] first criterion",
+  "- [x] second criterion",
+  "",
+  "## Escalate when",
+  "- [ ] not a criterion",
+].join("\n");
+
+const prBody = (
+  lines = [
+    "Complete Bloom issue: #76",
+    "",
+    "Adds closeout.",
+    "",
+    "## Evidence",
+    "",
+    `Head commit: ${head}`,
+    `- Acceptance: [entry](${evidenceUrl})`,
+  ],
+) => lines.join("\n");
+
+interface Comment {
+  url: string;
+  body: string;
+}
+
+function github(
+  overrides: {
+    body?: string;
+    merged?: boolean;
+    base?: string;
+    number?: number;
+    state?: string;
+    stateReason?: string | null;
+    issueBody?: string;
+    comments?: Comment[];
+    runs?: object[];
+    fail?: string;
+  } = {},
+) {
+  const number = overrides.number ?? 76;
+  const pr = {
+    number: 101,
+    html_url: prUrl,
+    merged: overrides.merged ?? true,
+    merge_commit_sha: merged,
+    base: { ref: overrides.base ?? "main" },
+    head: {
+      sha: head,
+      ref: "ci/issue-76-closeout",
+      repo: { full_name: "BraveHeart-tex/Bloom" },
+    },
+    body: overrides.body ?? prBody(),
+  };
+  const issue = {
+    number,
+    url: `https://github.com/BraveHeart-tex/Bloom/issues/${String(number)}`,
+    state: overrides.state ?? "OPEN",
+    stateReason: overrides.stateReason ?? null,
+    body: overrides.issueBody ?? issueBody,
+    comments: overrides.comments ?? [],
+  };
+  const verifyRun = (id: number, conclusion: string, sha = head) => ({
+    id,
+    head_sha: sha,
+    head_branch: pr.head.ref,
+    head_repository: { full_name: "BraveHeart-tex/Bloom" },
+    event: "pull_request",
+    status: "completed",
+    conclusion,
+    html_url: `https://github.com/BraveHeart-tex/Bloom/actions/runs/${String(id)}`,
+  });
+  const runs = overrides.runs ?? [
+    verifyRun(8000, "cancelled"),
+    verifyRun(9001, "success"),
+    verifyRun(9500, "success", "b".repeat(40)),
+  ];
+  const failing = (step: string) => {
+    if (overrides.fail === step) throw new Error(`gh ${step} failed: HTTP 502`);
+  };
+  const fake = fakeRunner([
+    ["gh api repos/BraveHeart-tex/Bloom/pulls/101", JSON.stringify(pr)],
+    [
+      "gh api repos/BraveHeart-tex/Bloom/actions/workflows/verify.yml/runs",
+      JSON.stringify({ workflow_runs: runs }),
+    ],
+    ["gh issue view", () => JSON.stringify(issue)],
+    [
+      "gh issue edit",
+      (call) => {
+        failing("edit");
+        issue.body = call.input ?? "";
+        return "";
+      },
+    ],
+    [
+      "gh issue comment",
+      (call) => {
+        failing("comment");
+        const url = `${issue.url}#issuecomment-${String(issue.comments.length + 10)}`;
+        issue.comments.push({ url, body: call.input ?? "" });
+        return `${url}\n`;
+      },
+    ],
+    [
+      "gh issue close",
+      () => {
+        failing("close");
+        issue.state = "CLOSED";
+        issue.stateReason = "COMPLETED";
+        return "";
+      },
+    ],
+  ]);
+  return { ...fake, issue, verifyRun };
+}
+
+const run = (fake: ReturnType<typeof github>, args = ["101"]) =>
+  closeoutPr(args, { runner: fake.runner, today: () => today });
+
+const writes = (fake: ReturnType<typeof github>) =>
+  fake.calls.filter((call) => /^gh issue (edit|comment|close)/.test(call.line));
+
+test("ticks the criteria, posts one entry naming the merged commit and exact-head verify run, and closes the issue", () => {
+  const fake = github();
+
+  const outcome = run(fake);
+
+  expect(outcome.status).toBe(0);
+  expect(JSON.parse(outcome.stdout ?? "")).toEqual({
+    pr: prUrl,
+    issue: issueUrl,
+    commit: merged,
+    verify: runUrl,
+    criteria: 2,
+    comment: `${issueUrl}#issuecomment-10`,
+    state: "CLOSED",
+  });
+  expect(fake.issue.body).toBe(
+    issueBody.replace("- [ ] first criterion", "- [x] first criterion"),
+  );
+  expect(fake.issue.body).toContain("- [ ] not a criterion");
+  expect(fake.issue.comments).toHaveLength(1);
+  expect(fake.issue.comments[0]?.body).toBe(
+    [
+      "## Evidence: acceptance - closeout of PR #101",
+      "",
+      "- Date: 2026-12-22",
+      "- Who: closeout workflow",
+      `- Environment: CI; commit ${merged}`,
+      "- Covers: every acceptance criterion of #76",
+      `- Steps: Merge check accepted verify run ${runUrl} on the PR's exact head ${head}; the merge queue squash-merged ${prUrl} into main as ${merged}`,
+      "- Expected: a green exact-head verify run and a merge into main",
+      `- Observed: verify run 9001 concluded success; merged as ${merged}`,
+      "- Result: pass",
+      `- Artifacts: verify run ${runUrl}; PR ${prUrl}; PR evidence ${evidenceUrl}`,
+      "",
+      `<!-- issue:finish ${merged} -->`,
+      "",
+    ].join("\n"),
+  );
+  expect(fake.issue.state).toBe("CLOSED");
+  expect(
+    fake.calls.find((call) => call.line.includes("verify.yml/runs"))?.line,
+  ).toContain(`event=pull_request&head_sha=${head}`);
+});
+
+test.each([
+  ["no declaration", { body: "Housekeeping.\n\n## Evidence\n\nnone" }],
+  ["an unmerged PR", { merged: false }],
+  ["a PR merged into another branch", { base: "release" }],
+])("skips %s and writes nothing", (_, overrides) => {
+  const fake = github(overrides);
+
+  const outcome = run(fake);
+
+  expect(outcome.status).toBe(0);
+  expect(outcome.stdout).toMatch(/^Skipped: PR #101 /);
+  expect(fake.calls.some((call) => call.line.startsWith("gh issue"))).toBe(
+    false,
+  );
+});
+
+test.each([
+  [
+    "two declarations",
+    {
+      body: prBody([
+        "Complete Bloom issue: #76",
+        "Complete Bloom issue: #77",
+        "## Evidence",
+        evidenceUrl,
+      ]),
+    },
+    "PR #101: Expected exactly one `Complete Bloom issue: #<n>` line, found 2.",
+  ],
+  [
+    "a malformed declaration",
+    {
+      body: prBody(["complete bloom issue 76", "## Evidence", evidenceUrl]),
+    },
+    "PR #101: Expected exactly one `Complete Bloom issue: #<n>` line, found 0.",
+  ],
+  [
+    "no Evidence section",
+    { body: prBody(["Complete Bloom issue: #76", "", "Adds closeout."]) },
+    "PR #101 has no ## Evidence section.",
+  ],
+  [
+    "an empty Evidence section",
+    {
+      body: prBody([
+        "Complete Bloom issue: #76",
+        "## Evidence",
+        "",
+        "## Notes",
+      ]),
+    },
+    "PR #101 has an empty ## Evidence section.",
+  ],
+  [
+    "no successful exact-head verify run",
+    { runs: [] },
+    `PR #101 has no pull_request verify run for its head ${head}.`,
+  ],
+  [
+    "a failed exact-head verify run",
+    {
+      runs: [
+        {
+          id: 9001,
+          head_sha: head,
+          head_branch: "ci/issue-76-closeout",
+          head_repository: { full_name: "BraveHeart-tex/Bloom" },
+          event: "pull_request",
+          status: "completed",
+          conclusion: "failure",
+          html_url: runUrl,
+        },
+      ],
+    },
+    `PR #101's exact-head verify run concluded failure: ${runUrl}.`,
+  ],
+  [
+    "the maintenance issue",
+    {
+      number: 84,
+      body: prBody(["Complete Bloom issue: #84", "## Evidence", evidenceUrl]),
+    },
+    "Not finishing: #84 is the pinned maintenance issue and is never closed.",
+  ],
+  [
+    "an issue closed without this merge's closeout",
+    { state: "CLOSED", stateReason: "NOT_PLANNED" },
+    `Not finishing: #76 is closed without the closeout of ${merged}.`,
+  ],
+])("fails on %s and closes nothing", (_, overrides, message) => {
+  const fake = github(overrides);
+
+  const outcome = run(fake);
+
+  expect(outcome).toEqual({ status: 1, stderr: message });
+  expect(writes(fake)).toEqual([]);
+});
+
+test("refuses a PR number that is not a positive integer", () => {
+  const fake = github();
+
+  const outcome = run(fake, ["101; rm -rf /"]);
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr).toContain("Usage: pnpm closeout:pr <pr>");
+  expect(fake.calls).toEqual([]);
+});
+
+test("a replay after a failed close adds no duplicate comment, then closes", () => {
+  const fake = github({ fail: "close" });
+
+  const first = run(fake);
+
+  expect(first).toEqual({
+    status: 1,
+    stderr: [
+      `Stopped at "close as completed" for ${issueUrl}: gh close failed: HTTP 502`,
+      "Verified writes: tick criteria, post evidence.",
+      "Remaining steps: close as completed.",
+    ].join("\n"),
+  });
+
+  const replay = github({
+    issueBody: fake.issue.body,
+    comments: fake.issue.comments,
+  });
+  const second = run(replay);
+
+  expect(second.status).toBe(0);
+  expect(replay.issue.comments).toHaveLength(1);
+  expect(writes(replay).map((call) => call.args[1])).toEqual(["close"]);
+  expect(replay.issue.state).toBe("CLOSED");
+});
+
+test("a rerun after a completed closeout writes nothing and reports the same state", () => {
+  const fake = github();
+  run(fake);
+  const rerun = github({
+    issueBody: fake.issue.body,
+    comments: fake.issue.comments,
+    state: "CLOSED",
+    stateReason: "COMPLETED",
+  });
+
+  const outcome = run(rerun);
+
+  expect(outcome.status).toBe(0);
+  expect(JSON.parse(outcome.stdout ?? "")).toMatchObject({
+    comment: `${issueUrl}#issuecomment-10`,
+    state: "CLOSED",
+  });
+  expect(writes(rerun)).toEqual([]);
+});

@@ -78,22 +78,32 @@ beside the manifest: after a failure, fix the cause and rerun the same command.
 
 ## Closing
 
-An issue closes only through `pnpm issue:finish` once the merge queue has squash-merged its PR
-into `main` and the merged commit's `verify` run is green
-([ADR 0010](../adr/0010-pr-only-integration-through-a-merge-queue.md)). A newer merge cancels an
-older commit's in-progress run: rerun it with `gh run rerun <run>` first. Closeout on merge
-([#95](https://github.com/BraveHeart-tex/Bloom/issues/95)) will close PR work from the PR's
-`Complete Bloom issue: #<n>` line, citing the PR's exact-head `verify` run.
+PR work closes on merge
+([ADR 0010](../adr/0010-pr-only-integration-through-a-merge-queue.md)). When the merge queue
+squash-merges a PR into `main`, the `closeout` workflow runs `pnpm closeout:pr <pr>` from
+`main`, never the PR's code. A PR with exactly one `Complete Bloom issue: #<n>` line and a
+nonempty `## Evidence` section completes issue `n`: closeout ticks its Acceptance criteria,
+posts one evidence comment naming the PR, the merged commit, the PR's exact-head `verify` run
+that `Merge check` accepted and the PR's Evidence links, closes it as completed and reads each
+write back. The Project's Item closed workflow sets Done. A PR with no line closes nothing; two
+lines, a malformed line or a missing or empty Evidence section fail the run and close nothing.
+After a failed run, fix the cause and replay it from the Actions tab (`closeout`, Run workflow,
+the PR number) or with `gh workflow run closeout.yml -f pr=<pr>`. A replay finishes without a
+duplicate comment.
+
+Work with no PR closes through `pnpm issue:finish`:
 
 ```sh
-pnpm issue:finish <n> --evidence <file> [--commit <sha>]
 pnpm issue:finish <n> --existing-evidence <comment URL>
+pnpm issue:finish <n> --evidence <file> [--commit <sha>]
 ```
 
-`--evidence` takes an `evidence:post` template without `Commit` (see
-`pnpm evidence:post --help`); the recipe adds the merged commit and its `verify` run. It ticks the
-Acceptance criteria, posts or reuses one evidence comment, closes the issue as completed and
-reads each write back; the Project's Item closed workflow sets Done. A re-run after a partial
-failure finishes without a duplicate comment. `--existing-evidence` is for work with no
-commit, such as a design approval. Closing keywords never close an issue
+`--existing-evidence` is for work with no commit, such as a design approval. `--evidence` takes
+an `evidence:post` template without `Commit` (see `pnpm evidence:post --help`) for a commit on
+`main` whose `verify` run is green, such as a merged PR whose closeout cannot run; the recipe
+adds the commit and its run. A newer merge cancels an older commit's in-progress run: rerun it
+with `gh run rerun <run>` first. Both paths tick the Acceptance criteria, post or reuse one
+evidence comment, close the issue as completed and read each write back, and a re-run after a
+partial failure finishes without a duplicate comment. An `--evidence` comment carries the same
+commit marker as closeout's, so the two never post twice for one merge. Closing keywords never close an issue
 ([commits](commits.md)), and the pinned maintenance issue #84 never closes.
