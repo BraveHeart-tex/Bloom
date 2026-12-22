@@ -35,7 +35,11 @@
     },
     {
       "runtime": "Worker",
-      "files": ["apps/api/src/**", "packages/*/src/**"],
+      "files": [
+        "apps/api/src/**",
+        "apps/api/worker-configuration.d.ts",
+        "packages/*/src/**"
+      ],
       "except": [],
       "destinations": [],
       "notScanned": [
