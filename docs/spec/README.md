@@ -679,7 +679,7 @@ Plus Playwright journeys over the built PWA and local Worker (synthetic data, st
 
 ### Prior art
 
-The repository has no code or tests yet. Prior art is the approved test strategy in the [architecture quality section](../architecture/README.md#quality-validation-and-release-gates) and the scenarios in [validation-scenarios](../discovery/validation-scenarios.md). The first tickets establish the patterns (fixture builders, property generators, IDB harness, Worker harness) that later tests reuse.
+Prior art is the approved test strategy in the [architecture quality section](../architecture/README.md#quality-validation-and-release-gates) and the scenarios in [validation-scenarios](../discovery/validation-scenarios.md). The first tickets establish the patterns (fixture builders, property generators, IDB harness, Worker harness) that later tests reuse. Domain tests reuse `packages/domain/src/test-support/`: fast-check arbitraries for valid, impossible and malformed dates, time zones and offset-transition days, and synthetic builders (`day`, `clockAt`, `localClock`, `startOfDayClock`, `withAmbientTimeZone`).
 
 ### Required properties and regression suites
 

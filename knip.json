@@ -5,6 +5,9 @@
     ".": {
       "entry": ["scripts/*.ts!", "!scripts/*.test.ts!"],
       "project": ["**/*.{js,ts}", "!scripts/test-support/**!"]
+    },
+    "packages/*": {
+      "project": ["src/**/*.ts!", "!src/test-support/**!"]
     }
   }
 }

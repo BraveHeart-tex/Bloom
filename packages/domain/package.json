@@ -4,5 +4,11 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "temporal-polyfill": "catalog:"
+  },
+  "devDependencies": {
+    "fast-check": "catalog:"
   }
 }
