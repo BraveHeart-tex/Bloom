@@ -40,6 +40,35 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
           BODY: ${{ github.event.pull_request.body }}
+          TITLE: ${{ github.event.pull_request.title }}
         run: |
           printf '%s' "$BODY" > "$RUNNER_TEMP/pr-body.md"
-          pnpm commit:check "$BASE" "$HEAD" --body-file "$RUNNER_TEMP/pr-body.md"
+          pnpm commit:check "$BASE" "$HEAD" --body-file "$RUNNER_TEMP/pr-body.md" --title "$TITLE"
+
+  merge-check:
+    name: Merge check
+    needs: commit-metadata
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Require metadata and exact-head verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEEDS: ${{ toJSON(needs) }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_BRANCH: ${{ github.head_ref }}
+          PR_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+        run: pnpm merge:check

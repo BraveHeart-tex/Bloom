@@ -5,13 +5,18 @@ import { attributionLines } from "./lib/commit-message.ts";
 import { commandRunner, type Runner } from "./lib/runner.ts";
 import { runTool } from "./lib/tool.ts";
 
-const usage = `Usage: pnpm commit:check <base> <head> [--body-file <path>]
+const TITLE_LIMIT = 92;
+
+const usage = `Usage: pnpm commit:check <base> <head> [--body-file <path>] [--title <title>]
 
 Runs commitlint over every commit in <base>..<head> (merge commits excluded: their parents are
 checked) and names each commit that breaks the commit convention in docs/agents/commits.md. CI
 runs it on every push to main with the push's before and after SHAs, and on a pull request with
 its base and head SHAs. --body-file also checks a pull request description, read from <path>,
-for standalone attribution lines. Exits 1 when any commit or the description fails.`;
+for standalone attribution lines. --title also checks a pull request title, which becomes the
+squash commit header: one line, at most ${String(TITLE_LIMIT)} characters (GitHub appends " (#<pr>)" and
+commitlint allows 100), passing commitlint. Exits 1 when any commit, the description or the title
+fails.`;
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
@@ -30,18 +35,23 @@ interface Options {
 function parse(args: readonly string[]) {
   const positional: string[] = [];
   let bodyFile: string | undefined;
+  let title: string | undefined;
   for (let index = 0; index < args.length; index++) {
     const arg = args[index];
     if (arg === "--body-file") {
       bodyFile = args[++index];
       if (!bodyFile) throw new Error(`--body-file needs a path.\n\n${usage}`);
+    } else if (arg === "--title") {
+      title = args[++index];
+      if (title === undefined)
+        throw new Error(`--title needs the pull request title.\n\n${usage}`);
     } else if (arg?.startsWith("-")) {
       throw new Error(`Unknown option ${arg}.\n\n${usage}`);
     } else if (arg) positional.push(arg);
   }
   const [base, head, ...rest] = positional;
   if (!base || !head || rest.length) throw new Error(usage);
-  return { base, head, bodyFile };
+  return { base, head, bodyFile, title };
 }
 
 function resolveCommit(runner: Runner, ref: string, name: string) {
@@ -72,6 +82,16 @@ const indent = (text: string) =>
     .map((line) => `    ${line}`)
     .join("\n");
 
+function titleProblem(title: string, lint: Lint) {
+  if (!title.trim() || /[\r\n]/.test(title))
+    return "The pull request title must be one commit header line.";
+  if (title.length > TITLE_LIMIT)
+    return `The pull request title has ${String(title.length)} characters; at most ${String(TITLE_LIMIT)} fit, because GitHub appends \` (#<pr>)\` to the squash commit header and commitlint allows 100.`;
+  const result = lint(`${title}\n`);
+  if (result.status === 0) return undefined;
+  return `The pull request title fails the commit convention (docs/agents/commits.md). It becomes the squash commit header:\n${indent(`${result.stdout ?? ""}\n${result.stderr ?? ""}`)}`;
+}
+
 export function checkCommits(
   args: readonly string[],
   {
@@ -82,7 +102,7 @@ export function checkCommits(
   }: Options = {},
 ): Outcome {
   try {
-    const { base, head, bodyFile } = parse(args);
+    const { base, head, bodyFile, title } = parse(args);
     const range = `${resolveCommit(runner, base, "base")}..${resolveCommit(runner, head, "head")}`;
     const shas = runner
       .text("git", ["rev-list", "--reverse", "--no-merges", range])
@@ -116,6 +136,10 @@ export function checkCommits(
         problems.push(
           `The pull request description has standalone attribution lines. Remove them:\n${indent(lines.map((line) => line.trim()).join("\n"))}`,
         );
+    }
+    if (title !== undefined) {
+      const problem = titleProblem(title, lint);
+      if (problem) problems.push(problem);
     }
     if (problems.length) return { status: 1, stderr: problems.join("\n\n") };
     return {

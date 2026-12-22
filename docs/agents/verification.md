@@ -37,6 +37,9 @@ lands: verify-before-push is the gate, and a red `main` is fixed forward.
 
    An empty `run` means GitHub has not created the run yet; list again. `commit-metadata`
    runs on the same push; check it with `gh run list --workflow commit-metadata --commit "$sha"`.
+   A newer push to `main` cancels the older commit's in-progress `verify` run, so a cancelled
+   run means a later push superseded it: wait on the `verify` run of the newest pushed commit,
+   which checks the whole tree.
 
 5. **Act on the result.** Green: finish the issue ([closing](tickets.md#closing)). Red: read
    `gh run view "$run" --log-failed`, fix forward with a new commit, and repeat from step 2
@@ -56,8 +59,8 @@ blocks an edit to one, so the maintainer reviews it in the session instead:
 - `scripts/seeds/`
 - the guardrail tests: `scripts/bundle-check.test.ts`, `scripts/commit-check.test.ts`,
   `scripts/commitlint.test.ts`, `scripts/dependency-policy.test.ts`,
-  `scripts/eslint-boundaries.test.ts`, `scripts/eslint-no-comments.test.ts` and
-  `scripts/verify-seeds.test.ts`
+  `scripts/eslint-boundaries.test.ts`, `scripts/eslint-no-comments.test.ts`,
+  `scripts/merge-check.test.ts` and `scripts/verify-seeds.test.ts`
 - the `main` ruleset (id 30151075), which rejects deletion and non-fast-forward pushes and
   requires linear history
 
@@ -78,11 +81,16 @@ and use the PR recipes:
    comments. Validate it before creating:
    `pnpm pr:evidence --title "<type(#n): subject>" --body-file <path>` (sets Status In Review).
 2. `gh pr create --base main --title "<type(#n): subject>" --body-file <path>`.
-3. From the PR's branch, run `pnpm pr:wait <n>` in the background and act on its `result`:
+3. The PR's checks: `verify` runs `pnpm verify` on each push and a newer push cancels the
+   older head's run; `commit-metadata` checks the commits, the description and the title, and
+   its `Merge check` job passes only when that check and the `verify` run for the PR's exact
+   head both succeeded (`pnpm merge:check`). Editing the title or description reruns only
+   `commit-metadata`, never `verify`.
+4. From the PR's branch, run `pnpm pr:wait <n>` in the background and act on its `result`:
    `passed` hands off; `failed` means fix and push; `conflict` means rebase on `origin/main`
    and push; `head-changed` means push or pull, then wait again. After each push run
    `pnpm pr:evidence-head <n>` before waiting again.
-4. The maintainer merges. The issue still closes through `pnpm issue:finish` on the merged
+5. The maintainer merges. The issue still closes through `pnpm issue:finish` on the merged
    commit.
 
 ## Evidence

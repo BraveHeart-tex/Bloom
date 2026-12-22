@@ -39,3 +39,4 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm verify:seeds`                    | Prove each `pnpm verify` step fails on a seeded violation                         |
 | `pnpm pr:evidence`, `pr:evidence-head` | Validate and refresh a PR's evidence, when a PR is requested                      |
 | `pnpm pr:wait [pr]`                    | Wait for a PR's checks and print the result, when a PR is requested               |
+| `pnpm merge:check`                     | The PR `Merge check` CI job: metadata and exact-head `verify` both succeeded      |

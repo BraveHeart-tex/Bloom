@@ -13,6 +13,7 @@ const recipes = {
   "pr-evidence.ts": "pnpm pr:evidence",
   "pr-evidence-head.ts": "pnpm pr:evidence-head",
   "pr-wait.ts": "pnpm pr:wait",
+  "merge-check.ts": "pnpm merge:check",
   "evidence-post.ts": "pnpm evidence:post",
   "verify-seeds.ts": "pnpm verify:seeds",
   "commit-check.ts": "pnpm commit:check",

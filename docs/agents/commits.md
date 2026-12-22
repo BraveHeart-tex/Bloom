@@ -17,6 +17,6 @@ printf '%s\n' "$msg" | pnpm exec commitlint
 ## Where it is checked
 
 - **Commit hook (convenience).** `pnpm install` installs a Husky `commit-msg` hook that runs commitlint. It is not the enforcement point: never rely on it and never bypass it with `--no-verify`.
-- **CI (enforcement).** The `commit-metadata` workflow runs `pnpm commit:check <before> <after>` on every push to `main` and names each pushed commit that breaks the convention. Merge commits are skipped; the commits they bring in are checked. On a pull request, when the maintainer asks for one, it checks the PR's commits and rejects standalone attribution lines in the description. A red check on `main` is fixed forward ([ADR 0008](../adr/0008-direct-push-to-main.md)); history is not rewritten.
+- **CI (enforcement).** The `commit-metadata` workflow runs `pnpm commit:check <before> <after>` on every push to `main` and names each pushed commit that breaks the convention. Merge commits are skipped; the commits they bring in are checked. On a pull request, when the maintainer asks for one, it checks the PR's commits, rejects standalone attribution lines in the description, and checks the title as the squash commit header: commitlint must pass and the title fits in 92 characters, since GitHub appends ` (#<pr>)` and commitlint allows 100. A red check on `main` is fixed forward ([ADR 0008](../adr/0008-direct-push-to-main.md)); history is not rewritten.
 
 Run the same check locally over unpushed commits with `pnpm commit:check origin/main HEAD`.

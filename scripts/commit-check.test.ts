@@ -215,3 +215,87 @@ test.each([
   expect(outcome.stderr).toContain("Usage: pnpm commit:check <base> <head>");
   expect(calls).toEqual([]);
 });
+
+const header92 = `feat(#12): ${"x".repeat(81)}`;
+
+test.each([
+  ["a valid type(#n): subject title", "feat(#12): add x"],
+  ["a 92-character title", header92],
+])("accepts %s", (_name, title) => {
+  const { options, linted } = fakes({ c1: "feat(#12): add x" });
+
+  const outcome = checkCommits(["before", "after", "--title", title], options);
+
+  expect(outcome.status).toBe(0);
+  expect(linted).toContain(`${title}\n`);
+});
+
+test.each([
+  [
+    "a title longer than 92 characters",
+    `${header92}x`,
+    "The pull request title has 93 characters; at most 92 fit, because GitHub appends ` (#<pr>)` to the squash commit header and commitlint allows 100.",
+  ],
+  [
+    "a title of more than one line",
+    "feat(#12): add x\nmore",
+    "The pull request title must be one commit header line.",
+  ],
+  [
+    "an empty title",
+    " ",
+    "The pull request title must be one commit header line.",
+  ],
+])("rejects %s", (_name, title, message) => {
+  const { options } = fakes({ c1: "feat(#12): add x" });
+
+  const outcome = checkCommits(["before", "after", "--title", title], options);
+
+  expect(outcome).toEqual({ status: 1, stderr: message });
+});
+
+test("rejects a title commitlint fails, with commitlint's report", () => {
+  const { options } = fakes({ c1: "feat(#12): add x" });
+
+  const outcome = checkCommits(
+    ["before", "after", "--title", "bad title"],
+    options,
+  );
+
+  expect(outcome).toEqual({
+    status: 1,
+    stderr: [
+      "The pull request title fails the commit convention (docs/agents/commits.md). It becomes the squash commit header:",
+      "    ✖   subject may not be empty [subject-empty]",
+    ].join("\n"),
+  });
+});
+
+test("judges a pull request title with the real commitlint config (spawns commitlint)", () => {
+  const withoutFakeLint = () => {
+    const { runner, readFile } = fakes({}).options;
+    return { runner, readFile };
+  };
+  const accepted = checkCommits(
+    ["before", "after", "--title", "fix(#92): check pull request titles"],
+    withoutFakeLint(),
+  );
+  const rejected = checkCommits(
+    ["before", "after", "--title", "Update stuff"],
+    withoutFakeLint(),
+  );
+
+  expect(accepted.status).toBe(0);
+  expect(rejected.status).toBe(1);
+  expect(rejected.stderr).toContain("The pull request title fails");
+});
+
+test("refuses --title without a value", () => {
+  const { options, calls } = fakes({});
+
+  const outcome = checkCommits(["before", "after", "--title"], options);
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr).toMatch(/^--title needs the pull request title/);
+  expect(calls).toEqual([]);
+});
