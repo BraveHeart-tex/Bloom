@@ -3,3 +3,4 @@ dist/
 .wrangler/
 *.tsbuildinfo
 .claude/worktrees/
+apps/artifact.sha256

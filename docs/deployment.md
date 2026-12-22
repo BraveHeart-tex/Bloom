@@ -1,0 +1,77 @@
+# Deployment
+
+Bloom has two remote environments, development and production ([ADR 0009](adr/0009-two-remote-environments.md)). CI deploys both from `main`, in one way only: the artifact built and checked by a full `verify` run. Nobody deploys from a developer machine or edits a Worker, D1 database or route in the dashboard as a release path. Production changes are audited by their workflow runs.
+
+| Environment | GitHub environment | Worker       | Custom domain              | D1 database  | Deployed by                            |
+| ----------- | ------------------ | ------------ | -------------------------- | ------------ | -------------------------------------- |
+| development | `development`      | `bloom-dev`  | `bloom-dev.borakaraca.dev` | `bloom-dev`  | `deploy.yml`, on each runtime merge    |
+| production  | `production`       | `bloom-prod` | `bloom.borakaraca.dev`     | `bloom-prod` | `promote.yml`, on an approved dispatch |
+
+`apps/api/wrangler.jsonc` holds each environment's config under `env.dev` and `env.prod`: Worker name, custom domain, `DB` bound to that environment's own D1 database, and `workers_dev: false` and `preview_urls: false`, so neither Worker answers on `*.workers.dev` or a preview URL. Remote development is staging: it never receives real health fixtures or production destinations.
+
+## The artifact
+
+The deploy artifact is the Worker bundle (`apps/api/dist`) and the static assets (`apps/web/dist`) that `pnpm build`, inside `pnpm verify`, produced. Its hash is `scripts/artifact-hash.sh`: SHA-256 over the sorted list of each file's SHA-256. When `deploy.yml` calls `verify.yml` with `artifact: true`, the `Full verify` job records the hash in its step summary and in `apps/artifact.sha256`, and uploads all three as the artifact `bloom-<sha>`, kept 90 days.
+
+A deploy downloads that artifact (GitHub checks its digest), recomputes the hash and refuses to continue unless it equals the hash the verify run recorded. It then uploads `apps/api/dist/index.js` with `wrangler deploy --no-bundle`, so Wrangler does not rebuild it, together with the downloaded assets. The Worker version is tagged with the commit's first 12 hex digits, and its message is `artifact sha256:<hash>`. Cloudflare limits a version tag to 25 characters, so the full SHA does not fit. Read a version back with `pnpm exec wrangler versions list --env <dev|prod>` from `apps/api`.
+
+## Pipeline
+
+**Development.** Each push to `main` runs two workflows. `verify` runs as before, and `pnpm issue:finish`, closeout and `Merge check` read only that workflow's runs. `deploy` first runs `pnpm deploy:guard push <before> <sha>`. A push whose every commit adds or edits only the Markdown that `pnpm verify:mode` allowlists ([verify modes](agents/verification.md#verify-modes)) skips the deploy. Otherwise `deploy` calls `verify.yml` in full. That call runs in its own concurrency group, so it never cancels the push's own `verify` run, and a newer push cancels it. When the call passes, the `Deploy to bloom-dev` job deploys that run's artifact through the `development` environment.
+
+**Production.** A maintainer runs `promote` (Actions, Run workflow, on `main`) with the full SHA of a `main` commit that a `deploy` run already deployed to `bloom-dev`. Its `Find the bloom-dev artifact` job needs no environment. It finds the latest successful `deploy` run for that SHA whose `Deploy to bloom-dev` job succeeded, then reads the artifact's hash into its summary. The `Deploy to bloom-prod` job then waits for the `production` environment's required reviewer. After approval it downloads the same artifact from that run and deploys it. Nothing is rebuilt, so the hash in both runs' summaries and in both Worker versions' messages is the same.
+
+### Ordering and locking
+
+Each environment has one lock, the job concurrency group `deploy-development` or `deploy-production`, with `cancel-in-progress: false`. A running deploy is never cancelled, and two deploys to one environment never overlap. GitHub may replace a pending deploy with a newer one and does not guarantee first-in, first-out order.
+
+Before any change, each deploy runs `pnpm deploy:guard current <sha> <main>` against current `main`, which it fetches from the API. The guard allows the commit only when it is an ancestor of `main` and every later commit adds or edits only allowlisted Markdown. A runtime change refuses the deploy, even one reverted later. So do a rename, a delete, a merge or empty commit, missing history and a failed comparison. A refused deploy names the **guard** stage and changes nothing.
+
+The deploy then runs these stages in order (`scripts/deploy.sh`). A failed stage stops the later stages, and the log and step summary name it:
+
+1. **preflight**: checks the configuration and the artifact hash. It refuses to change anything until the environment variable `DEPLOY_SETUP_CONFIRMED` is `true`.
+2. **bookmark**: reads the D1 Time Travel bookmark of the environment's database and logs it with the SHA. This is the pre-migration bookmark.
+3. **migrations**: `wrangler d1 migrations apply DB --remote` applies pending migrations from `apps/api/migrations`. Wrangler's ledger in D1 skips applied ones, and an empty folder reports "No migrations to apply".
+4. **deploy**: uploads the Worker version and its static assets as one version.
+5. **smoke**: an unauthenticated `GET https://<custom domain>/` must return 200 with the artifact's `index.html` within about a minute.
+
+Migrations land before the version that needs them, so a backend change is live before the client that uses it. The Worker and its static assets ship together as one version.
+
+## Setup
+
+These steps are the maintainer's. The pipeline refuses to deploy until they are done and `DEPLOY_SETUP_CONFIRMED` is set.
+
+- **Cloudflare tokens:** create one API token per environment with only Account, Workers Scripts, Edit and Account, D1, Edit on this account. Cloudflare scopes these permissions per account, not per Worker. The split gives separate rotation and audit, not isolation between the two Workers.
+- **`development` environment:** deploys only from `main` (deployment branch policy, selected branches, `main`), has no required reviewer, and holds the dev token as the environment secret `CLOUDFLARE_API_TOKEN` and the account ID as the variable `CLOUDFLARE_ACCOUNT_ID`.
+- **`production` environment:** deploys only from `main`, has the maintainer as a required reviewer with self-review allowed, and holds the prod token as `CLOUDFLARE_API_TOKEN` and the variable `CLOUDFLARE_ACCOUNT_ID`.
+- **No repository secrets:** `gh secret list` prints nothing. Pull-request workflows name no environment, and the main-only branch policy refuses any job that does.
+- **Confirmation:** after checking an environment's branch policy, reviewers and token, set its variable `DEPLOY_SETUP_CONFIRMED` to `true`.
+
+The first CI deploy to each environment replaces the placeholder Worker that #13 deployed by hand.
+
+### Diagnosing a failed run
+
+```sh
+scripts/gh.sh run list --workflow deploy.yml --limit 5
+scripts/gh.sh run list --workflow promote.yml --limit 5
+scripts/gh.sh run view <run-id> --log-failed
+```
+
+- **verify failed** (inside `deploy`): a code failure on that commit. Diagnose it as for a `verify` run on `main`.
+- **guard:** a newer runtime commit is on `main`, or history could not be read. Nothing changed. The newer commit's own `deploy` run carries its changes.
+- **preflight:** missing configuration, `DEPLOY_SETUP_CONFIRMED` not `true`, or an artifact whose hash does not match. Nothing changed.
+- **bookmark:** the token cannot read the database, or Cloudflare returned no valid bookmark. Nothing changed.
+- **migrations:** some migrations may have applied. The previous Worker version still serves, so check that it runs on the new schema. See Failure and recovery.
+- **deploy:** migrations have applied, and the previous version still serves.
+- **smoke:** the new version is live. Check what the custom domain serves before acting.
+
+Agents diagnose a failed run and fix it with a new commit. Reruns, dispatches and manual recovery are the maintainer's.
+
+## Failure and recovery
+
+Do not infer a rollback from a failed run. Read its SHA and stage first.
+
+- **Rerun:** while the failed commit is still the newest runtime commit on `main`, use **Re-run all jobs**. The rerun repeats verification and every stage, the guard included. Wrangler skips applied migrations. A rerun of a superseded commit is refused by the guard, so deploy or promote the newer commit instead.
+- **Roll back the Worker version and its static assets together:** they are one version, so a rollback restores both. With the environment's token, from `apps/api`, run `pnpm exec wrangler versions list --env <dev|prod>` to find the earlier version by its tag and message. Then run `pnpm exec wrangler rollback <version-id> --env <dev|prod> --message "<reason>"`. A rollback does not touch D1.
+- **D1 migration compatibility:** a released migration is immutable. Fix forward with a new migration, never by editing an applied one. Old code must never run on newer data. Roll a Worker back past a migration only when that older version is known to read and write the migrated schema correctly. Otherwise, repair forward with a new commit through the pipeline.
+- **Restore a bad migration from the pre-migration bookmark:** find the bookmark that the failed or offending run logged in its **bookmark** stage. First stop writes: hold deploys and promotions, and keep reminder processing and other writers off the database. A restore replaces the whole database, migration ledger included, and discards every write after the bookmark. It is not a selective undo, so review that loss before you run it. Time Travel keeps restore points for 30 days on Workers Paid (7 on Free), and recording a bookmark does not extend that window. Then run `pnpm exec wrangler d1 time-travel restore DB --env <dev|prod> --bookmark '<bookmark>'` from `apps/api`. Afterwards, check that the serving Worker version is compatible with the restored schema, or roll the Worker back to the version that ran on it, before resuming writes.

@@ -20,6 +20,7 @@ const recipes = {
   "evidence-post.ts": "pnpm evidence:post",
   "verify-seeds.ts": "pnpm verify:seeds",
   "verify-mode.ts": "pnpm verify:mode",
+  "deploy-guard.ts": "pnpm deploy:guard",
   "commit-check.ts": "pnpm commit:check",
   "bundle-check.ts": "pnpm bundle:check",
   "worktree.ts": "pnpm worktree",

@@ -51,8 +51,9 @@ judge an edit to the check itself, so the maintainer reviews it in the session t
 - `scripts/seeds/`
 - the guardrail tests: `scripts/bundle-check.test.ts`, `scripts/commit-check.test.ts`,
   `scripts/commitlint.test.ts`, `scripts/dependency-policy.test.ts`,
-  `scripts/eslint-boundaries.test.ts`, `scripts/eslint-no-comments.test.ts`,
-  `scripts/merge-check.test.ts`, `scripts/verify-mode.test.ts` and
+  `scripts/deploy-guard.test.ts`, `scripts/eslint-boundaries.test.ts`,
+  `scripts/eslint-no-comments.test.ts`, `scripts/merge-check.test.ts`,
+  `scripts/verify-mode.test.ts` and
   `scripts/verify-seeds.test.ts`
 - `.mergify.yml`
 - the `main` ruleset (id 30151075), which requires a pull request and `Merge check`, rejects
@@ -125,10 +126,13 @@ job publishes it:
 - **Full mode** runs `pnpm verify` unchanged, in the `Full verify` job, for everything else: a
   rename, copy, delete, type or mode change, any other path, an empty or unreadable diff, a git
   failure, and every run that is not a `pull_request`, so every push to `main` verifies in
-  full.
+  full, and so does the `deploy` workflow's call of `verify.yml`
+  ([deployment](../deployment.md#pipeline)).
 
 A Markdown file that a build, test or lint step reads leaves the allowlist in the same change
-that starts reading it.
+that starts reading it. The same allowlist decides that a push to `main` skips the dev deploy
+and that a later commit does not supersede a deploy (`pnpm deploy:guard`,
+[ordering and locking](../deployment.md#ordering-and-locking)).
 
 ## Evidence
 
