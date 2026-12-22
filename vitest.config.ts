@@ -14,11 +14,12 @@ export default defineConfig({
           name: "app",
           include: [
             "tests/**/*.test.ts",
-            "apps/*/src/**/*.test.{ts,tsx}",
+            "apps/web/src/**/*.test.{ts,tsx}",
             "packages/*/src/**/*.test.ts",
           ],
         },
       },
+      "apps/api/vitest.config.ts",
     ],
   },
 });
