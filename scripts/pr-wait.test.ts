@@ -297,3 +297,16 @@ test("writes each check's state change to progress once", async () => {
     "[pr:wait] Merge check: SUCCESS",
   ]);
 });
+
+test("starts no new listener when the one it kills on finishing closes", async () => {
+  const { outcome, clock, started } = await wait([
+    pr([suite(null)]),
+    pr([suite("SUCCESS")]),
+  ]);
+  expect(outcome.status).toBe(0);
+  expect(clock.elapsed()).toBeGreaterThan(60_000);
+
+  started[0]?.close();
+
+  expect(started).toHaveLength(1);
+});

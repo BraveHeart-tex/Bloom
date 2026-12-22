@@ -268,6 +268,7 @@ export async function waitPr(
   let lastHeartbeat = 0;
 
   let listener: Process | undefined;
+  let finished = false;
   let signalled = false;
   let interrupt: AbortController | undefined;
   const signal = () => {
@@ -304,7 +305,12 @@ export async function waitPr(
     process.onOutput(signal);
     process.onClose(() => {
       if (listener === process) listener = undefined;
-      if (clock.now() - opened > EXPIRED_LISTENER_AGE && left() > 0) listen();
+      if (
+        !finished &&
+        clock.now() - opened > EXPIRED_LISTENER_AGE &&
+        left() > 0
+      )
+        listen();
       signal();
     });
   };
@@ -385,6 +391,7 @@ export async function waitPr(
       );
     }
   } finally {
+    finished = true;
     const open = listener;
     listener = undefined;
     open?.kill();
