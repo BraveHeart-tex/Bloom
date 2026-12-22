@@ -43,6 +43,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm commit:check <base> <head>`      | Check commit messages against the commit convention                               |
 | `pnpm evidence:post <n>`               | Post an evidence entry, optionally linked from a gate record issue                |
 | `pnpm bundle:check`                    | Fail when the built API Worker bundles health-domain code (a `pnpm verify` step)  |
+| `pnpm artifact:check`                  | Fail when the built artifact has remote scripts, banned SDKs or secrets (verify)  |
 | `pnpm verify:seeds`                    | Prove each `pnpm verify` step fails on a seeded violation                         |
 | `pnpm verify:mode`                     | Select the CI `verify` mode, Markdown or full, from a pull request's diff         |
 | `pnpm deploy:guard`                    | Refuse a deploy superseded on `main` by more than allowlisted Markdown            |

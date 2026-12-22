@@ -23,6 +23,7 @@ const recipes = {
   "deploy-guard.ts": "pnpm deploy:guard",
   "commit-check.ts": "pnpm commit:check",
   "bundle-check.ts": "pnpm bundle:check",
+  "artifact-check.ts": "pnpm artifact:check",
   "worktree.ts": "pnpm worktree",
 };
 

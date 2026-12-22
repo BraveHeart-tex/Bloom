@@ -49,9 +49,9 @@ judge an edit to the check itself, so the maintainer reviews it in the session t
 - `.github/workflows/`
 - `allowBuilds` in `pnpm-workspace.yaml`
 - `scripts/seeds/`
-- the guardrail tests: `scripts/bundle-check.test.ts`, `scripts/commit-check.test.ts`,
-  `scripts/commitlint.test.ts`, `scripts/dependency-policy.test.ts`,
-  `scripts/deploy-guard.test.ts`, `scripts/eslint-boundaries.test.ts`,
+- the guardrail tests: `scripts/artifact-check.test.ts`, `scripts/bundle-check.test.ts`,
+  `scripts/commit-check.test.ts`, `scripts/commitlint.test.ts`,
+  `scripts/dependency-policy.test.ts`,  `scripts/deploy-guard.test.ts`, `scripts/eslint-boundaries.test.ts`,
   `scripts/eslint-no-comments.test.ts`, `scripts/merge-check.test.ts`,
   `scripts/verify-mode.test.ts` and
   `scripts/verify-seeds.test.ts`
