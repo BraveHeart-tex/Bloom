@@ -19,7 +19,8 @@ const eslint = new ESLint({
   ruleFilter: ({ ruleId }) =>
     ruleId.startsWith("no-restricted-") ||
     ruleId === "no-console" ||
-    ruleId.startsWith("vitest/"),
+    ruleId.startsWith("vitest/") ||
+    ruleId.startsWith("react-hooks/"),
 });
 
 async function violations(path: string, source: string): Promise<string[]> {
@@ -333,6 +334,28 @@ describe("only apps/web/src/reminders/ uses reminder-instruction contracts and F
     [
       "apps/web/src/reminders/coordinator.ts",
       'import { instruction } from "@bloom/contracts/reminders";\nimport { getToken } from "firebase/messaging";\nimport { send } from "./fcm/adapter";',
+    ],
+  ]);
+});
+
+describe("apps/web components follow the Rules of Hooks", () => {
+  const component = "apps/web/src/today/today-screen.tsx";
+  expectBlocked("react-hooks/rules-of-hooks", [
+    [
+      component,
+      'import { useState } from "react";\nexport function Today({ open }: { open: boolean }) {\n  if (open) {\n    const [count] = useState(0);\n    return <p>{count}</p>;\n  }\n  return null;\n}',
+    ],
+  ]);
+  expectBlocked("react-hooks/exhaustive-deps", [
+    [
+      component,
+      'import { useEffect } from "react";\nexport function Today({ day }: { day: string }) {\n  useEffect(() => {\n    document.title = day;\n  }, []);\n  return null;\n}',
+    ],
+  ]);
+  expectAllowed([
+    [
+      component,
+      'import { useState } from "react";\nexport function Today({ open }: { open: boolean }) {\n  const [count] = useState(0);\n  return open ? <p>{count}</p> : null;\n}',
     ],
   ]);
 });

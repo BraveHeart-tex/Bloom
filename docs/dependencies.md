@@ -9,6 +9,7 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 | Node.js | 26.15.1 | `.node-version`, `engines.node`             | `engineStrict` fails `pnpm install`, the first `pnpm verify` step, on any other version |
 | pnpm    | 12.30.1 | `packageManager`, `engines.pnpm`            | `pmOnFail: error` fails any other pnpm before it runs; `engineStrict` backs it up       |
 | Actions | SHA     | [.github/workflows/](../.github/workflows/) | Each action is pinned to a full commit SHA with its release tag noted                   |
+| zizmor  | 1.33.1  | `ZIZMOR_*` in `verify.yml`                  | `Full verify` fails when the downloaded binary's SHA-256 differs                        |
 
 ## Packages
 
@@ -26,6 +27,7 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 | `eslint`, `@eslint/js`             | root                               | Lint                                                                                                        |
 | `typescript-eslint`                | root                               | Type-aware lint rules                                                                                       |
 | `@vitest/eslint-plugin`            | root                               | Lint rules that block skipped, focused, assertion-free and conditional tests (ADR 0011 guardrails)          |
+| `eslint-plugin-react-hooks`        | root                               | Rules of Hooks and the React Compiler lint rules on `apps/web` components (`recommended` config)            |
 | `prettier`                         | root                               | Formatting check                                                                                            |
 | `knip`                             | root                               | Unused file, export and dependency check                                                                    |
 | `vitest`                           | root, `@bloom/api`, `@bloom/tests` | Test runner                                                                                                 |
@@ -63,4 +65,5 @@ None are listed.
 - Knip runs twice. `knip --include-entry-exports` fails on any file, export, dependency or catalog entry nothing uses, tests included. `knip --production` fails on internal exports and files kept alive only by tests; `scripts/test-support/` and `packages/*/src/test-support/` are test-only by design and excluded from it. A package's entry exports may be covered by tests before their first consumer lands. The same holds for the local store root `apps/web/src/local/index.ts`, a production entry until the first feature view imports it; `apps/web/src/**/test-support/` is test-only. `treatConfigHintsAsErrors` fails on stale Knip configuration.
 - Prettier skips the pre-existing approved documents under `docs/adr/`, `docs/agents/`, `docs/architecture/`, `docs/discovery/` and `docs/spec/` so this change does not rewrite normative text. Formatting them is a separate, reviewed change. Every other file is checked.
 - Vulnerability scanning is the `audit` workflow ([audit.yml](../.github/workflows/audit.yml)), not a `pnpm verify` step, so verify stays deterministic and makes no advisory-database call. It runs `pnpm audit` with no severity floor on every push to `main`, daily and on demand, and proves on each run that the same command fails on a committed lockfile pinning a known-vulnerable version (`scripts/fixtures/audit-vulnerable/`).
+- Workflow linting is zizmor in the `Full verify` job of [verify.yml](../.github/workflows/verify.yml), as steps rather than a job or a `pnpm verify` step, so `scripts/merge-check.ts` sees no new job name and local verify needs no extra binary. It downloads the pinned release binary from GitHub (outbound.json, CI runtime), runs `zizmor --offline .github/workflows` with the default persona and fails on any finding; a real finding is fixed in the workflow, not suppressed. Each run first proves the same binary fails on a committed workflow with a template injection (`scripts/fixtures/zizmor-template-injection.yml`).
 - Import restrictions and comment rules are owned by #16; artifact/privacy assertions by the tickets that introduce the artifacts.

@@ -12,9 +12,11 @@ const usage = `Usage: pnpm commit:check <base> <head> [--body-file <path>] [--ti
 Runs commitlint over every commit in <base>..<head> (merge commits excluded: their parents are
 checked) and names each commit that breaks the commit convention in docs/agents/commits.md. CI
 runs it on every push to main with the push's before and after SHAs, and on a pull request with
-its base and head SHAs. --body-file also checks a pull request description, read from <path>,
-for standalone attribution lines. --title also checks a pull request title, which becomes the
-squash commit header: one line, at most ${String(TITLE_LIMIT)} characters (GitHub appends " (#<pr>)" and
+its base and head SHAs. --body-file also checks a pull request description, read from <path>:
+it has no standalone attribution lines, and its "Removed tests:" list names, each with a reason,
+every *.test.ts(x) file the pull request deletes, or renames to a non-test path, since the merge
+base (docs/agents/verification.md, under Handoff). --title also checks a pull request title, which
+becomes the squash commit header: one line, at most ${String(TITLE_LIMIT)} characters (GitHub appends " (#<pr>)" and
 commitlint allows 100), passing commitlint. --event-file reads the pull_request event payload at
 <path> and passes without validating when it is Mergify's own merge queue draft: a draft opened by
 the mergify[bot] Bot on a mergify/merge-queue/ branch of this repository. The draft is never
@@ -99,6 +101,63 @@ function titleProblem(title: string, lint: Lint) {
   return `The pull request title fails the commit convention (docs/agents/commits.md). It becomes the squash commit header:\n${indent(`${result.stdout ?? ""}\n${result.stderr ?? ""}`)}`;
 }
 
+const testFile = /\.test\.tsx?$/;
+
+function removedTests(runner: Runner, base: string, head: string) {
+  const fields = runner
+    .text("git", [
+      "diff",
+      "--name-status",
+      "-z",
+      "-M",
+      "--diff-filter=DR",
+      `${base}...${head}`,
+    ])
+    .split("\0");
+  const removed: string[] = [];
+  for (let index = 0; index < fields.length;) {
+    const status = fields[index++] ?? "";
+    const from = fields[index++] ?? "";
+    const to = status.startsWith("R") ? (fields[index++] ?? "") : undefined;
+    if (testFile.test(from) && (to === undefined || !testFile.test(to)))
+      removed.push(from);
+  }
+  return removed;
+}
+
+const declaration =
+  /^[-*][ \t]+(`?)([^\s`:]+)\1(?:[ \t]*:[ \t]*|[ \t]+-[ \t]+)\S/;
+
+function declaredRemovals(body: string) {
+  const lines = body.split(/\r\n|\n|\r/);
+  const start = lines.findIndex((line) => line.trim() === "Removed tests:");
+  const declared = new Set<string>();
+  if (start === -1) return declared;
+  for (const line of lines.slice(start + 1)) {
+    if (!line.trim()) {
+      if (declared.size) break;
+      continue;
+    }
+    const match = declaration.exec(line.trim());
+    if (match?.[2]) declared.add(match[2]);
+    else if (!/^[-*][ \t]/.test(line.trim())) break;
+  }
+  return declared;
+}
+
+function removalProblem(
+  runner: Runner,
+  [base, head]: readonly [string, string],
+  body: string,
+) {
+  const declared = declaredRemovals(body);
+  const undeclared = removedTests(runner, base, head).filter(
+    (path) => !declared.has(path),
+  );
+  if (!undeclared.length) return undefined;
+  return `The pull request deletes test files, or renames them to non-test paths, that its description's \`Removed tests:\` section does not name with a reason (docs/agents/verification.md, under Handoff). List each under a \`Removed tests:\` line as \`- <path>: <reason>\`:\n${indent(undeclared.join("\n"))}`;
+}
+
 interface PullRequest {
   draft?: unknown;
   user?: { login?: unknown; type?: unknown };
@@ -148,7 +207,11 @@ export function checkCommits(
         stdout:
           "Mergify merge queue draft: the queued pull request's own Merge check validated its metadata.",
       };
-    const range = `${resolveCommit(runner, base, "base")}..${resolveCommit(runner, head, "head")}`;
+    const commits = [
+      resolveCommit(runner, base, "base"),
+      resolveCommit(runner, head, "head"),
+    ] as const;
+    const range = commits.join("..");
     const shas = runner
       .text("git", ["rev-list", "--reverse", "--no-merges", range])
       .split("\n")
@@ -176,11 +239,14 @@ export function checkCommits(
         `${String(failures.length)} of ${String(shas.length)} commits fail the commit convention (docs/agents/commits.md):\n\n${failures.join("\n\n")}`,
       );
     if (bodyFile !== undefined) {
-      const lines = attributionLines(readFile(bodyFile));
+      const body = readFile(bodyFile);
+      const lines = attributionLines(body);
       if (lines.length)
         problems.push(
           `The pull request description has standalone attribution lines. Remove them:\n${indent(lines.map((line) => line.trim()).join("\n"))}`,
         );
+      const problem = removalProblem(runner, commits, body);
+      if (problem) problems.push(problem);
     }
     if (title !== undefined) {
       const problem = titleProblem(title, lint);

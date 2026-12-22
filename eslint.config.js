@@ -1,6 +1,7 @@
 import js from "@eslint/js";
 import { defineConfig, globalIgnores } from "eslint/config";
 import vitest from "@vitest/eslint-plugin";
+import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 import { noComments } from "./scripts/eslint/no-comments.ts";
 
@@ -265,6 +266,11 @@ export default defineConfig(
         { considerDefaultExhaustiveForUnions: false },
       ],
     },
+  },
+  {
+    ...reactHooks.configs.flat.recommended,
+    name: "bloom/react-hooks",
+    files: ["apps/web/**/*.tsx"],
   },
   {
     name: "bloom/test-shortcuts",

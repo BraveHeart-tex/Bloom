@@ -72,8 +72,9 @@ test("passes a pushed range whose commits all follow the convention (spawns git 
   });
 });
 
-function fakes(messages: Record<string, string>, body = "") {
+function fakes(messages: Record<string, string>, body = "", diff = "") {
   const { runner, calls } = fakeRunner([
+    ["git diff --name-status -z -M --diff-filter=DR b0...a0", diff],
     ["git rev-parse --verify --end-of-options before^{commit}", "b0\n"],
     ["git rev-parse --verify --end-of-options after^{commit}", "a0\n"],
     [
@@ -173,6 +174,151 @@ test("reports failing commits and a failing description together", () => {
       "    Generated with X",
     ].join("\n"),
   );
+});
+
+test("names each test file a pull request deletes or renames away, measured from the merge base (spawns git and commitlint)", (t) => {
+  const { cwd, git } = repository(t);
+  const save = (path: string, text: string) => {
+    writeFileSync(join(cwd, path), text);
+  };
+  const commit = (message: string) => {
+    git("add", "-A");
+    git(
+      "-c",
+      "core.hooksPath=/dev/null",
+      "-c",
+      "user.name=Fixture",
+      "-c",
+      "user.email=fixture@example.com",
+      "commit",
+      "-q",
+      "-m",
+      message,
+    );
+  };
+  save("gone.test.ts", "export const gone = 1;\n");
+  save("moved.test.tsx", "export const moved = 2;\n");
+  save("renamed.test.ts", "export const renamed = 3;\n");
+  commit("chore(#1): start");
+  git("switch", "-q", "-c", "work");
+  git("rm", "-q", "gone.test.ts");
+  git("mv", "moved.test.tsx", "moved-helper.tsx");
+  git("mv", "renamed.test.ts", "still.test.ts");
+  commit("test(#12): drop and move tests");
+  git("switch", "-q", "main");
+  save("newer.test.ts", "export const newer = 4;\n");
+  commit("test(#13): add a test on main");
+  save("body.md", "Complete Bloom issue: #12\n");
+
+  const outcome = checkCommits(
+    [
+      git("rev-parse", "main"),
+      git("rev-parse", "work"),
+      "--body-file",
+      join(cwd, "body.md"),
+    ],
+    { cwd },
+  );
+
+  expect(outcome.status).toBe(1);
+  const report = outcome.stderr ?? "";
+  expect(report).toContain("    gone.test.ts\n    moved.test.tsx");
+  expect(report).toContain("Removed tests:");
+  expect(report).not.toContain("renamed.test.ts");
+  expect(report).not.toContain("newer.test.ts");
+});
+
+const removedDiff = [
+  "D",
+  "apps/web/src/a.test.ts",
+  "R087",
+  "apps/web/src/b.test.tsx",
+  "apps/web/src/b-fixture.tsx",
+  "R100",
+  "packages/domain/src/c.test.ts",
+  "packages/domain/src/cycles/c.test.ts",
+  "D",
+  "docs/old.md",
+  "",
+].join("\0");
+
+test.each([
+  [
+    "backticked paths with a colon",
+    "Removed tests:\n- `apps/web/src/a.test.ts`: covered by the journey test\n- `apps/web/src/b.test.tsx`: the fixture it exercised moved here",
+  ],
+  [
+    "plain paths with a dash, CRLF and other sections around it",
+    "Complete Bloom issue: #12\r\n\r\nRemoved tests:\r\n\r\n* apps/web/src/b.test.tsx - now a fixture\r\n* apps/web/src/a.test.ts - duplicated c.test.ts\r\n\r\n## Evidence\r\n",
+  ],
+])(
+  "passes a pull request whose Removed tests: section names every removed test with a reason: %s",
+  (_name, body) => {
+    const { options } = fakes({ c1: "test(#12): x" }, body, removedDiff);
+
+    const outcome = checkCommits(
+      ["before", "after", "--body-file", "body.md"],
+      options,
+    );
+
+    expect(outcome).toEqual({
+      status: 0,
+      stdout: "1 commit follows the commit convention.",
+    });
+  },
+);
+
+test.each([
+  ["no section", "## Evidence\n\n- `apps/web/src/a.test.ts`: kept"],
+  [
+    "a section that omits one file",
+    "Removed tests:\n- `apps/web/src/a.test.ts`: covered elsewhere",
+  ],
+  [
+    "an entry with no reason",
+    "Removed tests:\n- `apps/web/src/a.test.ts`: covered elsewhere\n- `apps/web/src/b.test.tsx`",
+  ],
+  [
+    "an entry after the list has ended",
+    "Removed tests:\n- `apps/web/src/a.test.ts`: covered elsewhere\n\nNotes\n- `apps/web/src/b.test.tsx`: moved",
+  ],
+])(
+  "fails a pull request that removes a test with %s, naming the file",
+  (_name, body) => {
+    const { options } = fakes({ c1: "test(#12): x" }, body, removedDiff);
+
+    const outcome = checkCommits(
+      ["before", "after", "--body-file", "body.md"],
+      options,
+    );
+
+    expect(outcome.status).toBe(1);
+    expect(outcome.stderr).toContain("    apps/web/src/b.test.tsx");
+    expect(outcome.stderr).not.toContain("c.test.ts\n");
+    expect(outcome.stderr).not.toContain("docs/old.md");
+  },
+);
+
+test("needs no Removed tests: section for a test renamed to another test path", () => {
+  const { options } = fakes(
+    { c1: "test(#12): x" },
+    "",
+    "R100\0packages/domain/src/c.test.ts\0packages/domain/src/cycles/c.test.ts\0",
+  );
+
+  const outcome = checkCommits(
+    ["before", "after", "--body-file", "body.md"],
+    options,
+  );
+
+  expect(outcome.status).toBe(0);
+});
+
+test("checks removed tests only for a pull request description, never a pushed range", () => {
+  const { options, calls } = fakes({ c1: "test(#12): x" }, "", removedDiff);
+
+  expect(checkCommits(["before", "after"], options).status).toBe(0);
+  expect(calls.map((call) => call.line).join("\n")).not.toContain("git diff");
 });
 
 test("refuses the null SHA a branch-creating push sends as its base", () => {

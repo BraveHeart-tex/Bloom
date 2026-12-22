@@ -50,6 +50,7 @@
     "@types/node": "catalog:",
     "@vitest/eslint-plugin": "catalog:",
     "eslint": "catalog:",
+    "eslint-plugin-react-hooks": "catalog:",
     "husky": "catalog:",
     "knip": "catalog:",
     "prettier": "catalog:",
