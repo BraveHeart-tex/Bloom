@@ -1,0 +1,16 @@
+# Throwaway probe for #111: a pull_request job that targets a deploy environment must be refused
+# by the environment's main-only branch policy. It references no secret. Never merge.
+name: env-denial-probe
+on: pull_request
+permissions: {}
+jobs:
+  development:
+    runs-on: ubuntu-latest
+    environment: development
+    steps:
+      - run: echo "This job must never start."
+  production:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - run: echo "This job must never start."
