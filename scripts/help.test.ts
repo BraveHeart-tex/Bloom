@@ -24,6 +24,7 @@ const recipes = {
   "commit-check.ts": "pnpm commit:check",
   "bundle-check.ts": "pnpm bundle:check",
   "artifact-check.ts": "pnpm artifact:check",
+  "outbound-check.ts": "pnpm outbound:check",
   "worktree.ts": "pnpm worktree",
 };
 

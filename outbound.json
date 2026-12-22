@@ -1,0 +1,86 @@
+{
+  "exclude": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/*.test.ts",
+    "**/test-support/**",
+    "scripts/seeds/**",
+    "scripts/fixtures/**",
+    "tests/**"
+  ],
+  "runtimes": [
+    {
+      "runtime": "browser",
+      "files": [
+        "apps/web/index.html",
+        "apps/web/public/**",
+        "apps/web/src/**",
+        "packages/*/src/**"
+      ],
+      "except": ["apps/web/src/service-worker/**"],
+      "destinations": [],
+      "notScanned": [
+        "Dependency code bundled from node_modules: pnpm artifact:check bans remote scripts and analytics, replay and diagnostic SDK hosts in the build, the enforced CSP limits connections at runtime, and docs/dependencies.md records each dependency's purpose.",
+        "A URL assembled from parts at runtime has no literal destination to find."
+      ]
+    },
+    {
+      "runtime": "service worker",
+      "files": ["apps/web/src/service-worker/**", "packages/*/src/**"],
+      "except": [],
+      "destinations": [],
+      "notScanned": [
+        "No service worker code exists yet; its source goes under apps/web/src/service-worker/. Dependency code (Workbox, the Firebase messaging SDK) and URLs assembled at runtime are not scanned, as for the browser."
+      ]
+    },
+    {
+      "runtime": "Worker",
+      "files": ["apps/api/src/**", "packages/*/src/**"],
+      "except": [],
+      "destinations": [],
+      "notScanned": [
+        "Dependency code bundled from node_modules: pnpm artifact:check bans prohibited SDK hosts in the built Worker. Workers have no CSP, so ADR 0004 requires each outbound call to be a fixed approved endpoint in code.",
+        "A URL assembled from parts at runtime has no literal destination to find."
+      ]
+    },
+    {
+      "runtime": "CI",
+      "files": [
+        ".github/**",
+        "scripts/**",
+        "*.config.{js,ts}",
+        "apps/*/*.config.ts"
+      ],
+      "except": [],
+      "destinations": [
+        {
+          "reference": "https://github.com",
+          "purpose": "Issue URLs that gh prints and the issue scripts compare and pass back to gh; no script requests them",
+          "ticket": "#73"
+        },
+        {
+          "reference": "https://$domain",
+          "purpose": "Deploy smoke check: scripts/deploy.sh fetches the environment's custom domain after wrangler deploy",
+          "resolves": [
+            "https://bloom-dev.borakaraca.dev",
+            "https://bloom.borakaraca.dev"
+          ],
+          "ticket": "#18"
+        },
+        {
+          "reference": "https://%s",
+          "purpose": "The same smoke destination, printed in scripts/deploy.sh log lines",
+          "resolves": [
+            "https://bloom-dev.borakaraca.dev",
+            "https://bloom.borakaraca.dev"
+          ],
+          "ticket": "#18"
+        }
+      ],
+      "notScanned": [
+        "Destinations inside tools that CI runs, which no repository file names: the Actions runner fetching pinned actions, gh calling the GitHub API, pnpm install fetching the npm registry, actions/setup-node fetching Node.js, and wrangler calling the Cloudflare API. Their exact hosts are not verified here; #65 verifies the deployed environments.",
+        "Test files, which use example URLs as data and fake every outbound transport."
+      ]
+    }
+  ]
+}
