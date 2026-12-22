@@ -43,6 +43,31 @@ lands: verify-before-push is the gate, and a red `main` is fixed forward.
    before any other work is pushed. History is never rewritten: no force push, no
    `--no-verify`.
 
+## Guardrail changes
+
+A guardrail is a file or setting that decides whether a change passes. Nothing on the server
+blocks an edit to one, so the maintainer reviews it in the session instead:
+
+- `eslint.config.js` and the rules it loads from `scripts/eslint/`
+- `knip.json`
+- `commitlint.config.ts`
+- `.github/workflows/`
+- `allowBuilds` in `pnpm-workspace.yaml`
+- `scripts/seeds/`
+- the guardrail tests: `scripts/bundle-check.test.ts`, `scripts/commit-check.test.ts`,
+  `scripts/commitlint.test.ts`, `scripts/dependency-policy.test.ts`,
+  `scripts/eslint-boundaries.test.ts`, `scripts/eslint-no-comments.test.ts` and
+  `scripts/verify-seeds.test.ts`
+- the `main` ruleset (id 30151075), which rejects deletion and non-fast-forward pushes and
+  requires linear history
+
+Before pushing a commit that touches any of these, show the maintainer its exact diff
+(`git show --stat HEAD` and `git show HEAD -- <guardrail paths>`) and push only after they
+approve that diff in the session. A ruleset change is shown as the `gh api` call and payload
+and made only after the same approval. A later edit to the commit needs a fresh approval. The
+commit's message and evidence say why the guardrail changed. No local hook stands in for this
+review or for the ruleset.
+
 ## Pull requests, on request
 
 When the maintainer asks for a PR for a change, work on a branch from current `origin/main`
