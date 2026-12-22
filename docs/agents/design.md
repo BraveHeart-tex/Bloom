@@ -77,8 +77,8 @@ the new one in the same rescope.
   every approved frame by ID with what it shows
   ([changing scope](tickets.md#changing-scope)).
 - **Closing.** With no commit, `pnpm issue:finish <n> --existing-evidence <approval URL>`. With
-  a decisions commit, `pnpm issue:finish <n> --evidence <file> --commit <sha>`, whose
-  Artifacts link the approval entry ([closing](tickets.md#closing)).
+  a decisions commit, its PR declares the ticket and its `## Evidence` links the approval
+  entry, and closeout closes it on merge ([closing](tickets.md#closing)).
 
 ## Data needs
 

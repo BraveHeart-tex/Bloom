@@ -105,8 +105,9 @@ states`, and copy the winner's frames to it under their `<L>-` stems, adding eve
 
 12. **Finish.** No commit in step 7:
     `pnpm issue:finish <n> --existing-evidence "$(cat /tmp/bloom-issue-<n>/approval-url)"`.
-    Otherwise `pnpm issue:finish <n> --evidence <file> --commit <sha>` with the approval entry
-    in Artifacts ([closing](../../../docs/agents/tickets.md#closing)).
+    Otherwise the decisions PR declares the ticket and links the approval entry in its
+    `## Evidence`, and closeout closes it on merge
+    ([closing](../../../docs/agents/tickets.md#closing)).
     _Done when_ the issue is closed with ticked criteria and its evidence named.
 
 Report: the canvas and approved-page links, the approval entry, the build tickets and their

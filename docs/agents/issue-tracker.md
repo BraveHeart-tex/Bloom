@@ -65,7 +65,7 @@ Every ticket is an item in the [Bloom Project](https://github.com/users/BraveHea
 | To Do       | `ready-for-agent` or `ready-for-human` (`pnpm issue:status`)          |
 | In Progress | `pnpm issue:start`                                                    |
 | In Review   | `pnpm pr:evidence`, only while a PR the maintainer asked for waits    |
-| Done        | closing (`pnpm issue:finish`), through the Project's Item closed flow |
+| Done        | closing (closeout or `pnpm issue:finish`), through Item closed        |
 | Canceled    | `wontfix` (`pnpm issue:status`)                                       |
 
 Selecting, shaping and closing tickets is in [tickets](tickets.md).

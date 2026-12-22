@@ -41,7 +41,7 @@ export interface VerifyJob {
   conclusion: string | null;
 }
 
-interface Head {
+export interface Head {
   sha: string;
   branch: string;
   repository: string;
@@ -79,7 +79,7 @@ function metadataVerdict(needs: string | undefined): Verdict | undefined {
   };
 }
 
-function latestRun(runs: readonly VerifyRun[], head: Head) {
+export function exactHeadRun(runs: readonly VerifyRun[], head: Head) {
   return runs
     .filter(
       (candidate) =>
@@ -143,6 +143,9 @@ function modeVerdict(
   };
 }
 
+export const verifyRunsPath = (repo: string, sha: string) =>
+  `repos/${repo}/actions/workflows/verify.yml/runs?event=pull_request&head_sha=${sha}&per_page=100`;
+
 export function judgeMergeCheck({
   needs,
   runs,
@@ -158,7 +161,7 @@ export function judgeMergeCheck({
 }): Verdict {
   const metadata = metadataVerdict(needs);
   if (metadata) return metadata;
-  const run = latestRun(runs, head);
+  const run = exactHeadRun(runs, head);
   if (!run) {
     if (elapsed >= MISSING_AFTER)
       return {
@@ -219,14 +222,14 @@ export async function runMergeCheck(
     const metadata = metadataVerdict(needs);
     if (metadata) return end(metadata);
     const head = { sha: sha ?? "", branch, repository };
-    const path = `repos/${repo}/actions/workflows/verify.yml/runs?event=pull_request&head_sha=${head.sha}&per_page=100`;
+    const path = verifyRunsPath(repo, head.sha);
     const started = clock.now();
     let previous: string | undefined;
     for (;;) {
       const { workflow_runs: runs } = JSON.parse(
         runner.text("gh", ["api", path]),
       ) as { workflow_runs: VerifyRun[] };
-      const run = latestRun(runs, head);
+      const run = exactHeadRun(runs, head);
       const jobs =
         run?.status === "completed" && run.conclusion === "success"
           ? (

@@ -16,6 +16,7 @@ const recipes = {
   "pr-evidence-head.ts": "pnpm pr:evidence-head",
   "pr-wait.ts": "pnpm pr:wait",
   "merge-check.ts": "pnpm merge:check",
+  "closeout-pr.ts": "pnpm closeout:pr",
   "evidence-post.ts": "pnpm evidence:post",
   "verify-seeds.ts": "pnpm verify:seeds",
   "verify-mode.ts": "pnpm verify:mode",

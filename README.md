@@ -33,7 +33,8 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm issue:edit <n>`                  | Lint and change an issue's body, title, parent or triage state, reading it back   |
 | `pnpm issue:split <manifest>`          | Publish an approved split: parent and slices, filled-in numbers, resumable        |
 | `pnpm issue:status <n> <label>`        | Make a triage label the only one and set its Project Status, or set Status alone  |
-| `pnpm issue:finish <n>`                | After the PR merges and main is green, tick criteria, post evidence, close issue  |
+| `pnpm closeout:pr <pr>`                | Run by the closeout workflow on merge: tick criteria, post evidence, close issue  |
+| `pnpm issue:finish <n>`                | Close work with no PR: tick criteria, post or reuse evidence, close issue         |
 | `pnpm ticket:lint [--parent] <file>`   | Check a ticket or tracking-parent body against the template                       |
 | `pnpm test:related <files>`            | Run the tests that reach the given files (iteration aid)                          |
 | `pnpm lint:changed <base>`             | Format-check and lint files changed since a base (iteration aid)                  |

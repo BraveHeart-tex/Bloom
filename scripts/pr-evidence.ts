@@ -14,29 +14,37 @@ issue comments (docs/agents/evidence.md); the section links them. On success set
 Bloom Project Status to In Review.`;
 
 const COMPLETION = /^Complete Bloom issue: #([1-9]\d*)$/;
+const CANDIDATE = /^\s*complete\s+bloom\s+issue\b/i;
 const CLOSING_KEYWORD_REFERENCE =
   /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:[\w.-]+\/[\w.-]+#\d+|#\d+|https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+)/i;
 const ATTRIBUTION =
   /^(?:Co-Authored-By[ \t]*:|(?:\p{RGI_Emoji}\s*)*Generated[ \t]+with\b)/iv;
+
+export function declaredIssue(
+  lines: readonly string[],
+): { issue: number } | { defect: string } | undefined {
+  const candidates = lines.filter((line) => CANDIDATE.test(line));
+  if (!candidates.length) return undefined;
+  const issue =
+    candidates.length === 1
+      ? COMPLETION.exec(candidates[0] ?? "")?.[1]
+      : undefined;
+  if (issue) return { issue: Number(issue) };
+  const found = candidates.filter((line) => COMPLETION.test(line)).length;
+  return {
+    defect: `Expected exactly one \`Complete Bloom issue: #<n>\` line, found ${String(found)}.`,
+  };
+}
 
 function check({ title, body }: { title: string; body: string }, head: string) {
   if (!title.trim() || /[\r\n]/.test(title))
     return { defect: "PR title must be one nonempty line." };
   const lines = body.split(/\r?\n/);
 
-  const completions = lines.filter((line) =>
-    line.startsWith("Complete Bloom issue:"),
-  );
-  const issue =
-    completions.length === 1
-      ? COMPLETION.exec(completions[0] ?? "")?.[1]
-      : undefined;
-  if (!issue) {
-    const found = completions.filter((line) => COMPLETION.test(line)).length;
-    return {
-      defect: `Expected exactly one \`Complete Bloom issue: #<n>\` line, found ${String(found)}.`,
-    };
-  }
+  const declared = declaredIssue(lines) ?? {
+    defect: "Expected exactly one `Complete Bloom issue: #<n>` line, found 0.",
+  };
+  if ("defect" in declared) return declared;
 
   const range = evidenceRange(lines);
   if (!range) return { defect: "Missing ## Evidence section." };
@@ -65,7 +73,7 @@ function check({ title, body }: { title: string; body: string }, head: string) {
   const closing = CLOSING_KEYWORD_REFERENCE.exec(text);
   if (closing) {
     return {
-      defect: `Remove closing keywords such as \`${closing[0]}\`; pnpm issue:finish closes the issue.`,
+      defect: `Remove closing keywords such as \`${closing[0]}\`; closeout on merge closes the issue.`,
     };
   }
   if ([title, ...lines].some((line) => ATTRIBUTION.test(line.trimStart()))) {
@@ -74,7 +82,7 @@ function check({ title, body }: { title: string; body: string }, head: string) {
         "Remove attribution lines such as Co-Authored-By or Generated with.",
     };
   }
-  return { issue: Number(issue) };
+  return declared;
 }
 
 export function validateHandoff(
@@ -84,8 +92,7 @@ export function validateHandoff(
   try {
     const head = runner.text("git", ["rev-parse", "HEAD"]).trim();
     const result = check(pr, head);
-    if (result.defect !== undefined)
-      return { status: 1, stderr: result.defect };
+    if ("defect" in result) return { status: 1, stderr: result.defect };
     setStatus(runner, result.issue, "In Review");
     return {
       status: 0,
