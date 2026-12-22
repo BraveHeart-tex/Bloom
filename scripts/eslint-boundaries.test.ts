@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { ESLint } from "eslint";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
@@ -10,7 +16,10 @@ const eslint = new ESLint({
   overrideConfig: {
     languageOptions: { parserOptions: { projectService: false } },
   },
-  ruleFilter: ({ ruleId }) => ruleId.startsWith("no-restricted-"),
+  ruleFilter: ({ ruleId }) =>
+    ruleId.startsWith("no-restricted-") ||
+    ruleId === "no-console" ||
+    ruleId.startsWith("vitest/"),
 });
 
 async function violations(path: string, source: string): Promise<string[]> {
@@ -120,19 +129,184 @@ describe("the API imports only @bloom/contracts from the workspace", () => {
 });
 
 const feature = "apps/web/src/features/today/today-view.tsx";
+const appShell = "apps/web/src/app.tsx";
+const backup = "apps/web/src/backup/restore.ts";
+const reminders = "apps/web/src/reminders/coordinator.ts";
 
-describe("feature views use only the local command/query interface", () => {
+describe("ADR 0011: Dexie and local/ internals are used only inside apps/web/src/local/", () => {
   expectBlocked("no-restricted-imports", [
     [feature, 'import Dexie from "dexie";'],
     [feature, 'import { liveQuery } from "dexie";'],
     [feature, 'import { useLiveQuery } from "dexie-react-hooks";'],
     [feature, 'import { db } from "../../local/database";'],
     [feature, 'import { v3 } from "../../local/migrations/v3";'],
+    [appShell, 'import Dexie from "dexie";'],
+    [appShell, 'import { openDatabases } from "./local/databases";'],
+    [backup, 'import { Dexie } from "dexie";'],
+    [backup, 'import { exportDB } from "dexie-export-import";'],
+    [backup, 'import { openDatabases } from "../local/databases";'],
+    [reminders, 'import Dexie from "dexie";'],
+    [reminders, 'import { run } from "../local/runner";'],
   ]);
   expectAllowed([
     [feature, 'import { logPeriodDay, todayProjection } from "../../local";'],
     [feature, 'import { Button } from "../../ui/button";'],
+    [appShell, 'import { openLocalStore } from "./local";'],
+    [backup, 'import { restore } from "../local";'],
+    [
+      "apps/web/src/local/databases.ts",
+      'import Dexie from "dexie";\nimport { liveQuery } from "dexie";',
+    ],
+    [
+      "apps/web/src/local/period-commands.ts",
+      'import { openDatabases } from "./databases";\nimport { run } from "./runner";',
+    ],
   ]);
+});
+
+const clockAndRandomness = [
+  "export const now = Date.now();",
+  "export const roll = Math.random();",
+  "export const id = crypto.randomUUID();",
+  "export const id = globalThis.crypto.randomUUID();",
+  "export const bytes = crypto.getRandomValues(new Uint8Array(16));",
+  "export const started = performance.now();",
+];
+const dateConstruction = [
+  "export const today = new Date();",
+  'export const start = new Date("2026-03-01");',
+  "export const stamp = Date();",
+];
+const appModules = [
+  "apps/web/src/local/period-commands.ts",
+  "apps/api/src/reminders/lifecycle.ts",
+  "apps/web/src/local/period-commands.test.ts",
+];
+const cases = (paths: readonly string[], sources: readonly string[]) =>
+  paths.flatMap((path) => sources.map((source): Case => [path, source]));
+
+describe("ADR 0011: the real clock and randomness are read only in the composition roots", () => {
+  expectBlocked(
+    "no-restricted-properties",
+    cases(appModules, clockAndRandomness),
+  );
+  expectBlocked("no-restricted-syntax", cases(appModules, dateConstruction));
+  expectAllowed([
+    ...cases(
+      ["apps/web/src/local/local-store.ts", "apps/api/src/index.ts"],
+      [...clockAndRandomness, ...dateConstruction],
+    ),
+    [
+      "apps/web/src/local/period-commands.ts",
+      "export const id = (newId: () => string) => newId();",
+    ],
+  ]);
+});
+
+describe("ADR 0011: no console in apps/ or packages/ until a metrics helper exists", () => {
+  const log = 'console.log("x");';
+  expectBlocked("no-console", [
+    [feature, log],
+    ["apps/api/src/index.ts", 'console.error("x");'],
+    ["apps/web/src/local/period-commands.test.ts", log],
+    [domain, log],
+    ["packages/contracts/src/index.ts", 'console.warn("x");'],
+  ]);
+  expectAllowed([
+    ["scripts/pr-wait.ts", log],
+    ["scripts/lib/cli.ts", 'console.error("x");'],
+  ]);
+});
+
+describe("tests cannot be skipped, focused, assertion-free or conditional", () => {
+  const header = 'import { describe, expect, test } from "vitest";\n';
+  const fixture = (body: string): Case => [domainTest, header + body];
+  expectBlocked("vitest/no-disabled-tests", [
+    fixture('test.skip("a", () => { expect(1).toBe(1); });'),
+    fixture(
+      'describe.skip("a", () => { test("b", () => { expect(1).toBe(1); }); });',
+    ),
+  ]);
+  expectBlocked("vitest/no-focused-tests", [
+    fixture('test.only("a", () => { expect(1).toBe(1); });'),
+    fixture(
+      'describe.only("a", () => { test("b", () => { expect(1).toBe(1); }); });',
+    ),
+  ]);
+  expectBlocked("vitest/expect-expect", [
+    fixture('test("a", () => { const value = 1; void value; });'),
+    fixture('test("a", async () => { await Promise.resolve(); });'),
+  ]);
+  expectBlocked("vitest/valid-expect", [
+    fixture('test("a", () => { expect(1); });'),
+    fixture('test("a", () => { expect(1, "why", "extra").toBe(1); });'),
+  ]);
+  expectBlocked("vitest/no-conditional-expect", [
+    fixture(
+      'test("a", () => { const n = Number("1"); if (n > 0) { expect(n).toBe(1); } });',
+    ),
+  ]);
+  expectBlocked("vitest/no-identical-title", [
+    fixture(
+      'test("a", () => { expect(1).toBe(1); });\ntest("a", () => { expect(2).toBe(2); });',
+    ),
+  ]);
+  expectBlocked("vitest/no-standalone-expect", [
+    fixture('describe("a", () => { expect(1).toBe(1); });'),
+  ]);
+  expectAllowed([
+    fixture('test("a", () => { expectBlocked("no-console", []); });'),
+    fixture('test("a", () => { expectAllowed([]); });'),
+    fixture(
+      'test("a", () => { expectTypeOf<number>().toEqualTypeOf<number>(); });',
+    ),
+    fixture('test("a", () => { expect(1, "why").toBe(1); });'),
+  ]);
+});
+
+describe("ADR 0011: a switch on a result's kind handles every member, with no default standing in", () => {
+  const typed = new ESLint({
+    cwd: root,
+    ruleFilter: ({ ruleId }) =>
+      ruleId === "@typescript-eslint/switch-exhaustiveness-check",
+  });
+  const path = join(root, "apps/web/src/local/results.ts");
+  const results = readFileSync(path, "utf8");
+  const label = (branches: string) => `${results}
+export function label(result: CommandResult<number>): string {
+  switch (result.kind) {
+    case "committed":
+      return "saved";
+    case "invalid":
+      return "invalid";
+    case "conflict":
+      return "conflict";
+    case "resolution-required":
+      return "resolve";
+    case "fenced":
+      return "fenced";
+${branches}
+  }
+}
+`;
+  const switchViolations = async (source: string) => {
+    const [result] = await typed.lintText(source, { filePath: path });
+    return result?.messages.map((message) => message.ruleId);
+  };
+
+  test("a default branch that hides storage-failed is rejected", async () => {
+    expect(
+      await switchViolations(label('    default:\n      return "other";')),
+    ).toEqual(["@typescript-eslint/switch-exhaustiveness-check"]);
+  });
+
+  test("a switch that names storage-failed is allowed", async () => {
+    expect(
+      await switchViolations(
+        label('    case "storage-failed":\n      return "storage";'),
+      ),
+    ).toEqual([]);
+  });
 });
 
 describe("only apps/web/src/reminders/ uses reminder-instruction contracts and FCM", () => {

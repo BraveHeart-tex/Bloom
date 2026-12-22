@@ -262,7 +262,9 @@ Use one pnpm workspace without a separate build orchestrator. Web imports domain
 `eslint.config.js` enforces these rules over the paths above, whether or not a folder exists yet, and `scripts/eslint-boundaries.test.ts` fails if a rule stops firing. Paths it relies on:
 
 - Domain may import only its own modules and `temporal-polyfill`; its tests may also import `vitest` and `fast-check`. Domain code outside tests and `test-support/` uses no `Date` global and no `getTime`/`valueOf` arithmetic.
-- Feature views import local commands and queries from the `local/` root only, never a deeper `local/` path or Dexie.
+- Web code outside `local/`, feature views, `backup/` and the app shell included, imports local commands and queries from the `local/` root only, never a deeper `local/` path or Dexie ([ADR 0011](../adr/0011-one-way-at-each-boundary.md)).
+- Code in `apps/**`, tests included, reads no real clock or randomness outside the composition roots `apps/web/src/local/local-store.ts` and `apps/api/src/index.ts`; `apps/**` and `packages/**` use no `console`; and a `switch` on a union handles every member without a `default` standing in.
+- Test files may not skip or focus a test, leave a test without an assertion (`expect`, `expectTypeOf`, or the `expectBlocked`/`expectAllowed` guardrail helpers), assert conditionally or outside a test, or repeat a title (`@vitest/eslint-plugin`).
 - Web code outside `reminders/` imports the coordinator from the `reminders/` root only. It never imports `firebase`, so the FCM adapter stays inside `reminders/`. Reminder-instruction schemas live at `@bloom/contracts/reminders`, so only `reminders/` and the API can import them.
 - Deep imports through any folder named `local` or `reminders` count as reaching those internals, so web code uses neither name for another folder.
 

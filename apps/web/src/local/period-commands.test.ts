@@ -318,15 +318,15 @@ test("every invalid or conflicting period write leaves every store unchanged, da
           for (const step of sequence) {
             const before = await dumpAccountStores(storage, testAccountId);
             const result = await apply(account, step);
-            if (result.kind === "committed") {
-              revision += 1;
-              expect(result.dataRevision).toBe(revision);
-            } else {
-              expect(["invalid", "conflict"]).toContain(result.kind);
-              expect(await dumpAccountStores(storage, testAccountId)).toEqual(
-                before,
-              );
-            }
+            const committed = result.kind === "committed";
+            revision += committed ? 1 : 0;
+            expect(["committed", "invalid", "conflict"]).toContain(result.kind);
+            expect(committed ? result.dataRevision : revision).toBe(revision);
+            expect(
+              committed
+                ? before
+                : await dumpAccountStores(storage, testAccountId),
+            ).toEqual(before);
           }
         } finally {
           close();
