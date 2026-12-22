@@ -2,6 +2,7 @@ import type { Runner } from "./runner.ts";
 
 const owner = "BraveHeart-tex";
 export const repo = `${owner}/Bloom`;
+export const MAINTENANCE = 84;
 const projectNumber = 6;
 
 export const statuses = [

@@ -2,16 +2,21 @@ import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { evidenceRange } from "./lib/evidence.ts";
-import { setStatus } from "./lib/project.ts";
+import { MAINTENANCE, setStatus } from "./lib/project.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 
-const usage = `Usage: pnpm pr:evidence --title <PR title> --body-file <path>
+const usage = `Usage: pnpm pr:evidence --title <PR title> --body-file <path> [--maintenance]
 
 Validates a PR title and body before \`gh pr create\` (ADR 0010): exactly one
 \`Complete Bloom issue: #<n>\` line, a nonempty \`## Evidence\` section whose \`Head commit:\` line
 names the local HEAD, no TODO, no closing keywords and no attribution lines. Evidence entries are
 issue comments (docs/agents/evidence.md); the section links them. On success sets the issue's
-Bloom Project Status to In Review.`;
+Bloom Project Status to In Review.
+
+  --maintenance   a PR under the pinned maintenance issue (#${String(MAINTENANCE)}), which never closes: the
+                  title names (#${String(MAINTENANCE)}), the body has no completion line and needs no
+                  Evidence section, and no Status changes. The TODO, closing keyword and
+                  attribution checks still apply.`;
 
 const COMPLETION = /^Complete Bloom issue: #([1-9]\d*)$/;
 const CANDIDATE = /^\s*complete\s+bloom\s+issue\b/i;
@@ -36,9 +41,31 @@ export function declaredIssue(
   };
 }
 
-function check({ title, body }: { title: string; body: string }, head: string) {
+function hygiene(title: string, body: string) {
   if (!title.trim() || /[\r\n]/.test(title))
-    return { defect: "PR title must be one nonempty line." };
+    return "PR title must be one nonempty line.";
+  const text = `${title}\n${body}`;
+  if (/\bTODO\b/.test(text)) return "Replace every TODO in the title and body.";
+  const closing = CLOSING_KEYWORD_REFERENCE.exec(text);
+  if (closing)
+    return `Remove closing keywords such as \`${closing[0]}\`; closeout on merge closes the issue.`;
+  const lines = [title, ...body.split(/\r?\n/)];
+  if (lines.some((line) => ATTRIBUTION.test(line.trimStart())))
+    return "Remove attribution lines such as Co-Authored-By or Generated with.";
+  return undefined;
+}
+
+function checkMaintenance({ title, body }: { title: string; body: string }) {
+  const defect = hygiene(title, body);
+  if (defect) return defect;
+  if (!title.includes(`(#${String(MAINTENANCE)})`))
+    return `A maintenance PR title names (#${String(MAINTENANCE)}), as in chore(#${String(MAINTENANCE)}): subject.`;
+  if (body.split(/\r?\n/).some((line) => CANDIDATE.test(line)))
+    return `Remove the \`Complete Bloom issue\` line: #${String(MAINTENANCE)} stays open.`;
+  return undefined;
+}
+
+function check({ title, body }: { title: string; body: string }, head: string) {
   const lines = body.split(/\r?\n/);
 
   const declared = declaredIssue(lines) ?? {
@@ -67,29 +94,26 @@ function check({ title, body }: { title: string; body: string }, head: string) {
     };
   }
 
-  const text = `${title}\n${body}`;
-  if (/\bTODO\b/.test(text))
-    return { defect: "Replace every TODO in the title and body." };
-  const closing = CLOSING_KEYWORD_REFERENCE.exec(text);
-  if (closing) {
-    return {
-      defect: `Remove closing keywords such as \`${closing[0]}\`; closeout on merge closes the issue.`,
-    };
-  }
-  if ([title, ...lines].some((line) => ATTRIBUTION.test(line.trimStart()))) {
-    return {
-      defect:
-        "Remove attribution lines such as Co-Authored-By or Generated with.",
-    };
-  }
+  const defect = hygiene(title, body);
+  if (defect) return { defect };
   return declared;
 }
 
 export function validateHandoff(
   pr: { title: string; body: string },
   runner: Runner,
+  { maintenance = false } = {},
 ): Outcome {
   try {
+    if (maintenance) {
+      const defect = checkMaintenance(pr);
+      return defect
+        ? { status: 1, stderr: defect }
+        : {
+            status: 0,
+            stdout: `Maintenance PR title and body validated. #${String(MAINTENANCE)} stays open; no Status changed.`,
+          };
+    }
     const head = runner.text("git", ["rev-parse", "HEAD"]).trim();
     const result = check(pr, head);
     if ("defect" in result) return { status: 1, stderr: result.defect };
@@ -107,7 +131,11 @@ if (import.meta.main) {
   await runCli(usage, (args) => {
     const { values, positionals } = parseArgs({
       args,
-      options: { title: { type: "string" }, "body-file": { type: "string" } },
+      options: {
+        title: { type: "string" },
+        "body-file": { type: "string" },
+        maintenance: { type: "boolean" },
+      },
       allowPositionals: true,
     });
     const { title, "body-file": bodyFile } = values;
@@ -117,6 +145,7 @@ if (import.meta.main) {
     return validateHandoff(
       { title, body: readFileSync(bodyFile, "utf8") },
       systemRunner,
+      { maintenance: values.maintenance ?? false },
     );
   });
 }

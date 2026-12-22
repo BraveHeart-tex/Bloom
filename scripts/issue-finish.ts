@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { buildEntry, type EntryFields, readTemplate } from "./evidence-post.ts";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
-import { repo } from "./lib/project.ts";
+import { MAINTENANCE, repo } from "./lib/project.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 
 const usage = `Usage: pnpm issue:finish <issue> --evidence <file> [--commit <sha>]
@@ -28,8 +28,6 @@ write back. A re-run after a partial failure reaches the same state without a du
                                 no commit: skips the commit and CI checks
 
 Project Status Done comes from the Project's "Item closed" workflow.`;
-
-const MAINTENANCE = 84;
 
 const options = {
   evidence: { type: "string" },
