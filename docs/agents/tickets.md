@@ -78,8 +78,12 @@ beside the manifest: after a failure, fix the cause and rerun the same command.
 
 ## Closing
 
-An issue closes only through `pnpm issue:finish` once its work is on `main` and the pushed
-commit's `verify` run is green ([ADR 0008](../adr/0008-direct-push-to-main.md)):
+An issue closes only through `pnpm issue:finish` once the merge queue has squash-merged its PR
+into `main` and the merged commit's `verify` run is green
+([ADR 0010](../adr/0010-pr-only-integration-through-a-merge-queue.md)). A newer merge cancels an
+older commit's in-progress run: rerun it with `gh run rerun <run>` first. Closeout on merge
+([#95](https://github.com/BraveHeart-tex/Bloom/issues/95)) will close PR work from the PR's
+`Complete Bloom issue: #<n>` line, citing the PR's exact-head `verify` run.
 
 ```sh
 pnpm issue:finish <n> --evidence <file> [--commit <sha>]
@@ -87,7 +91,7 @@ pnpm issue:finish <n> --existing-evidence <comment URL>
 ```
 
 `--evidence` takes an `evidence:post` template without `Commit` (see
-`pnpm evidence:post --help`); the recipe adds the commit and its `verify` run. It ticks the
+`pnpm evidence:post --help`); the recipe adds the merged commit and its `verify` run. It ticks the
 Acceptance criteria, posts or reuses one evidence comment, closes the issue as completed and
 reads each write back; the Project's Item closed workflow sets Done. A re-run after a partial
 failure finishes without a duplicate comment. `--existing-evidence` is for work with no

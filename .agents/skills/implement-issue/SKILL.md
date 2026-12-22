@@ -1,14 +1,14 @@
 ---
 name: implement-issue
-description: Implement one Bloom GitHub issue end to end, from issue:start to a green verify run on main and issue:finish.
+description: Implement one Bloom GitHub issue end to end, from issue:start through a draft PR the merge queue merges to issue:finish.
 disable-model-invocation: true
 ---
 
 Implement the GitHub issue the user passed with the invocation (a URL or `#n`). No issue
-given: ask for one. Done means the work is pushed to `main`, the pushed commit's `verify` run
-is green, and `pnpm issue:finish` has closed the issue with its evidence
-([ADR 0008](../../../docs/adr/0008-direct-push-to-main.md)). A PR only when the user asks for
-one ([PRs on request](../../../docs/agents/verification.md#pull-requests-on-request)).
+given: ask for one. Done means the merge queue has squash-merged the work's PR into `main`, the
+merged commit's `verify` run is green, and `pnpm issue:finish` has closed the issue with its
+evidence ([ADR 0010](../../../docs/adr/0010-pr-only-integration-through-a-merge-queue.md)).
+Nothing is pushed to `main`: the ruleset rejects it.
 
 Work **lean** throughout:
 
@@ -31,7 +31,7 @@ Work **lean** throughout:
 
 1. **Load the issue.** `mkdir -p /tmp/bloom-issue-<n>`, then check the tree: `git status`
    must be clean on `main`; unrelated changes stop the run, report them and ask. Run
-   `git pull --ff-only origin main` and
+   `git pull --ff-only origin main`, `git switch -c <type>/issue-<n>-<slug>` and
    `pnpm issue:start <n|url> > /tmp/bloom-issue-<n>/issue.json`
    ([selecting work](../../../docs/agents/tickets.md#selecting-work)). Read the body with
    `jq -r .issue.body` and the rest with `jq 'del(.issue.body)'`, state the title, open any
@@ -79,17 +79,24 @@ Work **lean** throughout:
 7. **Verify locally.** With no edits in progress, run `pnpm verify` in the background.
    _Done when_ it exits 0 on the final tree. A failure returns to step 5.
 
-8. **Commit and push.** Commit per [commits](../../../docs/agents/commits.md) as
+8. **Commit and open the PR.** Commit per [commits](../../../docs/agents/commits.md) as
    `type(#<n>): subject`, checking the message with
-   `printf '%s\n' "$msg" | pnpm exec commitlint` first. Run `pnpm commit:check origin/main HEAD`, then `git push origin main`.
-   On a rejected push, follow [validation order](../../../docs/agents/verification.md#validation-order)
-   step 3: rebase, verify again, push.
-   _Done when_ the push succeeds and the pushed SHA is saved to `/tmp/bloom-issue-<n>/sha`.
+   `printf '%s\n' "$msg" | pnpm exec commitlint` first, and run
+   `pnpm commit:check origin/main HEAD`. Write the description to
+   `/tmp/bloom-issue-<n>/pr.md` per [handoff](../../../docs/agents/verification.md#handoff)
+   (one `Complete Bloom issue: #<n>` line, `## Evidence` naming the head commit), validate it
+   with `pnpm pr:evidence --title "$title" --body-file /tmp/bloom-issue-<n>/pr.md`, push the
+   branch and run `gh pr create --draft --base main --title "$title" --body-file /tmp/bloom-issue-<n>/pr.md`.
+   _Done when_ the draft PR exists and its number is saved to `/tmp/bloom-issue-<n>/pr`.
 
-9. **Wait for CI.** Follow [validation order](../../../docs/agents/verification.md#validation-order)
-   steps 4 and 5 for the saved SHA: one background `gh run watch "$run" --exit-status`. On a
-   red run, fix forward before anything else: steps 5-8 again with a new commit.
-   _Done when_ the `verify` and `commit-metadata` runs for the final pushed SHA are green.
+9. **Wait for the PR's checks.** One background `pnpm pr:wait "$(cat /tmp/bloom-issue-<n>/pr)"`
+   and act on its `result` per [handoff](../../../docs/agents/verification.md#handoff) step 4;
+   after each push run `pnpm pr:evidence-head <pr>` first. Then hand off: report the PR link
+   and each criterion's evidence. The maintainer marks it ready and the queue merges it.
+   _Done when_ the PR is merged and its squash commit's SHA is saved to
+   `/tmp/bloom-issue-<n>/sha`, and that commit's `verify` and `commit-metadata` runs on `main`
+   are green; rerun a `verify` run a newer merge cancelled with `gh run rerun <run>`. A red run
+   on `main` is fixed forward first, with a new PR.
 
 10. **Finish.** Write the evidence template to `/tmp/bloom-issue-<n>/evidence.md` (the
     `evidence:post` field lines without `Commit`; `Who: coding agent`; `Covers` lists every
@@ -98,6 +105,6 @@ Work **lean** throughout:
     `pnpm issue:finish <n> --evidence /tmp/bloom-issue-<n>/evidence.md --commit "$(cat /tmp/bloom-issue-<n>/sha)"`. For each gate-counted check, also post
     `pnpm evidence:post <n> --gate <G> --item <i> ...`.
     _Done when_ the issue is closed with ticked criteria and an evidence comment naming the
-    commit and its `verify` run.
+    merged commit and its `verify` run.
 
-Report: the commit and run links, what changed, what failed, what's next.
+Report: the PR, merged commit and run links, what changed, what failed, what's next.

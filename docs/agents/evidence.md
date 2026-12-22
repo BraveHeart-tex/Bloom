@@ -8,7 +8,7 @@ Evidence means a record of a check that was performed: what ran, where, what was
 
 - **The issue being worked on.** Post every evidence entry as a comment there, including evidence that a ticket produces for a gate it does not own.
 - **The gate record issue.** When the entry counts toward a validation gate, also post a one-line comment on that gate's record issue linking the entry: `<GATE> evidence, item <n>: <comment URL>`.
-- **Pull requests**, when the maintainer asks for one, link the evidence comments. A PR description does not replace them. Work normally lands by direct push to `main` ([ADR 0008](../adr/0008-direct-push-to-main.md)) and `pnpm issue:finish` records the pushed commit and CI run.
+- **The pull request.** Work lands only through a PR that the merge queue squash-merges ([ADR 0010](../adr/0010-pr-only-integration-through-a-merge-queue.md)). Its `## Evidence` section names the head commit and links the evidence comments; it does not replace them. `pnpm issue:finish` then records the merged commit and its `verify` run on `main`, until closeout on merge ([#95](https://github.com/BraveHeart-tex/Bloom/issues/95)) records the PR's exact-head `verify` run instead.
 
 Gate record issues:
 

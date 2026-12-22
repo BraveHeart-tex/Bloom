@@ -8,11 +8,11 @@ import { type Runner, systemRunner } from "./lib/runner.ts";
 const usage = `Usage: pnpm issue:finish <issue> --evidence <file> [--commit <sha>]
        pnpm issue:finish <issue> --existing-evidence <comment URL>
 
-Closes a Bloom issue once its work is pushed to main and CI is green: the single closeout path.
+Closes a Bloom issue once its PR is merged into main and CI is green: the single closeout path.
 
 A read-only preflight writes nothing on any refusal. It refuses a closed issue, the pinned
 maintenance issue (#84) and an issue with no Acceptance criteria boxes. With --evidence it also
-refuses a commit (default: HEAD) that is not on a freshly fetched origin/main, or whose verify run
+refuses a commit (default: HEAD; pass the merged squash commit) that is not on a freshly fetched origin/main, or whose verify run
 on main is missing, failed or still running.
 
 Then it ticks the Acceptance criteria, posts one evidence entry naming the commit and its verify

@@ -7,7 +7,7 @@ import { runTool } from "./lib/tool.ts";
 
 const TITLE_LIMIT = 92;
 
-const usage = `Usage: pnpm commit:check <base> <head> [--body-file <path>] [--title <title>]
+const usage = `Usage: pnpm commit:check <base> <head> [--body-file <path>] [--title <title>] [--event-file <path>]
 
 Runs commitlint over every commit in <base>..<head> (merge commits excluded: their parents are
 checked) and names each commit that breaks the commit convention in docs/agents/commits.md. CI
@@ -15,8 +15,11 @@ runs it on every push to main with the push's before and after SHAs, and on a pu
 its base and head SHAs. --body-file also checks a pull request description, read from <path>,
 for standalone attribution lines. --title also checks a pull request title, which becomes the
 squash commit header: one line, at most ${String(TITLE_LIMIT)} characters (GitHub appends " (#<pr>)" and
-commitlint allows 100), passing commitlint. Exits 1 when any commit, the description or the title
-fails.`;
+commitlint allows 100), passing commitlint. --event-file reads the pull_request event payload at
+<path> and passes without validating when it is Mergify's own merge queue draft: a draft opened by
+the mergify[bot] Bot on a mergify/merge-queue/ branch of this repository. The draft is never
+merged; main squash-merges the queued pull request, whose own Merge check validated the metadata.
+Exits 1 when any commit, the description or the title fails.`;
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
@@ -36,6 +39,7 @@ function parse(args: readonly string[]) {
   const positional: string[] = [];
   let bodyFile: string | undefined;
   let title: string | undefined;
+  let eventFile: string | undefined;
   for (let index = 0; index < args.length; index++) {
     const arg = args[index];
     if (arg === "--body-file") {
@@ -45,13 +49,16 @@ function parse(args: readonly string[]) {
       title = args[++index];
       if (title === undefined)
         throw new Error(`--title needs the pull request title.\n\n${usage}`);
+    } else if (arg === "--event-file") {
+      eventFile = args[++index];
+      if (!eventFile) throw new Error(`--event-file needs a path.\n\n${usage}`);
     } else if (arg?.startsWith("-")) {
       throw new Error(`Unknown option ${arg}.\n\n${usage}`);
     } else if (arg) positional.push(arg);
   }
   const [base, head, ...rest] = positional;
   if (!base || !head || rest.length) throw new Error(usage);
-  return { base, head, bodyFile, title };
+  return { base, head, bodyFile, title, eventFile };
 }
 
 function resolveCommit(runner: Runner, ref: string, name: string) {
@@ -92,6 +99,35 @@ function titleProblem(title: string, lint: Lint) {
   return `The pull request title fails the commit convention (docs/agents/commits.md). It becomes the squash commit header:\n${indent(`${result.stdout ?? ""}\n${result.stderr ?? ""}`)}`;
 }
 
+interface PullRequest {
+  draft?: unknown;
+  user?: { login?: unknown; type?: unknown };
+  head?: { ref?: unknown; repo?: { full_name?: unknown } };
+  base?: { repo?: { full_name?: unknown } };
+}
+
+function pullRequest(event: string, path: string) {
+  const { pull_request: value } = JSON.parse(event) as {
+    pull_request?: PullRequest;
+  };
+  if (!value || typeof value !== "object")
+    throw new Error(`${path} holds no pull_request event payload.`);
+  return value;
+}
+
+function isQueueDraft({ draft, user, head, base }: PullRequest) {
+  const repository = head?.repo?.full_name;
+  return (
+    draft === true &&
+    user?.login === "mergify[bot]" &&
+    user.type === "Bot" &&
+    typeof head?.ref === "string" &&
+    head.ref.startsWith("mergify/merge-queue/") &&
+    typeof repository === "string" &&
+    repository === base?.repo?.full_name
+  );
+}
+
 export function checkCommits(
   args: readonly string[],
   {
@@ -102,7 +138,16 @@ export function checkCommits(
   }: Options = {},
 ): Outcome {
   try {
-    const { base, head, bodyFile, title } = parse(args);
+    const { base, head, bodyFile, title, eventFile } = parse(args);
+    if (
+      eventFile !== undefined &&
+      isQueueDraft(pullRequest(readFile(eventFile), eventFile))
+    )
+      return {
+        status: 0,
+        stdout:
+          "Mergify merge queue draft: the queued pull request's own Merge check validated its metadata.",
+      };
     const range = `${resolveCommit(runner, base, "base")}..${resolveCommit(runner, head, "head")}`;
     const shas = runner
       .text("git", ["rev-list", "--reverse", "--no-merges", range])

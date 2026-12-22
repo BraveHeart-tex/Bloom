@@ -1,6 +1,6 @@
 # Direct push to main with verify-before-push and declared finish
 
-Status: accepted, 2026-12-21. Supersedes [ADR 0007](0007-autonomous-merge-via-draft-handoff.md).
+Status: superseded by [ADR 0010](0010-pr-only-integration-through-a-merge-queue.md) on 2026-12-22. Originally accepted 2026-12-21; it superseded [ADR 0007](0007-autonomous-merge-via-draft-handoff.md).
 
 Work integrates by pushing straight to `main`. A pull request is used only when the maintainer asks for one for a given change. Before every push the agent runs `pnpm verify` locally and pushes only on a green result. CI runs the same `pnpm verify` on every push to `main`. A red `main` is fixed forward before any other work is pushed. The `main` ruleset rejects force pushes and branch deletion, and only the maintainer and the maintainer's agents can push.
 

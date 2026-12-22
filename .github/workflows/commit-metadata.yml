@@ -9,12 +9,15 @@ on:
 permissions:
   contents: read
 
+# A Mergify queue-draft edit runs in its own group, so it never cancels the queue's gate, and
+# skips both jobs: the draft's opened run already gated it (docs/agents/verification.md).
 concurrency:
-  group: commit-metadata-${{ github.event_name == 'push' && github.sha || github.ref }}
+  group: commit-metadata-${{ github.event_name == 'push' && github.sha || !(github.event.action == 'edited' && github.event.pull_request.draft && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/') && github.event.pull_request.head.repo.full_name == github.repository) && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   commit-metadata:
+    if: github.event_name == 'push' || !(github.event.action == 'edited' && github.event.pull_request.draft && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/') && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -43,12 +46,14 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
         run: |
           printf '%s' "$BODY" > "$RUNNER_TEMP/pr-body.md"
-          pnpm commit:check "$BASE" "$HEAD" --body-file "$RUNNER_TEMP/pr-body.md" --title "$TITLE"
+          pnpm commit:check "$BASE" "$HEAD" --body-file "$RUNNER_TEMP/pr-body.md" --title "$TITLE" --event-file "$GITHUB_EVENT_PATH"
 
   merge-check:
-    name: Merge check
+    # A skipped required check passes on GitHub, so a queue-draft edit must never publish a
+    # skipped check named `Merge check`.
+    name: ${{ (github.event.action == 'edited' && github.event.pull_request.draft && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/') && github.event.pull_request.head.repo.full_name == github.repository) && 'Merge check (queue draft edit)' || 'Merge check' }}
     needs: commit-metadata
-    if: always() && github.event_name == 'pull_request'
+    if: always() && github.event_name == 'pull_request' && !(github.event.action == 'edited' && github.event.pull_request.draft && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/') && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
