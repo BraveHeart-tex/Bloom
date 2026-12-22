@@ -259,6 +259,13 @@ docs/adr/              consequential decisions
 
 Use one pnpm workspace without a separate build orchestrator. Web imports domain/contracts; API imports only contracts, never domain prediction or local/backup code. Domain imports no React, Dexie, browser, network, Zod transport schema or SDK. Contracts must not become an omnibus health schema shared with the backend. Within web, feature views call local command/query interfaces; only the reminder adapter can send approved instructions. Worker bundles must exclude health-domain code. No generic dependency injection framework or pluggable storage abstraction for a single adapter. Introduce seams where clock, storage, file or delivery behavior actually varies in tests/runtime.
 
+`eslint.config.js` enforces these rules over the paths above, whether or not a folder exists yet, and `scripts/eslint-boundaries.test.ts` fails if a rule stops firing. Paths it relies on:
+
+- Domain may import only its own modules and `temporal-polyfill`; its tests may also import `vitest` and `fast-check`. Domain code outside tests and `test-support/` uses no `Date` global and no `getTime`/`valueOf` arithmetic.
+- Feature views import local commands and queries from the `local/` root only, never a deeper `local/` path or Dexie.
+- Web code outside `reminders/` imports the coordinator from the `reminders/` root only. It never imports `firebase`, so the FCM adapter stays inside `reminders/`. Reminder-instruction schemas live at `@bloom/contracts/reminders`, so only `reminders/` and the API can import them.
+- Deep imports through any folder named `local` or `reminders` count as reaching those internals, so web code uses neither name for another folder.
+
 ## Quality, validation and release gates
 
 Create a future `pnpm verify` entry point shared by CI: frozen install, formatting, strict type checking, targeted type-aware lint, unused-code/dependency checks, import restrictions, relevant tests, production build and artifact/privacy checks. No tools are configured by this review. Ban comments by default with the approved legal/tool/essential-constraint exceptions; enforce mechanically where sound and review the remainder. No coverage percentage, file-size or comment quota.
