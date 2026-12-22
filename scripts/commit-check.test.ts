@@ -299,3 +299,86 @@ test("refuses --title without a value", () => {
   expect(outcome.stderr).toMatch(/^--title needs the pull request title/);
   expect(calls).toEqual([]);
 });
+
+const queueDraft = {
+  draft: true,
+  user: { login: "mergify[bot]", type: "Bot" },
+  head: {
+    ref: "mergify/merge-queue/0123456789",
+    repo: { full_name: "BraveHeart-tex/Bloom" },
+  },
+  base: { repo: { full_name: "BraveHeart-tex/Bloom" } },
+};
+
+function eventFakes(pullRequest: unknown) {
+  const { options, linted } = fakes({ c1: "bad commit" }, "Generated with X");
+  const readFile = (path: string) =>
+    path === "event.json"
+      ? JSON.stringify({ pull_request: pullRequest })
+      : options.readFile(path);
+  return { options: { ...options, readFile }, linted };
+}
+
+const eventArgs = [
+  "before",
+  "after",
+  "--body-file",
+  "body.md",
+  "--title",
+  "bad title",
+  "--event-file",
+  "event.json",
+];
+
+test("passes Mergify's own merge queue draft without validating it", () => {
+  const { options, linted } = eventFakes(queueDraft);
+
+  expect(checkCommits(eventArgs, options)).toEqual({
+    status: 0,
+    stdout:
+      "Mergify merge queue draft: the queued pull request's own Merge check validated its metadata.",
+  });
+  expect(linted).toEqual([]);
+});
+
+test.each([
+  ["not a draft", { ...queueDraft, draft: false }],
+  [
+    "opened by someone else",
+    { ...queueDraft, user: { login: "mergify", type: "User" } },
+  ],
+  [
+    "a user named like the bot",
+    { ...queueDraft, user: { login: "mergify[bot]", type: "User" } },
+  ],
+  [
+    "on another branch",
+    {
+      ...queueDraft,
+      head: { ...queueDraft.head, ref: "feat/mergify/merge-queue/1" },
+    },
+  ],
+  [
+    "from a fork",
+    {
+      ...queueDraft,
+      head: { ...queueDraft.head, repo: { full_name: "someone/Bloom" } },
+    },
+  ],
+])("validates a pull request %s like any other", (_name, pullRequest) => {
+  const { options, linted } = eventFakes(pullRequest);
+
+  const outcome = checkCommits(eventArgs, options);
+
+  expect(outcome.status).toBe(1);
+  expect(linted).toContain("bad commit\n\n");
+});
+
+test("refuses an event file with no pull request", () => {
+  const { options } = eventFakes(undefined);
+
+  expect(checkCommits(eventArgs, options)).toEqual({
+    status: 1,
+    stderr: "event.json holds no pull_request event payload.",
+  });
+});

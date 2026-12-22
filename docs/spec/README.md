@@ -656,9 +656,9 @@ Installed iPhone Home Screen PWA. The supported matrix (current iOS plus a decla
 
 - Production quality despite small audience.
 - `pnpm verify` is the single verification entry point reused by CI: frozen install, formatting, strict type check, type-aware lint, unused code/dependency checks, import restrictions, tests, production build, artifact/privacy checks.
-- `pnpm verify` passes locally before every push and runs in CI on every push to `main`; a red `main` is fixed forward; no agent weakens a check to make a change pass; guardrail changes are explicitly scoped, justified, and pushed only after the maintainer approves the diff.
+- `pnpm verify` passes locally before every push and runs in CI on every pull request and every push to `main`; a red `main` is fixed forward; no agent weakens a check to make a change pass; guardrail changes are explicitly scoped, justified, and pushed only after the maintainer approves the diff.
 - No code comments by default (exceptions: legal/tool metadata, rare essential non-obvious constraints); enforced mechanically where sound plus review. No coverage, file-size or comment quotas.
-- Routine approved work integrates by direct push to `main` ([ADR 0008](../adr/0008-direct-push-to-main.md)); no bypass scripts, `--no-verify` or force pushes.
+- Routine approved work integrates only through a pull request that the merge queue squash-merges once `Merge check` passes ([ADR 0010](../adr/0010-pr-only-integration-through-a-merge-queue.md)); no bypass scripts, `--no-verify` or force pushes.
 - Pin Node, pnpm and tool versions; dependency additions documented and reviewed; copied shadcn code reviewed as application code.
 - No personal health data or secret values in fixtures, examples, traces or screenshots; synthetic data only.
 
@@ -792,7 +792,7 @@ All gates are **unpassed**. A gate passes only with recorded evidence; tests wri
 | R1 retention | Measured sweeps; least-privilege roles; provider retention inventory incl. D1 Time Travel and FID deletion; no health-bearing logs; disaster restore cannot reactivate schedules | Any production server persistence | Product review if provider bounds materially conflict with approved deletion/privacy behavior |
 | W1 PWA durability/update | Real installed iPhone offline cold start, all routes/logging, quota/storage denial/loss, update during drafts and old tabs, failed migration/activation, file restore; declared support matrix; performance baselines on slowest supported device | Offline/update release | Fix; budgets set from measurement |
 | U1 accessibility/design | Reviewed visual concepts with real states at the primary visual viewport; automated checks (axe, keyboard/focus, names, labels and announcements, touch targets, contrast tokens, reduced motion, grayscale non-color) passing on every listed state; product-owner visual review of screenshots at the primary visual viewport. Not required (product-owner decision, 2026-12-20): manual VoiceOver testing, 200% text-scaling validation, dedicated accessibility certification and separate manual real-device accessibility evidence | Affected UI integration/release; visual tokens | Quality-gate failure for affected work |
-| O1 operations | CI gate violations demonstrably fail; protected `main` (ruleset plus verify on every push); secret/dependency checks; synthetic egress tests; safe alerts; expiry failure drill; rollback rehearsal | Production release | Fix before release |
+| O1 operations | CI gate violations demonstrably fail; protected `main` (ruleset requires a PR and `Merge check`); secret/dependency checks; synthetic egress tests; safe alerts; expiry failure drill; rollback rehearsal | Production release | Fix before release |
 
 Discovery's engineering-owned gates map onto these: prediction evidence → P1; security and access → T1, A1, R1; recovery → B1; reminder lifecycle → N1, N2; storage/durability → L1, W1; dates/reminder clock → date properties in L1/B1 plus DST in N2; accessibility → U1; support/UX → W1, U1; codebase enforcement → O1.
 

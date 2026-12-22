@@ -33,7 +33,8 @@ implementation sessions.
 3. **Find overlap.** Name the files and areas each kept issue touches, from its `## Read`
    section, the spec sections and ADRs it cites, and `rg` for the modules and terms it names.
    Issues sharing files, tests or docs run in one session, one after another. Every session
-   pushes straight to `main` ([ADR 0008](../../../docs/adr/0008-direct-push-to-main.md)), so
+   lands through its own PR and the merge queue
+   ([ADR 0010](../../../docs/adr/0010-pr-only-integration-through-a-merge-queue.md)), so
    parallel sessions are only for issues with no overlap, each in its own git worktree.
    _Done when_ every kept issue belongs to exactly one session.
 

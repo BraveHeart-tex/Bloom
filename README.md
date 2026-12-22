@@ -22,7 +22,7 @@ Evidence is posted as comments on GitHub issues, never committed; see [evidence]
 
 ## Recipes
 
-Deterministic scripts for recurring work. Each prints its usage with `--help`. The agent skills in [.agents/skills](.agents/skills/) (`triage-issue`, `plan-issue-run`, `implement-issue`, and `design-ticket` for designs) run them in order; the workflow is in [tickets](docs/agents/tickets.md) and [verification](docs/agents/verification.md).
+Deterministic scripts for recurring work. Each prints its usage with `--help`. The agent skills in [.agents/skills](.agents/skills/) (`triage-issue`, `plan-issue-run`, `implement-issue`, and `design-ticket` for designs) run them in order; the workflow is in [tickets](docs/agents/tickets.md) and [verification](docs/agents/verification.md). Work lands only through a draft PR that the maintainer marks ready and the Mergify merge queue squash-merges ([ADR 0010](docs/adr/0010-pr-only-integration-through-a-merge-queue.md)).
 
 | Recipe                                 | Purpose                                                                           |
 | -------------------------------------- | --------------------------------------------------------------------------------- |
@@ -31,7 +31,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm issue:edit <n>`                  | Lint and change an issue's body, title, parent or triage state, reading it back   |
 | `pnpm issue:split <manifest>`          | Publish an approved split: parent and slices, filled-in numbers, resumable        |
 | `pnpm issue:status <n> <label>`        | Make a triage label the only one and set its Project Status, or set Status alone  |
-| `pnpm issue:finish <n>`                | After a green `verify` run on main, tick criteria, post evidence, close the issue |
+| `pnpm issue:finish <n>`                | After the PR merges and main is green, tick criteria, post evidence, close issue  |
 | `pnpm ticket:lint [--parent] <file>`   | Check a ticket or tracking-parent body against the template                       |
 | `pnpm test:related <files>`            | Run the tests that reach the given files (iteration aid)                          |
 | `pnpm lint:changed <base>`             | Lint files changed since a base (iteration aid)                                   |
@@ -39,6 +39,6 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm evidence:post <n>`               | Post an evidence entry, optionally linked from a gate record issue                |
 | `pnpm bundle:check`                    | Fail when the built API Worker bundles health-domain code (a `pnpm verify` step)  |
 | `pnpm verify:seeds`                    | Prove each `pnpm verify` step fails on a seeded violation                         |
-| `pnpm pr:evidence`, `pr:evidence-head` | Validate and refresh a PR's evidence, when a PR is requested                      |
-| `pnpm pr:wait [pr]`                    | Wait for a PR's checks and print the result, when a PR is requested               |
+| `pnpm pr:evidence`, `pr:evidence-head` | Validate a PR's title and evidence before `gh pr create`, refresh after a push    |
+| `pnpm pr:wait [pr]`                    | Wait for a PR's checks and print the result                                       |
 | `pnpm merge:check`                     | The PR `Merge check` CI job: metadata and exact-head `verify` both succeeded      |

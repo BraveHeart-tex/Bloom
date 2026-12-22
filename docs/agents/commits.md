@@ -1,6 +1,6 @@
 # Commit conventions
 
-Every commit lands on `main` as written ([ADR 0008](../adr/0008-direct-push-to-main.md)), so its message follows `type(#n): subject`.
+Every pull request lands on `main` as one squash commit headed by its title ([ADR 0010](../adr/0010-pr-only-integration-through-a-merge-queue.md)), so the title and every branch commit follow `type(#n): subject`.
 
 - **Type:** one of `feat fix docs chore style refactor ci test revert perf security`.
 - **Scope:** the GitHub issue the work belongs to, as `#n`. Work that belongs to no issue uses the pinned "Repository maintenance" issue, [#84](https://github.com/BraveHeart-tex/Bloom/issues/84).
@@ -17,6 +17,6 @@ printf '%s\n' "$msg" | pnpm exec commitlint
 ## Where it is checked
 
 - **Commit hook (convenience).** `pnpm install` installs a Husky `commit-msg` hook that runs commitlint. It is not the enforcement point: never rely on it and never bypass it with `--no-verify`.
-- **CI (enforcement).** The `commit-metadata` workflow runs `pnpm commit:check <before> <after>` on every push to `main` and names each pushed commit that breaks the convention. Merge commits are skipped; the commits they bring in are checked. On a pull request, when the maintainer asks for one, it checks the PR's commits, rejects standalone attribution lines in the description, and checks the title as the squash commit header: commitlint must pass and the title fits in 92 characters, since GitHub appends ` (#<pr>)` and commitlint allows 100. A red check on `main` is fixed forward ([ADR 0008](../adr/0008-direct-push-to-main.md)); history is not rewritten.
+- **CI (enforcement).** The `commit-metadata` workflow runs `pnpm commit:check <before> <after>` on every push to `main`, which is each queue merge, and names each commit that breaks the convention. Merge commits are skipped; the commits they bring in are checked. On a pull request it checks the PR's commits, rejects standalone attribution lines in the description, and checks the title as the squash commit header: commitlint must pass and the title fits in 92 characters, since GitHub appends ` (#<pr>)` and commitlint allows 100. Mergify's own queue draft passes without validation (`--event-file`), since the queued PR's check already ran. A red check on `main` is fixed forward ([ADR 0010](../adr/0010-pr-only-integration-through-a-merge-queue.md)); history is not rewritten.
 
 Run the same check locally over unpushed commits with `pnpm commit:check origin/main HEAD`.

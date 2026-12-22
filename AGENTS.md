@@ -2,7 +2,7 @@
 
 ### Workflow
 
-Run issue work through the repo skills in `.agents/skills/` (`/triage-issue`, `/plan-issue-run`, `/implement-issue`, `/design-ticket`) and the `pnpm` recipes the README lists. Selecting and closing tickets is in `docs/agents/tickets.md`; validation order and pushing are in `docs/agents/verification.md`.
+Run issue work through the repo skills in `.agents/skills/` (`/triage-issue`, `/plan-issue-run`, `/implement-issue`, `/design-ticket`) and the `pnpm` recipes the README lists. Selecting and closing tickets is in `docs/agents/tickets.md`; validation order and the PR handoff are in `docs/agents/verification.md`.
 
 ### Issue tracker
 
@@ -18,7 +18,7 @@ Single-context layout: root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/doma
 
 ### Commits
 
-Commit messages follow `type(#n): subject` with no trailers or attribution lines; CI checks every commit pushed to `main`. See `docs/agents/commits.md`.
+Commit messages follow `type(#n): subject` with no trailers or attribution lines; CI checks every PR title and commit, and each merge to `main`. See `docs/agents/commits.md`.
 
 ### Design
 
