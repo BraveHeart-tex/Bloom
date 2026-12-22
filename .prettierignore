@@ -5,3 +5,4 @@ docs/architecture/
 docs/discovery/
 docs/spec/
 .impeccable/
+apps/api/worker-configuration.d.ts

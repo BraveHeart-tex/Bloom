@@ -1,8 +1,3 @@
 declare namespace Cloudflare {
-  interface GlobalProps {
-    mainModule: typeof import("./index");
-  }
-  interface Env {
-    ASSETS: Fetcher;
-  }
+  interface Env extends Pick<DevEnv, keyof DevEnv & keyof ProdEnv> {}
 }

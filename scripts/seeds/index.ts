@@ -8,12 +8,14 @@ import { knip } from "./knip.ts";
 import { lint } from "./lint.ts";
 import { outboundCheck } from "./outbound-check.ts";
 import { test } from "./test.ts";
+import { typesCheck } from "./types-check.ts";
 import { typecheck } from "./typecheck.ts";
 
 export const registry: readonly StepSeeds[] = [
   install,
   format,
   typecheck,
+  typesCheck,
   lint,
   knip,
   build,
