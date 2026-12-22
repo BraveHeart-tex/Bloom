@@ -85,7 +85,9 @@ and use the PR recipes:
    older head's run; `commit-metadata` checks the commits, the description and the title, and
    its `Merge check` job passes only when that check and the `verify` run for the PR's exact
    head both succeeded (`pnpm merge:check`). Editing the title or description reruns only
-   `commit-metadata`, never `verify`.
+   `commit-metadata`, never `verify`. `Merge check` reads the runs with the default token's
+   `actions: read` and fails when no `verify` run appears within 10 minutes or one has not
+   finished after 40.
 4. From the PR's branch, run `pnpm pr:wait <n>` in the background and act on its `result`:
    `passed` hands off; `failed` means fix and push; `conflict` means rebase on `origin/main`
    and push; `head-changed` means push or pull, then wait again. After each push run
