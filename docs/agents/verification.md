@@ -126,12 +126,13 @@ the queue's gate nor publishes a skipped `Merge check`.
 pull request's `git diff --raw` between its merge base and head, and the `Verify mode: <mode>`
 job publishes it:
 
-- **Markdown mode** runs only `pnpm install --frozen-lockfile` and `pnpm format:check`, in the
-  `Markdown checks` job. It applies only when every changed file is an added or edited
-  regular, non-executable `.md` file under `docs/`, at `.agents/skills/<skill>/SKILL.md`, or at
-  the root `README.md`, `GLOSSARY.md` or `AGENTS.md`. `docs/dependencies.md` is excluded
-  because `scripts/dependency-policy.test.ts` reads it. `.prettierignore` skips most of
-  `docs/`, so the format check covers only the Markdown it does not ignore.
+- **Markdown mode** runs only `pnpm install --frozen-lockfile`, `pnpm format:check` and
+  `pnpm links:check`, in the `Markdown checks` job. It applies only when every changed file is
+  an added or edited regular, non-executable `.md` file under `docs/`, at
+  `.agents/skills/<skill>/SKILL.md`, or at the root `README.md`, `GLOSSARY.md` or `AGENTS.md`.
+  `docs/dependencies.md` is excluded because `scripts/dependency-policy.test.ts` reads it. `.prettierignore` skips most of
+  `docs/`, so the format check covers only the Markdown it does not ignore; `pnpm links:check`
+  covers the Markdown under `docs/` and `.agents/` and at the root.
 - **Full mode** runs `pnpm verify` unchanged, in the `Full verify` job, for everything else: a
   rename, copy, delete, type or mode change, any other path, an empty or unreadable diff, a git
   failure, and every run that is not a `pull_request`, so every push to `main` verifies in
@@ -139,8 +140,10 @@ job publishes it:
   ([deployment](../deployment.md#pipeline)).
 
 A Markdown file that a build, test or lint step reads leaves the allowlist in the same change
-that starts reading it. The same allowlist decides that a push to `main` skips the dev deploy
-and that a later commit does not supersede a deploy (`pnpm deploy:guard`,
+that starts reading it. A check that runs in both modes, such as `pnpm links:check`, is the
+exception: Markdown mode runs it too, so the files it reads stay on the allowlist. The same
+allowlist decides that a push to `main` skips the dev deploy and that a later commit does not
+supersede a deploy (`pnpm deploy:guard`,
 [ordering and locking](../deployment.md#ordering-and-locking)).
 
 ## Evidence

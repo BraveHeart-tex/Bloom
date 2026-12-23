@@ -5,6 +5,7 @@ import { bundleCheck } from "./bundle-check.ts";
 import { format } from "./format.ts";
 import { install } from "./install.ts";
 import { knip } from "./knip.ts";
+import { linksCheck } from "./links-check.ts";
 import { lint } from "./lint.ts";
 import { outboundCheck } from "./outbound-check.ts";
 import { test } from "./test.ts";
@@ -14,6 +15,7 @@ import { typecheck } from "./typecheck.ts";
 export const registry: readonly StepSeeds[] = [
   install,
   format,
+  linksCheck,
   typecheck,
   typesCheck,
   lint,

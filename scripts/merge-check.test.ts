@@ -183,7 +183,11 @@ test("names the jobs the verify workflow publishes", () => {
 
   expect(jobs.markdown).toEqual({
     when: "needs.select.outputs.mode == 'markdown'",
-    runs: ["pnpm install --frozen-lockfile", "pnpm format:check"],
+    runs: [
+      "pnpm install --frozen-lockfile",
+      "pnpm format:check",
+      "pnpm links:check",
+    ],
   });
   expect(jobs.verify).toEqual({
     when: "needs.select.outputs.mode == 'full'",
