@@ -71,24 +71,45 @@ function settled<T>(request: IDBRequest<T>): Promise<T> {
   });
 }
 
-export async function openNativeAccount(
+async function openNative(
   { indexedDB }: IndexedDbAccess,
-  accountId: string,
+  nameEnding: string,
   version?: number,
 ): Promise<IDBDatabase> {
   const names = (await indexedDB.databases()).map(({ name }) => name);
-  const name = names.find((candidate) => candidate?.endsWith(accountId));
+  const name = names.find((candidate) => candidate?.endsWith(nameEnding));
   if (name === undefined) {
-    throw new Error(`no database exists for ${accountId}`);
+    throw new Error(`no database exists for ${nameEnding}`);
   }
   return settled(indexedDB.open(name, version));
 }
 
-export async function nativeAccountSnapshot(
+export function openNativeAccount(
+  storage: IndexedDbAccess,
+  accountId: string,
+  version?: number,
+): Promise<IDBDatabase> {
+  return openNative(storage, accountId, version);
+}
+
+export function nativeAccountSnapshot(
   storage: IndexedDbAccess,
   accountId: string,
 ): Promise<unknown> {
-  const db = await openNativeAccount(storage, accountId);
+  return nativeSnapshot(storage, accountId);
+}
+
+export function nativeControlSnapshot(
+  storage: IndexedDbAccess,
+): Promise<unknown> {
+  return nativeSnapshot(storage, "control");
+}
+
+async function nativeSnapshot(
+  storage: IndexedDbAccess,
+  nameEnding: string,
+): Promise<unknown> {
+  const db = await openNative(storage, nameEnding);
   try {
     const names = Array.from(db.objectStoreNames);
     const transaction = db.transaction(names, "readonly");
@@ -149,13 +170,31 @@ export async function openTestAccount(
   };
 }
 
+export async function setControlAccessForTest(
+  storage: IndexedDbAccess,
+  accountId: string,
+  signedOut: boolean,
+): Promise<void> {
+  const control = openControlDatabase(storage);
+  await control.access.put({ accountId, signedOut });
+  control.close();
+}
+
+export async function upgradeControlDatabaseForTest(
+  storage: IndexedDbAccess,
+  stores: Migration["stores"],
+): Promise<void> {
+  const control = openControlDatabase(storage);
+  control.version(2).stores(stores);
+  await control.open();
+  control.close();
+}
+
 export async function setSignedOutFenceForTest(
   storage: IndexedDbAccess,
   accountId: string,
 ): Promise<void> {
-  const control = openControlDatabase(storage);
-  await control.access.put({ accountId, signedOut: true });
-  control.close();
+  await setControlAccessForTest(storage, accountId, true);
   const db = openAccountDatabase(storage, accountId);
   await db.transaction("rw", db.meta, async () => {
     const meta = await db.meta.get("account");

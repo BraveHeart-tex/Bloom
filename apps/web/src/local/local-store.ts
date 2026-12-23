@@ -116,7 +116,16 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
   const newId = options.newId ?? (() => crypto.randomUUID());
   const probes = options.probes ?? {};
   const { migrations, onReloadRequired = () => undefined } = options;
-  const control = openControlDatabase(storage);
+  let controlOutdated = false;
+  const control = openControlDatabase(storage, {
+    onNewerVersion: () => {
+      controlOutdated = true;
+    },
+    onReloadRequired: () => {
+      controlOutdated = true;
+      onReloadRequired();
+    },
+  });
   let active: string | undefined;
   let disposeActive: (() => void) | undefined;
 
@@ -218,7 +227,7 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
         return { kind: "opened", account: session(accountId, db, live) };
       } catch (error) {
         db?.close();
-        if (opening.newer) {
+        if (opening.newer || controlOutdated) {
           return { kind: "reload-required" };
         }
         return opening.upgradeFailed
