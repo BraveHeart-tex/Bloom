@@ -6,8 +6,9 @@ Operations (all JSON, strict schemas, body-size limits, rate limits, same-origin
 
 | Operation | Auth | Contract |
 | --- | --- | --- |
-| Sign-in completion | Access assertion | Verify assertion and eligibility; create session; return account ID and canonical email |
-| Session status | Session | Return state; never lifts a local fence |
+| Sign-in start | None | Store `state`, `nonce` and the PKCE verifier in a short-lived HttpOnly cookie; redirect to Google |
+| Sign-in callback | Google authorization code and the sign-in cookie | Verify `state`, exchange the code, verify the ID token and eligibility, create the session, clear the sign-in cookie; redirect to a fixed app route |
+| Session status | Session | Return state, account ID and canonical email; never lifts a local fence |
 | Sign-out | Session or cleanup capability | Revoke session; pause reminders (remove queued instructions); idempotent |
 | Reminder device status | Session | Current device epoch, revision, whether this device is active |
 | Register destination | Session | Random device ID + destination (kind/version/opaque value); returns epoch/revision; destination change updates routing without duplicating schedules |
@@ -16,11 +17,13 @@ Operations (all JSON, strict schemas, body-size limits, rate limits, same-origin
 | Pause | Session or cleanup capability | Remove queued instructions; keep route |
 | Delete reminder data | Session or cleanup capability | Remove route, instructions and control metadata; keep eligibility; idempotent acknowledgement |
 
+Sign-in start and callback are the only operations reached by page navigation instead of JSON. `state`, `nonce` and PKCE protect them in place of the Origin check. They accept no return address from the request.
+
 Instruction fields only: opaque ID, account, device epoch, schedule revision, UTC due instant, UTC expiry, template ID, bounded template parameters, attempt count, lease. No period history, observations, forecast distributions, broad context, preferences, local time or zone.
 
 Cleanup capability: issued with registration/session, stored hashed, authorizes only pause/delete/revoke for its account and epoch, never reads, creation, handover or renewed access; revoked or old-epoch capabilities cannot affect a newer epoch; no CORS credential delegation; rate limited; expires per retention table.
 
-No generic record CRUD, health search, arbitrary forwarding, callback URL or diagnostic upload endpoint. Alternate Workers/preview routes that bypass the entry point are disabled.
+No generic record CRUD, health search, arbitrary forwarding, caller-supplied callback URL or diagnostic upload endpoint. Alternate Workers/preview routes that bypass the entry point are disabled.
 
 ### Scheduler and delivery
 

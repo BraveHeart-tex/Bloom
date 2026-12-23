@@ -42,8 +42,8 @@ Each criterion is observable through the named seam. Stories map in parentheses.
 - A5.7 No rendered text in Today, Calendar, Insights, reminders or derived output contains safe-day, effectiveness, probability, confirmed-ovulation or phase-to-feeling language (wording regression list maintained with the copy). (68, 69)
 
 **Access (2, 4, E2E; gated by A1)**
-- A6.1 Non-allowlisted email cannot obtain a session; Access and Worker allowlist disagreement denies.
-- A6.2 After sign-in, offline cold start opens local history even after the 24-hour session expires; remote operations queue. (3)
+- A6.1 Non-allowlisted email cannot obtain a session; an unverified email, or a different Google subject for an approved email, is denied.
+- A6.2 After sign-in, offline cold start opens local history even after the 7-day session expires; remote operations queue. (3)
 - A6.3 After sign-out, no tab can read, write or display that account's history; a replayed old cookie or delayed session response does not lift the fence; only a new explicit sign-in by the same email does. (4, 6, 7)
 - A6.4 A second approved email on the same device sees only its own database; the first account's projections are disposed before render. (5)
 - A6.5 CSRF/Origin, wrong content type, oversized body, user-supplied account ID and cross-account requests are rejected with safe codes.
