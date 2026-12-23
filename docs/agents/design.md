@@ -4,7 +4,7 @@ How a Bloom screen's design is drawn, approved and handed to the tickets that bu
 [`design-ticket` skill](../../.agents/skills/design-ticket/SKILL.md) follows these rules. The
 approved visual direction is in the
 [U1 record](../discovery/period-tracker.md#u1-visual-direction-and-remaining-spec-choices);
-behavior and copy contracts are in the [spec](../spec/README.md#presentation-contracts). A design
+behavior and copy contracts are in the [spec](../spec/presentation.md#presentation-contracts). A design
 draws them and never changes them: a design that needs a behavior change escalates it.
 
 ## Design tickets
@@ -34,7 +34,7 @@ product owner. Canvas content uses synthetic data only
   winner's frame for every listed state. Round pages stay as the record; only `approved` is
   citable.
 - **Frames.** Artboards of 402x874 CSS px in portrait, the
-  [primary visual viewport](../spec/README.md#presentation-contracts), at
+  [primary visual viewport](../spec/presentation.md#presentation-contracts), at
   `project/<L>-<Screen>-<state>.dc.html`: the direction letter, the screen and the state in
   kebab case, such as `A-Today-3-window`. A state every direction shares uses `S` for the
   letter. Where the installed app and iOS Safari differ (safe-area insets, the browser

@@ -61,7 +61,7 @@ Never edit or delete a posted entry. Correct it with a new entry whose first lin
 
 ## Gate status
 
-Each gate record issue carries a `Status:` line and its required-evidence checklist, copied from the [spec gate table](../spec/README.md#validation-gates-engineering-obligations), in its body.
+Each gate record issue carries a `Status:` line and its required-evidence checklist, copied from the [spec gate table](../spec/gates.md#validation-gates-engineering-obligations), in its body.
 
 - Every gate starts `unpassed`.
 - Tick a checklist item only when entries covering it have result `pass`, and put their comment URLs next to it. An item that lists several checks is covered only when entries cover every listed check.

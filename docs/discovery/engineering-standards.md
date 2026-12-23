@@ -61,7 +61,7 @@ Accessibility is an implementation responsibility and part of the required verif
 - Respect reduced-motion preferences and preserve meaning/usability when animations are reduced or removed.
 - Never rely on color alone to distinguish observations, predictions, uncertainty, selection, errors, or other meaningful states.
 
-Verify with automated accessibility checks where practical, run through the standard verification entry point at the [primary visual viewport](../spec/README.md#presentation-contracts) (iPhone 17 portrait, 402×874 CSS pixels, not physical pixels). A clean lint run or screenshot alone does not establish accessibility. Not required: manual VoiceOver testing, 200% text-scaling validation, dedicated accessibility certification and separate manual real-device accessibility evidence. Removing these activities does not waive the requirements above or weaken Q64. The measurable criteria and check tooling are in the [specification](../spec/README.md#presentation-contracts).
+Verify with automated accessibility checks where practical, run through the standard verification entry point at the [primary visual viewport](../spec/presentation.md#presentation-contracts) (iPhone 17 portrait, 402×874 CSS pixels, not physical pixels). A clean lint run or screenshot alone does not establish accessibility. Not required: manual VoiceOver testing, 200% text-scaling validation, dedicated accessibility certification and separate manual real-device accessibility evidence. Removing these activities does not waive the requirements above or weaken Q64. The measurable criteria and check tooling are in the [specification](../spec/presentation.md#presentation-contracts).
 
 ## Calendar-date implementation contract
 

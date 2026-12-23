@@ -28,7 +28,7 @@ Write `<n>` for the design ticket's number; examples show `15`.
    and ask.
 
 2. **Map states.** Name the target screens. Read the spec's
-   [presentation contracts](../../../docs/spec/README.md#presentation-contracts) and the rule
+   [presentation contracts](../../../docs/spec/presentation.md#presentation-contracts) and the rule
    sections the ticket cites, then the `## Approved design` tables of earlier design tickets
    (`scripts/gh.sh issue list --state closed --search 'Design: in:title'`, plus #15). List
    every screen and state the criteria name, with its copy from the spec, and the approved

@@ -37,7 +37,7 @@ To apply the findings afterwards, follow [applying-findings.md](applying-finding
 ## 3-Question Review Scope (Changed Hunks Only)
 
 1. **Boundaries & Reuse.** Against the
-   [dependency rules](../../../docs/spec/README.md#modules-and-dependency-direction) lint cannot
+   [dependency rules](../../../docs/spec/engineering.md#modules-and-dependency-direction) lint cannot
    see: feature views write only through local commands (`apps/web/src/local/runner.ts`,
    `*-commands.ts`, `results.ts`), never tables; only the reminder coordinator sends
    instructions; contracts carry no health records; domain takes explicit inputs, no ambient
