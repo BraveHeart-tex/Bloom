@@ -16,9 +16,9 @@ Requires Node.js 26.15.1 and pnpm 12.30.1 (see [dependencies](docs/dependencies.
 pnpm verify
 ```
 
-`pnpm verify` is the single verification entry point, and CI runs exactly it on every push to `main` and every pull request that changes more than Markdown. In order: frozen install, formatting check, strict type check, type-aware lint, unused file/export/dependency check, production build, Worker bundle check for health-domain code, tests.
+`pnpm verify` is the single verification entry point, and CI runs exactly it on every push to `main` and every pull request that changes more than Markdown. In order: frozen install, formatting check, relative Markdown link check, strict type check, type-aware lint, unused file/export/dependency check, production build, Worker bundle check for health-domain code, tests.
 
-A pull request that only adds or edits regular `.md` files under `docs/` (except `docs/dependencies.md`), at `.agents/skills/<skill>/SKILL.md`, or at the root `README.md`, `GLOSSARY.md` or `AGENTS.md` runs in Markdown mode instead: frozen install and formatting check only. Anything else, a rename or delete included, runs in full ([verify modes](docs/agents/verification.md#verify-modes)).
+A pull request that only adds or edits regular `.md` files under `docs/` (except `docs/dependencies.md`), at `.agents/skills/<skill>/SKILL.md`, or at the root `README.md`, `GLOSSARY.md` or `AGENTS.md` runs in Markdown mode instead: frozen install, formatting check and relative Markdown link check only. Anything else, a rename or delete included, runs in full ([verify modes](docs/agents/verification.md#verify-modes)).
 
 Evidence is posted as comments on GitHub issues, never committed; see [evidence](docs/agents/evidence.md).
 
@@ -45,6 +45,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm bundle:check`                    | Fail when the built API Worker bundles health-domain code (a `pnpm verify` step)            |
 | `pnpm artifact:check`                  | Fail when the built artifact has remote scripts, banned SDKs or secrets (verify)            |
 | `pnpm outbound:check`                  | Fail when code names a destination outside its runtime allowlist (verify)                   |
+| `pnpm links:check`                     | Fail when a relative Markdown link names a missing file or heading (verify, both modes)     |
 | `pnpm types`                           | Regenerate the Worker `Env` type in `apps/api/worker-configuration.d.ts`                    |
 | `pnpm types:check`                     | Fail when that file differs from a fresh `wrangler types` (verify)                          |
 | `pnpm verify:seeds`                    | Prove each `pnpm verify` step fails on a seeded violation                                   |
