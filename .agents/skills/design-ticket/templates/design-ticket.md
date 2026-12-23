@@ -12,7 +12,8 @@ States the frames must show:
 
 ## Read
 
-- `docs/spec/README.md` - {{the presentation contract and rule sections}}
+- `docs/spec/presentation.md` - {{the presentation contract sections}}
+- `docs/spec/{{file}}.md` - {{the rule sections}}
 - `docs/discovery/period-tracker.md` - U1 visual direction and remaining spec choices
 
 ## Preserve

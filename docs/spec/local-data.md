@@ -1,0 +1,41 @@
+# Local commands and persistence
+
+### Local commands and their contracts
+
+All health mutations go through commands. Each command: validates input with a boundary schema; checks the active account and the signed-out fence inside the transaction (the fence copy in the account's `meta` record, per the [architecture](../architecture/README.md#local-persistence-and-durability)); reads and writes every affected store in one read-write transaction, including data revision increment and the reminder-dirty marker; uses expected revisions on edits; never awaits network or crypto inside the transaction. Results are discriminated: `committed` (with new revision), `invalid` (field-level reasons), `conflict` (stale revision or overlapping period), `resolution-required` (gap anchoring), `fenced` (signed out or account changed), `storage-failed` (quota/unavailable/interrupted, with a safe code).
+
+| Command | Notes |
+| --- | --- |
+| Record period start | Date defaults to today; overlap check |
+| Set/clear period end | Inclusive; end ≥ start; overlap check |
+| Correct period dates | Expected revision; gap re-anchoring |
+| Delete period | Gap re-anchoring; invalidates forecasts |
+| Set/clear daily observation field | Per-field set/clear on a date; deletes empty records |
+| Add/edit/delete encounter | Only when section enabled; delete is explicit |
+| Mark/remove incomplete gap | Anchor validation |
+| Set contraception context / prediction pause | Invalidates forecasts and reminder intent |
+| Set sexual-activity visibility | Presentation only; explains retention |
+| Set reminder preferences | Marks reminder intent pending |
+| Undo last change | Validated inverse command with expected revision |
+| Answer check-in | [Not a health observation](prediction.md#prediction-contract) |
+| Replace dataset from backup | Restore contract |
+| Delete tracking data | Deletion contract |
+
+Autosave and undo:
+- The UI shows pending until `committed`, then saved. On failure it keeps the draft visible as unsaved with retry; it never shows saved for an uncommitted change.
+- Writes to the same entity are serialized; a late completion cannot overwrite a newer choice (revision check).
+- **(approved spec choice)** Undo covers the most recent committed change in the current logging view, remains available until the next change, leaving the view, sign-out or account switch, and fails with `conflict` if the entity changed since. No indefinite undo history.
+
+Forecast publication: forecasts are computed from a consistent snapshot read and published only if the data revision still matches; otherwise recompute.
+
+### Local persistence
+
+Stores per account database and the control database are as in the [architecture store table](../architecture/README.md#local-persistence-and-durability). Additional contracts:
+
+- One database per account ID plus one origin-level control database. Ownership comes from server-issued identity only. The same approved email maps to the same account ID on any device.
+- Reactive projections are keyed by account ID and data revision; account change disposes subscriptions before the next account renders. Projections return only the range/summary a screen needs. A projection emits after each committed command and never for a refused one. No second in-memory health store.
+- Index only what queries need (period start, daily observation date, encounter date).
+- Schema versions are monotonic; released migrations are immutable; every supported old version has a representative fixture. Migrations preserve date strings and unknown/explicit distinctions. A blocked upgrade closes old connections and prompts reload. A failed migration leaves prior data intact and shows a recovery path (retry, export if readable, restore). Never clear a database to recover.
+- Account schema versions are declared in order in `apps/web/src/local/migrations/`, one self-contained file per version (`v<n>.ts`). Opening an account whose upgrade throws returns `migration-failed`; the upgrade transaction aborts and the previous version's data stays readable. Releasing a version adds it to `released.json` with the SHA-256 of its `v<n>.ts` and adds its fixture `fixtures/v<n>.json` (`{ version, stores }`, synthetic data); released versions are the oldest declared ones. `pnpm test` fails when versions do not increase, a released version lacks its fixture, or a released migration file differs from its recorded hash. Until the first production release v1 is unreleased and may change.
+- Request persistent storage where supported and show the result honestly; recommend encrypted export. The storage status is `granted` only when `persist()` resolves true, `not-granted` when it resolves false or rejects, and `unsupported` when the API is missing. Reading the status uses `persisted()`, which never prompts, and only a user action calls `persist()`. The status carries a usage or quota estimate only as the browser reported it. Quota or unavailable storage produces `storage-failed`, never a false saved state.
+- Evicted or fresh account store: offer restore or new history; never reconstruct from the server. Lost control database: require online sign-in.

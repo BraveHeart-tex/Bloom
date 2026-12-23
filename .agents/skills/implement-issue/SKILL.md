@@ -50,7 +50,7 @@ Work **lean** throughout:
 3. **Find the owner and its rules.** Read the files the issue's `## Read` section names, else
    find the owning code with `rg`. Open every spec section, ADR and gate record the issue
    cites, the [GLOSSARY.md](../../../GLOSSARY.md) terms it uses, and the
-   [Testing Decisions](../../../docs/spec/README.md#testing-decisions) section when adding
+   [Testing Decisions](../../../docs/spec/testing.md#testing-decisions) section when adding
    tests. The `## Preserve` list is binding.
    _Done when_ the owner is read and each acceptance criterion maps to the rule that governs
    it.
