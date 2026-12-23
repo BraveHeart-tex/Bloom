@@ -1,6 +1,10 @@
 import type { CalendarDate, DeviceClock } from "@bloom/domain";
 import { Dexie } from "dexie";
-import { openAccountDatabase, openControlDatabase } from "./databases";
+import {
+  accountTables,
+  openAccountDatabase,
+  openControlDatabase,
+} from "./databases";
 import type { Migration } from "./migrations";
 import type {
   AccountDatabase,
@@ -132,17 +136,13 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
       query: (meta: AccountMeta) => Promise<T>,
     ): Promise<QueryResult<T>> {
       try {
-        return await db.transaction(
-          "r",
-          [db.periods, db.meta, db.reminderIntent],
-          async () => {
-            const meta = await db.meta.get("account");
-            if (!isActive() || !usable(meta, accountId)) {
-              return { kind: "fenced" as const };
-            }
-            return { kind: "read" as const, value: await query(meta) };
-          },
-        );
+        return await db.transaction("r", accountTables(db), async () => {
+          const meta = await db.meta.get("account");
+          if (!isActive() || !usable(meta, accountId)) {
+            return { kind: "fenced" as const };
+          }
+          return { kind: "read" as const, value: await query(meta) };
+        });
       } catch (error) {
         return storageFailed(error);
       }

@@ -2,7 +2,16 @@
 
 ### Local commands and their contracts
 
-All health mutations go through commands. Each command: validates input with a boundary schema; checks the active account and the signed-out fence inside the transaction (the fence copy in the account's `meta` record, per the [architecture](../architecture/README.md#local-persistence-and-durability)); reads and writes every affected store in one read-write transaction, including data revision increment and the reminder-dirty marker; uses expected revisions on edits; never awaits network or crypto inside the transaction. Results are discriminated: `committed` (with new revision), `invalid` (field-level reasons), `conflict` (stale revision or overlapping period), `resolution-required` (gap anchoring), `fenced` (signed out or account changed), `storage-failed` (quota/unavailable/interrupted, with a safe code).
+All health mutations go through commands. Each command: validates input with a boundary schema; checks the active account and the signed-out fence inside the transaction (the fence copy in the account's `meta` record, per the [architecture](../architecture/README.md#local-persistence-and-durability)); reads and writes every affected store in one read-write transaction, including data revision increment and the reminder-dirty marker; uses expected revisions on edits; never awaits network or crypto inside the transaction. Results are discriminated: `committed` (with new revision), `invalid` (field-level reasons), `conflict` (stale revision or overlapping period), `resolution-required` (gap anchoring), `fenced` (signed out or account changed), `storage-failed` (with a safe code, below).
+
+`storage-failed` carries only its code, never the error, its name or its message, and a failed command writes nothing whatever the code. Commands, queries, projections and `openAccount` share the codes, checked in this order against the names of the error and its `inner` chain:
+
+| Code | Returned when |
+| --- | --- |
+| `quota-exceeded` | The browser refused the write for lack of space (`QuotaExceededError`) |
+| `unavailable` | The database cannot be opened or used, for example because its connection is closed |
+| `interrupted` | The transaction ended before it committed: `AbortError`, `TransactionInactiveError` or `PrematureCommitError`. Awaiting something other than the database inside a transaction, a programming error, also surfaces as `TransactionInactiveError`, so it returns this code too |
+| `unexpected` | Any other error, such as `TypeError`, `ConstraintError`, `DataError` or `InvalidTableError`; usually a programming error, not a storage condition |
 
 | Command | Notes |
 | --- | --- |
