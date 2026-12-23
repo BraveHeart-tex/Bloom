@@ -87,8 +87,9 @@ review or for the ruleset.
 4. **Wait** with `pnpm pr:wait <n>` in the background and act on its `result`: `passed` hands
    off, unless `mergeState` is `BEHIND`; `failed` means fix and push; `conflict` or `BEHIND`
    means rebase on `origin/main` and push; `head-changed` means push or pull, then wait again.
-   After each push run `pnpm pr:evidence-head <n>` before waiting again. While checks run, edit
-   the description only for evidence.
+   After each push run `pnpm pr:evidence-head <n>` before waiting again: `commit-metadata` fails
+   while the `## Evidence` `Head commit:` names an older commit. While checks run, edit the
+   description only for evidence.
 5. **Hand off** once `Merge check` is green on the current head and the evidence names that
    head: report the PR link, each criterion's evidence and anything unverified.
 6. **The maintainer marks the PR ready for review**; no approval is required. Mergify queues a

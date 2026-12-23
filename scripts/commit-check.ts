@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { attributionLines } from "./lib/commit-message.ts";
+import { evidenceRange } from "./lib/evidence.ts";
 import { commandRunner, type Runner } from "./lib/runner.ts";
 import { runTool } from "./lib/tool.ts";
 
@@ -15,7 +16,8 @@ runs it on every push to main with the push's before and after SHAs, and on a pu
 its base and head SHAs. --body-file also checks a pull request description, read from <path>:
 it has no standalone attribution lines, and its "Removed tests:" list names, each with a reason,
 every *.test.ts(x) file the pull request deletes, or renames to a non-test path, since the merge
-base (docs/agents/verification.md, under Handoff). --title also checks a pull request title, which
+base (docs/agents/verification.md, under Handoff). A \`Head commit:\` line in its \`## Evidence\` section
+names <head>, so a push without pnpm pr:evidence-head fails. --title also checks a pull request title, which
 becomes the squash commit header: one line, at most ${String(TITLE_LIMIT)} characters (GitHub appends " (#<pr>)" and
 commitlint allows 100), passing commitlint. --event-file reads the pull_request event payload at
 <path> and passes without validating when it is Mergify's own merge queue draft: a draft opened by
@@ -158,6 +160,20 @@ function removalProblem(
   return `The pull request deletes test files, or renames them to non-test paths, that its description's \`Removed tests:\` section does not name with a reason (docs/agents/verification.md, under Handoff). List each under a \`Removed tests:\` line as \`- <path>: <reason>\`:\n${indent(undeclared.join("\n"))}`;
 }
 
+const HEAD_LINE = /^Head commit:[ \t]+(\S+)[ \t]*$/;
+
+function staleHeadProblem(body: string, head: string) {
+  const lines = body.split(/\r\n|\n|\r/);
+  const range = evidenceRange(lines);
+  if (!range) return undefined;
+  const named = lines
+    .slice(range.start, range.end)
+    .flatMap((line) => HEAD_LINE.exec(line)?.[1] ?? []);
+  const stale = named.filter((sha) => sha !== head);
+  if (!stale.length) return undefined;
+  return `The pull request description's \`## Evidence\` names Head commit ${stale.join(", ")}, but the pull request head is ${head}. Run pnpm pr:evidence-head <n> after each push.`;
+}
+
 interface PullRequest {
   draft?: unknown;
   user?: { login?: unknown; type?: unknown };
@@ -247,6 +263,8 @@ export function checkCommits(
         );
       const problem = removalProblem(runner, commits, body);
       if (problem) problems.push(problem);
+      const stale = staleHeadProblem(body, commits[1]);
+      if (stale) problems.push(stale);
     }
     if (title !== undefined) {
       const problem = titleProblem(title, lint);

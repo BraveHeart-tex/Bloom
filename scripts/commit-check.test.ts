@@ -528,3 +528,30 @@ test("refuses an event file with no pull request", () => {
     stderr: "event.json holds no pull_request event payload.",
   });
 });
+
+test("fails a description whose Evidence names a commit other than the pull request head", () => {
+  const { options } = fakes(
+    { c1: "feat(#12): add x" },
+    "## Context\n\nHead commit: old0\n\n## Evidence\r\n\r\nHead commit: old1\r\n- Acceptance: x\r\n",
+  );
+
+  expect(
+    checkCommits(["before", "after", "--body-file", "body.md"], options),
+  ).toEqual({
+    status: 1,
+    stderr:
+      "The pull request description's `## Evidence` names Head commit old1, but the pull request head is a0. Run pnpm pr:evidence-head <n> after each push.",
+  });
+});
+
+test.each([
+  ["names the pull request head", "## Evidence\n\nHead commit: a0\n"],
+  ["has no Head commit line", "## Evidence\n\n- Acceptance: x\n"],
+  ["has no Evidence section", "Head commit: old0\n"],
+])("passes a description whose Evidence %s", (_, body) => {
+  const { options } = fakes({ c1: "feat(#12): add x" }, body);
+
+  expect(
+    checkCommits(["before", "after", "--body-file", "body.md"], options),
+  ).toEqual({ status: 0, stdout: "1 commit follows the commit convention." });
+});
