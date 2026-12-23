@@ -127,10 +127,54 @@ jobs:
       - name: Lint workflows with zizmor
         run: '"$RUNNER_TEMP/zizmor" --offline .github/workflows'
       # `pnpm verify` ends with the WebKit tests; WebKit needs system packages the runner lacks.
+      # The Azure mirror sometimes serves them at a crawl that apt's own timeout never catches, so
+      # each attempt has a limit on total time and the second one leaves that mirror out. apt keeps
+      # what the first attempt downloaded. The install has no limit of its own: stopping dpkg
+      # halfway would leave the runner broken.
       - name: Install WebKit's system packages
+        timeout-minutes: 6
+        env:
+          FIRST_ATTEMPT_SECONDS: 90
+          SECOND_ATTEMPT_SECONDS: 180
         run: |
           pnpm install --frozen-lockfile
-          pnpm --filter @bloom/web exec playwright install-deps webkit
+          playwright=apps/web/node_modules/.bin/playwright
+          packages=()
+
+          # Runs apt-get in what is left of the attempt that ends at $deadline.
+          bounded_apt_get() {
+            local left=$((deadline - SECONDS))
+            if [ "$left" -le 0 ]; then return 124; fi
+            sudo timeout --kill-after=5 "$left" apt-get "$@"
+          }
+
+          # The dry run exits 1 both when packages are missing and when it fails, so only the
+          # package list tells them apart.
+          download() {
+            local deadline=$((SECONDS + $1)) report
+            bounded_apt_get update || return
+            if report=$("$playwright" install-deps --dry-run webkit); then return 0; fi
+            packages=($(sed -nE 's/^  ([a-z0-9][a-z0-9.+:-]*)$/\1/p' <<< "$report"))
+            if [ "${#packages[@]}" -eq 0 ]; then
+              echo "::error::playwright install-deps --dry-run listed no packages: $report"
+              return 1
+            fi
+            bounded_apt_get install -y --no-install-recommends --download-only "${packages[@]}"
+          }
+
+          if ! download "$FIRST_ATTEMPT_SECONDS"; then
+            echo "::warning::WebKit's packages did not download in $FIRST_ATTEMPT_SECONDS s; retrying without the Azure mirror"
+            sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
+            cat /etc/apt/apt-mirrors.txt
+            if ! download "$SECOND_ATTEMPT_SECONDS"; then
+              echo "::error::WebKit's packages did not download in $SECOND_ATTEMPT_SECONDS s without the Azure mirror"
+              exit 1
+            fi
+          fi
+          if [ "${#packages[@]}" -gt 0 ]; then
+            sudo apt-get install -y --no-install-recommends --no-download "${packages[@]}"
+          fi
+          "$playwright" install-deps --dry-run webkit
       - run: pnpm verify
       - name: Record the deploy artifact's hash
         id: artifact
