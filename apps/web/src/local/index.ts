@@ -6,5 +6,8 @@ export type {
   LocalStoreOptions,
 } from "./local-store";
 export type { CommandResult, QueryResult } from "./results";
-export { requestPersistentStorage } from "./persistent-storage";
+export {
+  readPersistentStorage,
+  requestPersistentStorage,
+} from "./persistent-storage";
 export type { StorageManagerAccess, StorageStatus } from "./persistent-storage";

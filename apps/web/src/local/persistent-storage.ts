@@ -1,5 +1,6 @@
 export interface StorageManagerAccess {
   readonly persist?: () => Promise<boolean>;
+  readonly persisted?: () => Promise<boolean>;
   readonly estimate?: () => Promise<{
     readonly usage?: number;
     readonly quota?: number;
@@ -23,13 +24,13 @@ function browserStorageManager(): StorageManagerAccess | undefined {
 }
 
 async function persistence(
-  manager: StorageManagerAccess | undefined,
+  ask: (() => Promise<boolean>) | undefined,
 ): Promise<Persistence> {
-  if (typeof manager?.persist !== "function") {
+  if (typeof ask !== "function") {
     return "unsupported";
   }
   try {
-    return (await manager.persist()) ? "granted" : "not-granted";
+    return (await ask()) ? "granted" : "not-granted";
   } catch {
     return "not-granted";
   }
@@ -52,14 +53,27 @@ async function estimate(
   }
 }
 
-export async function requestPersistentStorage(
-  manager: StorageManagerAccess | undefined = browserStorageManager(),
+async function storageStatus(
+  manager: StorageManagerAccess | undefined,
+  ask: (() => Promise<boolean>) | undefined,
 ): Promise<StorageStatus> {
   const [granted, estimated] = await Promise.all([
-    persistence(manager),
+    persistence(ask),
     estimate(manager),
   ]);
   return estimated === undefined
     ? { persistence: granted }
     : { persistence: granted, estimate: estimated };
+}
+
+export function requestPersistentStorage(
+  manager: StorageManagerAccess | undefined = browserStorageManager(),
+): Promise<StorageStatus> {
+  return storageStatus(manager, manager?.persist?.bind(manager));
+}
+
+export function readPersistentStorage(
+  manager: StorageManagerAccess | undefined = browserStorageManager(),
+): Promise<StorageStatus> {
+  return storageStatus(manager, manager?.persisted?.bind(manager));
 }
