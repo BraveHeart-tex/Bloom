@@ -27,8 +27,9 @@ spec, ADR or GLOSSARY.md commit, waits for the user's approval of the exact writ
 
 ## Steps
 
-1. **Inspect.** Read the issue, comments, blockers, parent and siblings, cited spec and ADR
-   sections, the gate record issues it touches
+1. **Inspect.** Start with `pnpm -s issue:context <n>`: the issue, its comments, and its parent,
+   siblings and blockers by title. Open only the related issues that matter, then the cited spec
+   and ADR sections, the gate record issues it touches
    ([gates](../../../docs/agents/evidence.md#where-to-post)), relevant
    [GLOSSARY.md](../../../GLOSSARY.md) entries and nearby code. Identify shipped, stale,
    duplicated, conflicting or externally owned work. Separate missing product decisions from
@@ -76,7 +77,8 @@ spec, ADR or GLOSSARY.md commit, waits for the user's approval of the exact writ
 
 6. **Apply approved writes only.** Publish a split with `pnpm issue:split`
    ([splitting](../../../docs/agents/tickets.md#splitting)); create a single issue with
-   `pnpm issue:create`. Rewrite existing bodies, parents and titles with `pnpm issue:edit` per
+   `pnpm issue:create`. Rewrite existing bodies, parents and titles, with their
+   comment, with `pnpm issue:edit` per
    [changing scope](../../../docs/agents/tickets.md#changing-scope), and change a triage state
    with `pnpm issue:status <n> <label>`. These recipes read their writes back. Commit approved doc edits as `docs(#<n>): subject` per
    [commits](../../../docs/agents/commits.md) and push per

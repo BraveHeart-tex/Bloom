@@ -30,9 +30,10 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 
 | Recipe                                 | Purpose                                                                                     |
 | -------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `pnpm issue:context <n>`               | Print an issue with brief parent, siblings, sub-issues and blockers; changes nothing        |
 | `pnpm issue:start <n>`                 | Refuse a closed or blocked issue, set Status In Progress, print the issue as JSON           |
 | `pnpm issue:create`                    | Lint a ticket body, create the issue with labels, Project fields and relations              |
-| `pnpm issue:edit <n>`                  | Lint and change an issue's body, title, parent or triage state, reading it back             |
+| `pnpm issue:edit <n>`                  | Lint and change an issue's body, title, parent or state, add a comment, read it back        |
 | `pnpm issue:split <manifest>`          | Publish an approved split: parent and slices, filled-in numbers, resumable                  |
 | `pnpm issue:status <n> <label>`        | Make a triage label the only one and set its Project Status, or set Status alone            |
 | `pnpm closeout:pr <pr>`                | Run by the closeout workflow on merge: tick criteria, post evidence, close issue            |

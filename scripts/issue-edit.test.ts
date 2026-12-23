@@ -87,6 +87,54 @@ test("writes nothing when the body fails lint", () => {
   expect(fake.writes()).toEqual([]);
 });
 
+test("posts the comment after the edit and returns its URL, and a rerun does not repeat it", () => {
+  const fake = github({ issues: { 91: issue() } });
+  const args = [
+    "91",
+    ...["--body-file", file("b.md", parentBody), "--parent-ticket"],
+    ...["--comment-file", file("comment.md", "Scope change: why.\n")],
+  ];
+
+  const first = editIssue(args, fake.runner);
+  const rerun = editIssue(args, fake.runner);
+
+  const comment = `${url(91)}#issuecomment-1`;
+  expect(JSON.parse(first.stdout ?? "")).toMatchObject({ comment });
+  expect(JSON.parse(rerun.stdout ?? "")).toMatchObject({ comment });
+  expect(fake.issues.get(91)?.comments).toEqual([
+    { url: comment, body: "Scope change: why." },
+  ]);
+  expect(fake.writes().map(({ args: [, command] }) => command)).toEqual([
+    "edit",
+    "comment",
+    "edit",
+  ]);
+});
+
+test("posts no comment when the edit fails", () => {
+  const fake = github({ issues: { 91: issue() }, fail: "gh issue edit" });
+
+  const outcome = editIssue(
+    ["91", "--title", "T", "--comment-file", file("c.md", "Why.")],
+    fake.runner,
+  );
+
+  expect(outcome.status).toBe(1);
+  expect(fake.issues.get(91)?.comments).toBeUndefined();
+});
+
+test("refuses an empty comment before writing", () => {
+  const fake = github({ issues: { 91: issue() } });
+
+  const outcome = editIssue(
+    ["91", "--title", "T", "--comment-file", file("empty.md", "\n")],
+    fake.runner,
+  );
+
+  expect(outcome).toEqual({ status: 1, stderr: "--comment-file is empty." });
+  expect(fake.writes()).toEqual([]);
+});
+
 test("reports a read-back mismatch", () => {
   const fake = github({ issues: { 91: issue() } });
   const original = fake.runner.text.bind(fake.runner);

@@ -17,13 +17,14 @@ import { type Runner, systemRunner } from "./lib/runner.ts";
 import { lintParent, lintTicket } from "./ticket-lint.ts";
 
 const usage = `Usage: pnpm issue:edit <n> [--body-file <path>] [--parent-ticket] [--title <title>]
-         [--parent <n>] [--state <triage label>]
+         [--parent <n>] [--state <triage label>] [--comment-file <path>]
 
 Changes an existing Bloom issue and reads every change back. --body-file replaces the body after
 it passes pnpm ticket:lint (pnpm ticket:lint --parent with --parent-ticket); nothing is written
 when it fails. --parent makes the issue a sub-issue of <n>, moving it from any other parent.
---state works like pnpm issue:status <n> <triage label>. Prints JSON:
-{ number, url, title, parent, state, status }.`;
+--state works like pnpm issue:status <n> <triage label>. --comment-file posts a comment, such as
+what changed and why, after the other changes are read back; a rerun does not repeat it while it is
+the latest comment. Prints JSON: { number, url, title, parent, state, status, comment }.`;
 
 export interface Edit {
   number: number;
@@ -32,6 +33,7 @@ export interface Edit {
   title?: string | undefined;
   parent?: number | undefined;
   state?: TriageState | undefined;
+  commentFile?: string | undefined;
 }
 
 interface Saved {
@@ -50,6 +52,38 @@ function view(runner: Runner, number: number) {
   ) as Saved;
 }
 
+function comments(runner: Runner, number: number) {
+  const saved = JSON.parse(
+    runner.text("gh", [
+      ...["issue", "view", String(number), "--repo", repo],
+      ...["--json", "comments"],
+    ]),
+  ) as { comments: { url: string; body: string }[] };
+  return saved.comments;
+}
+
+function postComment(runner: Runner, number: number, body: string) {
+  const matches = (comment: { body: string } | undefined) =>
+    comment !== undefined && normalized(comment.body) === normalized(body);
+  const latest = comments(runner, number).at(-1);
+  if (latest && matches(latest)) return latest.url;
+  const url = runner
+    .text(
+      "gh",
+      [
+        ...["issue", "comment", String(number), "--repo", repo],
+        ...["--body-file", "-"],
+      ],
+      body,
+    )
+    .trim();
+  if (!matches(comments(runner, number).find((saved) => saved.url === url)))
+    throw new Error(
+      `Read-back mismatch: #${String(number)} has no comment ${url} with the given body.`,
+    );
+  return url;
+}
+
 export function applyEdit(runner: Runner, edit: Edit) {
   const n = `#${String(edit.number)}`;
   const body =
@@ -63,6 +97,11 @@ export function applyEdit(runner: Runner, edit: Edit) {
         `The body fails pnpm ticket:lint${edit.parentTicket ? " --parent" : ""}:\n- ${problems.join("\n- ")}`,
       );
   }
+  const comment =
+    edit.commentFile === undefined
+      ? undefined
+      : readFileSync(edit.commentFile, "utf8");
+  if (comment?.trim() === "") throw new Error("--comment-file is empty.");
   const title = edit.title?.trim();
   if (edit.title !== undefined && (!title || /[\r\n]/.test(title)))
     throw new Error("--title must be one nonempty line.");
@@ -97,6 +136,9 @@ export function applyEdit(runner: Runner, edit: Edit) {
     title: saved.title,
     parent: saved.parent?.number ?? null,
     ...(edit.state ? { state: edit.state, status } : {}),
+    ...(comment === undefined
+      ? {}
+      : { comment: postComment(runner, edit.number, comment) }),
   };
 }
 
@@ -110,6 +152,7 @@ function parse(args: readonly string[]): Edit {
       title: { type: "string" },
       parent: { type: "string" },
       state: { type: "string" },
+      "comment-file": { type: "string" },
     },
   });
   const [ref, ...rest] = positionals;
@@ -130,11 +173,16 @@ function parse(args: readonly string[]): Edit {
         ? undefined
         : issueNumber(values.parent, "parent"),
     state: state as TriageState | undefined,
+    commentFile: values["comment-file"],
   };
   if (
-    [edit.bodyFile, edit.title, edit.parent, edit.state].every(
-      (value) => value === undefined,
-    )
+    [
+      edit.bodyFile,
+      edit.title,
+      edit.parent,
+      edit.state,
+      edit.commentFile,
+    ].every((value) => value === undefined)
   )
     throw new Error(`Nothing to change.\n\n${usage}`);
   return edit;

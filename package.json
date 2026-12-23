@@ -25,6 +25,7 @@
     "test": "vitest run",
     "test:browser": "pnpm --filter @bloom/web test:browser",
     "test:related": "node scripts/test-related.ts",
+    "issue:context": "node scripts/issue-context.ts",
     "issue:start": "node scripts/issue-start.ts",
     "issue:finish": "node scripts/issue-finish.ts",
     "issue:create": "node scripts/issue-create.ts",

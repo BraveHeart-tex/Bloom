@@ -18,9 +18,10 @@ Use the `gh` CLI from this repository.
   `pnpm ticket:lint --parent`. Publish a parent with its slices through `pnpm issue:split`
   ([splitting](tickets.md#splitting)). Create an area map issue with `gh issue create`.
 - Edit an existing ticket: `pnpm issue:edit <n>` with `--body-file` (plus `--parent-ticket` for a
-  parent), `--title`, `--parent` or `--state`. It lints the body before writing, moves the
-  issue to the new parent, and reads every change back.
-- Read: `gh issue view <number> --json number,title,body,labels,comments`.
+  parent), `--title`, `--parent`, `--state` or `--comment-file`. It lints the
+  body before writing, moves the issue to the new parent, and reads every change back.
+- Read an issue and its relations: `pnpm -s issue:context <number>`. One issue only:
+  `gh issue view <number> --json number,title,body,labels,comments`.
 - List: `gh issue list --state open --json number,title,labels`
   with appropriate label filters.
 - Comment: `gh issue comment <number> --body-file <path>`.

@@ -11,6 +11,7 @@ export interface Saved {
   labels: string[];
   parent: number | null;
   blockedBy: number[];
+  comments?: { url: string; body: string }[];
 }
 
 export function github(
@@ -45,7 +46,7 @@ export function github(
   const { runner, calls } = fakeRunner([
     [
       "",
-      ({ line, args }) => {
+      ({ line, args, input }) => {
         if (fail && line.includes(fail)) {
           fail = undefined;
           throw new Error(`${line.slice(0, 40)} failed: injected`);
@@ -76,7 +77,18 @@ export function github(
             labels: saved.labels.map((name) => ({ name })),
             parent: saved.parent ? { number: saved.parent } : null,
             blockedBy: { nodes: saved.blockedBy.map((n) => ({ number: n })) },
+            comments: saved.comments ?? [],
           });
+        }
+        if (line.startsWith("gh issue comment")) {
+          const number = Number(args[2]);
+          const saved = issues.get(number);
+          if (!saved)
+            throw new Error("gh issue comment failed: Could not resolve");
+          const comments = (saved.comments ??= []);
+          const link = `${url(number)}#issuecomment-${String(comments.length + 1)}`;
+          comments.push({ url: link, body: (input ?? "").trimEnd() });
+          return `${link}\n`;
         }
         if (line.startsWith("gh issue edit")) {
           const saved = issues.get(Number(args[2]));
@@ -188,7 +200,7 @@ export function github(
   ]);
   const writes = () =>
     calls.filter(({ line }) =>
-      /^gh (?:issue (?:create|edit)|api --method|project item-(?:add|edit))/.test(
+      /^gh (?:issue (?:create|edit|comment)|api --method|project item-(?:add|edit))/.test(
         line,
       ),
     );
