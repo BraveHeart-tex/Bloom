@@ -261,10 +261,12 @@ Use one pnpm workspace without a separate build orchestrator. Web imports domain
 
 `eslint.config.js` enforces these rules over the paths above, whether or not a folder exists yet, and `scripts/eslint-boundaries.test.ts` fails if a rule stops firing. Paths it relies on:
 
-- Domain may import only its own modules and `temporal-polyfill`; its tests may also import `vitest` and `fast-check`. Domain code outside tests and `test-support/` uses no `Date` global and no `getTime`/`valueOf` arithmetic.
+- Domain may import only its own modules and `temporal-polyfill`; its tests may also import `vitest` and `fast-check`. Domain code outside tests and `test-support/` uses no `Date` global and no `getTime`/`valueOf` arithmetic. No domain file, tests included, reads `Temporal.Now`, `Math.random` or `performance.now`.
+- Only `packages/domain/src/calendar-date.ts` casts to `CalendarDate`; `apps/**` and the rest of `packages/**`, tests included, get one from a domain function.
 - Web code outside `local/`, feature views, `backup/` and the app shell included, imports local commands and queries from the `local/` root only, never a deeper `local/` path or Dexie ([ADR 0011](../adr/0011-one-way-at-each-boundary.md)).
+- In `apps/web/src/**`, only `local/` uses `localStorage`, `sessionStorage`, `indexedDB` or `document.cookie`; only `local/` and `pwa/` use `caches`; only `api/` and `pwa/` call `fetch`; and nothing uses `XMLHttpRequest`, `WebSocket`, `EventSource` or `navigator.sendBeacon`.
 - Code in `apps/**`, tests included, reads no real clock or randomness outside the composition roots `apps/web/src/local/local-store.ts` and `apps/api/src/index.ts`; `apps/**` and `packages/**` use no `console`; and a `switch` on a union handles every member without a `default` standing in.
-- Test files may not skip or focus a test, leave a test without an assertion (`expect`, `expectTypeOf`, or the `expectBlocked`/`expectAllowed` guardrail helpers), assert conditionally or outside a test, or repeat a title (`@vitest/eslint-plugin`).
+- Test files may not skip, focus, conditionally run or expect the failure of a test, use a snapshot matcher, leave a test without an assertion (`expect`, `expectTypeOf`, or the `expectBlocked`/`expectAllowed` guardrail helpers), assert conditionally or outside a test, or repeat a title (`@vitest/eslint-plugin`). Playwright files in `apps/web/browser-tests/` may not use `skip`, `fixme`, `fail`, `only` or a snapshot or screenshot matcher; `page.screenshot()` is allowed.
 - Web code outside `reminders/` imports the coordinator from the `reminders/` root only. It never imports `firebase`, so the FCM adapter stays inside `reminders/`. Reminder-instruction schemas live at `@bloom/contracts/reminders`, so only `reminders/` and the API can import them.
 - Deep imports through any folder named `local` or `reminders` count as reaching those internals, so web code uses neither name for another folder.
 

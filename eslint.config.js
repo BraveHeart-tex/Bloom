@@ -83,7 +83,126 @@ const clockAndRandomness = [
   { object: "performance", property: "now" },
   { property: "randomUUID" },
   { property: "getRandomValues" },
+  { property: "Now" },
 ].map((restriction) => ({ ...restriction, message: compositionRootsOnly }));
+
+const dateConstruction = ["NewExpression", "CallExpression"].map((call) => ({
+  selector: `${call}[callee.name='Date']`,
+  message: compositionRootsOnly,
+}));
+
+const domainAmbientInputs = [
+  { property: "Now" },
+  { object: "Math", property: "random" },
+  { object: "performance", property: "now" },
+].map((restriction) => ({
+  ...restriction,
+  message:
+    "Domain reads no ambient time or randomness: take the value or a DeviceClock as a parameter.",
+}));
+
+const domainSyntax = [
+  {
+    selector:
+      "BinaryExpression > CallExpression[callee.property.name=/^(getTime|valueOf)$/]",
+    message:
+      "No elapsed-millisecond date arithmetic: use the CalendarDate interface.",
+  },
+  {
+    selector: "ImportExpression",
+    message: "Domain loads no modules at runtime.",
+  },
+];
+
+const forgedDates = [
+  {
+    selector:
+      ":matches(TSAsExpression, TSTypeAssertion) > .typeAnnotation Identifier[name='CalendarDate']",
+    message:
+      "A cast forges a CalendarDate that was never checked: call parseCalendarDate or another @bloom/domain function that returns one.",
+  },
+];
+
+/** @param {string[]} paths @param {string} names */
+const anyNamed = (paths, names) =>
+  `:matches(${paths.map((path) => `[${path}.name=/^(${names})$/]`).join(", ")})`;
+
+const memberOwners = ["object", "object.object", "object.object.object"];
+
+const snapshots = [
+  {
+    selector:
+      "MemberExpression[property.name=/^(toMatch(Inline|File|Aria)?Snapshot|toThrowErrorMatching(Inline)?Snapshot|toHaveScreenshot)$/]",
+    message:
+      "A snapshot is accepted without stating what must hold: assert the specific behavior.",
+  },
+];
+
+const vitestShortcuts = [
+  {
+    selector: `MemberExpression[property.name=/^(skipIf|runIf|todo|fails)$/]${anyNamed(memberOwners, "test|it|describe")}`,
+    message:
+      "A test runs everywhere and passes: fix or delete it instead of disabling it.",
+  },
+  {
+    selector: `CallExpression${anyNamed(["callee", "callee.object", "callee.object.object", "callee.callee.object", "callee.callee.object.object"], "test|it|describe")} > ObjectExpression > Property[key.name='fails']`,
+    message:
+      "A test runs everywhere and passes: fix or delete it instead of expecting it to fail.",
+  },
+  ...snapshots,
+];
+
+const playwrightShortcuts = [
+  {
+    selector: `MemberExpression[property.name=/^(skip|fixme|fail|only)$/]${anyNamed(memberOwners, "test")}`,
+    message:
+      "A browser test runs on every run and passes: fix or delete it instead of skipping, focusing or expecting it to fail.",
+  },
+  ...snapshots,
+];
+
+const webStorage = ["localStorage", "sessionStorage", "indexedDB"].map(
+  (name) => ({
+    name,
+    message:
+      "Only apps/web/src/local/ uses browser storage; call the local command/query interface instead.",
+  }),
+);
+const cacheStorage = [
+  {
+    name: "caches",
+    message:
+      "Only apps/web/src/pwa/ and apps/web/src/local/ use Cache Storage.",
+  },
+];
+const fetching = [
+  {
+    name: "fetch",
+    message:
+      "Only apps/web/src/api/ and apps/web/src/pwa/ call fetch; use the API client instead.",
+  },
+];
+const otherTransportMessage =
+  "Web code reaches the network only through fetch in apps/web/src/api/ and apps/web/src/pwa/.";
+const otherTransports = ["XMLHttpRequest", "WebSocket", "EventSource"].map(
+  (name) => ({ name, message: otherTransportMessage }),
+);
+const beacons = [{ property: "sendBeacon", message: otherTransportMessage }];
+const cookies = [
+  {
+    property: "cookie",
+    message:
+      "Web code reads and writes no cookies; the session cookie is HttpOnly and set by the API.",
+  },
+];
+
+/** @param {{ name: string, message: string }[][]} globals @returns {import("eslint").Linter.RulesRecord} */
+const webGlobals = (...globals) => ({
+  "no-restricted-globals": [
+    "error",
+    { globals: globals.flat(), checkGlobalObject: true },
+  ],
+});
 
 const testAssertions = [
   "expect",
@@ -131,6 +250,11 @@ export default defineConfig(
     },
   },
   {
+    name: "bloom/forged-dates",
+    files: ["apps/**", "packages/**"],
+    rules: { "no-restricted-syntax": ["error", ...forgedDates] },
+  },
+  {
     name: "bloom/domain-boundary",
     files: ["packages/domain/**"],
     rules: {
@@ -139,6 +263,7 @@ export default defineConfig(
         { patterns: [domainImports(["temporal-polyfill"])] },
       ],
       "no-restricted-globals": ["error", ...domainGlobals],
+      "no-restricted-properties": ["error", ...domainAmbientInputs],
     },
   },
   {
@@ -175,20 +300,13 @@ export default defineConfig(
             "Health dates are CalendarDate values with Temporal arithmetic: no Date parsing, Date.now or millisecond arithmetic.",
         },
       ],
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector:
-            "BinaryExpression > CallExpression[callee.property.name=/^(getTime|valueOf)$/]",
-          message:
-            "No elapsed-millisecond date arithmetic: use the CalendarDate interface.",
-        },
-        {
-          selector: "ImportExpression",
-          message: "Domain loads no modules at runtime.",
-        },
-      ],
+      "no-restricted-syntax": ["error", ...domainSyntax, ...forgedDates],
     },
+  },
+  {
+    name: "bloom/calendar-date-constructor",
+    files: ["packages/domain/src/calendar-date.ts"],
+    rules: { "no-restricted-syntax": ["error", ...domainSyntax] },
   },
   {
     name: "bloom/api-boundary",
@@ -244,18 +362,50 @@ export default defineConfig(
     ignores: ["apps/web/src/local/local-store.ts", "apps/api/src/index.ts"],
     rules: {
       "no-restricted-properties": ["error", ...clockAndRandomness],
-      "no-restricted-syntax": [
+      "no-restricted-syntax": ["error", ...dateConstruction, ...forgedDates],
+    },
+  },
+  {
+    name: "bloom/web-global-objects",
+    files: ["apps/web/src/**"],
+    languageOptions: { globals: { window: "readonly", self: "readonly" } },
+  },
+  {
+    name: "bloom/web-storage-and-network",
+    files: ["apps/web/src/**"],
+    ignores: ["apps/web/src/local/**"],
+    rules: {
+      ...webGlobals(webStorage, cacheStorage, fetching, otherTransports),
+      "no-restricted-properties": [
         "error",
-        {
-          selector: "NewExpression[callee.name='Date']",
-          message: compositionRootsOnly,
-        },
-        {
-          selector: "CallExpression[callee.name='Date']",
-          message: compositionRootsOnly,
-        },
+        ...clockAndRandomness,
+        ...cookies,
+        ...beacons,
       ],
     },
+  },
+  {
+    name: "bloom/web-local-network",
+    files: ["apps/web/src/local/**"],
+    rules: {
+      ...webGlobals(fetching, otherTransports),
+      "no-restricted-properties": ["error", ...clockAndRandomness, ...beacons],
+    },
+  },
+  {
+    name: "bloom/web-composition-root-network",
+    files: ["apps/web/src/local/local-store.ts"],
+    rules: { "no-restricted-properties": ["error", ...beacons] },
+  },
+  {
+    name: "bloom/web-api-storage-and-network",
+    files: ["apps/web/src/api/**"],
+    rules: webGlobals(webStorage, cacheStorage, otherTransports),
+  },
+  {
+    name: "bloom/web-pwa-storage-and-network",
+    files: ["apps/web/src/pwa/**"],
+    rules: webGlobals(webStorage, otherTransports),
   },
   {
     name: "bloom/no-console",
@@ -303,6 +453,31 @@ export default defineConfig(
       "vitest/no-conditional-expect": "error",
       "vitest/no-identical-title": "error",
       "vitest/no-standalone-expect": "error",
+      "no-restricted-syntax": ["error", ...vitestShortcuts, ...forgedDates],
+    },
+  },
+  {
+    name: "bloom/app-test-shortcuts",
+    files: ["apps/**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...vitestShortcuts,
+        ...dateConstruction,
+        ...forgedDates,
+      ],
+    },
+  },
+  {
+    name: "bloom/browser-test-shortcuts",
+    files: ["apps/web/browser-tests/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...playwrightShortcuts,
+        ...dateConstruction,
+        ...forgedDates,
+      ],
     },
   },
 );
