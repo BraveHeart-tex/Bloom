@@ -77,7 +77,8 @@ Work **lean** throughout:
    _Done when_ every changed file is read in the diff, every criterion points to code plus its
    evidence, and every finding is fixed or rejected with a one-line reason.
 
-7. **Verify locally.** With no edits in progress, run `pnpm verify` in the background.
+7. **Verify locally.** With no edits in progress, run `pnpm verify > <log> 2>&1` as the
+   whole background command, so its exit code is the verdict. Commit in a later call, once it is 0.
    _Done when_ it exits 0 on the final tree. A failure returns to step 5.
 
 8. **Commit and open the PR.** Commit per [commits](../../../docs/agents/commits.md) as
