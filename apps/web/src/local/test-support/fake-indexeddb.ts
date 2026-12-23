@@ -1,9 +1,21 @@
+import { Dexie } from "dexie";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { localClock } from "@bloom/domain/test-support/calendar-dates";
 import { openAccountDatabase, openControlDatabase } from "../databases";
 import type { IndexedDbAccess } from "../databases";
 import { openLocalStore } from "../index";
 import type { AccountSession, LocalStore, LocalStoreOptions } from "../index";
+
+function letLiveQueryRunWithoutABrowserIndexedDb(): void {
+  if (!("indexedDB" in globalThis)) {
+    Object.assign(Dexie.dependencies, {
+      indexedDB: new IDBFactory(),
+      IDBKeyRange,
+    });
+  }
+}
+
+letLiveQueryRunWithoutABrowserIndexedDb();
 
 export const testAccountId = "account-test-1";
 
