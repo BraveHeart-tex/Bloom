@@ -3,8 +3,13 @@ import { expect, test } from "vitest";
 import type { Result } from "./lib/runner.ts";
 import type { StepSeeds } from "./lib/seeds.ts";
 import { registry as seeded } from "./seeds/index.ts";
-import { verifySeeds } from "./verify-seeds.ts";
 import { fakeRunner } from "./test-support/fake-runner.ts";
+import { classifyDiff } from "./verify-mode.ts";
+import {
+  appliedSeedVariable,
+  staleSeeds,
+  verifySeeds,
+} from "./verify-seeds.ts";
 
 const verify =
   "pnpm install --frozen-lockfile && pnpm format:check && pnpm lint";
@@ -428,4 +433,83 @@ test("registers seeds for every step of the repository's pnpm verify", () => {
   ) as { scripts: { verify: string } };
 
   expect(seeded.map(({ step }) => step)).toEqual(scripts.verify.split(" && "));
+});
+
+const repositoryFile = (path: string) =>
+  readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+test("every registered seed applies to the working tree", () => {
+  expect(
+    staleSeeds(seeded, repositoryFile, process.env[appliedSeedVariable]),
+  ).toEqual([]);
+});
+
+const twoFinds: StepSeeds[] = [
+  {
+    step: "pnpm lint",
+    seeds: [
+      {
+        name: "First",
+        change: "a",
+        edits: [{ file: "src/a.ts", find: "one", replace: "" }],
+      },
+      {
+        name: "Second",
+        change: "b",
+        edits: [
+          { file: "src/new.ts", create: "export {};\n" },
+          { file: "src/b.ts", find: "two", replace: "" },
+        ],
+      },
+    ],
+  },
+];
+
+test("names the seed and file when find text does not occur exactly once", () => {
+  const read = (path: string) =>
+    path === "src/a.ts" ? "no match" : "two and two";
+
+  expect(staleSeeds(twoFinds, read)).toEqual([
+    "First: src/a.ts must contain the seed's find text exactly once, found 0. Update the seed.",
+    "Second: src/b.ts must contain the seed's find text exactly once, found 2. Update the seed.",
+  ]);
+});
+
+test("exempts only the seed that verify:seeds is applying", async () => {
+  const repo = repository(verifyOutput);
+  await verifySeeds(registry, {}, repo.deps);
+  const read = () => "no match";
+
+  expect(
+    repo.calls
+      .filter((call) => call.command === "pnpm")
+      .map((call) => call.env),
+  ).toEqual([
+    { [appliedSeedVariable]: "Format" },
+    { [appliedSeedVariable]: "Lint" },
+  ]);
+  expect(staleSeeds(twoFinds, read, "First")).toEqual([
+    expect.stringMatching(/^Second: src\/b\.ts /),
+  ]);
+  expect(staleSeeds(twoFinds, read, undefined)).toHaveLength(2);
+});
+
+test("registers each seed under a unique name", () => {
+  const names = seeded.flatMap(({ seeds }) => seeds.map(({ name }) => name));
+
+  expect(names).toEqual([...new Set(names)]);
+});
+
+test("no registered seed finds text in a file that Markdown mode allows", () => {
+  const found = seeded.flatMap(({ seeds }) =>
+    seeds.flatMap(({ name, edits }) =>
+      edits.flatMap((edit) => ("find" in edit ? [{ name, ...edit }] : [])),
+    ),
+  );
+  const markdownOnly = found.filter(
+    ({ file }) =>
+      classifyDiff(`:100644 100644 a1 b2 M\0${file}\0`).mode === "markdown",
+  );
+
+  expect(markdownOnly.map(({ name, file }) => `${name}: ${file}`)).toEqual([]);
 });

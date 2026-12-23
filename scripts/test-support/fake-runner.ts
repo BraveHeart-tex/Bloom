@@ -14,6 +14,7 @@ interface Call {
   args: readonly string[];
   input: string | undefined;
   line: string;
+  env?: Readonly<Record<string, string>> | undefined;
 }
 
 export interface FakeProcess extends Process {
@@ -30,8 +31,10 @@ export function fakeRunner(routes: [match: string, reply: Reply][]) {
     command: Command,
     args: readonly string[],
     input?: string,
+    env?: Readonly<Record<string, string>>,
   ) => {
-    const call = { command, args, input, line: [command, ...args].join(" ") };
+    const line = [command, ...args].join(" ");
+    const call = { command, args, input, line, env };
     calls.push(call);
     const route = routes.find(([match]) => call.line.includes(match));
     if (!route) throw new Error(`Unexpected call: ${call.line.slice(0, 200)}`);
@@ -84,8 +87,8 @@ export function fakeRunner(routes: [match: string, reply: Reply][]) {
       started.push(process);
       return process;
     },
-    run(command, args) {
-      const reply = answer(command, args);
+    run(command, args, _signal, env) {
+      const reply = answer(command, args, undefined, env);
       if (typeof reply === "string")
         return Promise.resolve({ status: 0, output: reply });
       if (reply instanceof Uint8Array)

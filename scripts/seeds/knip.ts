@@ -45,8 +45,8 @@ export const knip: StepSeeds = {
       edits: [
         {
           file: "packages/domain/src/index.ts",
-          find: "export {};\n",
-          replace: seeded,
+          find: 'export type { Invalid } from "./validation";\n',
+          replace: `export type { Invalid } from "./validation";\n\n${seeded}`,
         },
         {
           file: "packages/domain/src/index.test.ts",
