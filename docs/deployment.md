@@ -7,7 +7,7 @@ Bloom has two remote environments, development and production ([ADR 0009](adr/00
 | development | `development`      | `bloom-dev`  | `bloom-dev.borakaraca.dev` | `bloom-dev`  | `deploy.yml`, on each runtime merge    |
 | production  | `production`       | `bloom-prod` | `bloom.borakaraca.dev`     | `bloom-prod` | `promote.yml`, on an approved dispatch |
 
-`apps/api/wrangler.jsonc` holds each environment's config under `env.dev` and `env.prod`: Worker name, custom domain, `DB` bound to that environment's own D1 database, and `workers_dev: false` and `preview_urls: false`, so neither Worker answers on `*.workers.dev` or a preview URL. Remote development is staging: it never receives real health fixtures or production destinations.
+`apps/api/wrangler.jsonc` holds each environment's config under `env.dev` and `env.prod`: Worker name, `DB` bound to that environment's own D1 database, and `workers_dev: false` and `preview_urls: false`, so neither Worker answers on `*.workers.dev` or a preview URL. The custom domains are attached in the Cloudflare dashboard, not declared there: a declared domain makes Wrangler sync it on every deploy, which needs zone access the tokens do not have. Remote development is staging: it never receives real health fixtures or production destinations.
 
 ## The artifact
 
@@ -44,6 +44,7 @@ Migrations land before the version that needs them, so a backend change is live 
 These steps are the maintainer's. The pipeline refuses to deploy until they are done and `DEPLOY_SETUP_CONFIRMED` is set.
 
 - **Cloudflare tokens:** create one API token per environment with only Account, Workers Scripts, Edit and Account, D1, Edit on this account. Cloudflare scopes these permissions per account, not per Worker. The split gives separate rotation and audit, not isolation between the two Workers.
+- **Custom domains:** in the Cloudflare dashboard, attach each environment's domain to its Worker under the Worker's domain settings. Do not add `routes` to `apps/api/wrangler.jsonc`. Deploys leave the attached domain alone, and smoke fails if it is missing.
 - **`development` environment:** deploys only from `main` (deployment branch policy, selected branches, `main`), has no required reviewer, and holds the dev token as the environment secret `CLOUDFLARE_API_TOKEN` and the account ID as the variable `CLOUDFLARE_ACCOUNT_ID`.
 - **`production` environment:** deploys only from `main`, has the maintainer as a required reviewer with self-review allowed, and holds the prod token as `CLOUDFLARE_API_TOKEN` and the variable `CLOUDFLARE_ACCOUNT_ID`.
 - **No repository secrets:** `gh secret list` prints nothing. Pull-request workflows name no environment, and the main-only branch policy refuses any job that does.
@@ -64,7 +65,7 @@ scripts/gh.sh run view <run-id> --log-failed
 - **preflight:** missing configuration, `DEPLOY_SETUP_CONFIRMED` not `true`, or an artifact whose hash does not match. Nothing changed.
 - **bookmark:** the token cannot read the database, or Cloudflare returned no valid bookmark. Nothing changed.
 - **migrations:** some migrations may have applied. The previous Worker version still serves, so check that it runs on the new schema. See Failure and recovery.
-- **deploy:** migrations have applied, and the previous version still serves.
+- **deploy:** migrations have applied. The previous version still serves unless the log shows `Uploaded bloom-<env>`; after that line the new version is probably live, though smoke did not run.
 - **smoke:** the new version is live. Check what the custom domain serves before acting.
 
 Agents diagnose a failed run and fix it with a new commit. Reruns, dispatches and manual recovery are the maintainer's.
