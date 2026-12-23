@@ -29,6 +29,7 @@ const recipes = {
   "links-check.ts": "pnpm links:check",
   "types-check.ts": "pnpm types:check",
   "worktree.ts": "pnpm worktree",
+  "verify-tree.ts": "node scripts/verify-tree.ts",
 };
 
 test.each(Object.entries(recipes))(

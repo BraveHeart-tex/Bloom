@@ -22,7 +22,9 @@ rejects a direct push and requires `Merge check`, so a change is checked before 
    These are iteration aids, never the gate.
 
 2. **Before every push**, run `pnpm verify` on the final tree, with no edits in progress, and
-   push only on exit 0. An environment blocker is not a pass: report the blocked check and do
+   push only on exit 0. Run it as a whole command: a trailing `echo` or `tail` replaces its exit
+   code. A pass records the tree it checked, and the `pre-push` hook refuses a commit whose tree
+   has none; it is a local safeguard, CI is the gate. An environment blocker is not a pass: report the blocked check and do
    not push. Check the branch's commit messages with `pnpm commit:check origin/main HEAD`.
 
 3. **Push the branch** and open or update its pull request ([handoff](#handoff)). Never push
