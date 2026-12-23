@@ -92,7 +92,7 @@
         }
       ],
       "notScanned": [
-        "Destinations inside tools that CI runs, which no repository file names: the Actions runner fetching pinned actions, gh calling the GitHub API, pnpm install fetching the npm registry, actions/setup-node fetching Node.js, wrangler calling the Cloudflare API, and Playwright downloading its pinned WebKit build and that build's Ubuntu packages for pnpm test:browser. Their exact hosts are not verified here; #65 verifies the deployed environments.",
+        "Destinations inside tools that CI runs, which no repository file names: the Actions runner fetching pinned actions, gh calling the GitHub API, pnpm install fetching the npm registry, actions/setup-node fetching Node.js, wrangler calling the Cloudflare API, Playwright downloading its pinned WebKit build for pnpm test:browser, and apt-get downloading that build's Ubuntu packages from the runner image's mirror list, from which verify.yml removes the Azure mirror on a retry. Their exact hosts are not verified here; #65 verifies the deployed environments.",
         "Test files, which use example URLs as data and fake every outbound transport."
       ]
     }
