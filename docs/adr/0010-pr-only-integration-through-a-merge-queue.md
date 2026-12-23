@@ -22,5 +22,5 @@ A completing PR carries exactly one `Complete Bloom issue: #<n>` line and a none
 - Required checks block a change before it lands, which restores the "required checks" part of ADR 0004's source protection. O1's protected integration item is: the ruleset requires a PR and `Merge check`.
 - `pnpm verify` stays the single verification entry point. CI runs it unchanged on every PR and on every push to `main`.
 - Each merge to `main` starts a `verify` run, and a newer merge cancels an older one. To finish an issue on a cancelled commit, rerun that run with `gh run rerun`.
-- No recipe skips or weakens a gate: no `--no-verify`, no force push, no bypass of the queue.
+- No recipe skips or weakens a gate: no `--no-verify`, no force push to `main`, no bypass of the queue. Rebasing a PR branch on `origin/main` rewrites only that branch: `pnpm pr:rebase` pushes it with a lease on the PR's last head after a green `pnpm verify`, and CI checks the new head again before `Merge check` passes.
 - Fork and other untrusted PR jobs still receive no secrets.
