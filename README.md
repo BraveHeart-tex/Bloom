@@ -28,29 +28,30 @@ A merge to `main` that changes more than allowlisted Markdown deploys its verifi
 
 Deterministic scripts for recurring work. Each prints its usage with `--help`. The agent skills in [.agents/skills](.agents/skills/) (`triage-issue`, `plan-issue-run`, `implement-issue`, and `design-ticket` for designs) run them in order, and `pr-review` reviews a PR for what CI cannot check; the workflow is in [tickets](docs/agents/tickets.md) and [verification](docs/agents/verification.md). Work lands only through a draft PR that the maintainer marks ready and the Mergify merge queue squash-merges ([ADR 0010](docs/adr/0010-pr-only-integration-through-a-merge-queue.md)).
 
-| Recipe                                 | Purpose                                                                           |
-| -------------------------------------- | --------------------------------------------------------------------------------- |
-| `pnpm issue:start <n>`                 | Refuse a closed or blocked issue, set Status In Progress, print the issue as JSON |
-| `pnpm issue:create`                    | Lint a ticket body, create the issue with labels, Project fields and relations    |
-| `pnpm issue:edit <n>`                  | Lint and change an issue's body, title, parent or triage state, reading it back   |
-| `pnpm issue:split <manifest>`          | Publish an approved split: parent and slices, filled-in numbers, resumable        |
-| `pnpm issue:status <n> <label>`        | Make a triage label the only one and set its Project Status, or set Status alone  |
-| `pnpm closeout:pr <pr>`                | Run by the closeout workflow on merge: tick criteria, post evidence, close issue  |
-| `pnpm issue:finish <n>`                | Close work with no PR: tick criteria, post or reuse evidence, close issue         |
-| `pnpm ticket:lint [--parent] <file>`   | Check a ticket or tracking-parent body against the template                       |
-| `pnpm test:related <files>`            | Run the tests that reach the given files (iteration aid)                          |
-| `pnpm lint:changed <base>`             | Format-check and lint files changed since a base (iteration aid)                  |
-| `pnpm commit:check <base> <head>`      | Check commit messages against the commit convention                               |
-| `pnpm evidence:post <n>`               | Post an evidence entry, optionally linked from a gate record issue                |
-| `pnpm bundle:check`                    | Fail when the built API Worker bundles health-domain code (a `pnpm verify` step)  |
-| `pnpm artifact:check`                  | Fail when the built artifact has remote scripts, banned SDKs or secrets (verify)  |
-| `pnpm outbound:check`                  | Fail when code names a destination outside its runtime allowlist (verify)         |
-| `pnpm types`                           | Regenerate the Worker `Env` type in `apps/api/worker-configuration.d.ts`          |
-| `pnpm types:check`                     | Fail when that file differs from a fresh `wrangler types` (verify)                |
-| `pnpm verify:seeds`                    | Prove each `pnpm verify` step fails on a seeded violation                         |
-| `pnpm verify:mode`                     | Select the CI `verify` mode, Markdown or full, from a pull request's diff         |
-| `pnpm deploy:guard`                    | Refuse a deploy superseded on `main` by more than allowlisted Markdown            |
-| `pnpm pr:evidence`, `pr:evidence-head` | Validate a PR's title and evidence before `gh pr create`, refresh after a push    |
-| `pnpm pr:wait [pr]`                    | Wait for a PR's checks and print the result                                       |
-| `pnpm merge:check`                     | The PR `Merge check` CI job: metadata and exact-head `verify` in one mode passed  |
-| `pnpm worktree <n>`, `--prune-closed`  | Create `../bloom-<n>` off origin/main; remove landed, closed-issue worktrees      |
+| Recipe                                 | Purpose                                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `pnpm issue:start <n>`                 | Refuse a closed or blocked issue, set Status In Progress, print the issue as JSON           |
+| `pnpm issue:create`                    | Lint a ticket body, create the issue with labels, Project fields and relations              |
+| `pnpm issue:edit <n>`                  | Lint and change an issue's body, title, parent or triage state, reading it back             |
+| `pnpm issue:split <manifest>`          | Publish an approved split: parent and slices, filled-in numbers, resumable                  |
+| `pnpm issue:status <n> <label>`        | Make a triage label the only one and set its Project Status, or set Status alone            |
+| `pnpm closeout:pr <pr>`                | Run by the closeout workflow on merge: tick criteria, post evidence, close issue            |
+| `pnpm issue:finish <n>`                | Close work with no PR: tick criteria, post or reuse evidence, close issue                   |
+| `pnpm ticket:lint [--parent] <file>`   | Check a ticket or tracking-parent body against the template                                 |
+| `pnpm test:related <files>`            | Run the tests that reach the given files (iteration aid)                                    |
+| `pnpm lint:changed <base>`             | Format-check and lint files changed since a base (iteration aid)                            |
+| `pnpm commit:check <base> <head>`      | Check commit messages against the commit convention                                         |
+| `pnpm evidence:post <n>`               | Post an evidence entry, optionally linked from a gate record issue                          |
+| `pnpm bundle:check`                    | Fail when the built API Worker bundles health-domain code (a `pnpm verify` step)            |
+| `pnpm artifact:check`                  | Fail when the built artifact has remote scripts, banned SDKs or secrets (verify)            |
+| `pnpm outbound:check`                  | Fail when code names a destination outside its runtime allowlist (verify)                   |
+| `pnpm types`                           | Regenerate the Worker `Env` type in `apps/api/worker-configuration.d.ts`                    |
+| `pnpm types:check`                     | Fail when that file differs from a fresh `wrangler types` (verify)                          |
+| `pnpm verify:seeds`                    | Prove each `pnpm verify` step fails on a seeded violation                                   |
+| `pnpm verify:mode`                     | Select the CI `verify` mode, Markdown or full, from a pull request's diff                   |
+| `pnpm deploy:guard`                    | Refuse a deploy superseded on `main` by more than allowlisted Markdown                      |
+| `pnpm pr:evidence`, `pr:evidence-head` | Validate a PR's title and evidence before `gh pr create`, refresh after a push              |
+| `pnpm pr:context <pr>`                 | Print what a PR review reads: checks, file kinds, linked issue, filtered diff               |
+| `pnpm pr:wait [pr]`                    | Wait for a PR's checks and print the result                                                 |
+| `pnpm merge:check`                     | The PR `Merge check` CI job: metadata and exact-head `verify` in one mode passed            |
+| `pnpm worktree <n>`, `--prune-closed`  | Create `.claude/worktrees/issue-<n>` off origin/main; remove landed, closed-issue worktrees |

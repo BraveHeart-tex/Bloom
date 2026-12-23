@@ -60,8 +60,8 @@ implementation sessions.
    Add issue-specific guidance only where it prevents a likely mistake: a scope limit, a
    Preserve item that is easy to break, a spec rule to rewrite, the gate an evidence entry
    counts toward. A single-issue session drops the "Then run" block. A parallel session adds:
-   "Work in your own git worktree on a branch tracking origin/main. Before each push, rebase on
-   origin/main and run pnpm verify again."
+   "Work in your own git worktree, made inside the repo with pnpm worktree <n>, on its branch off
+   origin/main. Before each push, rebase on origin/main and run pnpm verify again."
 
 ## Reply
 

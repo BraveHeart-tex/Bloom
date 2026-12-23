@@ -124,7 +124,7 @@ test("clears a worktree missing from disk through git worktree prune", () => {
   );
 });
 
-test("creates ../bloom-<n> on issue-<n> off origin/main and installs it", () => {
+test("creates .claude/worktrees/issue-<n> on issue-<n> off origin/main and installs it", () => {
   const { runner, calls } = fakeRunner([
     ["rev-parse --path-format=absolute", `${root}/.git\n`],
     ["fetch origin", ""],
@@ -140,12 +140,12 @@ test("creates ../bloom-<n> on issue-<n> off origin/main and installs it", () => 
 
   expect(outcome).toEqual({
     status: 0,
-    stdout: "Worktree ready: /work/bloom-42",
+    stdout: "Worktree ready: /work/bloom/.claude/worktrees/issue-42",
   });
   expect(calls.map((call) => call.line).slice(1)).toEqual([
     "git -C /work/bloom fetch origin",
-    "git -C /work/bloom worktree add -b issue-42 /work/bloom-42 origin/main",
-    "pnpm --dir /work/bloom-42 install --frozen-lockfile --prefer-offline",
+    "git -C /work/bloom worktree add -b issue-42 /work/bloom/.claude/worktrees/issue-42 origin/main",
+    "pnpm --dir /work/bloom/.claude/worktrees/issue-42 install --frozen-lockfile --prefer-offline",
   ]);
 });
 
@@ -172,7 +172,7 @@ test("refuses a worktree path that already exists", () => {
 
   expect(outcome).toEqual({
     status: 1,
-    stderr: "/work/bloom-42 already exists.",
+    stderr: "/work/bloom/.claude/worktrees/issue-42 already exists.",
   });
   expect(calls).toHaveLength(1);
 });
