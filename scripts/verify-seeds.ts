@@ -19,7 +19,10 @@ interrupt.
                   \`pnpm verify\`: a step of the verify script, such as \`lint\` or \`pnpm lint\`
 
 Seeds are registered per step in scripts/seeds/. It is an evidence tool, not part of
-\`pnpm verify\`.`;
+\`pnpm verify\`, but \`pnpm test\` fails when a registered seed no longer applies to the working
+tree. Each run names its seed in BLOOM_APPLIED_SEED, which exempts that seed from the check.`;
+
+export const appliedSeedVariable = "BLOOM_APPLIED_SEED";
 
 interface Files {
   read(path: string): string;
@@ -99,6 +102,31 @@ function apply(seed: Seed, files: Files) {
   }
 }
 
+export function staleSeeds(
+  registry: readonly StepSeeds[],
+  read: Files["read"],
+  applied?: string,
+) {
+  const problems: string[] = [];
+  for (const seed of registry.flatMap(({ seeds }) => seeds)) {
+    if (seed.name === applied) continue;
+    const edited = new Map<string, string>();
+    try {
+      apply(seed, {
+        read: (path) => edited.get(path) ?? read(path),
+        write: (path, text) => {
+          edited.set(path, text);
+        },
+      });
+    } catch (error) {
+      problems.push(
+        `${seed.name}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+  return problems;
+}
+
 function restore(seed: Seed, runner: Runner) {
   runner.text("git", [
     "restore",
@@ -126,6 +154,7 @@ async function runSeed(
     "pnpm",
     command,
     deps.signal,
+    { [appliedSeedVariable]: seed.name },
   );
   if (deps.signal?.aborted) return undefined;
   const lines = output.split(/\r?\n/);

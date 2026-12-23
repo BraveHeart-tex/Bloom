@@ -15,14 +15,22 @@ export const bundleCheck: StepSeeds = {
         },
         {
           file: "apps/api/src/index.ts",
-          find: "export default {\n  fetch() {\n    return new Response(null, { status: 404 });",
+          find: 'import { withSecurityHeaders } from "./security-headers";\n',
           replace: [
             'import { parseCalendarDate } from "../../../tests/seeded-dates";',
+            'import { withSecurityHeaders } from "./security-headers";',
             "",
-            "export default {",
-            "  fetch(request) {",
-            "    const date = parseCalendarDate(new URL(request.url).search);",
-            "    return new Response(String(date), { status: 404 });",
+          ].join("\n"),
+        },
+        {
+          file: "apps/api/src/index.ts",
+          find: "      return withSecurityHeaders(new Response(null, { status: 404 }), {\n        noStore: true,\n      });\n",
+          replace: [
+            "      const date = parseCalendarDate(new URL(request.url).search);",
+            "      return withSecurityHeaders(new Response(String(date), { status: 404 }), {",
+            "        noStore: true,",
+            "      });",
+            "",
           ].join("\n"),
         },
       ],

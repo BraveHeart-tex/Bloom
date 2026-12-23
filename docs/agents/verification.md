@@ -147,10 +147,11 @@ job publishes it:
 
 A Markdown file that a build, test or lint step reads leaves the allowlist in the same change
 that starts reading it. A check that runs in both modes, such as `pnpm links:check`, is the
-exception: Markdown mode runs it too, so the files it reads stay on the allowlist. The same
-allowlist decides that a push to `main` skips the dev deploy and that a later commit does not
-supersede a deploy (`pnpm deploy:guard`,
-[ordering and locking](../deployment.md#ordering-and-locking)).
+exception: Markdown mode runs it too, so the files it reads stay on the allowlist. A seed in
+`scripts/seeds/` never finds text in an allowlisted file, because `pnpm test` is what catches a
+stale seed; it creates the Markdown it needs instead. The same allowlist decides that a push to
+`main` skips the dev deploy and that a later commit does not supersede a deploy
+(`pnpm deploy:guard`, [ordering and locking](../deployment.md#ordering-and-locking)).
 
 ## Evidence
 
