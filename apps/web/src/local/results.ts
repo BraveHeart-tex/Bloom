@@ -1,7 +1,8 @@
 import type { Invalid } from "@bloom/domain";
 import type { StoredPeriod } from "./databases";
 
-type StorageFailureCode = "quota-exceeded" | "unavailable" | "interrupted";
+type StorageFailureCode =
+  "quota-exceeded" | "unavailable" | "interrupted" | "unexpected";
 
 interface Committed<T> {
   readonly kind: "committed";
@@ -57,6 +58,12 @@ const unavailableNames = new Set([
   "VersionError",
 ]);
 
+const interruptedNames = new Set([
+  "AbortError",
+  "PrematureCommitError",
+  "TransactionInactiveError",
+]);
+
 function errorNames(error: unknown): string[] {
   const names: string[] = [];
   let current: unknown = error;
@@ -78,5 +85,8 @@ export function storageFailed(error: unknown): StorageFailed {
   if (names.some((name) => unavailableNames.has(name))) {
     return { kind: "storage-failed", code: "unavailable" };
   }
-  return { kind: "storage-failed", code: "interrupted" };
+  if (names.some((name) => interruptedNames.has(name))) {
+    return { kind: "storage-failed", code: "interrupted" };
+  }
+  return { kind: "storage-failed", code: "unexpected" };
 }

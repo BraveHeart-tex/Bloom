@@ -134,4 +134,40 @@ describe("storage failure", () => {
       expect(await dumpAccountStores(storage, testAccountId)).toEqual(before);
     },
   );
+
+  test.each([
+    ["TypeError", new TypeError("injected"), "unexpected"],
+    [
+      "ConstraintError",
+      new DOMException("injected", "ConstraintError"),
+      "unexpected",
+    ],
+    ["AbortError", new DOMException("injected", "AbortError"), "interrupted"],
+    [
+      "TransactionInactiveError",
+      new DOMException("injected", "TransactionInactiveError"),
+      "interrupted",
+    ],
+    [
+      "PrematureCommitError",
+      new DOMException("injected", "PrematureCommitError"),
+      "interrupted",
+    ],
+  ])(
+    "a command that throws %s returns only its safe code and leaves every store unchanged",
+    async (_, error, code) => {
+      const { account, storage, hooks } = await probedAccount();
+      const before = await dumpAccountStores(storage, testAccountId);
+      hooks.beforeCommit = () => {
+        throw error;
+      };
+
+      expect(await account.recordPeriodStart({ start: "2026-07-20" })).toEqual({
+        kind: "storage-failed",
+        code,
+      });
+
+      expect(await dumpAccountStores(storage, testAccountId)).toEqual(before);
+    },
+  );
 });
