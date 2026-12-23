@@ -4,6 +4,7 @@ import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { attributionLines } from "./lib/commit-message.ts";
 import { evidenceRange } from "./lib/evidence.ts";
 import { commandRunner, type Runner } from "./lib/runner.ts";
+import { countTests } from "./lib/test-count.ts";
 import { runTool } from "./lib/tool.ts";
 
 const TITLE_LIMIT = 92;
@@ -15,8 +16,10 @@ checked) and names each commit that breaks the commit convention in docs/agents/
 runs it on every push to main with the push's before and after SHAs, and on a pull request with
 its base and head SHAs. --body-file also checks a pull request description, read from <path>:
 it has no standalone attribution lines, and its "Removed tests:" list names, each with a reason,
-every *.test.ts(x) file the pull request deletes, or renames to a non-test path, since the merge
-base (docs/agents/verification.md, under Handoff). Its "Guardrail changes:" list names, in the same
+every *.test.ts(x) or *.spec.ts(x) file that, since the merge base, the pull request deletes,
+renames to a non-test path, or edits or renames so that it declares fewer tests. Each test() or
+it() call with a title and a body counts once, so a test.each table is one test
+(docs/agents/verification.md, under Handoff). Its "Guardrail changes:" list names, in the same
 format, every guardrail file the pull request adds, edits, deletes or renames since the merge base
 (docs/agents/verification.md, under Guardrail changes). A \`Head commit:\` line in its \`## Evidence\` section
 names <head>, so a push without pnpm pr:evidence-head fails. --title also checks a pull request title, which
@@ -105,28 +108,46 @@ function titleProblem(title: string, lint: Lint) {
   return `The pull request title fails the commit convention (docs/agents/commits.md). It becomes the squash commit header:\n${indent(`${result.stdout ?? ""}\n${result.stderr ?? ""}`)}`;
 }
 
-const testFile = /\.test\.tsx?$/;
+const testFile = /\.(?:test|spec)\.tsx?$/;
 
-function removedTests(runner: Runner, base: string, head: string) {
+function lostTests(runner: Runner, base: string, head: string) {
   const fields = runner
     .text("git", [
       "diff",
       "--name-status",
       "-z",
       "-M",
-      "--diff-filter=DR",
+      "--diff-filter=DMRT",
       `${base}...${head}`,
     ])
     .split("\0");
   const removed: string[] = [];
+  const edited: { from: string; to: string }[] = [];
   for (let index = 0; index < fields.length;) {
     const status = fields[index++] ?? "";
     const from = fields[index++] ?? "";
-    const to = status.startsWith("R") ? (fields[index++] ?? "") : undefined;
-    if (testFile.test(from) && (to === undefined || !testFile.test(to)))
-      removed.push(from);
+    const to = status.startsWith("R") ? (fields[index++] ?? "") : from;
+    if (!testFile.test(from)) continue;
+    if (status === "D" || !testFile.test(to)) removed.push(from);
+    else if (status !== "R100") edited.push({ from, to });
   }
-  return removed;
+  if (!edited.length) return { removed, lowered: [] };
+
+  const mergeBase = runner.text("git", ["merge-base", base, head]).trim();
+  const countAt = (commit: string, path: string) =>
+    countTests(
+      path,
+      runner.text("git", ["cat-file", "blob", `${commit}:${path}`]),
+    );
+  const lowered = edited
+    .map(({ from, to }) => ({
+      from,
+      to,
+      before: countAt(mergeBase, from),
+      after: countAt(head, to),
+    }))
+    .filter(({ before, after }) => after < before);
+  return { removed, lowered };
 }
 
 const declaration =
@@ -149,17 +170,30 @@ function declaredPaths(body: string, heading: string) {
   return declared;
 }
 
-function removalProblem(
+function removalProblems(
   runner: Runner,
   [base, head]: readonly [string, string],
   body: string,
 ) {
   const declared = declaredPaths(body, "Removed tests:");
-  const undeclared = removedTests(runner, base, head).filter(
-    (path) => !declared.has(path),
-  );
-  if (!undeclared.length) return undefined;
-  return `The pull request deletes test files, or renames them to non-test paths, that its description's \`Removed tests:\` section does not name with a reason (docs/agents/verification.md, under Handoff). List each under a \`Removed tests:\` line as \`- <path>: <reason>\`:\n${indent(undeclared.join("\n"))}`;
+  const { removed, lowered } = lostTests(runner, base, head);
+  const files = removed.filter((path) => !declared.has(path));
+  const counts = lowered
+    .filter(({ from }) => !declared.has(from))
+    .map(
+      ({ from, to, before, after }) =>
+        `${from}${to === from ? "" : ` (now ${to})`}: ${String(before)} -> ${String(after)}`,
+    );
+  const problems: string[] = [];
+  if (files.length)
+    problems.push(
+      `The pull request deletes test files, or renames them to non-test paths, that its description's \`Removed tests:\` section does not name with a reason (docs/agents/verification.md, under Handoff). List each under a \`Removed tests:\` line as \`- <path>: <reason>\`:\n${indent(files.join("\n"))}`,
+    );
+  if (counts.length)
+    problems.push(
+      `The pull request lowers the number of tests declared in files that its description's \`Removed tests:\` section does not name with a reason (docs/agents/verification.md, under Handoff). Merging tests into one test.each or moving them to another file counts too. List each under a \`Removed tests:\` line as \`- <path>: <reason>\`, by its old path if renamed:\n${indent(counts.join("\n"))}`,
+    );
+  return problems;
 }
 
 const GUARDRAIL_CHECKS = [
@@ -389,8 +423,7 @@ export function checkCommits(
         problems.push(
           `The pull request description has standalone attribution lines. Remove them:\n${indent(lines.map((line) => line.trim()).join("\n"))}`,
         );
-      const problem = removalProblem(runner, commits, body);
-      if (problem) problems.push(problem);
+      problems.push(...removalProblems(runner, commits, body));
       const guardrail = guardrailProblem(runner, commits, body);
       if (guardrail) problems.push(guardrail);
       const stale = staleHeadProblem(body, commits[1]);

@@ -105,15 +105,28 @@ function fakes(
   messages: Record<string, string>,
   body = "",
   diff = "",
-  guardrails: { diff?: string; files?: Record<string, string> } = {},
+  {
+    guardrailDiff = "",
+    files = {},
+    blobs = {},
+  }: {
+    guardrailDiff?: string;
+    files?: Record<string, string>;
+    blobs?: Record<string, string>;
+  } = {},
 ) {
   const { runner, calls } = fakeRunner([
     ["git merge-base b0 a0", "m0\n"],
-    ["git diff --name-status -z --no-renames m0 a0", guardrails.diff ?? ""],
-    ...Object.entries(guardrails.files ?? {}).map(
-      ([object, text]): [string, string] => [`git show ${object}`, text],
-    ),
-    ["git diff --name-status -z -M --diff-filter=DR b0...a0", diff],
+    ["git diff --name-status -z --no-renames m0 a0", guardrailDiff],
+    ...Object.entries(files).map(([object, text]): [string, string] => [
+      `git show ${object}`,
+      text,
+    ]),
+    ...Object.entries(blobs).map(([object, text]): [string, string] => [
+      `git cat-file blob ${object}`,
+      text,
+    ]),
+    ["git diff --name-status -z -M --diff-filter=DMRT b0...a0", diff],
     ["git rev-parse --verify --end-of-options before^{commit}", "b0\n"],
     ["git rev-parse --verify --end-of-options after^{commit}", "a0\n"],
     [
@@ -215,7 +228,7 @@ test("reports failing commits and a failing description together", () => {
   );
 });
 
-test("names each test file a pull request deletes or renames away, measured from the merge base (spawns git)", (t) => {
+test("names each test file a pull request deletes, renames away or lowers the count of, measured from the merge base (spawns git)", (t) => {
   const { cwd, git } = repository(t);
   const save = (path: string, text: string) => {
     writeFileSync(join(cwd, path), text);
@@ -238,14 +251,23 @@ test("names each test file a pull request deletes or renames away, measured from
   save("gone.test.ts", "export const gone = 1;\n");
   save("moved.test.tsx", "export const moved = 2;\n");
   save("renamed.test.ts", "export const renamed = 3;\n");
+  save("edited.test.ts", 'test("a", () => {});\ntest("b", () => {});\n');
+  save(
+    "shrunk.test.ts",
+    'test("a longer title that stays", () => {});\ntest("b", () => {});\n',
+  );
   commit("chore(#1): start");
   git("switch", "-q", "-c", "work");
   git("rm", "-q", "gone.test.ts");
   git("mv", "moved.test.tsx", "moved-helper.tsx");
   git("mv", "renamed.test.ts", "still.test.ts");
+  save("edited.test.ts", 'test("a", () => {});\n');
+  git("mv", "shrunk.test.ts", "small.spec.ts");
+  save("small.spec.ts", 'test("a longer title that stays", () => {});\n');
   commit("test(#12): drop and move tests");
   git("switch", "-q", "main");
   save("newer.test.ts", "export const newer = 4;\n");
+  save("edited.test.ts", "export const emptied = 5;\n");
   commit("test(#13): add a test on main");
   save("body.md", "Complete Bloom issue: #12\n");
 
@@ -263,6 +285,8 @@ test("names each test file a pull request deletes or renames away, measured from
   const report = outcome.stderr ?? "";
   expect(report).toContain("    gone.test.ts\n    moved.test.tsx");
   expect(report).toContain("Removed tests:");
+  expect(report).toContain("    edited.test.ts: 2 -> 1");
+  expect(report).toContain("    shrunk.test.ts (now small.spec.ts): 2 -> 1");
   expect(report).not.toContain("renamed.test.ts");
   expect(report).not.toContain("newer.test.ts");
 });
@@ -353,6 +377,134 @@ test("needs no Removed tests: section for a test renamed to another test path", 
   expect(outcome.status).toBe(0);
 });
 
+test.each([
+  ["deletes", "D\0apps/web/browser-tests/a.spec.ts\0"],
+  [
+    "renames to a non-test path",
+    "R090\0apps/web/browser-tests/a.spec.ts\0apps/web/browser-tests/a.ts\0",
+  ],
+])(
+  "fails a pull request that %s a spec file until Removed tests: names it",
+  (_name, diff) => {
+    const check = (body: string) =>
+      checkCommits(
+        ["before", "after", "--body-file", "body.md"],
+        fakes({ c1: "test(#12): x" }, body, diff).options,
+      );
+
+    const undeclared = check("");
+    const declared = check(
+      "Removed tests:\n- `apps/web/browser-tests/a.spec.ts`: covered by b.spec.ts",
+    );
+
+    expect(undeclared.status).toBe(1);
+    expect(undeclared.stderr).toContain("    apps/web/browser-tests/a.spec.ts");
+    expect(declared.status).toBe(0);
+  },
+);
+
+const checkEdit = (before: string, after: string, body = "") =>
+  checkCommits(
+    ["before", "after", "--body-file", "body.md"],
+    fakes({ c1: "test(#12): x" }, body, "M\0src/a.test.ts\0", {
+      blobs: { "m0:src/a.test.ts": before, "a0:src/a.test.ts": after },
+    }).options,
+  );
+
+const caseA = 'test("a", () => {});\n';
+const caseB = 'test("b", () => {});\n';
+
+test.each([
+  ["drops a case", caseA + caseB, caseA, "2 -> 1"],
+  [
+    "merges cases into one test.each",
+    caseA + caseB,
+    'test.each(["a", "b"])("%s", () => {});',
+    "2 -> 1",
+  ],
+  [
+    "drops cases declared with modifiers",
+    `it("a", () => {});
+     test.concurrent("b", { timeout: 5 }, async () => {});
+     test.skipIf(slow)("c", body);
+     test.concurrent.each<Row>(rows)("d", () => {});
+     it.each\`x\`("e", () => {});
+     describe("group", () => { for (const n of names) test.only(n, () => {}); });`,
+    'describe("group", () => {});',
+    "6 -> 0",
+  ],
+  [
+    "comments a case out",
+    caseA + caseB,
+    `${caseA}// ${caseB}const text = \`${caseB}\`;`,
+    "2 -> 1",
+  ],
+  ["leaves only a title", caseA + caseB, `${caseA}test.todo("b");`, "2 -> 1"],
+  [
+    "swaps a case for calls that declare none",
+    caseA + caseB,
+    `test.describe("group", () => {});
+     test.beforeEach("setup", () => {});
+     test("a", async () => {
+       test.skip(isCi, "needs a device");
+       await test.step("open", async () => {});
+     });`,
+    "2 -> 1",
+  ],
+])(
+  "fails a pull request that %s until Removed tests: names the file",
+  (_name, before, after, counts) => {
+    const undeclared = checkEdit(before, after);
+    const declared = checkEdit(
+      before,
+      after,
+      "Removed tests:\n- `src/a.test.ts`: merged or covered elsewhere",
+    );
+
+    expect(undeclared.status).toBe(1);
+    expect(undeclared.stderr).toContain(`    src/a.test.ts: ${counts}`);
+    expect(declared.status).toBe(0);
+  },
+);
+
+test.each([
+  ["rewrites a case", caseA + caseB, caseA + 'test("c", () => {});'],
+  ["adds a case", caseA, caseA + caseB],
+  [
+    "only removes test.each rows",
+    'test.each(["a", "b", "c"])("%s", () => {});',
+    'test.each(["a"])("%s", () => {});',
+  ],
+])("needs no entry for an edit that %s", (_name, before, after) => {
+  expect(checkEdit(before, after).status).toBe(0);
+});
+
+test("needs an entry with the old path for a test file renamed with fewer tests", () => {
+  const check = (named: string) =>
+    checkCommits(
+      ["before", "after", "--body-file", "body.md"],
+      fakes(
+        { c1: "test(#12): x" },
+        `Removed tests:\n- ${named}: case b is covered by c.test.ts`,
+        "R080\0src/old.test.ts\0src/new.test.tsx\0",
+        {
+          blobs: {
+            "m0:src/old.test.ts": caseA + caseB,
+            "a0:src/new.test.tsx": caseA,
+          },
+        },
+      ).options,
+    );
+
+  const newPath = check("src/new.test.tsx");
+
+  expect(newPath.status).toBe(1);
+  expect(newPath.stderr).toContain(
+    "    src/old.test.ts (now src/new.test.tsx): 2 -> 1",
+  );
+  expect(check("src/old.test.ts").status).toBe(0);
+});
+
 test("checks removed tests only for a pull request description, never a pushed range", () => {
   const { options, calls } = fakes({ c1: "test(#12): x" }, "", removedDiff);
 
@@ -428,7 +580,7 @@ function checkGuardrails(
   files: Record<string, string> = {},
 ) {
   const { options } = fakes({ c1: "chore(#12): x" }, body, "", {
-    diff: `${diff.join("\0")}\0`,
+    guardrailDiff: `${diff.join("\0")}\0`,
     files,
   });
   return checkCommits(guardrailArgs, options);
