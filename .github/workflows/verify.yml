@@ -135,7 +135,7 @@ jobs:
         timeout-minutes: 6
         env:
           FIRST_ATTEMPT_SECONDS: 1
-          SECOND_ATTEMPT_SECONDS: 180
+          SECOND_ATTEMPT_SECONDS: 1
         run: |
           pnpm install --frozen-lockfile
           playwright=apps/web/node_modules/.bin/playwright
