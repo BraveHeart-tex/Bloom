@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, onTestFinished, test } from "vitest";
 import * as fc from "fast-check";
 import {
   dailyObservations,
@@ -10,12 +10,14 @@ import type { Migration } from "./migrations";
 import { v1 } from "./migrations/v1";
 import {
   dumpAccountStores,
+  testAccountId,
+} from "./test-support/account-stores";
+import {
   freshStorage,
   openTestAccount,
   seedAccountStores,
-  testAccountId,
 } from "./test-support/fake-indexeddb";
-import type { StoreDump } from "./test-support/fake-indexeddb";
+import type { StoreDump } from "./test-support/account-stores";
 import { openLocalStore } from "./index";
 import {
   migrationFiles,
@@ -291,6 +293,29 @@ describe("account upgrades over fake IndexedDB", () => {
       value: examplePeriods,
     });
     reopened.close();
+  });
+
+  test("an upgrade closes the account an older version holds open, signals reload once and never lets it reopen", async () => {
+    const reloads: string[] = [];
+    const old = await openTestAccount({
+      onReloadRequired: () => reloads.push("reload"),
+    });
+    onTestFinished(old.close);
+    await old.account.recordPeriodStart({ start: "2026-06-14" });
+    const { storage } = old;
+    const before = await dumpAccountStores(storage, testAccountId);
+    const migrations = [...accountMigrations, schemaOnly];
+
+    const upgraded = await openTestAccount({ storage, migrations });
+    onTestFinished(upgraded.close);
+
+    expect(reloads).toEqual(["reload"]);
+    expect(
+      await old.account.recordPeriodStart({ start: "2026-07-20" }),
+    ).toEqual({ kind: "storage-failed", code: "unavailable" });
+    expect(await dumpAccountStores(storage, testAccountId, migrations)).toEqual(
+      before,
+    );
   });
 
   test("every released fixture opens at the current version with its records intact", async () => {

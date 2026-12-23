@@ -16,7 +16,7 @@ Requires Node.js 26.15.1 and pnpm 12.30.1 (see [dependencies](docs/dependencies.
 pnpm verify
 ```
 
-`pnpm verify` is the single verification entry point, and CI runs exactly it on every push to `main` and every pull request that changes more than Markdown. In order: frozen install, formatting check, relative Markdown link check, strict type check, type-aware lint, unused file/export/dependency check, production build, Worker bundle check for health-domain code, tests.
+`pnpm verify` is the single verification entry point, and CI runs exactly it on every push to `main` and every pull request that changes more than Markdown. In order: frozen install, formatting check, relative Markdown link check, strict type check, type-aware lint, unused file/export/dependency check, production build, Worker bundle check for health-domain code, tests, WebKit browser tests (the first run downloads Playwright's WebKit).
 
 A pull request that only adds or edits regular `.md` files under `docs/` (except `docs/dependencies.md`), at `.agents/skills/<skill>/SKILL.md`, or at the root `README.md`, `GLOSSARY.md` or `AGENTS.md` runs in Markdown mode instead: frozen install, formatting check and relative Markdown link check only. Anything else, a rename or delete included, runs in full ([verify modes](docs/agents/verification.md#verify-modes)).
 
@@ -39,6 +39,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm issue:finish <n>`                | Close work with no PR: tick criteria, post or reuse evidence, close issue                   |
 | `pnpm ticket:lint [--parent] <file>`   | Check a ticket or tracking-parent body against the template                                 |
 | `pnpm test:related <files>`            | Run the tests that reach the given files (iteration aid)                                    |
+| `pnpm test:browser`                    | Run the local store tests in Playwright WebKit, installing it if missing (verify)           |
 | `pnpm lint:changed <base>`             | Format-check and lint files changed since a base (iteration aid)                            |
 | `pnpm commit:check <base> <head>`      | Check commit messages against the commit convention                                         |
 | `pnpm evidence:post <n>`               | Post an evidence entry, optionally linked from a gate record issue                          |

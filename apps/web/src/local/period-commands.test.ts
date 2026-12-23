@@ -14,10 +14,12 @@ import {
 import type { AccountSession, CommandResult } from "./index";
 import {
   dumpAccountStores,
+  testAccountId,
+} from "./test-support/account-stores";
+import {
   freshStorage,
   openTestAccount,
   sequentialIds,
-  testAccountId,
 } from "./test-support/fake-indexeddb";
 import type { TestAccount } from "./test-support/fake-indexeddb";
 

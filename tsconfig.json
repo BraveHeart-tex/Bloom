@@ -3,6 +3,7 @@
   "references": [
     { "path": "./tsconfig.tools.json" },
     { "path": "./apps/web/tsconfig.app.json" },
+    { "path": "./apps/web/tsconfig.browser-tests.json" },
     { "path": "./apps/web/tsconfig.node.json" },
     { "path": "./apps/api/tsconfig.worker.json" },
     { "path": "./apps/api/tsconfig.node.json" },

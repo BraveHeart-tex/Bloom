@@ -27,6 +27,7 @@ export interface LocalStoreOptions {
   readonly newId?: () => string;
   readonly probes?: CommandProbes;
   readonly migrations?: readonly Migration[];
+  readonly onReloadRequired?: () => void;
 }
 
 interface AccountStatus {
@@ -112,7 +113,7 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
   const clock = options.clock ?? deviceClock;
   const newId = options.newId ?? (() => crypto.randomUUID());
   const probes = options.probes ?? {};
-  const { migrations } = options;
+  const { migrations, onReloadRequired = () => undefined } = options;
   const control = openControlDatabase(storage);
   let active: string | undefined;
   let disposeActive: (() => void) | undefined;
@@ -195,6 +196,7 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
           onUpgradeFailure: () => {
             upgrade.failed = true;
           },
+          onReloadRequired,
         });
         if (!usable(await ownedMeta(db, accountId), accountId)) {
           db.close();

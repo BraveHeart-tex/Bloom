@@ -10,8 +10,15 @@
       "project": ["src/**/*.ts!", "!src/test-support/**!"]
     },
     "apps/web": {
-      "entry": ["src/local/index.ts!"],
-      "project": ["src/**/*.{ts,tsx}!", "!src/**/test-support/**!"]
+      "entry": ["src/local/index.ts!", "browser-tests/harness/main.ts"],
+      "project": [
+        "src/**/*.{ts,tsx}!",
+        "browser-tests/**/*.ts",
+        "!src/**/test-support/**!"
+      ],
+      "vite": {
+        "config": ["vite.config.ts", "browser-tests/vite.config.ts"]
+      }
     }
   }
 }
