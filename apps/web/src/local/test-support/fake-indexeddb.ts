@@ -6,6 +6,8 @@ import type { IndexedDbAccess } from "../databases";
 import type { Migration } from "../migrations";
 import { openLocalStore } from "../index";
 import type { AccountSession, LocalStore, LocalStoreOptions } from "../index";
+import { testAccountId } from "./account-stores";
+import type { StoreDump } from "./account-stores";
 
 function letLiveQueryRunWithoutABrowserIndexedDb(): void {
   if (!("indexedDB" in globalThis)) {
@@ -17,8 +19,6 @@ function letLiveQueryRunWithoutABrowserIndexedDb(): void {
 }
 
 letLiveQueryRunWithoutABrowserIndexedDb();
-
-export const testAccountId = "account-test-1";
 
 export function freshStorage(): IndexedDbAccess {
   return { indexedDB: new IDBFactory(), IDBKeyRange };
@@ -82,27 +82,6 @@ export async function setSignedOutFenceForTest(
   db.close();
 }
 
-export type StoreDump = Readonly<Record<string, readonly unknown[]>>;
-
-export async function dumpAccountStores(
-  storage: IndexedDbAccess,
-  accountId: string,
-  migrations?: readonly Migration[],
-): Promise<StoreDump> {
-  const db = openAccountDatabase(storage, accountId, { migrations });
-  await db.open();
-  try {
-    const entries = await Promise.all(
-      db.tables.map(
-        async (table) => [table.name, await table.toArray()] as const,
-      ),
-    );
-    return Object.fromEntries(entries);
-  } finally {
-    db.close();
-  }
-}
-
 export async function seedAccountStores(
   storage: IndexedDbAccess,
   accountId: string,
@@ -119,8 +98,4 @@ export async function seedAccountStores(
   } finally {
     db.close();
   }
-}
-
-export function quotaExceeded(): never {
-  throw new DOMException("injected quota failure", "QuotaExceededError");
 }

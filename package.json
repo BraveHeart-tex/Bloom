@@ -8,7 +8,7 @@
     "pnpm": "12.30.1"
   },
   "scripts": {
-    "verify": "pnpm install --frozen-lockfile && pnpm format:check && pnpm links:check && pnpm typecheck && pnpm types:check && pnpm lint && pnpm knip && pnpm build && pnpm bundle:check && pnpm artifact:check && pnpm outbound:check && pnpm test",
+    "verify": "pnpm install --frozen-lockfile && pnpm format:check && pnpm links:check && pnpm typecheck && pnpm types:check && pnpm lint && pnpm knip && pnpm build && pnpm bundle:check && pnpm artifact:check && pnpm outbound:check && pnpm test && pnpm test:browser",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "links:check": "node scripts/links-check.ts",
@@ -23,6 +23,7 @@
     "artifact:check": "node scripts/artifact-check.ts",
     "outbound:check": "node scripts/outbound-check.ts",
     "test": "vitest run",
+    "test:browser": "pnpm --filter @bloom/web test:browser",
     "test:related": "node scripts/test-related.ts",
     "issue:start": "node scripts/issue-start.ts",
     "issue:finish": "node scripts/issue-finish.ts",

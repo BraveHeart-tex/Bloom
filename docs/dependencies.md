@@ -38,6 +38,7 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 | `husky`                            | root                               | Installs the `commit-msg` hook on `pnpm install`; a convenience, CI enforces                                |
 | `dexie`                            | `@bloom/web`                       | IndexedDB wrapper: account and control databases, transactions and live projections (ADR 0002)              |
 | `fake-indexeddb`                   | `@bloom/web`                       | In-memory IndexedDB for local command tests in Vitest (local command/query seam), a fresh factory per test  |
+| `@playwright/test`                 | `@bloom/web`                       | WebKit test runner for local command semantics fake IndexedDB cannot show (local command/query seam)        |
 
 ## Audit exceptions
 
@@ -57,6 +58,7 @@ None are listed.
 - fast-check 5 `fc.assert` returns a promise: tests `await` it, or a failing property surfaces only as an unhandled rejection outside its test.
 - `strictDepBuilds: true` fails `pnpm install` on any dependency whose install or build script is not decided in `allowBuilds`; pnpm 12 defaults to it, and the setting keeps the rule from resting on a default.
 - `esbuild` and `workerd` install scripts are denied in `allowBuilds`; both ship their platform binaries as optional dependencies, so the scripts are not needed.
+- `@playwright/test` brings `playwright` and `playwright-core` and no install script, so `allowBuilds` is unchanged. It is a test-only dependency that starts processes and downloads the WebKit build its version pins from Playwright's CDN; `pnpm test:browser` runs `playwright install webkit`, which downloads nothing once that build is present. CI also runs `playwright install-deps webkit` for the Ubuntu packages WebKit needs. Playwright WebKit is not proof of installed iPhone behavior.
 - pnpm's default minimum release age applies with `minimumReleaseAgeStrict: true`, so pnpm cannot silently add release-age exclusions; none are configured.
 - `verifyDepsBeforeRun: false` stops pnpm 12 from re-resolving and rewriting the lockfile before `pnpm verify` starts; the frozen install inside `pnpm verify` is the lockfile check.
 

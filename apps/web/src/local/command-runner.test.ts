@@ -3,10 +3,12 @@ import type { AccountSession, CommandResult, LocalStore } from "./index";
 import type { IndexedDbAccess } from "./databases";
 import {
   dumpAccountStores,
-  openTestAccount,
   quotaExceeded,
-  setSignedOutFenceForTest,
   testAccountId,
+} from "./test-support/account-stores";
+import {
+  openTestAccount,
+  setSignedOutFenceForTest,
 } from "./test-support/fake-indexeddb";
 
 const commands: readonly (readonly [

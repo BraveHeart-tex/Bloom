@@ -1,5 +1,6 @@
 import type { StepSeeds } from "../lib/seeds.ts";
 import { artifactCheck } from "./artifact-check.ts";
+import { browserTests } from "./browser-tests.ts";
 import { build } from "./build.ts";
 import { bundleCheck } from "./bundle-check.ts";
 import { format } from "./format.ts";
@@ -25,4 +26,5 @@ export const registry: readonly StepSeeds[] = [
   artifactCheck,
   outboundCheck,
   test,
+  browserTests,
 ];

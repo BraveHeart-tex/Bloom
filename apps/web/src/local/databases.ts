@@ -54,6 +54,7 @@ const controlDatabaseName = "bloom-control";
 interface AccountSchema {
   readonly migrations?: readonly Migration[] | undefined;
   readonly onUpgradeFailure?: () => void;
+  readonly onReloadRequired?: () => void;
 }
 
 export function openAccountDatabase(
@@ -62,6 +63,7 @@ export function openAccountDatabase(
   {
     migrations = accountMigrations,
     onUpgradeFailure = () => undefined,
+    onReloadRequired = () => undefined,
   }: AccountSchema = {},
 ): AccountDatabase {
   const db = new Dexie(accountDatabaseName(accountId), storage);
@@ -78,6 +80,11 @@ export function openAccountDatabase(
       });
     }
   }
+  db.on("versionchange", () => {
+    db.close({ disableAutoOpen: true });
+    onReloadRequired();
+    return false;
+  });
   return db as AccountDatabase;
 }
 

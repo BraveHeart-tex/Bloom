@@ -4,6 +4,7 @@
     "**/dist/**",
     "**/*.test.ts",
     "**/test-support/**",
+    "apps/web/browser-tests/**",
     "scripts/seeds/**",
     "scripts/fixtures/**",
     "tests/**"
@@ -91,7 +92,7 @@
         }
       ],
       "notScanned": [
-        "Destinations inside tools that CI runs, which no repository file names: the Actions runner fetching pinned actions, gh calling the GitHub API, pnpm install fetching the npm registry, actions/setup-node fetching Node.js, and wrangler calling the Cloudflare API. Their exact hosts are not verified here; #65 verifies the deployed environments.",
+        "Destinations inside tools that CI runs, which no repository file names: the Actions runner fetching pinned actions, gh calling the GitHub API, pnpm install fetching the npm registry, actions/setup-node fetching Node.js, wrangler calling the Cloudflare API, and Playwright downloading its pinned WebKit build and that build's Ubuntu packages for pnpm test:browser. Their exact hosts are not verified here; #65 verifies the deployed environments.",
         "Test files, which use example URLs as data and fake every outbound transport."
       ]
     }

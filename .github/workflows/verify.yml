@@ -126,6 +126,11 @@ jobs:
           }
       - name: Lint workflows with zizmor
         run: '"$RUNNER_TEMP/zizmor" --offline .github/workflows'
+      # `pnpm verify` ends with the WebKit tests; WebKit needs system packages the runner lacks.
+      - name: Install WebKit's system packages
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @bloom/web exec playwright install-deps webkit
       - run: pnpm verify
       - name: Record the deploy artifact's hash
         id: artifact
