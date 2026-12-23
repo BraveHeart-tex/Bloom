@@ -19,8 +19,15 @@ const eslint = new ESLint({
   ruleFilter: ({ ruleId }) =>
     ruleId.startsWith("no-restricted-") ||
     ruleId === "no-console" ||
+    ruleId === "bloom/bounded-tests" ||
     ruleId.startsWith("vitest/") ||
     ruleId.startsWith("react-hooks/"),
+});
+
+beforeAll(async () => {
+  await eslint.lintText("export {};\n", {
+    filePath: join(root, "packages/domain/src/index.ts"),
+  });
 });
 
 async function violations(path: string, source: string): Promise<string[]> {
@@ -220,7 +227,8 @@ describe("ADR 0011: no console in apps/ or packages/ until a metrics helper exis
 });
 
 describe("tests cannot be skipped, focused, assertion-free or conditional", () => {
-  const header = 'import { describe, expect, test } from "vitest";\n';
+  const header =
+    'import { beforeAll, describe, expect, test } from "vitest";\n';
   const fixture = (body: string): Case => [domainTest, header + body];
   expectBlocked("vitest/no-disabled-tests", [
     fixture('test.skip("a", () => { expect(1).toBe(1); });'),
@@ -295,6 +303,10 @@ ${branches}
     return result?.messages.map((message) => message.ruleId);
   };
 
+  beforeAll(async () => {
+    await switchViolations("export {};\n");
+  });
+
   test("a default branch that hides storage-failed is rejected", async () => {
     expect(
       await switchViolations(label('    default:\n      return "other";')),
@@ -335,6 +347,38 @@ describe("only apps/web/src/reminders/ uses reminder-instruction contracts and F
       "apps/web/src/reminders/coordinator.ts",
       'import { instruction } from "@bloom/contracts/reminders";\nimport { getToken } from "firebase/messaging";\nimport { send } from "./fcm/adapter";',
     ],
+  ]);
+});
+
+describe("tests wait on no real time, network, retry or process outside tooling", () => {
+  const appTest = "apps/web/src/local/runner.test.ts";
+  const toolingTest = "scripts/pr-wait.test.ts";
+  const browserSpec = "apps/web/browser-tests/today.spec.ts";
+  const testSupport = "apps/web/src/local/test-support/clock.ts";
+  expectBlocked("bloom/bounded-tests", [
+    [appTest, "await new Promise((resolve) => setTimeout(resolve, 50));"],
+    [toolingTest, "const timer = setInterval(() => undefined, 10);"],
+    [
+      testSupport,
+      "export const later = () => globalThis.setTimeout(() => 1, 5);",
+    ],
+    [appTest, 'import { setTimeout as sleep } from "node:timers/promises";'],
+    [appTest, "await vi.waitFor(() => ready());"],
+    [browserSpec, "await page.waitForTimeout(500);"],
+    [toolingTest, 'await fetch("https://example.com");'],
+    [appTest, 'import { request } from "node:https";'],
+    [appTest, 'import { execFileSync } from "node:child_process";'],
+    [testSupport, 'const { spawn } = await import("node:child_process");'],
+    [appTest, 'test("x", { retry: 2 }, () => { expect(1).toBe(1); });'],
+    [appTest, "test.describe.configure({ retries: 1 });"],
+  ]);
+  expectAllowed([
+    [toolingTest, 'import { execFileSync } from "node:child_process";'],
+    [toolingTest, 'const fetch = (path: string) => path;\nfetch("/x");'],
+    ["tests/worker.test.ts", 'const page = await server.fetch("/");'],
+    [appTest, "const policy = plan({ retry: 2 });"],
+    [appTest, "vi.useFakeTimers();"],
+    ["scripts/pr-wait.ts", "setTimeout(() => undefined, 10);"],
   ]);
 });
 

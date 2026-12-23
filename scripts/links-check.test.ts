@@ -8,14 +8,22 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { expect, test, type TestContext } from "vitest";
+import { afterAll, beforeAll, expect, test } from "vitest";
 import { linksCheck } from "./links-check.ts";
 
-function repository(t: TestContext, files: Record<string, string>) {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "bloom-links-check-")));
-  t.onTestFinished(() => {
-    rmSync(root, { recursive: true, force: true });
-  });
+let shared = "";
+
+beforeAll(() => {
+  shared = realpathSync(mkdtempSync(join(tmpdir(), "bloom-links-check-")));
+  execFileSync("git", ["init", "-q"], { cwd: shared });
+});
+
+afterAll(() => {
+  rmSync(shared, { recursive: true, force: true });
+});
+
+function folder(files: Record<string, string>) {
+  const root = mkdtempSync(join(shared, "root-"));
   for (const [file, content] of Object.entries(files)) {
     const path = join(root, file);
     mkdirSync(dirname(path), { recursive: true });
@@ -23,12 +31,11 @@ function repository(t: TestContext, files: Record<string, string>) {
   }
   const git = (...args: string[]) =>
     execFileSync("git", args, { cwd: root, encoding: "utf8" });
-  git("init", "-q");
   return { root, git };
 }
 
-function problems(t: TestContext, files: Record<string, string>) {
-  const { status, stderr = "" } = linksCheck(repository(t, files));
+function problems(files: Record<string, string>) {
+  const { status, stderr = "" } = linksCheck(folder(files));
   const lines = stderr.split("\n").filter((line) => line.startsWith("  "));
   expect(status).toBe(lines.length ? 1 : 0);
   return lines.map((line) => line.trim());
@@ -36,8 +43,8 @@ function problems(t: TestContext, files: Record<string, string>) {
 
 const lines = (...text: string[]) => `${text.join("\n")}\n`;
 
-test("passes links to files, directories and headings, new files included (spawns git)", (t) => {
-  const repo = repository(t, {
+test("passes links to files, directories and headings, new files included (spawns git)", () => {
+  const repo = folder({
     "README.md": lines(
       "# Bloom",
       "[adr](docs/adr/) [adr](docs/adr) [code](src/a.ts#L3) [root](/docs/b.md)",
@@ -59,9 +66,9 @@ test("passes links to files, directories and headings, new files included (spawn
   });
 });
 
-test("fails a link to a missing, wrong-case or git-ignored path (spawns git)", (t) => {
+test("fails a link to a missing, wrong-case or git-ignored path (spawns git)", () => {
   expect(
-    problems(t, {
+    problems({
       ".gitignore": "dist/\n",
       "README.md": lines(
         "[missing](docs/missing.md)",
@@ -81,8 +88,8 @@ test("fails a link to a missing, wrong-case or git-ignored path (spawns git)", (
   ]);
 });
 
-test("fails a link to a tracked file deleted from the working tree (spawns git)", (t) => {
-  const repo = repository(t, {
+test("fails a link to a tracked file deleted from the working tree (spawns git)", () => {
+  const repo = folder({
     "README.md": "[gone](docs/gone.md)\n",
     "docs/gone.md": "",
   });
@@ -94,9 +101,9 @@ test("fails a link to a tracked file deleted from the working tree (spawns git)"
   );
 });
 
-test("fails a link to a missing heading in another file or its own (spawns git)", (t) => {
+test("fails a link to a missing heading in another file or its own (spawns git)", () => {
   expect(
-    problems(t, {
+    problems({
       "docs/a.md": lines(
         "# Present",
         "",
@@ -114,11 +121,11 @@ test("fails a link to a missing heading in another file or its own (spawns git)"
   ]);
 });
 
-test("reads docs/, .agents/ and root Markdown only (spawns git)", (t) => {
+test("reads docs/, .agents/ and root Markdown only (spawns git)", () => {
   const broken = "[broken](missing.md)\n";
 
   expect(
-    problems(t, {
+    problems({
       "AGENTS.md": broken,
       ".agents/skills/x/SKILL.md": broken,
       "docs/deep/a.md": broken,
@@ -165,17 +172,17 @@ test.for<[string, string[], string]>([
   ["a repeated heading", ["## Same", "## Same", "## Same"], "same-2"],
   ["a repeat that meets an explicit suffix", ["## A", "## A 1", "## A"], "a-2"],
   ["an underlined heading", ["Under line", "---"], "under-line"],
-])("anchors %s as GitHub does (spawns git)", ([, headings, anchor], t) => {
+])("anchors %s as GitHub does (spawns git)", ([, headings, anchor]) => {
   expect(
-    problems(t, {
+    problems({
       "README.md": lines(...headings, "", `[x](#${anchor}) [y](#absent)`),
     }),
   ).toEqual([expect.stringContaining("no heading #absent in README.md")]);
 });
 
-test("ignores headings that GitHub does not render (spawns git)", (t) => {
+test("ignores headings that GitHub does not render (spawns git)", () => {
   expect(
-    problems(t, {
+    problems({
       "README.md": lines(
         "---",
         "name: front",
@@ -196,9 +203,9 @@ test("ignores headings that GitHub does not render (spawns git)", (t) => {
   ).toHaveLength(4);
 });
 
-test("ignores code, comments, schemes, escapes and template placeholders (spawns git)", (t) => {
+test("ignores code, comments, schemes, escapes and template placeholders (spawns git)", () => {
   expect(
-    problems(t, {
+    problems({
       "README.md": lines(
         "```md",
         "[fenced](gone.md)",
@@ -227,9 +234,9 @@ test("ignores code, comments, schemes, escapes and template placeholders (spawns
   ).toEqual([expect.stringContaining("no such file or directory: last.md")]);
 });
 
-test("still checks links beside code spans and stray backticks (spawns git)", (t) => {
+test("still checks links beside code spans and stray backticks (spawns git)", () => {
   expect(
-    problems(t, {
+    problems({
       "README.md": lines(
         "A stray ` tick in one paragraph.",
         "",

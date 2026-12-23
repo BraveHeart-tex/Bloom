@@ -7,6 +7,8 @@ export default defineConfig({
   outputDir: "../node_modules/.tmp/browser-tests/results",
   forbidOnly: true,
   timeout: 15_000,
+  globalTimeout: 120_000,
+  retries: 0,
   fullyParallel: true,
   reporter: "list",
   use: harnessPort ? { baseURL: `http://localhost:${harnessPort}` } : {},

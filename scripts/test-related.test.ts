@@ -81,13 +81,11 @@ test("runs only the app tests that import a given file (spawns Vitest)", () => {
   expect(ran(["packages/one/src/one.ts"])).toEqual([
     "packages/one/src/one.test.ts",
   ]);
-  expect(ran(["packages/two/src/two.ts"])).toEqual([
-    "packages/two/src/two.test.ts",
-  ]);
 });
 
-test("adds the cross-layer Worker test for a Worker file (spawns Vitest)", () => {
-  expect(ran(["apps/api/src/index.ts"])).toEqual([
+test("adds the cross-layer Worker test for a Worker file to another file's own test (spawns Vitest)", () => {
+  expect(ran(["packages/two/src/two.ts", "apps/api/src/index.ts"])).toEqual([
+    "packages/two/src/two.test.ts",
     "tests/worker-serves-web.test.ts",
   ]);
 });

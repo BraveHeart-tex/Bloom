@@ -222,6 +222,12 @@ catalogs:
     '@commitlint/config-conventional':
       specifier: 21.3.0
       version: 21.3.0
+    '@commitlint/lint':
+      specifier: 21.3.0
+      version: 21.3.0
+    '@commitlint/load':
+      specifier: 21.3.0
+      version: 21.3.0
     '@eslint/js':
       specifier: 10.0.1
       version: 10.0.1
@@ -302,6 +308,12 @@ importers:
       '@commitlint/config-conventional':
         specifier: 'catalog:'
         version: 21.3.0
+      '@commitlint/lint':
+        specifier: 'catalog:'
+        version: 21.3.0
+      '@commitlint/load':
+        specifier: 'catalog:'
+        version: 21.3.0(typescript@6.0.3)
       '@eslint/js':
         specifier: 'catalog:'
         version: 10.0.1(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
