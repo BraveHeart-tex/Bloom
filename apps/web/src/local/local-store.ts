@@ -1,4 +1,5 @@
-import type { DeviceClock } from "@bloom/domain";
+import type { CalendarDate, DeviceClock } from "@bloom/domain";
+import { Dexie } from "dexie";
 import { openAccountDatabase, openControlDatabase } from "./databases";
 import type {
   AccountDatabase,
@@ -8,6 +9,8 @@ import type {
 } from "./databases";
 import { periodCommands } from "./period-commands";
 import type { PeriodCommands } from "./period-commands";
+import { projections } from "./projections";
+import type { ProjectionListener } from "./projections";
 import { storageFailed } from "./results";
 import type { Fenced, QueryResult, StorageFailed } from "./results";
 import type { CommandProbes } from "./runner";
@@ -24,9 +27,24 @@ interface AccountStatus {
   readonly reminderDirty: boolean;
 }
 
+export interface PeriodHistory {
+  readonly accountId: string;
+  readonly dataRevision: number;
+  readonly periods: readonly StoredPeriod[];
+}
+
+interface PeriodStartRange {
+  readonly from?: CalendarDate;
+  readonly to?: CalendarDate;
+}
+
 export interface AccountSession extends PeriodCommands {
   readonly accountId: string;
   readonly readPeriods: () => Promise<QueryResult<readonly StoredPeriod[]>>;
+  readonly observePeriods: (
+    listener: ProjectionListener<PeriodHistory>,
+    range?: PeriodStartRange,
+  ) => () => void;
   readonly readStatus: () => Promise<QueryResult<AccountStatus>>;
   readonly close: () => void;
 }
@@ -88,8 +106,13 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
   const probes = options.probes ?? {};
   const control = openControlDatabase(storage);
   let active: string | undefined;
+  let disposeActive: (() => void) | undefined;
 
-  function session(accountId: string, db: AccountDatabase): AccountSession {
+  function session(
+    accountId: string,
+    db: AccountDatabase,
+    live: ReturnType<typeof projections>,
+  ): AccountSession {
     let closed = false;
     const isActive = () => !closed && active === accountId;
 
@@ -117,6 +140,24 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
       accountId,
       ...periodCommands({ accountId, db, isActive, probes }, clock, newId),
       readPeriods: () => read(() => db.periods.orderBy("start").toArray()),
+      observePeriods: (listener, range = {}) =>
+        live.observe(
+          () =>
+            read(async (meta) => ({
+              accountId,
+              dataRevision: meta.dataRevision,
+              periods: await db.periods
+                .where("start")
+                .between(
+                  range.from ?? Dexie.minKey,
+                  range.to ?? Dexie.maxKey,
+                  true,
+                  true,
+                )
+                .toArray(),
+            })),
+          listener,
+        ),
       readStatus: () =>
         read(async (meta) => ({
           dataRevision: meta.dataRevision,
@@ -125,6 +166,7 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
         })),
       close() {
         closed = true;
+        live.dispose();
         db.close();
       },
     };
@@ -142,13 +184,17 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
           db.close();
           return { kind: "fenced" };
         }
+        disposeActive?.();
+        const live = projections();
+        disposeActive = live.dispose;
         active = accountId;
-        return { kind: "opened", account: session(accountId, db) };
+        return { kind: "opened", account: session(accountId, db, live) };
       } catch (error) {
         return storageFailed(error);
       }
     },
     close() {
+      disposeActive?.();
       active = undefined;
       control.close();
     },
