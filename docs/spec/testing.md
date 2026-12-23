@@ -1,0 +1,31 @@
+# Testing
+
+## Testing Decisions
+
+### What makes a good test
+
+Test external behavior through the highest available seam; never assert on implementation details such as table layouts, internal call order or private helpers. Each test should fail for a user-visible or contract-visible regression and survive refactoring. Prefer real transactions, real date arithmetic and real schema validation over mocks; inject only time, randomness, storage failure and outbound provider responses. Stronger verification is required for data loss, access boundaries, offline transitions, backup/restore, predictions and reminder changes. Report evidence (commands run, device/OS/build, results), not confidence.
+
+### Seams (confirmed)
+
+1. **Domain interface**: pure functions for calendar dates, validation, summaries, prediction evaluation and reminder planning. Vitest plus fast-check properties.
+2. **Local command/query interface**: account-scoped commands and projections, against fake IndexedDB in Vitest for breadth and confirmed in Playwright WebKit for browser semantics (transactions, versionchange, quota, cross-tab). Primary seam for logging, corrections, gaps, pause, sign-out fence, delete, restore and reminder intent.
+3. **Backup file interface**: export/inspect/replace, invoked through seam 2; known-answer vectors from standard primitives, tamper/wrong-password/owner/version/size failures, round trips.
+4. **Worker boundary**: HTTP operations and the Cron handler against local D1 in Cloudflare's supported local test environment, with injected clock and a fake FCM/OAuth transport at the outbound fetch edge; plus the remote development environment for real SQL/cron/auth.
+
+Plus Playwright journeys over the built PWA and local Worker (synthetic data, storage and network-egress inspection, axe checks), and a recorded real-iPhone evidence protocol (model, OS/build, installed context, release, result) for gates that desktop or simulator runs cannot satisfy.
+
+### Prior art
+
+Prior art is the approved test strategy in the [architecture quality section](../architecture/README.md#quality-validation-and-release-gates) and the scenarios in [validation-scenarios](../discovery/validation-scenarios.md). The first tickets establish the patterns (fixture builders, property generators, IDB harness, Worker harness) that later tests reuse. Domain tests reuse `packages/domain/src/test-support/`: fast-check arbitraries for valid, impossible and malformed dates, time zones and offset-transition days, and synthetic builders (`day`, `clockAt`, `localClock`, `startOfDayClock`, `withAmbientTimeZone`), and arbitraries for valid, end-before-start and malformed periods and for non-overlapping period histories with and without incomplete history gaps (`periods`, `endBeforeStartPeriods`, `malformedPeriodInputs`, `periodPlacements`, `periodHistories`, `gappedHistories`), and arbitraries for daily observations and sexual encounters with any mix of omitted and explicit answers, non-empty selections, disallowed values and mixed exclusive sets (`dailyObservations`, `recordedDailyObservations`, `sexualEncounters`, `selections`, `disallowedValues`, `mixedDischargeSets`, `mixedProtectionSets`). Local command tests reuse `apps/web/src/local/test-support/`: a fresh fake-IndexedDB factory per test, an opened test account with an injected clock and sequential IDs, a test-only fence setter, a dump of every account store, a seeder that writes a store dump at a chosen schema version, command probes for a hook between validation and the transaction and an injected storage failure before commit, and the migration check over the released versions, their fixtures and hashes. Importing it lets Dexie live queries run in Node; projection tests record emissions and await the next one instead of waiting.
+
+### Required properties and regression suites
+
+- Dates: valid/invalid generation; add/compare/inclusive span; month/year/leap boundaries; round trip through persistence, migration and backup unchanged under any device timezone; "today" assignment around local midnight.
+- Selection rules: discharge exclusivity; mood set semantics; symptom presence without intensity; omitted versus explicit (No flow, No spotting noticed, None noticed, Not sure, No method used, orgasm No/Unsure).
+- Insights summaries: for arbitrary histories with gaps and unknown ends, averages, ranges and counts use exactly the eligible values defined in Insights summary eligibility; excluded counts equal the ineligible items; adding or changing optional observations or encounters never changes cycle or duration summaries.
+- Noninterference: arbitrary observation/encounter changes never change any prediction output (enforced by type and by property).
+- Period invariants: end ≥ start; overlap rejection; no auto-merge/split; gap re-anchoring.
+- Prediction safety regressions (per output, using P1-selected criteria once defined): no output for insufficient/unsupported/paused/contraception inputs; no default other than the documented 28-day starting cycle; passed window not rolled forward; stale snapshot invalidated on every trigger; provenance and uncertainty present on every available result; no forbidden wording in rendered outputs or reminder templates.
+- Command concurrency: stale revision conflicts; late completion cannot overwrite newer state; fence checked inside transactions.
+- Import: round trip of all fields including hidden encounters; every rejection preserves the current dataset.

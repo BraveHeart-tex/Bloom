@@ -1,0 +1,35 @@
+# Server API, scheduler and retention
+
+### Server API contract
+
+Operations (all JSON, strict schemas, body-size limits, rate limits, same-origin Origin/CSRF checks, `no-store` on sensitive responses, safe error codes only, never another account's data):
+
+| Operation | Auth | Contract |
+| --- | --- | --- |
+| Sign-in completion | Access assertion | Verify assertion and eligibility; create session; return account ID and canonical email |
+| Session status | Session | Return state; never lifts a local fence |
+| Sign-out | Session or cleanup capability | Revoke session; pause reminders (remove queued instructions); idempotent |
+| Reminder device status | Session | Current device epoch, revision, whether this device is active |
+| Register destination | Session | Random device ID + destination (kind/version/opaque value); returns epoch/revision; destination change updates routing without duplicating schedules |
+| Confirm handover | Session | One D1 transaction: advance epoch, replace destination, invalidate prior instructions; old device cannot reclaim without a new confirmed handover |
+| Replace schedule | Session | Full finite list with expected revision, device epoch and request ID; atomic compare-and-swap; same request ID returns same acknowledgement; older revision fails without change |
+| Pause | Session or cleanup capability | Remove queued instructions; keep route |
+| Delete reminder data | Session or cleanup capability | Remove route, instructions and control metadata; keep eligibility; idempotent acknowledgement |
+
+Instruction fields only: opaque ID, account, device epoch, schedule revision, UTC due instant, UTC expiry, template ID, bounded template parameters, attempt count, lease. No period history, observations, forecast distributions, broad context, preferences, local time or zone.
+
+Cleanup capability: issued with registration/session, stored hashed, authorizes only pause/delete/revoke for its account and epoch, never reads, creation, handover or renewed access; revoked or old-epoch capabilities cannot affect a newer epoch; no CORS credential delegation; rate limited; expires per retention table.
+
+No generic record CRUD, health search, arbitrary forwarding, callback URL or diagnostic upload endpoint. Alternate Workers/preview routes that bypass the entry point are disabled.
+
+### Scheduler and delivery
+
+- UTC Cron every minute scans indexed unexpired due rows (catching up after delays), atomically claims with status/revision/epoch predicate and short lease, rechecks eligibility (route lease, epoch, revision, expiry) before send. Every dependent statement in a batch carries the same predicate; zero-row results are verified.
+- Send via FCM HTTP v1 with a least-privilege service account through an established Workers-compatible OAuth/JWT implementation; access tokens cached in memory only. Destination kind selects `fid` versus token by tested pairing (N1); never mixed by assumption.
+- TTL ≤ remaining deadline. Retry transient failures with jittered exponential backoff, honoring Retry-After, ≥ 60 s for throttling, ≤ 5 attempts, never past the deadline. Expired work is dropped. Invalid destination disables routing and removes remaining instructions. Permanent errors fail safely with a coarse operator alert.
+- Duplicates are possible after timeout-after-acceptance; stable notification tag = instruction ID plus short-lived local dedupe; single display path. No exactly-once claim.
+- Service worker shows a visible notification for every push, validates payload as data, opens the fixed same-origin Today route on click; signed-out state is respected. If a locally known stale instruction must still display, use generic text.
+
+### Retention and operator access
+
+Implement the [architecture retention table](../architecture/README.md#backend-data-access-and-retention) as the proposed policy: sessions ≤ 24 h (expired swept within 1 h); instructions removed on success/cancel/replace, terminal rows purged within 1 h; route/control leases expire within 61 days of last authorized refresh; dedupe receipts ≤ 24 h; safe operational events ≤ 7 days; no schedule archive. Sweeper runs on Cron with failure alerting. Restored server database starts with delivery disabled and invalidates routes/sessions. D1 console/export restricted to the MFA-protected deployment administrator; no support/admin read UI. Provider-side retention (Access logs, Cloudflare metadata, D1 Time Travel, Firebase installation deletion) is inventoried under R1 and never presented as immediate erasure.
