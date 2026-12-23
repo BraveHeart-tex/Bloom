@@ -16,6 +16,10 @@ Use the five default triage labels. See `docs/agents/triage-labels.md`.
 
 Single-context layout: root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
 
+### Boundaries
+
+Before adding code at a boundary (validation, storage, network, clock, randomness, diagnostics, Worker requests), read `docs/adr/0011-one-way-at-each-boundary.md`.
+
 ### Commits
 
 Commit messages follow `type(#n): subject` with no trailers or attribution lines; CI checks every PR title and commit, and each merge to `main`. See `docs/agents/commits.md`.

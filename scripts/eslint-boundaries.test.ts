@@ -179,6 +179,7 @@ const clockAndRandomness = [
   "export const id = globalThis.crypto.randomUUID();",
   "export const bytes = crypto.getRandomValues(new Uint8Array(16));",
   "export const started = performance.now();",
+  "export const zone = Temporal.Now.timeZoneId();",
 ];
 const dateConstruction = [
   "export const today = new Date();",
@@ -189,6 +190,10 @@ const appModules = [
   "apps/web/src/local/period-commands.ts",
   "apps/api/src/reminders/lifecycle.ts",
   "apps/web/src/local/period-commands.test.ts",
+  "apps/web/src/features/today/today-view.tsx",
+  "apps/web/src/api/client.ts",
+  "apps/web/src/pwa/service-worker.ts",
+  "apps/web/browser-tests/today.spec.ts",
 ];
 const cases = (paths: readonly string[], sources: readonly string[]) =>
   paths.flatMap((path) => sources.map((source): Case => [path, source]));
@@ -209,6 +214,140 @@ describe("ADR 0011: the real clock and randomness are read only in the compositi
       "export const id = (newId: () => string) => newId();",
     ],
   ]);
+});
+
+describe("domain code and its tests read no ambient time or randomness", () => {
+  expectBlocked(
+    "no-restricted-properties",
+    cases(
+      [domain, domainTest, "packages/domain/src/calendar-date.ts"],
+      [
+        "export const today = Temporal.Now.plainDateISO();",
+        "export const today = globalThis.Temporal.Now.plainDateISO();",
+        "export const roll = Math.random();",
+        "export const started = performance.now();",
+      ],
+    ),
+  );
+  expectAllowed([
+    [
+      domain,
+      'import { Temporal } from "temporal-polyfill";\nexport const day = Temporal.PlainDate.from("2026-03-01");',
+    ],
+  ]);
+});
+
+describe("a CalendarDate is made only by packages/domain/src/calendar-date.ts", () => {
+  const forged = [
+    'export const day = "2026-02-30" as CalendarDate;',
+    'export const day = <CalendarDate>"2026-02-30";',
+    'export const days = ["2026-02-30"] as CalendarDate[];',
+    'export const day = "2026-02-30" as domain.CalendarDate;',
+  ];
+  expectBlocked(
+    "no-restricted-syntax",
+    cases(
+      [
+        "apps/web/src/features/today/today.ts",
+        "apps/web/src/local/local-store.ts",
+        "apps/web/src/local/period-commands.test.ts",
+        "apps/web/browser-tests/today.spec.ts",
+        "apps/api/src/index.ts",
+        domain,
+        domainTest,
+        "packages/domain/src/calendar-date.test.ts",
+        "packages/contracts/src/index.ts",
+      ],
+      forged,
+    ),
+  );
+  expectBlocked("no-restricted-syntax", [
+    [
+      "packages/domain/src/calendar-date.ts",
+      'export const load = () => import("dexie");',
+    ],
+  ]);
+  expectAllowed([
+    [
+      "packages/domain/src/calendar-date.ts",
+      "export const brand = (value: string) => value as CalendarDate;",
+    ],
+    [
+      "apps/web/src/features/today/today.ts",
+      "export const text = (day: CalendarDate) => day as string;",
+    ],
+  ]);
+});
+
+describe("browser storage and network are used only in the apps/web folder that owns them", () => {
+  const storage = [
+    'export const read = () => localStorage.getItem("x");',
+    'export const read = () => window.localStorage.getItem("x");',
+    'export const read = () => sessionStorage.getItem("x");',
+    'export const read = () => globalThis.sessionStorage.getItem("x");',
+    "export const read = () => indexedDB.databases();",
+    "export const read = () => self.indexedDB.databases();",
+    "export const read = () => document.cookie;",
+    "export const read = () => window.document.cookie;",
+  ];
+  const cacheStorage = [
+    "export const read = () => caches.keys();",
+    "export const read = () => window.caches.keys();",
+    "export const read = () => self.caches.keys();",
+  ];
+  const fetching = [
+    'export const send = () => fetch("/x");',
+    'export const send = () => window.fetch("/x");',
+    'export const send = () => globalThis.fetch("/x");',
+  ];
+  const otherNetwork = [
+    "export const send = () => new XMLHttpRequest();",
+    "export const send = () => new window.XMLHttpRequest();",
+    'export const send = () => new WebSocket("wss://x");',
+    'export const send = () => new globalThis.WebSocket("wss://x");',
+    'export const send = () => new EventSource("/x");',
+    'export const send = () => new self.EventSource("/x");',
+    'export const send = () => navigator.sendBeacon("/x");',
+    'export const send = () => window.navigator.sendBeacon("/x");',
+  ];
+  const everything = [
+    ...storage,
+    ...cacheStorage,
+    ...fetching,
+    ...otherNetwork,
+  ];
+  const folders = [
+    {
+      paths: [
+        "apps/web/src/local/databases.ts",
+        "apps/web/src/local/local-store.ts",
+      ],
+      allowed: [...storage, ...cacheStorage],
+    },
+    { paths: ["apps/web/src/api/client.ts"], allowed: fetching },
+    {
+      paths: ["apps/web/src/pwa/service-worker.ts"],
+      allowed: [...cacheStorage, ...fetching],
+    },
+    { paths: [feature, appShell, backup, reminders], allowed: [] },
+  ];
+  const usesProperty = (source: string) =>
+    /\.(?:cookie|sendBeacon)\b/.test(source);
+  for (const { paths, allowed } of folders) {
+    const banned = everything.filter((source) => !allowed.includes(source));
+    expectBlocked(
+      "no-restricted-globals",
+      cases(
+        paths,
+        banned.filter((source) => !usesProperty(source)),
+      ),
+    );
+    expectBlocked(
+      "no-restricted-properties",
+      cases(paths, banned.filter(usesProperty)),
+    );
+    if (allowed.length > 0) expectAllowed(cases(paths, allowed));
+  }
 });
 
 describe("ADR 0011: no console in apps/ or packages/ until a metrics helper exists", () => {
@@ -270,6 +409,100 @@ describe("tests cannot be skipped, focused, assertion-free or conditional", () =
       'test("a", () => { expectTypeOf<number>().toEqualTypeOf<number>(); });',
     ),
     fixture('test("a", () => { expect(1, "why").toBe(1); });'),
+  ]);
+
+  const testFiles = [
+    domainTest,
+    "apps/web/src/local/runner.test.ts",
+    "apps/web/src/today/today.test.tsx",
+    "apps/api/src/index.test.ts",
+    "scripts/pr-wait.test.ts",
+    "tests/worker.test.ts",
+  ];
+  const body = '("a", () => { expect(1).toBe(1); });';
+  expectBlocked("no-restricted-syntax", [
+    ...cases(
+      [domainTest],
+      ["test", "it", "describe"].flatMap((name) => [
+        `${name}.skipIf(true)${body}`,
+        `${name}.runIf(false)${body}`,
+        `${name}.todo("a");`,
+        `${name}.fails${body}`,
+        `${name}("a", { fails: true }, () => { expect(1).toBe(1); });`,
+      ]),
+    ),
+    ...cases(testFiles, [
+      `test.concurrent.skipIf(true)${body}`,
+      'test.each([1])("a", { fails: true }, (n) => { expect(n).toBe(1); });',
+    ]),
+  ]);
+  expectAllowed([
+    fixture(
+      'test.each([{ fails: true }])("a", ({ fails }) => { expect(fails).toBe(true); });',
+    ),
+  ]);
+});
+
+describe("Playwright tests cannot be skipped, expected to fail or focused", () => {
+  const spec = "apps/web/browser-tests/today.spec.ts";
+  expectBlocked(
+    "no-restricted-syntax",
+    cases(
+      [spec],
+      [
+        ...["skip", "fixme", "fail", "only"].flatMap((modifier) => [
+          `test.${modifier}("a", async () => {});`,
+          `test.describe.${modifier}("a", () => {});`,
+        ]),
+        'test.describe.serial.only("a", () => {});',
+        'test("a", () => { test.skip(); });',
+        'test("a", ({ browserName }) => { test.fixme(browserName === "webkit", "later"); });',
+      ],
+    ),
+  );
+  expectAllowed([
+    [
+      spec,
+      'test.describe("a", () => { test("b", async ({ page }) => { await page.goto("/"); }); });',
+    ],
+  ]);
+});
+
+describe("tests compare no snapshots", () => {
+  const spec = "apps/web/browser-tests/today.spec.ts";
+  const vitestMatchers = [
+    "toMatchSnapshot",
+    "toMatchInlineSnapshot",
+    "toMatchFileSnapshot",
+    "toThrowErrorMatchingSnapshot",
+    "toThrowErrorMatchingInlineSnapshot",
+  ];
+  const playwrightMatchers = [
+    "toMatchSnapshot",
+    "toMatchAriaSnapshot",
+    "toHaveScreenshot",
+  ];
+  const using = (matchers: readonly string[]) =>
+    matchers.map(
+      (matcher) => `test("a", async () => { await expect(1).${matcher}(); });`,
+    );
+  expectBlocked("no-restricted-syntax", [
+    ...cases(
+      [
+        domainTest,
+        "apps/web/src/local/runner.test.ts",
+        "scripts/pr-wait.test.ts",
+        "tests/worker.test.ts",
+      ],
+      using(vitestMatchers),
+    ),
+    ...cases([spec], using(playwrightMatchers)),
+  ]);
+  expectAllowed([
+    [
+      spec,
+      'test("a", async ({ page }) => { await page.screenshot({ path: "today.png" }); });',
+    ],
   ]);
 });
 
