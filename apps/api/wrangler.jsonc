@@ -16,9 +16,6 @@
       "name": "bloom-dev",
       "workers_dev": false,
       "preview_urls": false,
-      "routes": [
-        { "pattern": "bloom-dev.borakaraca.dev", "custom_domain": true },
-      ],
       "d1_databases": [
         {
           "binding": "DB",
@@ -32,7 +29,6 @@
       "name": "bloom-prod",
       "workers_dev": false,
       "preview_urls": false,
-      "routes": [{ "pattern": "bloom.borakaraca.dev", "custom_domain": true }],
       "d1_databases": [
         {
           "binding": "DB",
