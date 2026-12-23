@@ -131,6 +131,29 @@ describe("period history projection", () => {
     expect(starts(await live.next())).toEqual(["2026-06-01"]);
     expect(stopped.values).toHaveLength(1);
   });
+
+  test("a query that throws an unrecognized error emits storage-failed with code unexpected", async () => {
+    const storage = freshStorage();
+    const { account, close } = await openTestAccount({
+      storage: {
+        ...storage,
+        IDBKeyRange: Object.assign(Object.create(storage.IDBKeyRange), {
+          bound() {
+            throw new TypeError("injected");
+          },
+        }) as typeof IDBKeyRange,
+      },
+    });
+    onTestFinished(close);
+    const seen = emissions<QueryResult<PeriodHistory>>();
+
+    account.observePeriods(seen.listener);
+
+    expect(await seen.next()).toEqual({
+      kind: "storage-failed",
+      code: "unexpected",
+    });
+  });
 });
 
 describe("account switch", () => {
