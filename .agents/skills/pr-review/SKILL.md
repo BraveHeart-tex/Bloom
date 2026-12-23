@@ -50,6 +50,8 @@ To apply the findings afterwards, follow [applying-findings.md](applying-finding
    each test or observation it names and confirm it observes its acceptance criterion and goes
    red without the change, at the cheapest seam that observes it. A green `verify` run or a
    unit test mirroring the new code is not proof of a storage, rendering or device claim.
+   Added tests are in the right [tier](../../../docs/agents/testing.md#tiers) and listed under
+   `Added tests:`; a raised timeout or budget is a loosened test.
 
 ## Output Contract
 

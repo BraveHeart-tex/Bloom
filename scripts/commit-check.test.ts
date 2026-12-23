@@ -36,40 +36,63 @@ function repository(t: TestContext) {
   return { cwd, git, commit };
 }
 
-test("fails a pushed range with a bad commit and names that commit (spawns git and commitlint)", (t) => {
+function recordingLint(rejected: readonly string[] = []) {
+  const linted: string[] = [];
+  const lint = (message: string) => {
+    linted.push(message.trimEnd());
+    return rejected.includes(message.trimEnd())
+      ? { status: 1, stdout: "✖   rejected by the convention" }
+      : { status: 0 };
+  };
+  return { lint, linted };
+}
+
+test("fails a pushed range with a bad commit and names that commit (spawns git)", (t) => {
   const { cwd, commit } = repository(t);
   const before = commit("chore(#1): start");
   const good = commit("feat(#12): add x");
   const bad = commit("Update stuff");
-  const trailer = commit(
-    "fix(#12): repair x\n\nCo-Authored-By: Fixture <fixture@example.com>",
-  );
+  const withTrailer =
+    "fix(#12): repair x\n\nCo-Authored-By: Fixture <fixture@example.com>";
+  const trailer = commit(withTrailer);
   const after = commit("docs(#12): describe x");
+  const { lint, linted } = recordingLint(["Update stuff", withTrailer]);
 
-  const outcome = checkCommits([before, after], { cwd });
+  const outcome = checkCommits([before, after], { cwd, lint });
 
   expect(outcome.status).toBe(1);
   const report = outcome.stderr ?? "";
   expect(report).toContain(`${bad.slice(0, 12)} Update stuff`);
   expect(report).toContain(`${trailer.slice(0, 12)} fix(#12): repair x`);
-  expect(report).toContain("[no-trailers]");
+  expect(report).toContain("rejected by the convention");
+  expect(linted).toEqual([
+    "feat(#12): add x",
+    "Update stuff",
+    withTrailer,
+    "docs(#12): describe x",
+  ]);
   expect(report).not.toContain(good.slice(0, 12));
   expect(report).not.toContain(after.slice(0, 12));
   expect(report).toContain("2 of 4 commits fail");
 });
 
-test("passes a pushed range whose commits all follow the convention (spawns git and commitlint)", (t) => {
+test("passes a pushed range whose commits all follow the convention, whatever the base commit says (spawns git)", (t) => {
   const { cwd, commit } = repository(t);
   const before = commit("Initial commit from before the convention");
   commit("feat(#12): add x");
   const after = commit("fix(#12): repair x\n\nWhy it broke.");
+  const { lint, linted } = recordingLint();
 
-  const outcome = checkCommits([before, after], { cwd });
+  const outcome = checkCommits([before, after], { cwd, lint });
 
   expect(outcome).toEqual({
     status: 0,
     stdout: "2 commits follow the commit convention.",
   });
+  expect(linted).toEqual([
+    "feat(#12): add x",
+    "fix(#12): repair x\n\nWhy it broke.",
+  ]);
 });
 
 function fakes(messages: Record<string, string>, body = "", diff = "") {
@@ -176,7 +199,7 @@ test("reports failing commits and a failing description together", () => {
   );
 });
 
-test("names each test file a pull request deletes or renames away, measured from the merge base (spawns git and commitlint)", (t) => {
+test("names each test file a pull request deletes or renames away, measured from the merge base (spawns git)", (t) => {
   const { cwd, git } = repository(t);
   const save = (path: string, text: string) => {
     writeFileSync(join(cwd, path), text);
@@ -217,7 +240,7 @@ test("names each test file a pull request deletes or renames away, measured from
       "--body-file",
       join(cwd, "body.md"),
     ],
-    { cwd },
+    { cwd, lint: recordingLint().lint },
   );
 
   expect(outcome.status).toBe(1);
@@ -434,6 +457,7 @@ test("judges a pull request title with the real commitlint config (spawns commit
   expect(accepted.status).toBe(0);
   expect(rejected.status).toBe(1);
   expect(rejected.stderr).toContain("The pull request title fails");
+  expect(rejected.stderr).toContain("[type-empty]");
 });
 
 test("refuses --title without a value", () => {

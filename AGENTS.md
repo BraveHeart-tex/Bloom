@@ -39,3 +39,7 @@ Adding or changing a dependency records its purpose in `docs/dependencies.md`, r
 Prove each behavior with the cheapest proof: the fastest public seam that can observe it and goes red on its regression. Seams in cost order: domain function, local command/query, backup file, Worker boundary, Playwright journey, real device. Move to a costlier seam only for what a cheaper one cannot observe, such as browser storage semantics, rendering or installed-iPhone behavior. The seam rules and test quality bar are in `docs/spec/testing.md` under Testing Decisions.
 
 Keep every test tight: inject time and randomness instead of waiting, await the observable event instead of sleeping or polling, and share expensive setup such as a started Worker across a file. When a test needs real time, a browser or a device, its name or setup makes that cost visible.
+
+### Tiers and budgets
+
+Before adding or changing a test, read `docs/agents/testing.md`: it says which tier the test belongs in, what is banned there (real waits, network, retries, processes outside `scripts/`) and its time budget. `pnpm lint` and `pnpm test` fail on a breach. A PR that adds tests reports each file's tier and local runtime.

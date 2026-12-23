@@ -38,6 +38,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm closeout:pr <pr>`                | Run by the closeout workflow on merge: tick criteria, post evidence, close issue            |
 | `pnpm issue:finish <n>`                | Close work with no PR: tick criteria, post or reuse evidence, close issue                   |
 | `pnpm ticket:lint [--parent] <file>`   | Check a ticket or tracking-parent body against the template                                 |
+| `pnpm test --project <tier>`           | Run one Vitest tier: `app`, `tooling` or `worker` (docs/agents/testing.md)                  |
 | `pnpm test:related <files>`            | Run the tests that reach the given files (iteration aid)                                    |
 | `pnpm test:browser`                    | Run the local store tests in Playwright WebKit, installing it if missing (verify)           |
 | `pnpm lint:changed <base>`             | Format-check and lint files changed since a base (iteration aid)                            |

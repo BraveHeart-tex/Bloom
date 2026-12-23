@@ -44,13 +44,23 @@ afterAll(() => {
   rmSync(worker, { recursive: true });
 });
 
-function check(committed: string | undefined, bindings = d1) {
+const alreadyGenerated = (dir: string, file: string) => {
+  writeFileSync(join(dir, file), generated);
+};
+
+function check(
+  committed: string | undefined,
+  {
+    bindings = d1,
+    ...options
+  }: { bindings?: string; generate?: typeof alreadyGenerated } = {},
+) {
   writeFileSync(join(worker, "wrangler.jsonc"), config(bindings));
   rmSync(join(worker, "worker-configuration.d.ts"), { force: true });
   if (committed !== undefined) {
     writeFileSync(join(worker, "worker-configuration.d.ts"), committed);
   }
-  const outcome = typesCheck({ worker });
+  const outcome = typesCheck({ worker, ...options });
   expect(readdirSync(worker).sort()).toEqual(
     committed === undefined
       ? ["src", "wrangler.jsonc"]
@@ -69,7 +79,9 @@ test("passes a file that matches a fresh wrangler types generation (spawns wrang
 });
 
 test("fails when wrangler.jsonc gains a binding the file lacks (spawns wrangler)", () => {
-  const outcome = check(generated, `${d1}, "vars": { "SEEDED": "one" }`);
+  const outcome = check(generated, {
+    bindings: `${d1}, "vars": { "SEEDED": "one" }`,
+  });
 
   expect(outcome.status).toBe(1);
   expect(outcome.stderr).toMatch(
@@ -77,16 +89,18 @@ test("fails when wrangler.jsonc gains a binding the file lacks (spawns wrangler)
   );
 });
 
-test("fails on a hand edit that keeps the generated header (spawns wrangler)", () => {
-  const outcome = check(generated.replace("DB: D1Database;", "DB: string;"));
+test("fails on a hand edit that keeps the generated header", () => {
+  const outcome = check(generated.replace("DB: D1Database;", "DB: string;"), {
+    generate: alreadyGenerated,
+  });
 
   expect(outcome.status).toBe(1);
   expect(outcome.stderr).toContain("  committed: \tDB: string;");
   expect(outcome.stderr).toContain("  generated: \tDB: D1Database;");
 });
 
-test("fails when the file is missing (spawns wrangler)", () => {
-  const outcome = check(undefined);
+test("fails when the file is missing", () => {
+  const outcome = check(undefined, { generate: alreadyGenerated });
 
   expect(outcome).toEqual({
     status: 1,

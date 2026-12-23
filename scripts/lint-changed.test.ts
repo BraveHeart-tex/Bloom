@@ -124,13 +124,11 @@ test("lints exactly the changed and untracked JS/TS files (spawns git and ESLint
   );
 });
 
-test("passes a clean change and fails on a seeded lint error (spawns git and ESLint)", (t) => {
+test("fails on a seeded lint error in one of its files (spawns git and ESLint)", (t) => {
   const { write, commit, lint } = repository(t);
   const base = commit();
 
   write("clean.ts", "export const value = 1;\n");
-  expect(lint([base]).status).toBe(0);
-
   write("broken.ts", "const = 1;\n");
   const result = lint([base]);
   expect(result.status).toBe(1);
@@ -153,7 +151,7 @@ test("rejects a bad base and wrong arguments with actionable errors (spawns git)
   }
 });
 
-test("fails on a changed file Prettier would reformat, Markdown and YAML included (spawns git, Prettier and ESLint)", (t) => {
+test("passes a clean change and fails on a changed file Prettier would reformat, Markdown and YAML included (spawns git, Prettier and ESLint)", (t) => {
   const { write, commit, lint } = repository(t);
   write("unchanged.md", "#  Left alone\n");
   const base = commit();

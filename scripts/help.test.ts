@@ -1,5 +1,6 @@
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { expect, test } from "vitest";
 
 const recipes = {
@@ -31,13 +32,14 @@ const recipes = {
   "worktree.ts": "pnpm worktree",
 };
 
-test.each(Object.entries(recipes))(
+test.concurrent.each(Object.entries(recipes))(
   "%s prints its usage with --help (spawns node)",
-  (file, name) => {
+  async (file, name) => {
     const script = fileURLToPath(new URL(file, import.meta.url));
-    const stdout = execFileSync(process.execPath, [script, "--help"], {
-      encoding: "utf8",
-    });
+    const { stdout } = await promisify(execFile)(process.execPath, [
+      script,
+      "--help",
+    ]);
 
     expect(stdout.startsWith(`Usage: ${name}`)).toBe(true);
   },

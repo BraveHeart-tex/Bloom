@@ -1,33 +1,34 @@
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, expect, test } from "vitest";
+import { promisify } from "node:util";
+import { afterAll, expect, test } from "vitest";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dirs: string[] = [];
 
-afterEach(() => {
+afterAll(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true });
 });
 
-function pnpm(args: string[]) {
-  execFileSync("pnpm", args, { cwd: root, stdio: "ignore" });
+const run = (command: string, args: string[]) =>
+  promisify(execFile)(command, args, { cwd: root });
+
+async function artifactHash() {
+  const { stdout } = await run("bash", ["scripts/artifact-hash.sh"]);
+  return stdout.trim();
 }
 
-function artifactHash() {
-  return execFileSync("bash", ["scripts/artifact-hash.sh"], {
-    cwd: root,
-    encoding: "utf8",
-  }).trim();
-}
-
-function webBuild() {
+async function webBuild() {
   const dir = mkdtempSync(join(tmpdir(), "bloom-web-build-"));
   dirs.push(dir);
-  pnpm(["--filter", "@bloom/web", "build", "--outDir", dir, "--emptyOutDir"]);
+  await run("pnpm", [
+    ...["--filter", "@bloom/web", "build"],
+    ...["--outDir", dir, "--emptyOutDir"],
+  ]);
   const files = readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name));
@@ -41,17 +42,23 @@ function webBuild() {
   );
 }
 
-test("two real Worker builds of the same tree give the same artifact hash (runs wrangler twice; needs pnpm build first)", () => {
-  pnpm(["--filter", "@bloom/api", "build"]);
-  const first = artifactHash();
-  pnpm(["--filter", "@bloom/api", "build"]);
+test.concurrent(
+  "two real Worker builds of the same tree give the same artifact hash (runs wrangler twice; needs pnpm build first)",
+  async () => {
+    await run("pnpm", ["--filter", "@bloom/api", "build"]);
+    const first = await artifactHash();
+    await run("pnpm", ["--filter", "@bloom/api", "build"]);
 
-  expect(artifactHash()).toBe(first);
-}, 60_000);
+    expect(await artifactHash()).toBe(first);
+  },
+);
 
-test("two real static asset builds of the same tree are byte-identical (runs vite twice into temporary folders)", () => {
-  const first = webBuild();
+test.concurrent(
+  "two real static asset builds of the same tree are byte-identical (runs vite twice into temporary folders)",
+  async () => {
+    const first = await webBuild();
 
-  expect(Object.keys(first)).toContain("/index.html");
-  expect(webBuild()).toEqual(first);
-}, 60_000);
+    expect(Object.keys(first)).toContain("/index.html");
+    expect(await webBuild()).toEqual(first);
+  },
+);

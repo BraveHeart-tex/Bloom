@@ -46,6 +46,7 @@ A guardrail is a file or setting that decides whether a change passes. `Merge ch
 judge an edit to the check itself, so the maintainer reviews it in the session too:
 
 - `eslint.config.js` and the rules it loads from `scripts/eslint/`
+- `vitest.config.ts` and `scripts/lib/test-budget.ts`
 - `knip.json`
 - `commitlint.config.ts`
 - `.github/workflows/`
@@ -55,7 +56,7 @@ judge an edit to the check itself, so the maintainer reviews it in the session t
   `scripts/commit-check.test.ts`, `scripts/commitlint.test.ts`,
   `scripts/dependency-policy.test.ts`,  `scripts/deploy-guard.test.ts`, `scripts/eslint-boundaries.test.ts`,
   `scripts/eslint-no-comments.test.ts`, `scripts/merge-check.test.ts`,
-  `scripts/outbound-check.test.ts`, `scripts/verify-mode.test.ts` and
+  `scripts/outbound-check.test.ts`, `scripts/test-budget.test.ts`, `scripts/verify-mode.test.ts` and
   `scripts/verify-seeds.test.ts`
 - `.mergify.yml`
 - the `main` ruleset (id 30151075), which requires a pull request and `Merge check`, rejects
@@ -84,6 +85,9 @@ review or for the ruleset.
    file with a reason, as `` - `<path>`: <reason> `` or `- <path> - <reason>`; a maintenance PR
    puts it before its closing line. A rename from one test path to another needs no entry.
    `commit:check` fails the PR naming each file the list omits.
+   A PR that adds tests carries an `Added tests:` list with each file's tier and local runtime
+   ([format](testing.md#report-new-tests)), before a maintenance PR's closing line. No check
+   enforces it.
 3. **Open it as a draft**: push the branch, then
    `gh pr create --draft --base main --title "<type(#n): subject>" --body-file <path>`.
 4. **Wait** with `pnpm pr:wait <n>` in the background and act on its `result`: `passed` hands

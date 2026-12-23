@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { ESLint } from "eslint";
-import { describe, expect, test } from "vitest";
+import { beforeAll, describe, expect, test } from "vitest";
 
 const root = join(import.meta.dirname, "..");
 
@@ -11,6 +11,12 @@ const eslint = new ESLint({
     linterOptions: { reportUnusedDisableDirectives: "off" },
   },
   ruleFilter: ({ ruleId }) => ruleId === "bloom/no-comments",
+});
+
+beforeAll(async () => {
+  await eslint.lintText("export {};\n", {
+    filePath: join(root, "packages/domain/src/index.ts"),
+  });
 });
 
 async function messages(path: string, source: string): Promise<string[]> {

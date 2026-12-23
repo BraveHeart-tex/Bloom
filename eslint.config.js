@@ -3,7 +3,12 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import vitest from "@vitest/eslint-plugin";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
+import { boundedTests } from "./scripts/eslint/bounded-tests.ts";
 import { noComments } from "./scripts/eslint/no-comments.ts";
+
+const bloom = {
+  rules: { "bounded-tests": boundedTests, "no-comments": noComments },
+};
 
 /** @param {string[]} allowed */
 const domainImports = (allowed) => ({
@@ -112,7 +117,7 @@ export default defineConfig(
   {
     name: "bloom/no-comments",
     files: ["**/*.{ts,tsx,mts,cts}"],
-    plugins: { bloom: { rules: { "no-comments": noComments } } },
+    plugins: { bloom },
     rules: { "bloom/no-comments": "error" },
   },
   {
@@ -271,6 +276,17 @@ export default defineConfig(
     ...reactHooks.configs.flat.recommended,
     name: "bloom/react-hooks",
     files: ["apps/web/**/*.tsx"],
+  },
+  {
+    name: "bloom/bounded-tests",
+    files: ["**/*.{test,spec}.{ts,tsx}", "**/test-support/**/*.ts"],
+    plugins: { bloom },
+    rules: { "bloom/bounded-tests": "error" },
+  },
+  {
+    name: "bloom/bounded-tooling-tests",
+    files: ["scripts/**/*.test.ts", "scripts/test-support/**/*.ts"],
+    rules: { "bloom/bounded-tests": ["error", { processes: true }] },
   },
   {
     name: "bloom/test-shortcuts",

@@ -86,7 +86,7 @@ jobs:
     needs: select
     if: needs.select.outputs.mode == 'full'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     outputs:
       artifact-hash: ${{ steps.artifact.outputs.hash }}
     steps:

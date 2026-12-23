@@ -35,6 +35,8 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 | `fast-check`                       | `@bloom/domain`, `@bloom/web`      | Property-based domain and local command tests                                                               |
 | `@commitlint/cli`                  | root                               | Commit message check for the commit hook and `pnpm commit:check` ([commits](agents/commits.md))             |
 | `@commitlint/config-conventional`  | root                               | Conventional commit rules that `commitlint.config.ts` extends                                               |
+| `@commitlint/lint`                 | root                               | Checks messages in process in `scripts/commitlint.test.ts`, without a CLI start per case                    |
+| `@commitlint/load`                 | root                               | Loads `commitlint.config.ts` for `@commitlint/lint` in the same test                                        |
 | `husky`                            | root                               | Installs the `commit-msg` hook on `pnpm install`; a convenience, CI enforces                                |
 | `dexie`                            | `@bloom/web`                       | IndexedDB wrapper: account and control databases, transactions and live projections (ADR 0002)              |
 | `fake-indexeddb`                   | `@bloom/web`                       | In-memory IndexedDB for local command tests in Vitest (local command/query seam), a fresh factory per test  |

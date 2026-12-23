@@ -57,7 +57,8 @@ Work **lean** throughout:
 
 4. **Name the proof.** Each acceptance criterion names its evidence: an existing test, a new
    test at the [cheapest seam](../../../AGENTS.md#cheapest-proof) that goes red on its
-   regression, or a manual or device check. Note criteria that count toward a validation gate
+   regression, or a manual or device check. Name a new test's tier, within the
+   [tier rules and budgets](../../../docs/agents/testing.md). Note criteria that count toward a validation gate
    ([gate record issues](../../../docs/agents/evidence.md#where-to-post)). Ask only when an
    ambiguity changes scope; otherwise pick the reading that matches the cited spec and name it
    in the evidence.
@@ -84,7 +85,8 @@ Work **lean** throughout:
    `printf '%s\n' "$msg" | pnpm exec commitlint` first, and run
    `pnpm commit:check origin/main HEAD`. Write the description to
    `/tmp/bloom-issue-<n>/pr.md` per [handoff](../../../docs/agents/verification.md#handoff)
-   (one `Complete Bloom issue: #<n>` line; `## Evidence` naming the head commit and each
+   (one `Complete Bloom issue: #<n>` line; an `Added tests:` list with each new test file's tier
+   and [local runtime](../../../docs/agents/testing.md#report-new-tests); `## Evidence` naming the head commit and each
    criterion with its proof, which closeout links from the issue), validate it
    with `pnpm pr:evidence --title "$title" --body-file /tmp/bloom-issue-<n>/pr.md`, push the
    branch and run `gh pr create --draft --base main --title "$title" --body-file /tmp/bloom-issue-<n>/pr.md`.

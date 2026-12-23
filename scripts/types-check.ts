@@ -31,10 +31,23 @@ function firstDifference(committed: string, fresh: string) {
   };
 }
 
+type Generate = (worker: string, file: string) => void;
+
+const wranglerTypes: Generate = (worker, file) => {
+  execFileSync(wrangler, [...command.split(" ").slice(1), file], {
+    cwd: worker,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    env: { ...process.env, WRANGLER_HIDE_BANNER: "true" },
+  });
+};
+
 export function typesCheck({
   worker = join(root, "apps/api"),
+  generate = wranglerTypes,
 }: {
   worker?: string;
+  generate?: Generate;
 }): Outcome {
   try {
     const base = realpathSync(worker);
@@ -42,12 +55,7 @@ export function typesCheck({
     const scratch = `.types-check-${String(process.pid)}.d.ts`;
     let fresh: string;
     try {
-      execFileSync(wrangler, [...command.split(" ").slice(1), scratch], {
-        cwd: base,
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "pipe"],
-        env: { ...process.env, WRANGLER_HIDE_BANNER: "true" },
-      });
+      generate(base, scratch);
       fresh = readFileSync(join(base, scratch), "utf8").replace(
         `\`${command} ${scratch}\``,
         `\`${command}\``,
