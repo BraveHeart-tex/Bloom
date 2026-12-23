@@ -48,19 +48,22 @@ A guardrail is a file or setting that decides whether a change passes. `Merge ch
 judge an edit to the check itself, so the maintainer reviews it in the session too:
 
 - `eslint.config.js` and the rules it loads from `scripts/eslint/`
-- `vitest.config.ts` and `scripts/lib/test-budget.ts`
-- `knip.json`
-- `commitlint.config.ts`
-- `.github/workflows/`
+- `vitest.config.ts`, `playwright.config.ts` and `tsconfig*.json` in every workspace, and
+  `scripts/lib/test-budget.ts`
+- `knip.json`, `commitlint.config.ts`, `outbound.json` and `.prettierignore`
+- `.github/workflows/`, `.husky/` and `.mergify.yml`
 - `allowBuilds` in `pnpm-workspace.yaml`
+- the `scripts` block of the root and every workspace `package.json`, when an existing entry
+  changes or is removed, or a `pre*` or `post*` entry is added. Any other new entry and any
+  dependency edit are not guardrail changes.
 - `scripts/seeds/`
-- the guardrail tests: `scripts/artifact-check.test.ts`, `scripts/bundle-check.test.ts`,
-  `scripts/commit-check.test.ts`, `scripts/commitlint.test.ts`,
-  `scripts/dependency-policy.test.ts`,  `scripts/deploy-guard.test.ts`, `scripts/eslint-boundaries.test.ts`,
-  `scripts/eslint-no-comments.test.ts`, `scripts/merge-check.test.ts`,
-  `scripts/outbound-check.test.ts`, `scripts/test-budget.test.ts`, `scripts/verify-mode.test.ts` and
-  `scripts/verify-seeds.test.ts`
-- `.mergify.yml`
+- the checks that `pnpm verify` and CI run, each with its test (`scripts/<check>.ts` and
+  `scripts/<check>.test.ts`): `artifact-check`, `bundle-check`, `commit-check`, `deploy-guard`,
+  `links-check`, `merge-check`, `outbound-check`, `types-check`, `verify-mode`, `verify-seeds`
+  and `verify-tree`
+- the other guardrail tests: `scripts/commitlint.test.ts`, `scripts/dependency-policy.test.ts`,
+  `scripts/eslint-boundaries.test.ts`, `scripts/eslint-no-comments.test.ts` and
+  `scripts/test-budget.test.ts`
 - the `main` ruleset (id 30151075), which requires a pull request and `Merge check`, rejects
   deletion and non-fast-forward pushes and requires linear history
 
@@ -70,6 +73,12 @@ approve that diff in the session. A ruleset change is shown as the `gh api` call
 and made only after the same approval. A later edit to the commit needs a fresh approval. The
 commit's message and evidence say why the guardrail changed. No local hook stands in for this
 review or for the ruleset.
+
+The PR also names each such file under `Guardrail changes:` ([handoff](#handoff)), and
+`commit:check` fails it otherwise. The declaration makes the edit visible; it does not replace
+the review, because the check runs the PR's own code. `scripts/commit-check.ts` keeps its own
+copy of this list, so change both together. The ruleset is not a file, so only the review covers
+it.
 
 ## Handoff
 
@@ -87,6 +96,11 @@ review or for the ruleset.
    file with a reason, as `` - `<path>`: <reason> `` or `- <path> - <reason>`; a maintenance PR
    puts it before its closing line. A rename from one test path to another needs no entry.
    `commit:check` fails the PR naming each file the list omits.
+   Any PR whose diff from its merge base touches the [guardrail list](#guardrail-changes) carries
+   a `Guardrail changes:` line followed by a list naming each such file with a reason, in the same
+   entry format, one line per entry; a maintenance PR puts it before its closing line. A rename
+   counts as a delete plus an add, so name each side that is on the list. A deleted guardrail
+   test needs an entry in both lists. `commit:check` fails the PR naming each file the list omits.
    A PR that adds tests carries an `Added tests:` list with each file's tier and local runtime
    ([format](testing.md#report-new-tests)), before a maintenance PR's closing line. No check
    enforces it.

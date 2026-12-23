@@ -16,7 +16,9 @@ runs it on every push to main with the push's before and after SHAs, and on a pu
 its base and head SHAs. --body-file also checks a pull request description, read from <path>:
 it has no standalone attribution lines, and its "Removed tests:" list names, each with a reason,
 every *.test.ts(x) file the pull request deletes, or renames to a non-test path, since the merge
-base (docs/agents/verification.md, under Handoff). A \`Head commit:\` line in its \`## Evidence\` section
+base (docs/agents/verification.md, under Handoff). Its "Guardrail changes:" list names, in the same
+format, every guardrail file the pull request adds, edits, deletes or renames since the merge base
+(docs/agents/verification.md, under Guardrail changes). A \`Head commit:\` line in its \`## Evidence\` section
 names <head>, so a push without pnpm pr:evidence-head fails. --title also checks a pull request title, which
 becomes the squash commit header: one line, at most ${String(TITLE_LIMIT)} characters (GitHub appends " (#<pr>)" and
 commitlint allows 100), passing commitlint. --event-file reads the pull_request event payload at
@@ -130,9 +132,9 @@ function removedTests(runner: Runner, base: string, head: string) {
 const declaration =
   /^[-*][ \t]+(`?)([^\s`:]+)\1(?:[ \t]*:[ \t]*|[ \t]+-[ \t]+)\S/;
 
-function declaredRemovals(body: string) {
+function declaredPaths(body: string, heading: string) {
   const lines = body.split(/\r\n|\n|\r/);
-  const start = lines.findIndex((line) => line.trim() === "Removed tests:");
+  const start = lines.findIndex((line) => line.trim() === heading);
   const declared = new Set<string>();
   if (start === -1) return declared;
   for (const line of lines.slice(start + 1)) {
@@ -152,12 +154,138 @@ function removalProblem(
   [base, head]: readonly [string, string],
   body: string,
 ) {
-  const declared = declaredRemovals(body);
+  const declared = declaredPaths(body, "Removed tests:");
   const undeclared = removedTests(runner, base, head).filter(
     (path) => !declared.has(path),
   );
   if (!undeclared.length) return undefined;
   return `The pull request deletes test files, or renames them to non-test paths, that its description's \`Removed tests:\` section does not name with a reason (docs/agents/verification.md, under Handoff). List each under a \`Removed tests:\` line as \`- <path>: <reason>\`:\n${indent(undeclared.join("\n"))}`;
+}
+
+const GUARDRAIL_CHECKS = [
+  "artifact-check",
+  "bundle-check",
+  "commit-check",
+  "deploy-guard",
+  "links-check",
+  "merge-check",
+  "outbound-check",
+  "types-check",
+  "verify-mode",
+  "verify-seeds",
+  "verify-tree",
+];
+
+const GUARDRAIL_FILES = new Set([
+  "eslint.config.js",
+  "scripts/lib/test-budget.ts",
+  "knip.json",
+  "commitlint.config.ts",
+  "outbound.json",
+  ".prettierignore",
+  ".mergify.yml",
+  "scripts/commitlint.test.ts",
+  "scripts/dependency-policy.test.ts",
+  "scripts/eslint-boundaries.test.ts",
+  "scripts/eslint-no-comments.test.ts",
+  "scripts/test-budget.test.ts",
+  ...GUARDRAIL_CHECKS.flatMap((name) => [
+    `scripts/${name}.ts`,
+    `scripts/${name}.test.ts`,
+  ]),
+]);
+
+const GUARDRAIL_PATH =
+  /^(?:\.github\/workflows|\.husky|scripts\/eslint|scripts\/seeds)\/|(?:^|\/)(?:tsconfig[^/]*\.json|vitest\.config\.ts|playwright\.config\.ts)$/;
+
+type ReadAt = (commit: string) => string | undefined;
+
+function allowBuilds(text = "") {
+  const lines = text.split(/\r\n|\n|\r/);
+  const start = lines.findIndex((line) =>
+    /^(["']?)allowBuilds\1[ \t]*:/.test(line),
+  );
+  if (start === -1) return "";
+  const length = lines
+    .slice(start + 1)
+    .findIndex((line) => /^[^\s#]/.test(line));
+  return lines
+    .slice(start, length === -1 ? undefined : start + 1 + length)
+    .filter((line) => !/^\s*(?:#|$)/.test(line))
+    .join("\n");
+}
+
+function scriptsAt(readAt: ReadAt, commit: string, path: string) {
+  const text = readAt(commit);
+  if (text === undefined) return new Map<string, string>();
+  try {
+    const { scripts = {} } = JSON.parse(text) as {
+      scripts?: Record<string, string>;
+    };
+    return new Map(Object.entries(scripts));
+  } catch {
+    throw new Error(`${path} at ${commit} is not valid JSON.`);
+  }
+}
+
+function changesGuardrail(
+  path: string,
+  readAt: ReadAt,
+  [base, head]: readonly [string, string],
+) {
+  if (path === "pnpm-workspace.yaml")
+    return allowBuilds(readAt(base)) !== allowBuilds(readAt(head));
+  if (/(?:^|\/)package\.json$/.test(path)) {
+    const before = scriptsAt(readAt, base, path);
+    const after = scriptsAt(readAt, head, path);
+    return (
+      [...before].some(([name, script]) => after.get(name) !== script) ||
+      [...after.keys()].some(
+        (name) => /^(?:pre|post)/.test(name) && !before.has(name),
+      )
+    );
+  }
+  return GUARDRAIL_FILES.has(path) || GUARDRAIL_PATH.test(path);
+}
+
+function changedGuardrails(runner: Runner, base: string, head: string) {
+  const mergeBase = runner.text("git", ["merge-base", base, head]).trim();
+  const fields = runner
+    .text("git", [
+      "diff",
+      "--name-status",
+      "-z",
+      "--no-renames",
+      mergeBase,
+      head,
+    ])
+    .split("\0");
+  const changed: string[] = [];
+  for (let index = 0; index + 1 < fields.length; index += 2) {
+    const status = fields[index] ?? "";
+    const path = fields[index + 1] ?? "";
+    const missingAt =
+      status === "A" ? mergeBase : status === "D" ? head : undefined;
+    const readAt: ReadAt = (commit) =>
+      commit === missingAt
+        ? undefined
+        : runner.text("git", ["show", `${commit}:${path}`]);
+    if (changesGuardrail(path, readAt, [mergeBase, head])) changed.push(path);
+  }
+  return changed;
+}
+
+function guardrailProblem(
+  runner: Runner,
+  [base, head]: readonly [string, string],
+  body: string,
+) {
+  const declared = declaredPaths(body, "Guardrail changes:");
+  const undeclared = changedGuardrails(runner, base, head).filter(
+    (path) => !declared.has(path),
+  );
+  if (!undeclared.length) return undefined;
+  return `The pull request changes guardrail files that its description's \`Guardrail changes:\` section does not name with a reason (docs/agents/verification.md, under Guardrail changes). List each under a \`Guardrail changes:\` line as \`- <path>: <reason>\`:\n${indent(undeclared.join("\n"))}`;
 }
 
 const HEAD_LINE = /^Head commit:[ \t]+(\S+)[ \t]*$/;
@@ -263,6 +391,8 @@ export function checkCommits(
         );
       const problem = removalProblem(runner, commits, body);
       if (problem) problems.push(problem);
+      const guardrail = guardrailProblem(runner, commits, body);
+      if (guardrail) problems.push(guardrail);
       const stale = staleHeadProblem(body, commits[1]);
       if (stale) problems.push(stale);
     }
