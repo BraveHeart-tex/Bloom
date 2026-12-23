@@ -48,7 +48,8 @@ atomic invariant (one transaction, no partial state) stays whole in the lowest s
 Rewrite the description so it states the current scope as a whole, then comment what changed
 and why. A hand-off moves the item into the receiving ticket's description in the same change
 and comments on both. Write the body with `pnpm issue:edit <n> --body-file <file>` (add
-`--parent-ticket` for a parent): it lints first and reads the body back.
+`--parent-ticket` for a parent) and add the comment with `--comment-file <file>`: it lints first,
+comments last and reads both back.
 
 For a criterion that will not be finished, first create a follow-up ticket with a single owner
 (`pnpm issue:create`), link it, and remove the item here.
