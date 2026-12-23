@@ -84,24 +84,20 @@ function refusingNewerVersions(
   };
 }
 
-interface AccountSchema {
-  readonly migrations?: readonly Migration[] | undefined;
-  readonly onUpgradeFailure?: () => void;
+interface OutdatedCodeSignals {
   readonly onNewerVersion?: () => void;
   readonly onReloadRequired?: () => void;
 }
 
-export function openAccountDatabase(
+function databaseClosedToOutdatedCode(
   storage: IndexedDbAccess,
-  accountId: string,
+  name: string,
   {
-    migrations = accountMigrations,
-    onUpgradeFailure = () => undefined,
     onNewerVersion = () => undefined,
     onReloadRequired = () => undefined,
-  }: AccountSchema = {},
-): AccountDatabase {
-  const db: Dexie = new Dexie(accountDatabaseName(accountId), {
+  }: OutdatedCodeSignals,
+): Dexie {
+  const db: Dexie = new Dexie(name, {
     ...storage,
     indexedDB: refusingNewerVersions(
       storage.indexedDB,
@@ -112,6 +108,33 @@ export function openAccountDatabase(
       },
     ),
   });
+  db.on("versionchange", () => {
+    db.close({ disableAutoOpen: true });
+    onReloadRequired();
+    return false;
+  });
+  return db;
+}
+
+interface AccountSchema extends OutdatedCodeSignals {
+  readonly migrations?: readonly Migration[] | undefined;
+  readonly onUpgradeFailure?: () => void;
+}
+
+export function openAccountDatabase(
+  storage: IndexedDbAccess,
+  accountId: string,
+  {
+    migrations = accountMigrations,
+    onUpgradeFailure = () => undefined,
+    ...signals
+  }: AccountSchema = {},
+): AccountDatabase {
+  const db = databaseClosedToOutdatedCode(
+    storage,
+    accountDatabaseName(accountId),
+    signals,
+  );
   for (const { version, stores, upgrade } of migrations) {
     const declared = db.version(version).stores(stores);
     if (upgrade !== undefined) {
@@ -125,16 +148,18 @@ export function openAccountDatabase(
       });
     }
   }
-  db.on("versionchange", () => {
-    db.close({ disableAutoOpen: true });
-    onReloadRequired();
-    return false;
-  });
   return db as AccountDatabase;
 }
 
-export function openControlDatabase(storage: IndexedDbAccess): ControlDatabase {
-  const db = new Dexie(controlDatabaseName, storage);
+export function openControlDatabase(
+  storage: IndexedDbAccess,
+  signals: OutdatedCodeSignals = {},
+): ControlDatabase {
+  const db = databaseClosedToOutdatedCode(
+    storage,
+    controlDatabaseName,
+    signals,
+  );
   db.version(1).stores({ access: "accountId" });
   return db as ControlDatabase;
 }
