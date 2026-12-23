@@ -14,8 +14,12 @@ import {
 } from "./test-support/account-stores";
 import {
   freshStorage,
+  nativeAccountSnapshot,
+  openNativeAccount,
   openTestAccount,
   seedAccountStores,
+  setSignedOutFenceForTest,
+  storageTheBrowserCanClose,
 } from "./test-support/fake-indexeddb";
 import type { StoreDump } from "./test-support/account-stores";
 import { openLocalStore } from "./index";
@@ -338,5 +342,110 @@ describe("account upgrades over fake IndexedDB", () => {
         }
       }
     }
+  });
+});
+
+const newerSchemas: readonly (readonly [string, Migration["stores"]])[] = [
+  ["kept every store and index", {}],
+  ["removed an index", { periods: "id" }],
+  ["removed a store", { historyGaps: null }],
+];
+
+describe("an account database newer than the running code", () => {
+  test.each(newerSchemas)(
+    "opening it returns reload-required and changes nothing when the newer version %s",
+    async (_, stores) => {
+      const storage = freshStorage();
+      const newer = [v1, { version: 2, stores }];
+      await seedAccountStores(storage, testAccountId, exampleStores, newer);
+      const before = await nativeAccountSnapshot(storage, testAccountId);
+      const reloads: string[] = [];
+      const store = openLocalStore({
+        storage,
+        migrations: [v1],
+        onReloadRequired: () => reloads.push("reload"),
+      });
+      onTestFinished(store.close);
+
+      expect(await store.openAccount(testAccountId)).toEqual({
+        kind: "reload-required",
+      });
+
+      expect(await nativeAccountSnapshot(storage, testAccountId)).toEqual(
+        before,
+      );
+      expect(reloads).toEqual([]);
+    },
+  );
+
+  test("opening it signed out still returns fenced", async () => {
+    const storage = freshStorage();
+    await seedAccountStores(storage, testAccountId, exampleStores, [v1]);
+    await setSignedOutFenceForTest(storage, testAccountId);
+    await dumpAccountStores(storage, testAccountId, [v1, schemaOnly]);
+    const store = openLocalStore({ storage, migrations: [v1] });
+    onTestFinished(store.close);
+
+    expect(await store.openAccount(testAccountId)).toEqual({ kind: "fenced" });
+  });
+
+  test("a native version Dexie raised within the declared version still opens", async () => {
+    const storage = freshStorage();
+    const migrations = [v1, schemaOnly];
+    await seedAccountStores(storage, testAccountId, exampleStores, migrations);
+    (await openNativeAccount(storage, testAccountId, 21)).close();
+
+    const { account, close } = await openTestAccount({ storage, migrations });
+    onTestFinished(close);
+
+    expect(await account.readPeriods()).toEqual({
+      kind: "read",
+      value: examplePeriods,
+    });
+  });
+
+  test.each(newerSchemas)(
+    "a session the browser closed signals reload once and changes nothing when the upgrade since %s",
+    async (_, stores) => {
+      const { storage, closeLatestConnection } = storageTheBrowserCanClose();
+      const reloads: string[] = [];
+      const { account, close } = await openTestAccount({
+        storage,
+        migrations: [v1],
+        onReloadRequired: () => reloads.push("reload"),
+      });
+      onTestFinished(close);
+      await account.recordPeriodStart({ start: "2026-06-14" });
+      await closeLatestConnection();
+      await dumpAccountStores(storage, testAccountId, [
+        v1,
+        { version: 2, stores },
+      ]);
+      const before = await nativeAccountSnapshot(storage, testAccountId);
+      expect(reloads).toEqual([]);
+
+      for (const start of ["2026-07-20", "2026-08-20"]) {
+        expect(await account.recordPeriodStart({ start })).toEqual({
+          kind: "storage-failed",
+          code: "unavailable",
+        });
+      }
+
+      expect(reloads).toEqual(["reload"]);
+      expect(await nativeAccountSnapshot(storage, testAccountId)).toEqual(
+        before,
+      );
+    },
+  );
+
+  test("a session the browser closed reopens on its next command when nothing was upgraded", async () => {
+    const { storage, closeLatestConnection } = storageTheBrowserCanClose();
+    const { account, close } = await openTestAccount({ storage });
+    onTestFinished(close);
+    await closeLatestConnection();
+
+    expect(
+      await account.recordPeriodStart({ start: "2026-06-14" }),
+    ).toMatchObject({ kind: "committed" });
   });
 });
