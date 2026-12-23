@@ -659,7 +659,7 @@ Installed iPhone Home Screen PWA. The supported matrix (current iOS plus a decla
 - `pnpm verify` is the single verification entry point reused by CI: frozen install, formatting, strict type check, type-aware lint, unused code/dependency checks, import restrictions, tests, production build, artifact/privacy checks.
 - `pnpm verify` passes locally before every push and runs in CI on every pull request and every push to `main`; a red `main` is fixed forward; no agent weakens a check to make a change pass; guardrail changes are explicitly scoped, justified, and pushed only after the maintainer approves the diff.
 - No code comments by default (exceptions: legal/tool metadata, rare essential non-obvious constraints); enforced mechanically where sound plus review. No coverage, file-size or comment quotas.
-- Routine approved work integrates only through a pull request that the merge queue squash-merges once `Merge check` passes ([ADR 0010](../adr/0010-pr-only-integration-through-a-merge-queue.md)); no bypass scripts, `--no-verify` or force pushes.
+- Routine approved work integrates only through a pull request that the merge queue squash-merges once `Merge check` passes ([ADR 0010](../adr/0010-pr-only-integration-through-a-merge-queue.md)); no bypass scripts, `--no-verify` or force pushes to `main`. A rebased PR branch is pushed with a lease on its last head (`pnpm pr:rebase`).
 - Pin Node, pnpm and tool versions; dependency additions documented and reviewed; copied shadcn code reviewed as application code.
 - No personal health data or secret values in fixtures, examples, traces or screenshots; synthetic data only.
 

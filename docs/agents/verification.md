@@ -36,7 +36,9 @@ rejects a direct push and requires `Merge check`, so a change is checked before 
    `gh run list --workflow verify --commit "$sha" --json databaseId,conclusion`. A newer merge
    cancels an older commit's in-progress `verify` run; rerun a cancelled run with
    `gh run rerun <run>` before finishing its issue. A red run on `main` is fixed forward first,
-   with a new PR. History is never rewritten: no force push, no `--no-verify`.
+   with a new PR. History on `main` is never rewritten, and no push skips hooks with
+   `--no-verify`. A PR branch is the exception that a rebase rewrites: `pnpm pr:rebase` pushes it
+   with a lease on the PR's last head, after a green `pnpm verify` on the rebased tree.
 
 ## Guardrail changes
 
@@ -86,7 +88,8 @@ review or for the ruleset.
    `gh pr create --draft --base main --title "<type(#n): subject>" --body-file <path>`.
 4. **Wait** with `pnpm pr:wait <n>` in the background and act on its `result`: `passed` hands
    off, unless `mergeState` is `BEHIND`; `failed` means fix and push; `conflict` or `BEHIND`
-   means rebase on `origin/main` and push; `head-changed` means push or pull, then wait again.
+   means `pnpm pr:rebase <n>`, with the `pr-rebase` skill for conflicts; `head-changed` means
+   push or pull, then wait again.
    After each push run `pnpm pr:evidence-head <n>` before waiting again: `commit-metadata` fails
    while the `## Evidence` `Head commit:` names an older commit. While checks run, edit the
    description only for evidence.

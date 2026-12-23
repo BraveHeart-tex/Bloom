@@ -52,6 +52,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm deploy:guard`                    | Refuse a deploy superseded on `main` by more than allowlisted Markdown                      |
 | `pnpm pr:evidence`, `pr:evidence-head` | Validate a PR's title and evidence before `gh pr create`, refresh after a push              |
 | `pnpm pr:context <pr>`                 | Print what a PR review reads: checks, file kinds, linked issue, filtered diff               |
+| `pnpm pr:rebase <pr>`                  | Rebase a PR on origin/main in its worktree, verify, push with a lease, refresh its evidence |
 | `pnpm pr:wait [pr]`                    | Wait for a PR's checks and print the result                                                 |
 | `pnpm merge:check`                     | The PR `Merge check` CI job: metadata and exact-head `verify` in one mode passed            |
 | `pnpm worktree <n>`, `--prune-closed`  | Create `.claude/worktrees/issue-<n>` off origin/main; remove landed, closed-issue worktrees |

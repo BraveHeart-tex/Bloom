@@ -16,6 +16,32 @@ interface PullRequest {
   url: string;
 }
 
+export function withHeadCommit(
+  body: string,
+  head: string,
+  url: string,
+): string | null {
+  const lines = body.split("\n");
+  const range = evidenceRange(lines);
+  const matches: number[] = [];
+  for (let index = range?.start ?? 0; index < (range?.end ?? 0); index++) {
+    if (HEAD_LINE.test(lines[index] ?? "")) matches.push(index);
+  }
+  const [index] = matches;
+  if (matches.length !== 1 || index === undefined) {
+    throw new Error(
+      `${url}: expected one Head commit: line in ## Evidence, found ${String(matches.length)}.`,
+    );
+  }
+  const line = lines[index] ?? "";
+  if (line.trim() === `Head commit: ${head}`) return null;
+  lines[index] = line.replace(
+    HEAD_LINE,
+    (_, prefix: string, suffix: string) => prefix + head + suffix,
+  );
+  return lines.join("\n");
+}
+
 export function refreshEvidenceHead(selector: string, runner: Runner): Outcome {
   try {
     const pr = JSON.parse(
@@ -35,34 +61,14 @@ export function refreshEvidenceHead(selector: string, runner: Runner): Outcome {
       );
     }
 
-    const lines = pr.body.split("\n");
-    const range = evidenceRange(lines);
-    const matches: number[] = [];
-    for (let index = range?.start ?? 0; index < (range?.end ?? 0); index++) {
-      if (HEAD_LINE.test(lines[index] ?? "")) matches.push(index);
-    }
-    const [index] = matches;
-    if (matches.length !== 1 || index === undefined) {
-      throw new Error(
-        `${pr.url}: expected one Head commit: line in ## Evidence, found ${String(matches.length)}.`,
-      );
-    }
-    const line = lines[index] ?? "";
-    if (line.trim() === `Head commit: ${pr.headRefOid}`) {
+    const body = withHeadCommit(pr.body, pr.headRefOid, pr.url);
+    if (body === null) {
       return {
         status: 0,
         stdout: `${pr.url}: Head commit already ${pr.headRefOid}.`,
       };
     }
-    lines[index] = line.replace(
-      HEAD_LINE,
-      (_, prefix: string, suffix: string) => prefix + pr.headRefOid + suffix,
-    );
-    runner.text(
-      "gh",
-      ["pr", "edit", pr.url, "--body-file", "-"],
-      lines.join("\n"),
-    );
+    runner.text("gh", ["pr", "edit", pr.url, "--body-file", "-"], body);
     return {
       status: 0,
       stdout: `${pr.url}: Head commit set to ${pr.headRefOid}.`,

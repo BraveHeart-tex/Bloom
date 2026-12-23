@@ -1,0 +1,236 @@
+import { expect, test } from "vitest";
+import { prRebase } from "./pr-rebase.ts";
+import { fakeRunner } from "./test-support/fake-runner.ts";
+
+const root = "/repo";
+const tree = "/repo/.claude/worktrees/issue-7";
+const old = "b".repeat(40);
+const rebased = "c".repeat(40);
+const url = "https://github.com/BraveHeart-tex/Bloom/pull/7";
+const branch = "feat/issue-7-thing";
+const evidenceBody = `Complete Bloom issue: #7\n\n## Evidence\n\nHead commit: ${old}\n- proof\n`;
+
+const failedRun = (output = "") => ({ status: 1, output });
+
+interface Setup {
+  body?: string;
+  listed?: boolean;
+  dirty?: boolean;
+  local?: string;
+  localSubjects?: string;
+  based?: boolean;
+  rebase?: { status: number; output: string };
+  verify?: { status: number; output: string };
+}
+
+function setup(options: Setup = {}) {
+  let moved = false;
+  const view = JSON.stringify({
+    number: 7,
+    url,
+    state: "OPEN",
+    isCrossRepository: false,
+    headRefName: branch,
+    headRefOid: old,
+    body: options.body ?? evidenceBody,
+    commits: [{ messageHeadline: "feat(#7): one" }],
+  });
+  const worktrees = [
+    `worktree ${root}\nHEAD ${"a".repeat(40)}\nbranch refs/heads/main`,
+    ...(options.listed === false
+      ? []
+      : [`worktree ${tree}\nHEAD ${old}\nbranch refs/heads/${branch}`]),
+  ].join("\n\n");
+  const fake = fakeRunner([
+    ["gh pr view 7", view],
+    ["--git-common-dir", `${root}/.git\n`],
+    ["fetch origin", ""],
+    ["worktree list --porcelain", worktrees],
+    ["show-ref", failedRun()],
+    ["worktree add", ""],
+    ["--git-path rebase-merge", `${root}/.git/worktrees/x/rebase-merge\n`],
+    ["--git-path rebase-apply", `${root}/.git/worktrees/x/rebase-apply\n`],
+    ["status --porcelain", options.dirty ? " M a.ts\n" : ""],
+    ["rev-parse HEAD", () => `${moved ? rebased : (options.local ?? old)}\n`],
+    [
+      "log --reverse --format=%s origin/main..HEAD",
+      options.localSubjects ?? "feat(#7): one\n",
+    ],
+    [
+      "merge-base --is-ancestor",
+      options.based === false ? failedRun() : { status: 0, output: "" },
+    ],
+    [
+      "rebase origin/main",
+      () => {
+        const result = options.rebase ?? { status: 0, output: "" };
+        moved = result.status === 0;
+        return result;
+      },
+    ],
+    ["diff --name-only --diff-filter=U", "docs/spec/README.md\n"],
+    ["log -1 --format=%h %s REBASE_HEAD", "71078d6 feat(#7): one\n"],
+    [
+      "pnpm --dir",
+      (call) =>
+        call.args.includes("verify")
+          ? (options.verify ?? { status: 0, output: "" })
+          : { status: 0, output: "" },
+    ],
+    ["push --force-with-lease", { status: 0, output: "" }],
+    [`gh pr edit ${url} --body-file -`, ""],
+  ]);
+  return fake;
+}
+
+const deps = (
+  runner: ReturnType<typeof fakeRunner>["runner"],
+  mid = false,
+) => ({
+  runner,
+  cwd: root,
+  exists: (path: string) => mid && path.endsWith("rebase-merge"),
+});
+
+const lines = (calls: { line: string }[], part: string) =>
+  calls.filter((call) => call.line.includes(part));
+
+test("rebases in the PR's worktree, verifies, pushes with a lease and sets the Head commit", async () => {
+  const { runner, calls } = setup({ based: false });
+
+  const outcome = await prRebase("7", deps(runner));
+
+  expect(outcome.status).toBe(0);
+  expect(outcome.stdout).toContain(`Head commit set to ${rebased}.`);
+  expect(lines(calls, `git -C ${tree} rebase origin/main`)).toHaveLength(1);
+  expect(lines(calls, `pnpm --dir ${tree} verify`)).toHaveLength(1);
+  expect(
+    lines(calls, `pnpm --dir ${tree} commit:check origin/main HEAD`),
+  ).toHaveLength(1);
+  expect(lines(calls, "push")[0]?.line).toBe(
+    `git -C ${tree} push --force-with-lease=refs/heads/${branch}:${old} origin HEAD:refs/heads/${branch}`,
+  );
+  expect(calls.at(-1)?.input).toBe(
+    evidenceBody.replace(`Head commit: ${old}`, `Head commit: ${rebased}`),
+  );
+});
+
+test("stops on a conflict naming the files and the commit, and pushes nothing", async () => {
+  const { runner, calls } = setup({
+    based: false,
+    rebase: failedRun("CONFLICT"),
+  });
+
+  const outcome = await prRebase("7", deps(runner));
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr).toContain(`applying 71078d6 feat(#7): one`);
+  expect(outcome.stderr).toContain("- docs/spec/README.md");
+  expect(outcome.stderr).toContain("pnpm pr:rebase 7 again");
+  expect(lines(calls, "push")).toHaveLength(0);
+  expect(lines(calls, "verify")).toHaveLength(0);
+});
+
+test("a rerun while the rebase is still stopped reports the conflict again", async () => {
+  const { runner, calls } = setup({ based: false });
+
+  const outcome = await prRebase("7", deps(runner, true));
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr).toContain("- docs/spec/README.md");
+  expect(lines(calls, "rebase origin/main")).toHaveLength(0);
+});
+
+test("a rerun after rebase --continue verifies and pushes without rebasing again", async () => {
+  const { runner, calls } = setup({ local: rebased });
+
+  const outcome = await prRebase("7", deps(runner));
+
+  expect(outcome.status).toBe(0);
+  expect(lines(calls, "rebase origin/main")).toHaveLength(0);
+  expect(lines(calls, "push --force-with-lease")).toHaveLength(1);
+});
+
+test("leaves a PR already on origin/main untouched", async () => {
+  const { runner, calls } = setup();
+
+  const outcome = await prRebase("7", deps(runner));
+
+  expect(outcome).toEqual({
+    status: 0,
+    stdout: `${url} is already on origin/main at ${old}; nothing pushed.`,
+  });
+  expect(lines(calls, "verify")).toHaveLength(0);
+  expect(lines(calls, "push")).toHaveLength(0);
+});
+
+test("pushes nothing when pnpm verify fails", async () => {
+  const { runner, calls } = setup({
+    based: false,
+    verify: failedRun("lint failed"),
+  });
+
+  const outcome = await prRebase("7", deps(runner));
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr).toContain("pnpm verify failed");
+  expect(outcome.stderr).toContain("lint failed");
+  expect(lines(calls, "push")).toHaveLength(0);
+});
+
+test("refuses a local branch whose commits differ from the PR's", async () => {
+  const { runner, calls } = setup({
+    local: rebased,
+    localSubjects: "wip\nfeat(#7): one\n",
+  });
+
+  const outcome = await prRebase("7", deps(runner));
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr).toContain("commits differ from the PR's");
+  expect(lines(calls, "rebase origin/main")).toHaveLength(0);
+});
+
+test("pushes and names a local fix commit after the PR's commits", async () => {
+  const { runner, calls } = setup({
+    local: rebased,
+    localSubjects: "feat(#7): one\nfix(#7): repair the merge\n",
+  });
+
+  const outcome = await prRebase("7", deps(runner));
+
+  expect(outcome.status).toBe(0);
+  expect(outcome.stdout).toContain("- fix(#7): repair the merge");
+  expect(lines(calls, "push --force-with-lease")).toHaveLength(1);
+});
+
+test("refuses uncommitted changes", async () => {
+  const { runner } = setup({ dirty: true });
+
+  expect(await prRebase("7", deps(runner))).toEqual({
+    status: 1,
+    stderr: `${tree} has uncommitted changes.`,
+  });
+});
+
+test("checks out a branch no worktree has into .claude/worktrees/pr-<n>", async () => {
+  const { runner, calls } = setup({ listed: false, based: false });
+
+  await prRebase("7", deps(runner));
+
+  expect(lines(calls, "worktree add")[0]?.line).toBe(
+    `git -C ${root} worktree add --track -b ${branch} ${root}/.claude/worktrees/pr-7 origin/${branch}`,
+  );
+});
+
+test("a PR without ## Evidence is pushed and its description left alone", async () => {
+  const { runner, calls } = setup({
+    based: false,
+    body: "Maintenance under #84, which stays open.\n",
+  });
+
+  const outcome = await prRebase("7", deps(runner));
+
+  expect(outcome.stdout).toContain("no ## Evidence section");
+  expect(lines(calls, "gh pr edit")).toHaveLength(0);
+});
