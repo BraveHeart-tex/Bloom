@@ -1,3 +1,4 @@
+import { accountTables } from "./databases";
 import type { AccountDatabase } from "./databases";
 import { storageFailed } from "./results";
 import type { CommandResult, Refusal } from "./results";
@@ -33,40 +34,36 @@ export async function runCommand<T>(
   const { db, probes } = context;
   await probes.afterValidation?.();
   try {
-    return await db.transaction(
-      "rw",
-      [db.periods, db.meta, db.reminderIntent],
-      async () => {
-        const meta = await db.meta.get("account");
-        if (
-          meta === undefined ||
-          meta.signedOut ||
-          meta.owner !== context.accountId
-        ) {
-          throw new Refused({ kind: "fenced" });
-        }
-        const outcome = await write();
-        if (outcome.kind !== "write") {
-          throw new Refused(outcome);
-        }
-        const dataRevision = meta.dataRevision + 1;
-        await db.meta.put({ ...meta, dataRevision });
-        await db.reminderIntent.put({
-          key: "reminders",
-          dirty: true,
-          dataRevision,
-        });
-        if (!context.isActive()) {
-          throw new Refused({ kind: "fenced" });
-        }
-        probes.beforeCommit?.();
-        return {
-          kind: "committed" as const,
-          dataRevision,
-          value: outcome.value,
-        };
-      },
-    );
+    return await db.transaction("rw", accountTables(db), async () => {
+      const meta = await db.meta.get("account");
+      if (
+        meta === undefined ||
+        meta.signedOut ||
+        meta.owner !== context.accountId
+      ) {
+        throw new Refused({ kind: "fenced" });
+      }
+      const outcome = await write();
+      if (outcome.kind !== "write") {
+        throw new Refused(outcome);
+      }
+      const dataRevision = meta.dataRevision + 1;
+      await db.meta.put({ ...meta, dataRevision });
+      await db.reminderIntent.put({
+        key: "reminders",
+        dirty: true,
+        dataRevision,
+      });
+      if (!context.isActive()) {
+        throw new Refused({ kind: "fenced" });
+      }
+      probes.beforeCommit?.();
+      return {
+        kind: "committed" as const,
+        dataRevision,
+        value: outcome.value,
+      };
+    });
   } catch (error) {
     return error instanceof Refused ? error.result : storageFailed(error);
   }

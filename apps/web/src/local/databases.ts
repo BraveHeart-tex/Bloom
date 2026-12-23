@@ -36,6 +36,10 @@ export type AccountDatabase = Dexie & {
   readonly reminderIntent: EntityTable<ReminderIntent, "key">;
 };
 
+export function accountTables(db: AccountDatabase) {
+  return [db.periods, db.meta, db.reminderIntent];
+}
+
 interface AccountAccess {
   readonly accountId: string;
   readonly signedOut: boolean;
