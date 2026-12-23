@@ -5,12 +5,13 @@ export const lint: StepSeeds = {
   seeds: [
     {
       name: "Lint",
-      change: "Worker `fetch()` → `async fetch()` with no await",
+      change: "an `async` Worker `scheduled()` handler with no await",
       edits: [
         {
           file: "apps/api/src/index.ts",
-          find: "  fetch() {",
-          replace: "  async fetch() {",
+          find: "export default {\n",
+          replace:
+            "export default {\n  async scheduled(controller) {\n    controller.noRetry();\n  },\n",
         },
       ],
       fails: /@typescript-eslint\/require-await/,
@@ -21,11 +22,12 @@ export const lint: StepSeeds = {
       edits: [
         {
           file: "apps/api/src/index.ts",
-          find: "  fetch() {",
-          replace: "  // Answers every request with 404.\n  fetch() {",
+          find: "  async fetch(request, env) {\n",
+          replace:
+            "  // Answers API requests with 404.\n  async fetch(request, env) {\n",
         },
       ],
-      fails: /bloom\/no-comments/,
+      fails: /error {2}Code carries no comments:/,
     },
   ],
 };

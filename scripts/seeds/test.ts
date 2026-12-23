@@ -22,7 +22,7 @@ export const test: StepSeeds = {
       edits: [
         {
           file: "docs/dependencies.md",
-          find: "| `fast-check`                       | `@bloom/domain`                    | Property-based domain tests                                                                                 |\n",
+          find: "| `fast-check`                       | `@bloom/domain`, `@bloom/web`      | Property-based domain and local command tests                                                               |\n",
           replace: "",
         },
       ],

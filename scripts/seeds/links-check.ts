@@ -5,29 +5,32 @@ export const linksCheck: StepSeeds = {
   seeds: [
     {
       name: "Broken link",
-      change: "the README links to a glossary file that does not exist",
+      change: "a new doc links to a glossary file that does not exist",
       edits: [
         {
-          file: "README.md",
-          find: "[Domain glossary](GLOSSARY.md)",
-          replace: "[Domain glossary](docs/glossary.md)",
+          file: "docs/seeded.md",
+          create: "# Seeded\n\nSee the [glossary](glossary.md).\n",
         },
       ],
       fails:
-        /^README\.md:\d+ docs\/glossary\.md: no such file or directory: docs\/glossary\.md$/,
+        /^docs\/seeded\.md:3 glossary\.md: no such file or directory: docs\/glossary\.md$/,
     },
     {
       name: "Renamed heading",
-      change: "a spec heading loses its suffix while links still name it",
+      change: "a new doc links to a heading of another by its old, longer name",
       edits: [
         {
-          file: "docs/spec/gates.md",
-          find: "### Validation gates (engineering obligations)",
-          replace: "### Validation gates",
+          file: "docs/seeded-gates.md",
+          create: "# Seeded gates\n\n## Validation gates\n",
+        },
+        {
+          file: "docs/seeded.md",
+          create:
+            "# Seeded\n\nSee the [gates](seeded-gates.md#validation-gates-engineering-obligations).\n",
         },
       ],
       fails:
-        /: no heading #validation-gates-engineering-obligations in docs\/spec\/gates\.md$/,
+        /^docs\/seeded\.md:3 .*: no heading #validation-gates-engineering-obligations in docs\/seeded-gates\.md$/,
     },
   ],
 };
