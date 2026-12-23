@@ -23,7 +23,7 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 | `wrangler`                         | `@bloom/api`, `@bloom/tests`       | Worker build (`deploy --dry-run`), CI deploys and D1 migrations (deployment.md), and a local Worker harness |
 | `@cloudflare/workers-types`        | `@bloom/api`                       | Workers runtime type definitions                                                                            |
 | `@cloudflare/vitest-plugin`        | `@bloom/api`                       | Worker tests inside the local Workers runtime (Worker boundary seam); reads `wrangler.jsonc` and its assets |
-| `typescript`                       | root                               | Strict type check (`tsc --build`)                                                                           |
+| `typescript`                       | root                               | Strict type check (`tsc --build`); test counts in `pnpm commit:check`                                       |
 | `eslint`, `@eslint/js`             | root                               | Lint                                                                                                        |
 | `typescript-eslint`                | root                               | Type-aware lint rules                                                                                       |
 | `@vitest/eslint-plugin`            | root                               | Lint rules that block skipped, focused, assertion-free and conditional tests (ADR 0011 guardrails)          |

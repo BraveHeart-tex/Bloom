@@ -91,11 +91,16 @@ it.
    `pnpm pr:evidence --title "<type(#n): subject>" --body-file <path>` (sets Status In Review).
    A maintenance PR under #84 carries no completion line or Evidence section and ends
    `Maintenance under #84, which stays open.`; validate it with `--maintenance` added.
-   Any PR whose diff from its merge base deletes a `*.test.ts` or `*.test.tsx` file, or renames
-   one to a non-test path, carries a `Removed tests:` line followed by a list naming each such
-   file with a reason, as `` - `<path>`: <reason> `` or `- <path> - <reason>`; a maintenance PR
-   puts it before its closing line. A rename from one test path to another needs no entry.
-   `commit:check` fails the PR naming each file the list omits.
+   A PR carries a `Removed tests:` line followed by a list naming, each with a reason, every
+   `*.test.ts(x)` or `*.spec.ts(x)` file that its diff from the merge base deletes, renames to a
+   non-test path, or edits or renames so that it declares fewer tests. An entry is
+   `` - `<path>`: <reason> `` or `- <path> - <reason>`, with the old path of a renamed file; a
+   maintenance PR puts the list before its closing line. Each `test` or `it` call with a title
+   and a body counts once, modifiers included, so a `test.each` table is one test whatever its
+   row count. Merging tests into one table or moving one to another file therefore needs an
+   entry that says so; a rename or edit that keeps the count needs none. The count misses
+   removed table rows, and cases passed to a helper such as `expectBlocked`: review catches those.
+   `commit:check` fails the PR naming each file the list omits, with both counts.
    Any PR whose diff from its merge base touches the [guardrail list](#guardrail-changes) carries
    a `Guardrail changes:` line followed by a list naming each such file with a reason, in the same
    entry format, one line per entry; a maintenance PR puts it before its closing line. A rename
