@@ -1,0 +1,21 @@
+# Applying review findings
+
+Run when the user asks to fix findings from a `pr-review` of an open PR. Each finding lands as
+its own commit on the PR's branch.
+
+1. **Open the branch.** `git worktree list` names the worktree that has the PR's branch; work
+   there when it is clean and at the PR head. Otherwise check the branch out into
+   `.claude/worktrees/` with `git worktree add`.
+   _Done when_ the worktree is clean and `git rev-parse HEAD` matches the PR head.
+2. **Fix each finding.** Write the test that observes the finding first, then the fix. Rewrite
+   any spec rule the fix changes in place.
+   _Done when_ each finding's test passes with its fix and goes red with the fix reverted.
+   Record which tests went red.
+3. **Commit.** One `fix(#n): <subject>` commit per finding, with the PR's issue as `#n`
+   ([commits](../../../docs/agents/commits.md)). Run `pnpm verify`.
+   _Done when_ `pnpm verify` passes on the last commit.
+4. **Push and refresh.** Push the branch, then `pnpm pr:evidence-head <n>`. Add each fix to the
+   PR description: the behavior it adds and, under `## Evidence`, the tests that prove it and
+   what went red without it.
+   _Done when_ `pnpm -s pr:context <n>` shows the new head and the `commit-metadata` check
+   passes.

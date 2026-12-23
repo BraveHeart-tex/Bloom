@@ -5,28 +5,34 @@ disable-model-invocation: true
 ---
 
 Review the PR the user passed (a URL or `#n`); none given: ask. Read it with
-`gh pr view <n> --json title,body,files,additions,deletions`, `gh pr diff <n>` and the linked
-issue (`Complete Bloom issue: #<n>`) with `gh issue view`. Read changed hunks only. Print the
-review in chat; never comment on, approve or merge the PR.
+`pnpm -s pr:context <n>`: checks, each file's kind and +/-, the net source lines, the linked
+issue, the description and the diff with excluded files already removed. Read changed hunks,
+plus the enclosing function of any hunk whose correctness depends on it, with
+`git show <head>:<path>`. Print the review in chat; never comment on, approve or merge the PR.
+To apply the findings afterwards, follow [applying-findings.md](applying-findings.md).
 
 ## Hard Exclusions (Skip to Save Tokens)
 
 - `pnpm-lock.yaml`, `dist/`, generated files, snapshots and fixtures' bulk data.
 - Anything `pnpm verify` enforces: formatting, types, lint, knip, build, `bundle:check`
   (no health code in the Worker), `artifact:check`, `outbound:check`, tests passing.
-- Commit and PR title format (`commit-metadata`), PR body shape (`pr:evidence`), audit.
+- Commit and PR title format, PR body shape and a stale `Head commit:` (`commit-metadata`),
+  audit.
 
 ## Hard Stops (Auto `SPLIT_PR` or `REQUEST_CHANGES`)
 
 - `REQUEST_CHANGES`: the linked issue has no acceptance criteria, or the diff does work the
   issue does not ask for.
-- `SPLIT_PR`: over ~400 net lines of non-test source, or files that trace to no acceptance
-  criterion of the issue.
+- `SPLIT_PR`: over ~400 net lines of non-test source (`pr:context` prints the count), or files
+  that trace to no acceptance criterion of the issue.
 - `REQUEST_CHANGES`: weakened CI, a skipped, `.only`, deleted or loosened test, or an edit the
   issue does not name to a high-risk path: the
   [guardrail list](../../../docs/agents/verification.md#guardrail-changes), `apps/api/migrations/`,
   `apps/api/wrangler.jsonc`, `outbound.json`, `apps/api/src/security-headers.ts`,
   `packages/contracts/`, `apps/web/src/local/databases.ts`, `docs/adr/`, `docs/spec/`.
+  An in-place rewrite of a `docs/spec/` or `docs/adr/` rule that a section in the issue's
+  `## Read` governs is the change `implement-issue` requires, not a stop: check the rewrite
+  states the behavior the diff implements.
 
 ## 3-Question Review Scope (Changed Hunks Only)
 
@@ -39,10 +45,11 @@ review in chat; never comment on, approve or merge the PR.
    (`calendar-date.ts`, `validation.ts`) or a new generic repository, DI or store layer.
 2. **Regressions.** Could it break existing callers, a contract schema shared by web and API,
    a record invariant or the calendar-date contract, or stored local data without a migration?
-3. **Proof of Work.** Follow the PR's `## Evidence` links to the issue comments. Each
-   acceptance criterion needs a real observation (command and result, Playwright journey or
-   device check) at the cheapest seam that observes it. A green `verify` run or a unit test
-   mirroring the new code is not proof of a storage, rendering or device claim.
+3. **Proof of Work.** Before merge, the proof is the PR's `## Evidence` section; its issue
+   comments come at closeout ([evidence](../../../docs/agents/evidence.md#where-to-post)). Open
+   each test or observation it names and confirm it observes its acceptance criterion and goes
+   red without the change, at the cheapest seam that observes it. A green `verify` run or a
+   unit test mirroring the new code is not proof of a storage, rendering or device claim.
 
 ## Output Contract
 

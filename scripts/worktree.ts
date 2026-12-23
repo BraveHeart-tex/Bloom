@@ -1,5 +1,5 @@
 import { existsSync, realpathSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { repo } from "./lib/project.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
@@ -7,8 +7,10 @@ import { type Runner, systemRunner } from "./lib/runner.ts";
 const usage = `Usage: pnpm worktree <issue number>
        pnpm worktree --prune-closed
 
-<issue number> fetches origin, creates ../bloom-<n> on a new branch issue-<n> off origin/main
-beside the main checkout and installs its dependencies with a frozen lockfile.
+<issue number> fetches origin, creates .claude/worktrees/issue-<n> inside the main checkout on a
+new branch issue-<n> off origin/main and installs its dependencies with a frozen lockfile. The
+path is gitignored and every check skips it, and an agent working there stays inside the repo
+the session opened.
 
 --prune-closed removes every linked worktree whose branch names an issue (issue-<n>, a
 type/issue-<n>-slug branch or worktree-issue-<n>) when the issue is closed, the branch has
@@ -160,7 +162,7 @@ function createWorktree(ref: string, deps: Deps): Outcome {
   const issue = ref.replace(/^#/, "");
   if (!/^\d+$/.test(issue)) return { status: 2, stderr: usage };
   const root = mainCheckout(runner, deps.cwd);
-  const path = join(dirname(root), `${basename(root)}-${issue}`);
+  const path = join(root, ".claude", "worktrees", `issue-${issue}`);
   if (exists(path)) return { status: 1, stderr: `${path} already exists.` };
   runner.text("git", ["-C", root, "fetch", "origin"]);
   runner.text("git", [
