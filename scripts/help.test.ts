@@ -14,6 +14,7 @@ const recipes = {
   "test-related.ts": "pnpm test:related",
   "pr-evidence.ts": "pnpm pr:evidence",
   "pr-evidence-head.ts": "pnpm pr:evidence-head",
+  "pr-rebase.ts": "pnpm pr:rebase",
   "pr-wait.ts": "pnpm pr:wait",
   "merge-check.ts": "pnpm merge:check",
   "closeout-pr.ts": "pnpm closeout:pr",

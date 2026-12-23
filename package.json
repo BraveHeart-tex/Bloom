@@ -32,6 +32,7 @@
     "ticket:lint": "node scripts/ticket-lint.ts",
     "pr:evidence": "node scripts/pr-evidence.ts",
     "pr:evidence-head": "node scripts/pr-evidence-head.ts",
+    "pr:rebase": "node scripts/pr-rebase.ts",
     "pr:context": "node scripts/pr-context.ts",
     "pr:wait": "node scripts/pr-wait.ts",
     "merge:check": "node scripts/merge-check.ts",
