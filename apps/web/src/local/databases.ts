@@ -51,9 +51,39 @@ function accountDatabaseName(accountId: string): string {
 
 const controlDatabaseName = "bloom-control";
 
+const nativeVersionsPerDeclared = 10;
+
+function refusingNewerVersions(
+  indexedDB: IDBFactory,
+  declaredVersion: () => number,
+  refuse: () => void,
+): IDBFactory {
+  return {
+    open(name, version) {
+      const request = indexedDB.open(name, version);
+      request.addEventListener("success", (event) => {
+        const connection = request.result;
+        const stored = Math.floor(
+          connection.version / nativeVersionsPerDeclared,
+        );
+        if (stored > declaredVersion()) {
+          event.stopImmediatePropagation();
+          connection.close();
+          refuse();
+        }
+      });
+      return request;
+    },
+    deleteDatabase: (name) => indexedDB.deleteDatabase(name),
+    databases: () => indexedDB.databases(),
+    cmp: (first, second) => indexedDB.cmp(first, second),
+  };
+}
+
 interface AccountSchema {
   readonly migrations?: readonly Migration[] | undefined;
   readonly onUpgradeFailure?: () => void;
+  readonly onNewerVersion?: () => void;
   readonly onReloadRequired?: () => void;
 }
 
@@ -63,10 +93,21 @@ export function openAccountDatabase(
   {
     migrations = accountMigrations,
     onUpgradeFailure = () => undefined,
+    onNewerVersion = () => undefined,
     onReloadRequired = () => undefined,
   }: AccountSchema = {},
 ): AccountDatabase {
-  const db = new Dexie(accountDatabaseName(accountId), storage);
+  const db: Dexie = new Dexie(accountDatabaseName(accountId), {
+    ...storage,
+    indexedDB: refusingNewerVersions(
+      storage.indexedDB,
+      () => db.verno,
+      () => {
+        db.close({ disableAutoOpen: true });
+        onNewerVersion();
+      },
+    ),
+  });
   for (const { version, stores, upgrade } of migrations) {
     const declared = db.version(version).stores(stores);
     if (upgrade !== undefined) {

@@ -30,6 +30,10 @@ export interface MigrationFailed {
   readonly kind: "migration-failed";
 }
 
+export interface ReloadRequired {
+  readonly kind: "reload-required";
+}
+
 export interface StorageFailed {
   readonly kind: "storage-failed";
   readonly code: StorageFailureCode;
