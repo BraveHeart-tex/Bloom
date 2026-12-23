@@ -14,6 +14,7 @@ export interface Projections {
 
 export function projections(): Projections {
   const live = new Set<() => void>();
+  let disposed = false;
 
   return {
     observe<T>(
@@ -26,6 +27,14 @@ export function projections(): Projections {
           listener(result);
         }
       };
+      if (disposed) {
+        queueMicrotask(() => {
+          emit({ kind: "fenced" });
+        });
+        return () => {
+          open = false;
+        };
+      }
       const subscription = liveQuery(query).subscribe({
         next: emit,
         error: (error: unknown) => {
@@ -41,6 +50,7 @@ export function projections(): Projections {
       return stop;
     },
     dispose() {
+      disposed = true;
       for (const stop of [...live]) {
         stop();
       }

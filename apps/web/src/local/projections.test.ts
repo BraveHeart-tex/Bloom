@@ -1,6 +1,7 @@
 import { describe, expect, onTestFinished, test } from "vitest";
 import type { PeriodHistory, QueryResult } from "./index";
 import { openLocalStore } from "./index";
+import { projections } from "./projections";
 import {
   freshStorage,
   openTestAccount,
@@ -210,5 +211,40 @@ describe("account switch", () => {
     await account.recordPeriodStart({ start: "2026-06-01" });
 
     expect(starts(await seen.next())).toEqual(["2026-06-01"]);
+  });
+});
+
+describe("disposed projections", () => {
+  test("a subscription after dispose emits fenced once and never runs its query", async () => {
+    const live = projections();
+    live.dispose();
+    let queried = 0;
+    const seen = emissions<QueryResult<PeriodHistory>>();
+
+    live.observe(() => {
+      queried += 1;
+      return Promise.resolve({
+        kind: "read" as const,
+        value: { accountId: "account-a", dataRevision: 0, periods: [] },
+      });
+    }, seen.listener);
+
+    expect(await seen.next()).toEqual({ kind: "fenced" });
+    expect(queried).toBe(0);
+  });
+
+  test("a switched-away session's new subscription emits fenced", async () => {
+    const { account, store, close } = await openTestAccount();
+    onTestFinished(close);
+    const opened = await store.openAccount("account-other");
+    if (opened.kind !== "opened") {
+      throw new Error(opened.kind);
+    }
+    onTestFinished(opened.account.close);
+    const seen = emissions<QueryResult<PeriodHistory>>();
+
+    account.observePeriods(seen.listener);
+
+    expect(await seen.next()).toEqual({ kind: "fenced" });
   });
 });
