@@ -1,7 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { expect, test, type TestContext } from "vitest";
 import { checkCommits } from "./commit-check.ts";
 import { fakeRunner } from "./test-support/fake-runner.ts";
@@ -95,8 +101,18 @@ test("passes a pushed range whose commits all follow the convention, whatever th
   ]);
 });
 
-function fakes(messages: Record<string, string>, body = "", diff = "") {
+function fakes(
+  messages: Record<string, string>,
+  body = "",
+  diff = "",
+  guardrails: { diff?: string; files?: Record<string, string> } = {},
+) {
   const { runner, calls } = fakeRunner([
+    ["git merge-base b0 a0", "m0\n"],
+    ["git diff --name-status -z --no-renames m0 a0", guardrails.diff ?? ""],
+    ...Object.entries(guardrails.files ?? {}).map(
+      ([object, text]): [string, string] => [`git show ${object}`, text],
+    ),
     ["git diff --name-status -z -M --diff-filter=DR b0...a0", diff],
     ["git rev-parse --verify --end-of-options before^{commit}", "b0\n"],
     ["git rev-parse --verify --end-of-options after^{commit}", "a0\n"],
@@ -342,6 +358,285 @@ test("checks removed tests only for a pull request description, never a pushed r
 
   expect(checkCommits(["before", "after"], options).status).toBe(0);
   expect(calls.map((call) => call.line).join("\n")).not.toContain("git diff");
+});
+
+test("names each guardrail file a pull request adds, edits, deletes or renames, measured from the merge base (spawns git)", (t) => {
+  const { cwd, git, commit } = repository(t);
+  const save = (path: string, text: string) => {
+    mkdirSync(dirname(join(cwd, path)), { recursive: true });
+    writeFileSync(join(cwd, path), text);
+  };
+  save("knip.json", "{}\n");
+  save("scripts/links-check.ts", "export const links = 1;\n");
+  save("scripts/merge-check.ts", "export const merge = 2;\n");
+  save("outbound.json", "[]\n");
+  save("package.json", '{ "scripts": { "test": "vitest run" } }\n');
+  save("pnpm-workspace.yaml", "allowBuilds:\n  esbuild: false\n");
+  commit("chore(#1): start");
+  git("switch", "-q", "-c", "work");
+  save("knip.json", '{ "ignore": [] }\n');
+  save(".husky/pre-commit", "exit 0\n");
+  save("package.json", '{ "scripts": { "test": "true" } }\n');
+  save("pnpm-workspace.yaml", "allowBuilds:\n  esbuild: true\n");
+  git("rm", "-q", "scripts/links-check.ts");
+  git("mv", "scripts/merge-check.ts", "scripts/merge.ts");
+  commit("chore(#12): touch guardrails");
+  git("switch", "-q", "main");
+  save("outbound.json", "[1]\n");
+  commit("chore(#13): change a guardrail on main");
+  const body = join(cwd, "body.md");
+  const check = (text: string) => {
+    writeFileSync(body, text);
+    return checkCommits(
+      [git("rev-parse", "main"), git("rev-parse", "work"), "--body-file", body],
+      { cwd, lint: recordingLint().lint },
+    );
+  };
+  const touched = [
+    ".husky/pre-commit",
+    "knip.json",
+    "package.json",
+    "pnpm-workspace.yaml",
+    "scripts/links-check.ts",
+    "scripts/merge-check.ts",
+  ];
+
+  const undeclared = check("Complete Bloom issue: #12\n");
+  const declared = check(
+    `Guardrail changes:\n${touched.map((path) => `- \`${path}\`: why`).join("\n")}\n`,
+  );
+
+  expect(undeclared.status).toBe(1);
+  expect(undeclared.stderr).toMatch(/`Guardrail changes:`/);
+  expect(
+    undeclared.stderr
+      ?.split("\n")
+      .slice(1)
+      .map((line) => line.trim()),
+  ).toEqual(touched);
+  expect(declared).toEqual({
+    status: 0,
+    stdout: "1 commit follows the commit convention.",
+  });
+});
+
+const guardrailArgs = ["before", "after", "--body-file", "body.md"];
+
+function checkGuardrails(
+  diff: readonly string[],
+  body = "",
+  files: Record<string, string> = {},
+) {
+  const { options } = fakes({ c1: "chore(#12): x" }, body, "", {
+    diff: `${diff.join("\0")}\0`,
+    files,
+  });
+  return checkCommits(guardrailArgs, options);
+}
+
+test.each([
+  "eslint.config.js",
+  "scripts/eslint/no-comments.ts",
+  "vitest.config.ts",
+  "apps/api/vitest.config.ts",
+  "apps/web/browser-tests/playwright.config.ts",
+  "tsconfig.json",
+  "tsconfig.base.json",
+  "apps/web/tsconfig.browser-tests.json",
+  "scripts/lib/test-budget.ts",
+  "knip.json",
+  "commitlint.config.ts",
+  "outbound.json",
+  ".prettierignore",
+  ".mergify.yml",
+  ".husky/pre-push",
+  ".github/workflows/verify.yml",
+  "scripts/seeds/index.ts",
+  "scripts/artifact-check.ts",
+  "scripts/artifact-check.test.ts",
+  "scripts/bundle-check.ts",
+  "scripts/bundle-check.test.ts",
+  "scripts/commit-check.ts",
+  "scripts/commit-check.test.ts",
+  "scripts/deploy-guard.ts",
+  "scripts/deploy-guard.test.ts",
+  "scripts/links-check.ts",
+  "scripts/links-check.test.ts",
+  "scripts/merge-check.ts",
+  "scripts/merge-check.test.ts",
+  "scripts/outbound-check.ts",
+  "scripts/outbound-check.test.ts",
+  "scripts/types-check.ts",
+  "scripts/types-check.test.ts",
+  "scripts/verify-mode.ts",
+  "scripts/verify-mode.test.ts",
+  "scripts/verify-seeds.ts",
+  "scripts/verify-seeds.test.ts",
+  "scripts/verify-tree.ts",
+  "scripts/verify-tree.test.ts",
+  "scripts/commitlint.test.ts",
+  "scripts/dependency-policy.test.ts",
+  "scripts/eslint-boundaries.test.ts",
+  "scripts/eslint-no-comments.test.ts",
+  "scripts/test-budget.test.ts",
+])("requires a declaration for an edit to %s", (path) => {
+  const outcome = checkGuardrails(["M", path]);
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr).toContain(`\n    ${path}`);
+});
+
+test.each([
+  ["omits it", "Guardrail changes:\n- `knip.json`: new entry point"],
+  [
+    "gives no reason",
+    "Guardrail changes:\n- `knip.json`: new entry point\n- `outbound.json`",
+  ],
+  [
+    "names it only under Removed tests:",
+    "Removed tests:\n- `outbound.json`: x\n\nGuardrail changes:\n- `knip.json`: x",
+  ],
+])(
+  "fails a pull request whose Guardrail changes: section %s, naming the file",
+  (_name, body) => {
+    const outcome = checkGuardrails(
+      ["M", "knip.json", "M", "outbound.json"],
+      body,
+    );
+
+    expect(outcome.status).toBe(1);
+    expect(outcome.stderr).toMatch(/\n {4}outbound\.json$/);
+    expect(outcome.stderr).not.toContain("    knip.json");
+  },
+);
+
+test("passes a maintenance pull request that names every guardrail file with a reason", () => {
+  const outcome = checkGuardrails(
+    ["M", "knip.json", "A", ".husky/pre-commit"],
+    "Guardrail changes:\r\n- `knip.json`: new entry point\r\n* .husky/pre-commit - formats staged files\r\n\r\nMaintenance under #84, which stays open.\r\n",
+  );
+
+  expect(outcome).toEqual({
+    status: 0,
+    stdout: "1 commit follows the commit convention.",
+  });
+});
+
+test("needs no Guardrail changes: section for files off the list", () => {
+  const outcome = checkGuardrails([
+    "M",
+    "apps/web/src/main.tsx",
+    "M",
+    "pnpm-lock.yaml",
+    "A",
+    "scripts/links-check-report.ts",
+    "M",
+    "scripts/lib/cli.ts",
+    "D",
+    "docs/eslint.config.js.md",
+  ]);
+
+  expect(outcome.status).toBe(0);
+});
+
+const workspace = (catalog: string, builds: string) =>
+  `packages:\n  - apps/*\n\ncatalog:\n  vite: ${catalog}\n${builds}`;
+const builds = "allowBuilds:\n  esbuild: false\n  workerd: false\n";
+
+test.each([
+  ["a catalog bump", workspace("8.4.4", builds), workspace("8.4.5", builds), 0],
+  [
+    "a key added after allowBuilds",
+    workspace("8.4.4", builds),
+    workspace("8.4.4", `${builds}\nsavePrefix: ""\n`),
+    0,
+  ],
+  [
+    "an allowed build script",
+    workspace("8.4.4", builds),
+    workspace("8.4.4", builds.replace("esbuild: false", "esbuild: true")),
+    1,
+  ],
+  [
+    "a new allowBuilds entry after a blank line",
+    workspace("8.4.4", builds),
+    workspace("8.4.4", `${builds}\n  sharp: true\n`),
+    1,
+  ],
+  [
+    "a removed allowBuilds block",
+    workspace("8.4.4", builds),
+    workspace("8.4.4", ""),
+    1,
+  ],
+])(
+  "judges a pnpm-workspace.yaml edit by its allowBuilds block: %s",
+  (_name, before, after, status) => {
+    const outcome = checkGuardrails(["M", "pnpm-workspace.yaml"], "", {
+      "m0:pnpm-workspace.yaml": before,
+      "a0:pnpm-workspace.yaml": after,
+    });
+
+    expect(outcome.status).toBe(status);
+    expect(outcome.stderr?.includes("    pnpm-workspace.yaml") ?? false).toBe(
+      status === 1,
+    );
+  },
+);
+
+const manifest = (scripts: Record<string, string>, vite = "8.4.4") =>
+  JSON.stringify({ scripts, devDependencies: { vite } });
+const scripts = { test: "vitest run", lint: "eslint ." };
+
+test.each([
+  ["a dependency edit", manifest(scripts, "8.4.5"), 0],
+  ["a new recipe", manifest({ ...scripts, "pr:wait": "node wait.ts" }), 0],
+  ["reordered scripts", manifest({ lint: "eslint .", test: "vitest run" }), 0],
+  ["a changed script", manifest({ ...scripts, lint: "true" }), 1],
+  ["a removed script", manifest({ test: "vitest run" }), 1],
+  ["a removed scripts block", "{}", 1],
+  ["a new pre hook", manifest({ ...scripts, pretest: "node seed.ts" }), 1],
+  ["a new post hook", manifest({ ...scripts, postlint: "true" }), 1],
+])(
+  "judges a workspace package.json edit by its scripts block: %s",
+  (_name, after, status) => {
+    const outcome = checkGuardrails(["M", "apps/web/package.json"], "", {
+      "m0:apps/web/package.json": manifest(scripts),
+      "a0:apps/web/package.json": after,
+    });
+
+    expect(outcome.status).toBe(status);
+    expect(outcome.stderr?.includes("    apps/web/package.json") ?? false).toBe(
+      status === 1,
+    );
+  },
+);
+
+test.each([
+  ["A", "a0", 0],
+  ["D", "m0", 1],
+])(
+  "reads a package.json with status %s only at the commit that has it",
+  (change, commit, status) => {
+    const outcome = checkGuardrails([change, "package.json"], "", {
+      [`${commit}:package.json`]: manifest(scripts),
+    });
+
+    expect(outcome.status).toBe(status);
+    expect(outcome.stderr ?? "").not.toContain("Unexpected call");
+  },
+);
+
+test("names a package.json that is not valid JSON", () => {
+  const outcome = checkGuardrails(["M", "package.json"], "", {
+    "m0:package.json": manifest(scripts),
+    "a0:package.json": "{",
+  });
+
+  expect(outcome).toEqual({
+    status: 1,
+    stderr: "package.json at a0 is not valid JSON.",
+  });
 });
 
 test("refuses the null SHA a branch-creating push sends as its base", () => {
