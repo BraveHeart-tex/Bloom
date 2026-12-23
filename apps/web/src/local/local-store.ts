@@ -17,6 +17,7 @@ import type {
   Fenced,
   MigrationFailed,
   QueryResult,
+  ReloadRequired,
   StorageFailed,
 } from "./results";
 import type { CommandProbes } from "./runner";
@@ -61,6 +62,7 @@ type OpenAccountResult =
   | { readonly kind: "opened"; readonly account: AccountSession }
   | Fenced
   | MigrationFailed
+  | ReloadRequired
   | StorageFailed;
 
 export interface LocalStore {
@@ -185,7 +187,7 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
   return {
     async openAccount(accountId) {
       let db: AccountDatabase | undefined;
-      const upgrade = { failed: false };
+      const opening = { done: false, upgradeFailed: false, newer: false };
       try {
         const access = await control.access.get(accountId);
         if (access?.signedOut === true) {
@@ -194,7 +196,13 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
         db = openAccountDatabase(storage, accountId, {
           migrations,
           onUpgradeFailure: () => {
-            upgrade.failed = true;
+            opening.upgradeFailed = true;
+          },
+          onNewerVersion: () => {
+            opening.newer = true;
+            if (opening.done) {
+              onReloadRequired();
+            }
           },
           onReloadRequired,
         });
@@ -202,6 +210,7 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
           db.close();
           return { kind: "fenced" };
         }
+        opening.done = true;
         disposeActive?.();
         const live = projections();
         disposeActive = live.dispose;
@@ -209,7 +218,10 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
         return { kind: "opened", account: session(accountId, db, live) };
       } catch (error) {
         db?.close();
-        return upgrade.failed
+        if (opening.newer) {
+          return { kind: "reload-required" };
+        }
+        return opening.upgradeFailed
           ? { kind: "migration-failed" }
           : storageFailed(error);
       }
