@@ -17,7 +17,18 @@ Plus Playwright journeys over the built PWA and local Worker (synthetic data, st
 
 ### Prior art
 
-Prior art is the approved test strategy in the [architecture quality section](../architecture/README.md#quality-validation-and-release-gates) and the scenarios in [validation-scenarios](../discovery/validation-scenarios.md). The first tickets establish the patterns (fixture builders, property generators, IDB harness, Worker harness) that later tests reuse. Domain tests reuse `packages/domain/src/test-support/`: fast-check arbitraries for valid, impossible and malformed dates, time zones and offset-transition days, and synthetic builders (`day`, `clockAt`, `localClock`, `startOfDayClock`, `withAmbientTimeZone`), and arbitraries for valid, end-before-start and malformed periods and for non-overlapping period histories with and without incomplete history gaps (`periods`, `endBeforeStartPeriods`, `malformedPeriodInputs`, `periodPlacements`, `periodHistories`, `gappedHistories`), and arbitraries for daily observations and sexual encounters with any mix of omitted and explicit answers, non-empty selections, disallowed values and mixed exclusive sets (`dailyObservations`, `recordedDailyObservations`, `sexualEncounters`, `selections`, `disallowedValues`, `mixedDischargeSets`, `mixedProtectionSets`). Local command tests reuse `apps/web/src/local/test-support/`: a fresh fake-IndexedDB factory per test, an opened test account with an injected clock and sequential IDs, a test-only fence setter, a dump of every account store, a seeder that writes a store dump at a chosen schema version, command probes for a hook between validation and the transaction and an injected storage failure before commit, and the migration check over the released versions, their fixtures and hashes. Importing it lets Dexie live queries run in Node; projection tests record emissions and await the next one instead of waiting.
+Prior art is the approved test strategy in the [architecture quality section](../architecture/README.md#quality-validation-and-release-gates) and the scenarios in [validation-scenarios](../discovery/validation-scenarios.md). The first tickets establish the patterns (fixture builders, property generators, IDB harness, Worker harness) that later tests reuse.
+
+Domain tests reuse `packages/domain/src/test-support/`:
+
+- `calendar-dates.ts`: fast-check arbitraries for valid, impossible and malformed dates, time zones and offset-transition days, and synthetic builders (`day`, `clockAt`, `localClock`, `startOfDayClock`, `withAmbientTimeZone`).
+- `periods.ts`: arbitraries for valid, end-before-start and malformed periods and for non-overlapping period histories with and without incomplete history gaps (`periods`, `endBeforeStartPeriods`, `malformedPeriodInputs`, `periodPlacements`, `periodHistories`, `gappedHistories`).
+- `logging-records.ts`: arbitraries for daily observations and sexual encounters with any mix of omitted and explicit answers, non-empty selections, disallowed values and mixed exclusive sets (`dailyObservations`, `recordedDailyObservations`, `sexualEncounters`, `selections`, `disallowedValues`, `mixedDischargeSets`, `mixedProtectionSets`).
+
+Local command tests reuse `apps/web/src/local/test-support/`:
+
+- `fake-indexeddb.ts`: a fresh fake-IndexedDB factory per test, an opened test account with an injected clock and sequential IDs, a test-only fence setter, a dump of every account store, a seeder that writes a store dump at a chosen schema version, command probes for a hook between validation and the transaction and an injected storage failure before commit. Importing it lets Dexie live queries run in Node; projection tests record emissions and await the next one instead of waiting.
+- `migration-check.ts`: the migration check over the released versions, their fixtures and hashes.
 
 ### Required properties and regression suites
 
