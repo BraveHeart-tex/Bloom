@@ -43,7 +43,7 @@ Migrations land before the version that needs them, so a backend change is live 
 
 These steps are the maintainer's. The pipeline refuses to deploy until they are done and `DEPLOY_SETUP_CONFIRMED` is set.
 
-- **Cloudflare tokens:** create one API token per environment with only Account, Workers Scripts, Edit and Account, D1, Edit on this account. Cloudflare scopes these permissions per account, not per Worker. The split gives separate rotation and audit, not isolation between the two Workers.
+- **Cloudflare tokens:** create one API token per environment with only Account, Workers Scripts, Edit and Account, D1, Edit on this account, and Zone, Workers Routes, Edit on the `borakaraca.dev` zone only. Wrangler syncs the custom domain on every deploy, which needs the zone permission: without it a deploy fails with `The zone "<custom domain>" does not exist on your account. [code: 10084]`. Cloudflare scopes the account permissions per account, not per Worker, and the zone permission per zone, not per hostname. The split gives separate rotation and audit, not isolation between the two Workers.
 - **`development` environment:** deploys only from `main` (deployment branch policy, selected branches, `main`), has no required reviewer, and holds the dev token as the environment secret `CLOUDFLARE_API_TOKEN` and the account ID as the variable `CLOUDFLARE_ACCOUNT_ID`.
 - **`production` environment:** deploys only from `main`, has the maintainer as a required reviewer with self-review allowed, and holds the prod token as `CLOUDFLARE_API_TOKEN` and the variable `CLOUDFLARE_ACCOUNT_ID`.
 - **No repository secrets:** `gh secret list` prints nothing. Pull-request workflows name no environment, and the main-only branch policy refuses any job that does.
@@ -64,7 +64,7 @@ scripts/gh.sh run view <run-id> --log-failed
 - **preflight:** missing configuration, `DEPLOY_SETUP_CONFIRMED` not `true`, or an artifact whose hash does not match. Nothing changed.
 - **bookmark:** the token cannot read the database, or Cloudflare returned no valid bookmark. Nothing changed.
 - **migrations:** some migrations may have applied. The previous Worker version still serves, so check that it runs on the new schema. See Failure and recovery.
-- **deploy:** migrations have applied, and the previous version still serves.
+- **deploy:** migrations have applied. If the log shows no `Uploaded bloom-<env>` line, the previous version still serves. If it does, the new version is probably already live and only the custom domain sync failed, so smoke did not run: check what the custom domain serves. For code 10084, check the token's zone permission under Setup.
 - **smoke:** the new version is live. Check what the custom domain serves before acting.
 
 Agents diagnose a failed run and fix it with a new commit. Reruns, dispatches and manual recovery are the maintainer's.
