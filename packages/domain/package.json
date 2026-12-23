@@ -4,7 +4,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./test-support/calendar-dates": "./src/test-support/calendar-dates.ts"
+    "./test-support/calendar-dates": "./src/test-support/calendar-dates.ts",
+    "./test-support/logging-records": "./src/test-support/logging-records.ts",
+    "./test-support/periods": "./src/test-support/periods.ts"
   },
   "dependencies": {
     "temporal-polyfill": "catalog:"

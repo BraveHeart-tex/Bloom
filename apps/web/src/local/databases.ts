@@ -1,6 +1,8 @@
 import { Dexie } from "dexie";
 import type { EntityTable } from "dexie";
 import type { CalendarDate } from "@bloom/domain";
+import { accountMigrations } from "./migrations";
+import type { Migration } from "./migrations";
 
 export interface IndexedDbAccess {
   readonly indexedDB: IDBFactory;
@@ -49,21 +51,33 @@ function accountDatabaseName(accountId: string): string {
 
 const controlDatabaseName = "bloom-control";
 
+interface AccountSchema {
+  readonly migrations?: readonly Migration[] | undefined;
+  readonly onUpgradeFailure?: () => void;
+}
+
 export function openAccountDatabase(
   storage: IndexedDbAccess,
   accountId: string,
+  {
+    migrations = accountMigrations,
+    onUpgradeFailure = () => undefined,
+  }: AccountSchema = {},
 ): AccountDatabase {
   const db = new Dexie(accountDatabaseName(accountId), storage);
-  db.version(1).stores({
-    periods: "id, start",
-    dailyObservations: "date",
-    encounters: "id, date",
-    historyGaps: "id",
-    settings: "key",
-    forecastState: "output",
-    reminderIntent: "key",
-    meta: "key",
-  });
+  for (const { version, stores, upgrade } of migrations) {
+    const declared = db.version(version).stores(stores);
+    if (upgrade !== undefined) {
+      declared.upgrade(async (transaction) => {
+        try {
+          await upgrade(transaction);
+        } catch (error) {
+          onUpgradeFailure();
+          throw error;
+        }
+      });
+    }
+  }
   return db as AccountDatabase;
 }
 

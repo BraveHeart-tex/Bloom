@@ -26,6 +26,10 @@ export interface Fenced {
   readonly kind: "fenced";
 }
 
+export interface MigrationFailed {
+  readonly kind: "migration-failed";
+}
+
 export interface StorageFailed {
   readonly kind: "storage-failed";
   readonly code: StorageFailureCode;
