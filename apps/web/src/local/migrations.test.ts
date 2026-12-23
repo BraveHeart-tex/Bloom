@@ -37,6 +37,11 @@ const touchEveryRecord: Migration = {
   },
 };
 
+const schemaOnly: Migration = {
+  version: 2,
+  stores: {},
+};
+
 const failMidway: Migration = {
   version: 2,
   stores: {},
@@ -171,6 +176,28 @@ describe("account schema check", () => {
     ]);
   });
 
+  test.each([
+    { line: 'import { rewrite } from "./helpers";', specifier: "./helpers" },
+    { line: 'export { rewrite } from "./helpers";', specifier: "./helpers" },
+    { line: 'import "./side-effect";', specifier: "./side-effect" },
+    { line: 'const m = import("./lazy");', specifier: "./lazy" },
+  ])(
+    "a released migration that imports a value fails: $line",
+    async ({ line, specifier }) => {
+      const source = `${line}\n${migrationFiles["v1.ts"] ?? ""}`;
+      const files = await releasedFiles({
+        "v1.ts": source,
+        "released.json": JSON.stringify([
+          { version: 1, sha256: await sha256(source) },
+        ]),
+      });
+
+      expect(await migrationProblems([1], files)).toEqual([
+        `released migration v1.ts imports ${specifier}; a released migration is self-contained and imports only types`,
+      ]);
+    },
+  );
+
   test("a release that skips the oldest declared version fails", async () => {
     expect(await migrationProblems([1, 2], await releasedFiles())).toEqual([]);
     const files = await releasedFiles({
@@ -191,6 +218,7 @@ describe("account upgrades over fake IndexedDB", () => {
       fc.property(versionOneStores(), async (stores) => {
         const storage = freshStorage();
         await seedAccountStores(storage, testAccountId, stores, [v1]);
+        const before = await dumpAccountStores(storage, testAccountId, [v1]);
         const migrations = [v1, touchEveryRecord];
         const store = openLocalStore({ storage, migrations });
         const opened = await store.openAccount(testAccountId);
@@ -213,9 +241,34 @@ describe("account upgrades over fake IndexedDB", () => {
             })),
           );
         }
+        const untouched = Object.keys(before).filter(
+          (name) => !(healthStores as readonly string[]).includes(name),
+        );
+        for (const name of untouched) {
+          expect(after[name], name).toStrictEqual(before[name]);
+        }
       }),
       { numRuns: 30 },
     );
+  });
+
+  test("an upgrade from v1 to v2 keeps every record and the data revision", async () => {
+    const storage = freshStorage();
+    await seedAccountStores(storage, testAccountId, exampleStores, [v1]);
+    const before = await dumpAccountStores(storage, testAccountId, [v1]);
+    const migrations = [v1, schemaOnly];
+    const store = openLocalStore({ storage, migrations });
+
+    const opened = await store.openAccount(testAccountId);
+    expect(opened.kind).toBe("opened");
+    if (opened.kind === "opened") {
+      opened.account.close();
+    }
+    store.close();
+
+    const after = await dumpAccountStores(storage, testAccountId, migrations);
+    expect(after).toStrictEqual(before);
+    expect(after.meta).toStrictEqual([meta]);
   });
 
   test("an upgrade that throws midway reports migration-failed and leaves the v1 data readable and unchanged", async () => {

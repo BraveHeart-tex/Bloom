@@ -55,6 +55,16 @@ function fixtureVersion(text: string): unknown {
   return (JSON.parse(text) as Partial<Fixture>).version;
 }
 
+const moduleReference =
+  /\b(?:import|export)\s*(type\b)?[^;"'`]*?\bfrom\s*["']([^"']+)["']|\bimport\s*\(?\s*["']([^"']+)["']/g;
+
+function valueImports(source: string): string[] {
+  return Array.from(source.matchAll(moduleReference)).flatMap(
+    ([, typeOnly, from, bare]) =>
+      typeOnly === undefined ? [from ?? bare ?? ""] : [],
+  );
+}
+
 function versionProblems(versions: readonly number[]): string[] {
   return versions.flatMap((version, index) => {
     const previous = versions[index - 1];
@@ -98,6 +108,11 @@ async function releasedProblems(
       `released version ${String(version)} has no migration file ${name}.ts`,
     );
   } else {
+    for (const specifier of valueImports(source)) {
+      problems.push(
+        `released migration ${name}.ts imports ${specifier}; a released migration is self-contained and imports only types`,
+      );
+    }
     const actual = await sha256(source);
     if (actual !== recorded) {
       problems.push(
