@@ -14,7 +14,7 @@ import {
 
 const newerSchemas: readonly (readonly [string, Migration["stores"]])[] = [
   ["kept every store and index", {}],
-  ["added an index", { access: "accountId, signedOut" }],
+  ["added an index", { access: "accountId, state" }],
   ["removed a store", { access: null, grants: "accountId" }],
 ];
 

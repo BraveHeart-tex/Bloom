@@ -27,6 +27,10 @@ export interface Fenced {
   readonly kind: "fenced";
 }
 
+export interface Revoked {
+  readonly kind: "revoked";
+}
+
 export interface MigrationFailed {
   readonly kind: "migration-failed";
 }
