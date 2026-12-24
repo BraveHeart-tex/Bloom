@@ -87,10 +87,12 @@ const accessRemoved: Message = {
 function ContinueScreen({
   message: { pose, Icon, title, detail },
   isProblem = false,
+  attempt,
   onContinue,
 }: {
   readonly message: Message;
   readonly isProblem?: boolean;
+  readonly attempt?: number;
   readonly onContinue: () => void;
 }) {
   return (
@@ -107,7 +109,7 @@ function ContinueScreen({
           )}
         </div>
         <div
-          key={title}
+          key={attempt}
           className="relative flex flex-col items-center gap-2.5"
           role={isProblem ? "alert" : undefined}
         >
@@ -135,15 +137,18 @@ function ContinueScreen({
 
 export function SignIn({
   problem,
+  attempt,
   onContinue,
 }: {
   readonly problem: SignInProblem | undefined;
+  readonly attempt: number;
   readonly onContinue: () => void;
 }) {
   return (
     <ContinueScreen
       message={problem ? problems[problem] : welcome}
       isProblem={problem !== undefined}
+      attempt={attempt}
       onContinue={onContinue}
     />
   );

@@ -12,7 +12,11 @@ export type SignInProblem = SignInFailure | "offline";
 type AccessView =
   | { readonly kind: "opening" }
   | Opened
-  | { readonly kind: "sign-in"; readonly problem?: SignInProblem }
+  | {
+      readonly kind: "sign-in";
+      readonly problem: SignInProblem | undefined;
+      readonly attempt: number;
+    }
   | { readonly kind: "access-removed" }
   | {
       readonly kind: "open-failed";
@@ -46,6 +50,7 @@ export function accessState({
 }: AccessStateOptions): AccessState {
   const listeners = new Set<() => void>();
   let current: AccessView = { kind: "opening" };
+  let attempt = 0;
 
   function show(next: AccessView): void {
     if (current.kind === "opened") {
@@ -57,10 +62,14 @@ export function accessState({
     }
   }
 
+  function showSignIn(problem?: SignInProblem): void {
+    show({ kind: "sign-in", problem, attempt });
+  }
+
   const store = openLocalStore({
     ...storeOptions,
     onAccessEnded: () => {
-      show({ kind: "sign-in" });
+      showSignIn();
     },
   });
   const flow = sessionFlow({ store, api, openPage, isOnline });
@@ -72,12 +81,14 @@ export function accessState({
         break;
       case "no-access":
       case "fenced":
-        show({ kind: "sign-in", ...(problem && { problem }) });
+        showSignIn(problem);
         break;
       case "revoked":
-        show(
-          problem ? { kind: "sign-in", problem } : { kind: "access-removed" },
-        );
+        if (problem) {
+          showSignIn(problem);
+        } else {
+          show({ kind: "access-removed" });
+        }
         break;
       case "reload-required":
       case "migration-failed":
@@ -107,16 +118,17 @@ export function accessState({
       }
     },
     async startSignIn() {
+      attempt += 1;
       const result = await flow.startSignIn();
       switch (result.kind) {
         case "leaving":
           break;
         case "unreachable":
-          show({ kind: "sign-in", problem: "offline" });
+          showSignIn("offline");
           break;
         case "rejected":
         case "invalid-response":
-          show({ kind: "sign-in", problem: "failed" });
+          showSignIn("failed");
           break;
         case "reload-required":
         case "storage-failed":

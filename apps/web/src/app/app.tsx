@@ -23,7 +23,13 @@ export function App({ access }: { readonly access: AccessState }) {
     case "opened":
       return <ShellRoutes />;
     case "sign-in":
-      return <SignIn problem={view.problem} onContinue={startSignIn} />;
+      return (
+        <SignIn
+          problem={view.problem}
+          attempt={view.attempt}
+          onContinue={startSignIn}
+        />
+      );
     case "access-removed":
       return <AccessRemoved onContinue={startSignIn} />;
     case "open-failed":

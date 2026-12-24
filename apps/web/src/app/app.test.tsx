@@ -310,6 +310,30 @@ test.each([
   },
 );
 
+test("a second offline try announces its message again and keeps focus on the action", async () => {
+  const { user, device } = renderApp(webRoutes.today, {
+    storage: freshStorage(),
+  });
+  device.online = false;
+  await user.click(await continueWithGoogle());
+  const first = await screen.findByRole("alert");
+  const inserted = Promise.withResolvers<undefined>();
+  const observer = new MutationObserver(() => {
+    inserted.resolve(undefined);
+  });
+  onTestFinished(() => {
+    observer.disconnect();
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  await user.click(await continueWithGoogle());
+  await inserted.promise;
+
+  expect(screen.getByRole("alert")).not.toBe(first);
+  expect(screen.getByRole("alert").textContent).toBe(first.textContent);
+  expect(document.activeElement).toBe(await continueWithGoogle());
+});
+
 test("Access removed replaces the history on a revoked status, stays after a restart and offers sign-in", async () => {
   const storage = await grantedStorage();
   const { access, device } = renderApp(webRoutes.today, { storage });
