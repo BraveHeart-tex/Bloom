@@ -62,7 +62,7 @@ Work **lean** throughout:
    it.
 
 4. **Name the proof.** Each acceptance criterion names its evidence: an existing test, a new
-   test at the [cheapest seam](../../../AGENTS.md#cheapest-proof) that goes red on its
+   test at the [cheapest seam](../../../docs/agents/testing.md#cheapest-proof) that goes red on its
    regression, or a manual or device check. Name a new test's tier, within the
    [tier rules and budgets](../../../docs/agents/testing.md). Note criteria that count toward a validation gate
    ([gate record issues](../../../docs/agents/evidence.md#where-to-post)). Ask only when an

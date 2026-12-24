@@ -26,7 +26,7 @@ saved locally), `parent`, `subIssues`, `blockedBy` and `base`. Ticket commands n
 ## Shape
 
 Each ticket is a **tracer bullet**: one narrow, complete path through the layers it touches,
-proven at its [cheapest seam](../../AGENTS.md#cheapest-proof). It fits one fresh context window.
+proven at its [cheapest seam](testing.md#cheapest-proof). It fits one fresh context window.
 Split a ticket when it holds independently shippable outcomes or more than eight criteria
 (`ticket:lint` enforces 1-8). A ticket at that limit is split when it needs another criterion:
 never join criteria or move one to another section, such as Preserve, to fit. Split by layer

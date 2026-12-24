@@ -4,7 +4,7 @@
 
 ### What makes a good test
 
-Test external behavior through the highest available seam; never assert on implementation details such as table layouts, internal call order or private helpers. Each test should fail for a user-visible or contract-visible regression and survive refactoring. Prefer real transactions, real date arithmetic and real schema validation over mocks; inject only time, randomness, storage failure and outbound provider responses. Stronger verification is required for data loss, access boundaries, offline transitions, backup/restore, predictions and reminder changes. Report evidence (commands run, device/OS/build, results), not confidence.
+Test external behavior through a public interface, at the [cheapest seam](../agents/testing.md#cheapest-proof) that can observe it; never assert on implementation details such as table layouts, internal call order or private helpers. Each test should fail for a user-visible or contract-visible regression and survive refactoring. Prefer real transactions, real date arithmetic and real schema validation over mocks; inject only time, randomness, storage failure and outbound provider responses. Stronger verification is required for data loss, access boundaries, offline transitions, backup/restore, predictions and reminder changes. Report evidence (commands run, device/OS/build, results), not confidence.
 
 ### Seams (confirmed)
 
