@@ -1,3 +1,8 @@
+import {
+  changedFiles,
+  changedGuardrails,
+  declaredEntries,
+} from "./commit-check.ts";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import {
   type ChangedFile,
@@ -15,6 +20,11 @@ Prints what a pull request review reads first: the PR's title, state, head commi
 conclusions; each changed file's +/- with its kind (source, test, docs or excluded) and the net
 source lines the ~${String(NET_SOURCE_LIMIT)}-line split rule counts; the linked issue (\`Complete Bloom issue: #<n>\`)
 with its body; the PR description; and the command that prints the diff.
+
+A changed file is marked \`guardrail: declared\` or \`guardrail: undeclared\` when it is on the
+guardrail list (docs/agents/verification.md, under Guardrail changes), by whether the
+description's \`Guardrail changes:\` list names it, and \`high-risk\` when its path is one a review
+stops on. \`unlisted\` is a marked path GitHub does not list, such as a rename's old path.
 
 --diff prints the diff alone, limited to the named files or folders if any, without excluded
 files, which are named instead. TypeScript, JavaScript and CSS files are printed without lines
@@ -74,18 +84,57 @@ interface Issue {
   body: string;
 }
 
-function filesSection(files: PullRequest["files"]) {
+const covers = (named: string, path: string) =>
+  path === named || path.startsWith(`${named.replace(/\/$/, "")}/`);
+
+const HIGH_RISK = [
+  "apps/api/migrations/",
+  "apps/api/wrangler.jsonc",
+  "outbound.json",
+  "apps/api/src/security-headers.ts",
+  "packages/contracts/",
+  "apps/web/src/local/databases.ts",
+  "docs/adr/",
+  "docs/spec/",
+];
+
+type Range = readonly [mergeBase: string, head: string];
+
+function fileMarks(body: string, range: Range, runner: Runner) {
+  const changes = changedFiles(runner, ...range);
+  const guardrails = new Set(changedGuardrails(runner, changes, range));
+  const declared = declaredEntries(body, "Guardrail changes:");
+  const marks = new Map<string, string>();
+  for (const { path } of changes) {
+    const names: string[] = [];
+    if (guardrails.has(path))
+      names.push(
+        `guardrail: ${declared.has(path) ? "declared" : "undeclared"}`,
+      );
+    if (HIGH_RISK.some((named) => covers(named, path))) names.push("high-risk");
+    if (names.length) marks.set(path, ` [${names.join(", ")}]`);
+  }
+  return marks;
+}
+
+function filesSection(
+  { files, body }: PullRequest,
+  range: Range,
+  runner: Runner,
+) {
+  const marks = fileMarks(body, range, runner);
+  const listed = new Set(files.map(({ path }) => path));
   return [
     ...files.map(
       ({ path, additions, deletions }) =>
-        `${fileKind(path).padEnd(8)} +${String(additions)} -${String(deletions)} ${path}`,
+        `${fileKind(path).padEnd(8)} +${String(additions)} -${String(deletions)} ${path}${marks.get(path) ?? ""}`,
     ),
+    ...[...marks]
+      .filter(([path]) => !listed.has(path))
+      .map(([path, mark]) => `unlisted ${path}${mark}`),
     `Net source lines (split rule ~${String(NET_SOURCE_LIMIT)}): ${String(netSourceLines(files))}`,
   ];
 }
-
-const covers = (named: string, path: string) =>
-  path === named || path.startsWith(`${named.replace(/\/$/, "")}/`);
 
 const isCode = (path: string) => /\.(?:[cm]?[jt]sx?|css)$/.test(path);
 
@@ -98,11 +147,16 @@ function viewPr(selector: string, fields: string, runner: Runner): unknown {
   );
 }
 
-function fetchCommits({ headRefOid, baseRefOid }: Commits, runner: Runner) {
+function fetchRange(
+  { headRefOid, baseRefOid }: Commits,
+  runner: Runner,
+): Range {
   runner.text("git", [
     ...["fetch", "origin", "--quiet", "--no-tags", "--no-write-fetch-head"],
     ...[headRefOid, baseRefOid],
   ]);
+  const mergeBase = runner.text("git", ["merge-base", baseRefOid, headRefOid]);
+  return [mergeBase.trim(), headRefOid];
 }
 
 function diffBlocks(
@@ -128,9 +182,7 @@ export function prDiff(
 ): Outcome {
   try {
     const commits = viewPr(selector, "", runner) as Commits;
-    fetchCommits(commits, runner);
-    const { headRefOid: head, baseRefOid } = commits;
-    const base = runner.text("git", ["merge-base", baseRefOid, head]).trim();
+    const [base, head] = fetchRange(commits, runner);
     const files = diffBlocks(base, head, [], runner);
     const codeBlocks = new Map(
       diffBlocks(base, head, ["-b"], runner).map(({ path, block }) => [
@@ -176,7 +228,7 @@ export function prContext(selector: string, runner: Runner): Outcome {
       ",number,title,state,url,body,files,statusCheckRollup",
       runner,
     ) as PullRequest;
-    fetchCommits(pr, runner);
+    const range = fetchRange(pr, runner);
     const linked = /^Complete Bloom issue: #(\d+)[ \t]*\r?$/m.exec(
       pr.body,
     )?.[1];
@@ -192,7 +244,7 @@ export function prContext(selector: string, runner: Runner): Outcome {
       `# PR #${String(pr.number)}: ${pr.title}`,
       `${pr.state} ${pr.url}\nHead commit: ${pr.headRefOid}`,
       `## Checks\n${latestChecks(pr.statusCheckRollup) || "none"}`,
-      `## Files\n${filesSection(pr.files).join("\n")}`,
+      `## Files\n${filesSection(pr, range, runner).join("\n")}`,
       issue && linked
         ? `## Issue #${linked} (${issue.state}): ${issue.title}\n\n${issue.body.trim()}`
         : "## Issue\nNo `Complete Bloom issue: #<n>` line in the description.",

@@ -18,7 +18,20 @@ const url = "https://github.com/BraveHeart-tex/Bloom/pull/7";
 const head = "c".repeat(40);
 const base = "b".repeat(40);
 
-function pr(body: string, commits = { headRefOid: head, baseRefOid: base }) {
+const mergeBase = "a".repeat(40);
+const listed = [
+  { path: "apps/web/src/x.ts", additions: 30, deletions: 5 },
+  { path: "apps/web/src/x.test.ts", additions: 80, deletions: 0 },
+  { path: "apps/web/src/test-support/fake.ts", additions: 12, deletions: 0 },
+  { path: "docs/spec/README.md", additions: 2, deletions: 2 },
+  { path: "pnpm-lock.yaml", additions: 400, deletions: 10 },
+];
+
+function pr(
+  body: string,
+  commits = { headRefOid: head, baseRefOid: base },
+  files = listed,
+) {
   return JSON.stringify({
     number: 7,
     title: "feat(#73): add x",
@@ -26,17 +39,7 @@ function pr(body: string, commits = { headRefOid: head, baseRefOid: base }) {
     url,
     ...commits,
     body,
-    files: [
-      { path: "apps/web/src/x.ts", additions: 30, deletions: 5 },
-      { path: "apps/web/src/x.test.ts", additions: 80, deletions: 0 },
-      {
-        path: "apps/web/src/test-support/fake.ts",
-        additions: 12,
-        deletions: 0,
-      },
-      { path: "docs/spec/README.md", additions: 2, deletions: 2 },
-      { path: "pnpm-lock.yaml", additions: 400, deletions: 10 },
-    ],
+    files,
     statusCheckRollup: [
       { name: "Full verify", conclusion: "SUCCESS", status: "COMPLETED" },
       {
@@ -55,6 +58,23 @@ function pr(body: string, commits = { headRefOid: head, baseRefOid: base }) {
   });
 }
 
+type Routes = Parameters<typeof fakeRunner>[0];
+const nameStatus = (changes: readonly (readonly [string, string])[]) =>
+  changes.map((change) => `${change.join("\0")}\0`).join("");
+const commitRoutes = (
+  changes: readonly (readonly [string, string])[] = listed.map(({ path }) => [
+    "M",
+    path,
+  ]),
+): Routes => [
+  ["git fetch origin", ""],
+  [`git merge-base ${base} ${head}`, `${mergeBase}\n`],
+  [
+    `git diff --name-status -z --no-renames ${mergeBase} ${head}`,
+    nameStatus(changes),
+  ],
+];
+
 const sourceDiff =
   "diff --git a/apps/web/src/x.ts b/apps/web/src/x.ts\n+export const x = 1;";
 const docsDiff =
@@ -66,7 +86,7 @@ const diff = [
   docsDiff,
   "",
 ].join("\n");
-const diffRoutes: Parameters<typeof fakeRunner>[0] = [
+const diffRoutes: Routes = [
   ["gh pr view 7", pr("")],
   ["git fetch origin", ""],
   ["git merge-base", `${base}\n`],
@@ -77,7 +97,7 @@ test("prints each check's latest run, file kinds, net source lines, the linked i
   const body = "Complete Bloom issue: #73\n\n## Evidence\n\nHead commit: x\n";
   const { runner, calls } = fakeRunner([
     ["gh pr view 7", pr(body)],
-    ["git fetch origin", ""],
+    ...commitRoutes(),
     [
       "gh issue view 73",
       JSON.stringify({
@@ -105,7 +125,7 @@ test("prints each check's latest run, file kinds, net source lines, the linked i
       "source   +30 -5 apps/web/src/x.ts",
       "test     +80 -0 apps/web/src/x.test.ts",
       "test     +12 -0 apps/web/src/test-support/fake.ts",
-      "docs     +2 -2 docs/spec/README.md",
+      "docs     +2 -2 docs/spec/README.md [high-risk]",
       "excluded +400 -10 pnpm-lock.yaml",
       "Net source lines (split rule ~400): 25",
       "",
@@ -161,13 +181,141 @@ test("--diff fails naming each path that matches no changed file", () => {
 test("says so when the description links no issue", () => {
   const { runner, calls } = fakeRunner([
     ["gh pr view 7", pr("No link here.")],
-    ["git fetch origin", ""],
+    ...commitRoutes(),
   ]);
 
   expect(prContext("7", runner).stdout).toContain(
     "## Issue\nNo `Complete Bloom issue: #<n>` line in the description.",
   );
   expect(calls.some((call) => call.line.includes("issue view"))).toBe(false);
+});
+
+describe("marks in ## Files", () => {
+  const marksOf = (
+    changes: readonly (readonly [string, string])[],
+    { body = "", contents = [] }: { body?: string; contents?: Routes } = {},
+  ) => {
+    const files = changes.map(([, path]) => ({
+      path,
+      additions: 1,
+      deletions: 1,
+    }));
+    const { runner } = fakeRunner([
+      ["gh pr view 7", pr(body, undefined, files)],
+      ...commitRoutes(changes),
+      ...contents,
+    ]);
+    const outcome = prContext("7", runner);
+    expect(outcome.stderr).toBeUndefined();
+    return (outcome.stdout ?? "")
+      .split("\n")
+      .flatMap((line) => /\+1 -1 (.+)$/.exec(line)?.[1] ?? []);
+  };
+  const manifest = (scripts: object, dependencies: object) =>
+    JSON.stringify({ scripts, dependencies });
+
+  test("mark guardrail files, and a package.json only when its scripts change since the merge base", () => {
+    expect(
+      marksOf(
+        [
+          ["M", "eslint.config.js"],
+          ["A", ".github/workflows/new.yml"],
+          ["M", "package.json"],
+          ["M", "apps/web/package.json"],
+          ["M", "scripts/pr-context.ts"],
+        ],
+        {
+          contents: [
+            [`git show ${mergeBase}:package.json`, manifest({ a: "1" }, {})],
+            [`git show ${head}:package.json`, manifest({ a: "2" }, {})],
+            [
+              `git show ${mergeBase}:apps/web/package.json`,
+              manifest({ a: "1" }, { x: "1" }),
+            ],
+            [
+              `git show ${head}:apps/web/package.json`,
+              manifest({ a: "1" }, { x: "2" }),
+            ],
+          ],
+        },
+      ),
+    ).toEqual([
+      "eslint.config.js [guardrail: undeclared]",
+      ".github/workflows/new.yml [guardrail: undeclared]",
+      "package.json [guardrail: undeclared]",
+      "apps/web/package.json",
+      "scripts/pr-context.ts",
+    ]);
+  });
+
+  test("mark high-risk files, with both marks on a file that is also a guardrail", () => {
+    const highRisk = [
+      "apps/api/migrations/0009_x.sql",
+      "apps/api/wrangler.jsonc",
+      "apps/api/src/security-headers.ts",
+      "packages/contracts/src/index.ts",
+      "apps/web/src/local/databases.ts",
+      "docs/adr/0001-x.md",
+      "docs/spec/testing.md",
+    ];
+    const unmarked = [
+      "apps/api/src/security-headers.test.ts",
+      "apps/web/src/local/databases.test.ts",
+      "docs/agents/testing.md",
+      "docs/spec-notes.md",
+    ];
+
+    expect(
+      marksOf(
+        [...highRisk, "outbound.json", ...unmarked].map((path) => ["M", path]),
+      ),
+    ).toEqual([
+      ...highRisk.map((path) => `${path} [high-risk]`),
+      "outbound.json [guardrail: undeclared, high-risk]",
+      ...unmarked,
+    ]);
+  });
+
+  test("say whether the description's Guardrail changes: list declares each guardrail file", () => {
+    expect(
+      marksOf(
+        [
+          ["M", "knip.json"],
+          ["M", ".husky/pre-push"],
+        ],
+        {
+          body: "Edits .husky/pre-push.\n\nGuardrail changes:\n- `knip.json`: new entry\n",
+        },
+      ),
+    ).toEqual([
+      "knip.json [guardrail: declared]",
+      ".husky/pre-push [guardrail: undeclared]",
+    ]);
+  });
+
+  test("name a marked path GitHub does not list, such as a rename's old path", () => {
+    const { runner } = fakeRunner([
+      [
+        "gh pr view 7",
+        pr("", undefined, [
+          { path: "scripts/lint/rule.js", additions: 0, deletions: 0 },
+        ]),
+      ],
+      ...commitRoutes([
+        ["D", "scripts/eslint/rule.js"],
+        ["D", "scripts/old.ts"],
+        ["A", "scripts/lint/rule.js"],
+      ]),
+    ]);
+
+    expect(prContext("7", runner).stdout).toContain(
+      [
+        "source   +0 -0 scripts/lint/rule.js",
+        "unlisted scripts/eslint/rule.js [guardrail: undeclared]",
+        "Net source lines",
+      ].join("\n"),
+    );
+  });
 });
 
 test("reports a failed gh call", () => {

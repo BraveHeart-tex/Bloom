@@ -162,7 +162,7 @@ function changedTests(runner: Runner, base: string, head: string) {
 const declaration =
   /^[-*][ \t]+(`?)([^\s`:]+)\1(?:[ \t]*:[ \t]*|[ \t]+-[ \t]+)(\S.*)/;
 
-function declaredEntries(body: string, heading: string) {
+export function declaredEntries(body: string, heading: string) {
   const lines = body.split(/\r\n|\n|\r/);
   const start = lines.findIndex((line) => line.trim() === heading);
   const declared = new Map<string, string>();
