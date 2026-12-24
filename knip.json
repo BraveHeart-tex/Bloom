@@ -15,7 +15,7 @@
     "apps/web": {
       "entry": ["src/local/index.ts!", "browser-tests/harness/main.ts"],
       "project": [
-        "src/**/*.{ts,tsx}!",
+        "src/**/*.{ts,tsx,css}!",
         "browser-tests/**/*.ts",
         "!src/**/test-support/**!"
       ],

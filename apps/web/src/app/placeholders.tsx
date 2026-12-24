@@ -1,12 +1,13 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { Link, useLocation, useNavigate } from "react-router";
-import { Button } from "../ui/button.tsx";
+import { Button } from "#ui/button";
+import { linkClassName } from "./class-names.ts";
 
 export function Today() {
   return (
     <>
       <h1>Today</h1>
-      <Link className="shell-link" to={webRoutes.log}>
+      <Link className={linkClassName} to={webRoutes.log}>
         Log
       </Link>
     </>

@@ -2,6 +2,9 @@
   "name": "@bloom/web",
   "private": true,
   "type": "module",
+  "imports": {
+    "#ui/*": "./src/ui/*.tsx"
+  },
   "scripts": {
     "build": "vite build",
     "test:browser": "playwright install webkit && playwright test --config browser-tests"
@@ -10,6 +13,8 @@
     "@base-ui/react": "catalog:",
     "@bloom/contracts": "workspace:*",
     "@bloom/domain": "workspace:*",
+    "class-variance-authority": "catalog:",
+    "cn": "catalog:",
     "dexie": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
@@ -17,6 +22,7 @@
   },
   "devDependencies": {
     "@playwright/test": "catalog:",
+    "@tailwindcss/vite": "catalog:",
     "@testing-library/dom": "catalog:",
     "@testing-library/react": "catalog:",
     "@testing-library/user-event": "catalog:",
@@ -27,6 +33,7 @@
     "axe-core": "catalog:",
     "fake-indexeddb": "catalog:",
     "fast-check": "catalog:",
+    "tailwindcss": "catalog:",
     "vite": "catalog:"
   }
 }
