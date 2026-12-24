@@ -46,7 +46,11 @@ product owner. Canvas content uses synthetic data only
   owner's ask.
 - **Every frame** carries a non-color cue for its state, copy from the spec's contracts, and
   text and indicator colors at WCAG 2.2 AA (4.5:1 text, 3:1 large text and non-text),
-  computed for every new color pair.
+  computed for every new color pair. Buttons and links are at least 44x44 CSS px.
+- **Rendered before review.** `pnpm design:check <dir>` renders each frame in WebKit and fails on
+  cut-off text, small targets and low contrast. The agent opens every screenshot before the
+  product owner sees a round or the approved page. Frames and screenshots stay outside the
+  repository.
 
 ## Frame IDs
 

@@ -49,8 +49,8 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 | `@testing-library/react`           | `@bloom/web`                       | Renders components and queries them by role and name in component tests                                     |
 | `@testing-library/dom`             | `@bloom/web`                       | Required peer of `@testing-library/react` and `@testing-library/user-event`                                 |
 | `@testing-library/user-event`      | `@bloom/web`                       | Keyboard and pointer input in component tests                                                               |
-| `axe-core`                         | `@bloom/web`                       | Accessibility check in component tests and journeys                                                         |
-| `@playwright/test`                 | `@bloom/web`                       | WebKit test runner for journeys and for local command semantics fake IndexedDB cannot show                  |
+| `axe-core`                         | `@bloom/web`                       | Accessibility check in component tests, journeys and `pnpm design:check`                                    |
+| `@playwright/test`                 | `@bloom/web`                       | WebKit for journeys, `pnpm design:check` and command semantics fake IndexedDB cannot show                   |
 
 ## Audit exceptions
 
