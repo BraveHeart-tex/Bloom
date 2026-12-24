@@ -98,10 +98,20 @@ not wall time. Timeouts sit above the budgets and only stop hangs: 15 s per `too
 
 ## Report new tests
 
-A pull request that adds tests lists them in its description, one line per file, with the time
-from a run of that file alone (`pnpm test <file>`):
+A pull request that adds tests lists them in its description, one line per file, with the
+[tier](#tiers) and the time from a run of that file alone (`pnpm test <file>`):
 
 ```markdown
 Added tests:
 - `scripts/x.test.ts`: tooling, 3 tests, 0.4 s; spawns git once
 ```
+
+A file needs an entry when the diff from the merge base adds a `*.test.ts(x)` or `*.spec.ts(x)`
+file, renames a non-test file to such a path, or edits or renames a test file so that it declares
+more tests, [counted](verification.md#handoff) as for `Removed tests:`. Tests moved in from another
+file, or a table split into separate tests, count. Name a renamed file by its new path.
+
+`pnpm commit:check` fails the PR naming each file the list omits, and each entry whose text after
+the path has no tier or no time, a number followed by `ms`, `s` or `min`. It does not run or time
+the tests or compare the tier with the path, and rows added to a `test.each` table do not raise the
+count: review catches those.
