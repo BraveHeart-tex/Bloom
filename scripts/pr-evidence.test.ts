@@ -238,6 +238,25 @@ test("accepts a PR over the size limit whose exception has a reason", () => {
   expect(outcome.stdout).toContain("Net source lines (limit 400): 401");
 });
 
+test.each([
+  { name: "the --base branch", base: "origin/feat/lower", net: 120 },
+  { name: "origin/main without --base", base: undefined, net: 520 },
+])("counts the net source lines since $name", ({ base, net }) => {
+  const { runner } = fakeRunner([
+    ["git rev-parse HEAD", `${head}\n`],
+    ["git merge-base origin/feat/lower HEAD", "lower\n"],
+    ["git merge-base origin/main HEAD", "main\n"],
+    ["git diff --numstat -z -M lower HEAD", "120\t0\tscripts/x.ts\0"],
+    ["git diff --numstat -z -M main HEAD", "520\t0\tscripts/x.ts\0"],
+    ...projectRoutes,
+  ]);
+  const pr = { title, body: body({ before: "Size exception: one slice." }) };
+
+  expect(validateHandoff(pr, runner, { base }).stdout).toContain(
+    `Net source lines (limit 400): ${String(net)}`,
+  );
+});
+
 describe("--maintenance", () => {
   const maintenanceTitle = "chore(#84): add pnpm worktree";
   const maintenanceBody =

@@ -9,10 +9,13 @@ const usage = `Usage: pnpm pr:rebase <pr number|url|branch>
 
 Rebases an open PR's branch on origin/main and updates the PR. It works in the worktree that
 has the branch checked out, or checks the branch out into .claude/worktrees/pr-<n>. It refuses
-uncommitted changes and a local branch that does not start with the PR's commits; local
-commits after them, such as a fix for a semantic conflict, are pushed and named.
+uncommitted changes and a local branch that does not start with the PR's commits, except those
+already on origin/main as \`<subject> (#<pr>)\`, such as a stacked PR's squash-merged lower
+commits: it names each. Local commits after the PR's, such as a fix for a semantic conflict,
+are pushed and named.
 
-On a conflict it stops mid-rebase and prints the conflicted files and the commit being applied:
+On a conflict it stops mid-rebase and prints the conflicted files, the commit being applied and
+the commit on origin/main it already landed as, if any (then see the pr-rebase skill). Otherwise
 resolve them, \`git add\` them, run \`git -c core.editor=true rebase --continue\` in the
 worktree, and run pnpm pr:rebase again. Once the branch is on origin/main it runs pnpm verify
 and pnpm commit:check origin/main HEAD, pushes with a lease on the PR's last head, and sets the
@@ -27,7 +30,6 @@ interface PullRequest {
   headRefName: string;
   headRefOid: string;
   body: string;
-  commits: { messageHeadline: string }[];
 }
 
 interface Deps {
@@ -83,6 +85,23 @@ async function openWorktree(pr: PullRequest, root: string, deps: Deps) {
   return path;
 }
 
+function landedOnMain(
+  runner: Runner,
+  path: string,
+  pr: PullRequest,
+  subject: string,
+) {
+  return lines(
+    runner.text("git", [
+      ...["-C", path, "log", "--format=%h %s"],
+      `${pr.headRefOid}..origin/main`,
+    ]),
+  ).find((line) => {
+    const title = line.slice(line.indexOf(" ") + 1);
+    return title !== subject && title.replace(/ \(#\d+\)$/, "") === subject;
+  });
+}
+
 function conflictStop(runner: Runner, path: string, pr: PullRequest): Outcome {
   const files = lines(
     runner.text("git", ["-C", path, "diff", "--name-only", "--diff-filter=U"]),
@@ -90,10 +109,17 @@ function conflictStop(runner: Runner, path: string, pr: PullRequest): Outcome {
   const commit = runner
     .text("git", ["-C", path, "log", "-1", "--format=%h %s", "REBASE_HEAD"])
     .trim();
+  const subject = commit.slice(commit.indexOf(" ") + 1);
+  const landed = landedOnMain(runner, path, pr, subject);
   return {
     status: 1,
     stderr: [
       `Rebase of ${pr.headRefName} stopped in ${path} applying ${commit}.`,
+      ...(landed
+        ? [
+            `It already landed on origin/main as ${landed}: compare the two before resolving, and run git rebase --skip there if the branch has no work main lacks.`,
+          ]
+        : []),
       files.length
         ? `Conflicted files:\n${files.map((file) => `- ${file}`).join("\n")}`
         : "No conflicted files are left.",
@@ -119,7 +145,7 @@ export async function prRebase(selector: string, deps: Deps): Promise<Outcome> {
     const pr = JSON.parse(
       runner.text("gh", [
         ...["pr", "view", selector, "--json"],
-        "number,url,state,isCrossRepository,headRefName,headRefOid,body,commits",
+        "number,url,state,isCrossRepository,headRefName,headRefOid,body",
       ]),
     ) as PullRequest;
     if (pr.state !== "OPEN")
@@ -154,21 +180,31 @@ export async function prRebase(selector: string, deps: Deps): Promise<Outcome> {
 
     const head = () =>
       runner.text("git", ["-C", path, "rev-parse", "HEAD"]).trim();
-    let added: string[] = [];
-    if (head() !== pr.headRefOid) {
-      const local = lines(
+    const subjects = (range: string) =>
+      lines(
         runner.text("git", [
-          ...["-C", path, "log", "--reverse", "--format=%s"],
-          "origin/main..HEAD",
+          ...["-C", path, "log", "--reverse", "--format=%s", range],
         ]),
       );
-      const remote = pr.commits.map((commit) => commit.messageHeadline.trim());
-      if (remote.some((subject, index) => local[index] !== subject)) {
+    let added: string[] = [];
+    const landed: string[] = [];
+    if (head() !== pr.headRefOid) {
+      added = subjects("origin/main..HEAD");
+      const missing: string[] = [];
+      for (const subject of subjects(`origin/main..${pr.headRefOid}`)) {
+        if (added[0] === subject) {
+          added.shift();
+          continue;
+        }
+        const commit = landedOnMain(runner, path, pr, subject);
+        if (commit) landed.push(commit);
+        else missing.push(subject);
+      }
+      if (missing.length) {
         throw new Error(
-          `${path} is at ${head()}, not the PR head ${pr.headRefOid}, and its commits differ from the PR's. Push or pull first.`,
+          `${path} is at ${head()}, not the PR head ${pr.headRefOid}, and its commits differ from the PR's. Push or pull first. Missing here and on origin/main:\n${missing.map((subject) => `- ${subject}`).join("\n")}`,
         );
       }
-      added = local.slice(remote.length);
     }
 
     const based = await runner.run("git", [
@@ -209,6 +245,10 @@ export async function prRebase(selector: string, deps: Deps): Promise<Outcome> {
     const report = [
       `${pr.url}: rebased ${pr.headRefName} from ${pr.headRefOid} to ${rebased} in ${path}; pnpm verify passed and the push succeeded.`,
     ];
+    if (landed.length)
+      report.push(
+        `Left out PR commits already landed on origin/main:\n${landed.map((commit) => `- ${commit}`).join("\n")}`,
+      );
     if (added.length)
       report.push(
         `Also pushed commits the PR did not have:\n${added.map((subject) => `- ${subject}`).join("\n")}`,
