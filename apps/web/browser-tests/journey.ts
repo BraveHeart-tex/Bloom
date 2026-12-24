@@ -2,8 +2,9 @@ import { expect, test as base } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import type { AccountSession } from "../src/local";
 import type { StoreDump } from "../src/local/test-support/account-stores";
+import { findLookalikes } from "./grayscale.ts";
 import { openHarness } from "./harness-page.ts";
-import { watchJourney } from "./journey-checks.ts";
+import { type JourneyChecks, watchJourney } from "./journey-checks.ts";
 
 type Seed = (
   account: AccountSession,
@@ -13,6 +14,11 @@ interface JourneyFixtures {
   seed: (record?: Seed) => Promise<void>;
   storage: () => Promise<Readonly<Record<string, StoreDump>>>;
   focusByKeyboard: (target: Locator) => Promise<void>;
+  checkPage: () => Promise<void>;
+  expectDistinctInGrayscale: (
+    states: Readonly<Record<string, Locator>>,
+  ) => Promise<void>;
+  journeyChecks: JourneyChecks;
 }
 
 const tabToLinks = process.platform === "darwin" ? "Alt+Tab" : "Tab";
@@ -49,13 +55,16 @@ function readEveryDatabase(page: Page) {
 }
 
 export const test = base.extend<JourneyFixtures>({
-  page: async ({ page, context, baseURL }, use, testInfo) => {
-    const findProblems = await watchJourney(context, baseURL);
+  journeyChecks: async ({ context, baseURL }, use) => {
+    await use(await watchJourney(context, baseURL));
+  },
+  page: async ({ page, context, journeyChecks }, use, testInfo) => {
     await context.route("**/api/session/status", (route) =>
       route.fulfill({ json: { state: "signed-out" } }),
     );
     await use(page);
-    const problems = await findProblems(page);
+    await journeyChecks.checkPage(page);
+    const problems = [...journeyChecks.problems];
     if (problems.length || testInfo.status !== testInfo.expectedStatus) {
       const path = testInfo.outputPath("final-page.png");
       await page.screenshot({ path });
@@ -102,6 +111,34 @@ export const test = base.extend<JourneyFixtures>({
         }),
         "focus is visible",
       ).toEqual({ outlined: true, unobscured: true });
+    });
+  },
+  checkPage: async ({ page, journeyChecks }, use, testInfo) => {
+    let states = 0;
+    await use(async () => {
+      states += 1;
+      if (!(await journeyChecks.checkPage(page)).length) return;
+      const path = testInfo.outputPath(`checked-page-${String(states)}.png`);
+      await journeyChecks.screenshot(page, path);
+      await testInfo.attach(`checked page ${String(states)}`, { path });
+    });
+  },
+  expectDistinctInGrayscale: async ({ page, journeyChecks }, use) => {
+    await use(async (states) => {
+      const screenshots: Parameters<typeof findLookalikes>[1][number][] = [];
+      for (const [name, state] of Object.entries(states)) {
+        await state.evaluate((element) => {
+          element.scrollIntoView({ block: "center" });
+        });
+        const png = (await journeyChecks.screenshot(state)).toString("base64");
+        const box = await state.boundingBox();
+        if (!box) throw new Error(`${name} is not visible`);
+        screenshots.push({ name, png, box });
+      }
+      expect(
+        await findLookalikes(page, screenshots),
+        "states look different in grayscale",
+      ).toEqual([]);
     });
   },
 });
