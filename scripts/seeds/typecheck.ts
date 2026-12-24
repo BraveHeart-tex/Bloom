@@ -5,16 +5,15 @@ export const typecheck: StepSeeds = {
   seeds: [
     {
       name: "Type",
-      change: '`export const seeded: number = "one"` in `app.tsx`',
+      change: '`export const seeded: number = "one"` in a new domain file',
       edits: [
         {
-          file: "apps/web/src/app.tsx",
-          find: "export function App() {",
-          replace:
-            'export const seeded: number = "one";\n\nexport function App() {',
+          file: "packages/domain/src/seeded.ts",
+          create: 'export const seeded: number = "one";\n',
         },
       ],
-      fails: /error TS2322: Type 'string' is not assignable to type 'number'/,
+      fails:
+        /^packages\/domain\/src\/seeded\.ts\(1,14\): error TS2322: Type 'string' is not assignable to type 'number'/,
     },
   ],
 };

@@ -140,6 +140,37 @@ test("runs each seed through pnpm verify, prints the results table and leaves th
   ).toEqual(["pnpm verify", "pnpm verify"]);
 });
 
+test("appends an append edit's text to the end of the file and restores it afterwards", async () => {
+  const appended: StepSeeds = {
+    step: "pnpm lint",
+    seeds: [
+      {
+        name: "Appended",
+        change: "an unused variable at the end of the file",
+        edits: [{ file: "src/index.ts", append: "\nconst seeded = 1;\n" }],
+        fails: /no-unused-vars/,
+      },
+    ],
+  };
+  const applied: (string | undefined)[] = [];
+  const repo = repository((files) => {
+    applied.push(files.get("src/index.ts"));
+    return {
+      status: 1,
+      output: `$ ${verify}\n$ eslint --max-warnings=0 .\n  3:7  error  no-unused-vars`,
+    };
+  });
+
+  const outcome = await verifySeeds([appended], {}, repo.deps);
+
+  expect(outcome.status).toBe(0);
+  expect(applied).toEqual([
+    "export const status = { status: 404 };\n\nconst seeded = 1;\n",
+  ]);
+  expect(repo.files.get("src/index.ts")).toBe(original["src/index.ts"]);
+  expect(repo.porcelain()).toBe("");
+});
+
 const passing = (): Result => ({ status: 0, output: `$ ${verify}\n` });
 
 test("refuses a dirty working tree before seeding anything", async () => {

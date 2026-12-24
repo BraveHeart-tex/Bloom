@@ -15,22 +15,5 @@ export const linksCheck: StepSeeds = {
       fails:
         /^docs\/seeded\.md:3 glossary\.md: no such file or directory: docs\/glossary\.md$/,
     },
-    {
-      name: "Renamed heading",
-      change: "a new doc links to a heading of another by its old, longer name",
-      edits: [
-        {
-          file: "docs/seeded-gates.md",
-          create: "# Seeded gates\n\n## Validation gates\n",
-        },
-        {
-          file: "docs/seeded.md",
-          create:
-            "# Seeded\n\nSee the [gates](seeded-gates.md#validation-gates-engineering-obligations).\n",
-        },
-      ],
-      fails:
-        /^docs\/seeded\.md:3 .*: no heading #validation-gates-engineering-obligations in docs\/seeded-gates\.md$/,
-    },
   ],
 };

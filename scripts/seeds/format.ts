@@ -5,15 +5,14 @@ export const format: StepSeeds = {
   seeds: [
     {
       name: "Format",
-      change: "`{ status: 404 }` → `{status:404}` in the Worker",
+      change: "a new domain file with `{status:404}`",
       edits: [
         {
-          file: "apps/api/src/index.ts",
-          find: "{ status: 404 }",
-          replace: "{status:404}",
+          file: "packages/domain/src/seeded.ts",
+          create: "export const seeded = {status:404};\n",
         },
       ],
-      fails: /^\[warn\] apps\/api\/src\/index\.ts$/,
+      fails: /^\[warn\] packages\/domain\/src\/seeded\.ts$/,
     },
   ],
 };

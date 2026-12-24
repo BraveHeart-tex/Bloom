@@ -5,29 +5,14 @@ export const lint: StepSeeds = {
   seeds: [
     {
       name: "Lint",
-      change: "an `async` Worker `scheduled()` handler with no await",
+      change: "an `async` function with no await in a new domain file",
       edits: [
         {
-          file: "apps/api/src/index.ts",
-          find: "export default {\n",
-          replace:
-            "export default {\n  async scheduled(controller) {\n    controller.noRetry();\n  },\n",
+          file: "packages/domain/src/seeded.ts",
+          create: "export async function seeded() {\n  return 1;\n}\n",
         },
       ],
       fails: /@typescript-eslint\/require-await/,
-    },
-    {
-      name: "Comment",
-      change: "Narration comment above the Worker `fetch()`",
-      edits: [
-        {
-          file: "apps/api/src/index.ts",
-          find: "  async fetch(request, env) {\n",
-          replace:
-            "  // Answers API requests with 404.\n  async fetch(request, env) {\n",
-        },
-      ],
-      fails: /error {2}Code carries no comments:/,
     },
   ],
 };

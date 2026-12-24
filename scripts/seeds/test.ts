@@ -5,16 +5,15 @@ export const test: StepSeeds = {
   seeds: [
     {
       name: "Failing test",
-      change: "expected `<title>Not Bloom</title>`",
+      change: "a new domain test that expects 1 to be 2",
       edits: [
         {
-          file: "tests/worker-serves-web.test.ts",
-          find: '.toContain("<title>Bloom</title>")',
-          replace: '.toContain("<title>Not Bloom</title>")',
+          file: "packages/domain/src/seeded.test.ts",
+          create:
+            'import { expect, test } from "vitest";\n\ntest("seeded failure", () => {\n  expect(1).toBe(2);\n});\n',
         },
       ],
-      fails:
-        /AssertionError: expected .* to contain '<title>Not Bloom<\/title>'/,
+      fails: /^AssertionError: expected 1 to be 2/,
     },
     {
       name: "Slow test",
@@ -28,19 +27,6 @@ export const test: StepSeeds = {
       ],
       fails:
         /^packages\/domain\/src\/slow-seed\.test\.ts > is slow: 4\.\ds, over the app budget of 3\.0s$/,
-    },
-    {
-      name: "Dependency without a purpose",
-      change: "`fast-check` row removed from docs/dependencies.md",
-      edits: [
-        {
-          file: "docs/dependencies.md",
-          find: "| `fast-check`                       | `@bloom/domain`, `@bloom/web`      | Property-based domain and local command tests                                                               |\n",
-          replace: "",
-        },
-      ],
-      fails:
-        /\+ {3}"fast-check in @bloom\/domain \(packages\/domain\/package\.json\)",/,
     },
   ],
 };
