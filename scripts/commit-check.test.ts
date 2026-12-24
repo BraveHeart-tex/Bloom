@@ -126,7 +126,7 @@ function fakes(
       `git cat-file blob ${object}`,
       text,
     ]),
-    ["git diff --name-status -z -M --diff-filter=DMRT b0...a0", diff],
+    ["git diff --name-status -z -M --diff-filter=ADMRT b0...a0", diff],
     ["git rev-parse --verify --end-of-options before^{commit}", "b0\n"],
     ["git rev-parse --verify --end-of-options after^{commit}", "a0\n"],
     [
@@ -264,6 +264,7 @@ test("names each test file a pull request deletes, renames away or lowers the co
   save("edited.test.ts", 'test("a", () => {});\n');
   git("mv", "shrunk.test.ts", "small.spec.ts");
   save("small.spec.ts", 'test("a longer title that stays", () => {});\n');
+  save("fresh.test.ts", 'it("covers something unrelated", () => {});\n');
   commit("test(#12): drop and move tests");
   git("switch", "-q", "main");
   save("newer.test.ts", "export const newer = 4;\n");
@@ -287,6 +288,9 @@ test("names each test file a pull request deletes, renames away or lowers the co
   expect(report).toContain("Removed tests:");
   expect(report).toContain("    edited.test.ts: 2 -> 1");
   expect(report).toContain("    shrunk.test.ts (now small.spec.ts): 2 -> 1");
+  expect(report).toContain("Added tests:");
+  expect(report).toContain("    fresh.test.ts: new file");
+  expect(report).not.toContain("still.test.ts");
   expect(report).not.toContain("renamed.test.ts");
   expect(report).not.toContain("newer.test.ts");
 });
@@ -469,7 +473,6 @@ test.each([
 
 test.each([
   ["rewrites a case", caseA + caseB, caseA + 'test("c", () => {});'],
-  ["adds a case", caseA, caseA + caseB],
   [
     "only removes test.each rows",
     'test.each(["a", "b", "c"])("%s", () => {});',
@@ -505,7 +508,99 @@ test("needs an entry with the old path for a test file renamed with fewer tests"
   expect(check("src/old.test.ts").status).toBe(0);
 });
 
-test("checks removed tests only for a pull request description, never a pushed range", () => {
+const addedDiff = [
+  "A",
+  "scripts/new.test.ts",
+  "R090",
+  "apps/web/src/view-helper.tsx",
+  "apps/web/src/view.test.tsx",
+  "M",
+  "src/a.test.ts",
+  "R080",
+  "src/old.test.ts",
+  "src/grown.test.ts",
+  "R080",
+  "src/before.test.ts",
+  "src/same.test.ts",
+  "A",
+  "scripts/new.ts",
+  "",
+].join("\0");
+
+const checkAdded = (body: string, diff = addedDiff) =>
+  checkCommits(
+    ["before", "after", "--body-file", "body.md"],
+    fakes({ c1: "test(#12): x" }, body, diff, {
+      blobs: {
+        "m0:src/a.test.ts": caseA,
+        "a0:src/a.test.ts": caseA + caseB,
+        "m0:src/old.test.ts": caseA,
+        "a0:src/grown.test.ts": caseA + caseB,
+        "m0:src/before.test.ts": caseA,
+        "a0:src/same.test.ts": caseB,
+      },
+    }).options,
+  );
+
+test("fails a pull request that adds tests until Added tests: names each file by its new path", () => {
+  const outcome = checkAdded(
+    "Added tests:\n- `src/old.test.ts`: unit, 2 tests, 0.1 s",
+  );
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr?.split("\n").slice(1)).toEqual([
+    "    scripts/new.test.ts: new file",
+    "    apps/web/src/view.test.tsx: new file",
+    "    src/a.test.ts: 1 -> 2",
+    "    src/grown.test.ts (was src/old.test.ts): 1 -> 2",
+  ]);
+});
+
+test("passes a pull request whose Added tests: section gives every such file a tier and a time", () => {
+  const outcome = checkAdded(`Added tests:
+- \`scripts/new.test.ts\`: tooling, 3 tests, 0.4 s; spawns git once
+- \`apps/web/src/view.test.tsx\`: component, 1 test, 850ms
+- src/a.test.ts - unit, 2 tests, under 0.1 s
+- \`src/grown.test.ts\`: Integration, 2 tests, 1 min.
+`);
+
+  expect(outcome.stderr).toBeUndefined();
+  expect(outcome.status).toBe(0);
+});
+
+test.each([
+  ["no tier", "3 tests, 0.4 s", "no tier"],
+  ["a tier outside the table", "e2e, 3 tests, 0.4 s", "no tier"],
+  [
+    "a tier only inside another path",
+    "0.4 s, split from `apps/web/browser-tests/y.spec.ts`",
+    "no tier",
+  ],
+  ["no time", "browser, 3 tests", "no time"],
+  ["a time with no unit", "browser, 3 tests, 0.4", "no time"],
+  ["neither", "covers the journey", "no tier, no time"],
+])("fails an Added tests: entry with %s", (_name, text, missing) => {
+  const outcome = checkAdded(
+    `Added tests:\n- \`apps/web/browser-tests/x.spec.ts\`: ${text}`,
+    "A\0apps/web/browser-tests/x.spec.ts\0",
+  );
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr?.split("\n").slice(1)).toEqual([
+    `    apps/web/browser-tests/x.spec.ts: ${missing}`,
+  ]);
+});
+
+test("needs no Added tests: section for a pull request that adds no tests", () => {
+  const outcome = checkAdded(
+    "",
+    "A\0scripts/new.ts\0R080\0src/before.test.ts\0src/same.test.ts\0",
+  );
+
+  expect(outcome.status).toBe(0);
+});
+
+test("checks removed and added tests only for a pull request description, never a pushed range", () => {
   const { options, calls } = fakes({ c1: "test(#12): x" }, "", removedDiff);
 
   expect(checkCommits(["before", "after"], options).status).toBe(0);
