@@ -1,4 +1,5 @@
 import { expect } from "@playwright/test";
+import type { Request } from "@playwright/test";
 import { test } from "./journey.ts";
 
 const views = ["Calendar", "Insights", "Settings", "Today"];
@@ -48,4 +49,21 @@ test("without an offline-access marker, Bloom asks to sign in and creates no acc
   expect(await storage()).toEqual({
     "bloom-control": { access: [], pendingSignOut: [], signInAttempt: [] },
   });
+});
+
+test("Bloom asks for the session status at start and again on reconnect", async ({
+  page,
+  context,
+}) => {
+  const isStatus = (request: Request) =>
+    new URL(request.url()).pathname === "/api/session/status";
+  const atStart = page.waitForRequest(isStatus);
+  await page.goto("/");
+  await atStart;
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+
+  await context.setOffline(true);
+  const onReconnect = page.waitForRequest(isStatus);
+  await context.setOffline(false);
+  await onReconnect;
 });

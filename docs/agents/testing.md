@@ -81,6 +81,9 @@ test("Calendar opens by keyboard", async ({ page, seed, focusByKeyboard }) => {
   device without a marker.
 - **`storage()`** returns the records of every database, by database and store name.
 - **`focusByKeyboard(target)`** tabs to the control and fails unless its focus is visible.
+- **Session status** answers `signed-out` by default, faked at the browser's network edge because
+  the local Worker has no bindings there. Override it with
+  `page.route("**/api/session/status", ...)`.
 - **Automatic checks** run after the steps: axe on the final page; no request to another origin;
   no CSP violation, console error or uncaught error; no calendar date or account ID in a visited
   URL or title. Never repeat them in a journey.

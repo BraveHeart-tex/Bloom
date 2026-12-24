@@ -1,7 +1,15 @@
-import { globSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  globSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { expect, test } from "vitest";
+import { expect, onTestFinished, test } from "vitest";
 import { accountsSql } from "./accounts-sql.ts";
 
 const root = join(import.meta.dirname, "..");
@@ -113,4 +121,22 @@ test("refuses a file that is not JSON without printing its text", () => {
     status: 1,
     stderr: "The allowlist is not valid JSON.",
   });
+});
+
+test("the command starts in Node and prints the SQL", () => {
+  const folder = mkdtempSync(join(tmpdir(), "bloom-accounts-"));
+  onTestFinished(() => {
+    rmSync(folder, { recursive: true });
+  });
+  const allowlist = join(folder, "allowlist.json");
+  writeFileSync(allowlist, JSON.stringify({ dev: ["Ada@Example.com"] }));
+
+  const run = spawnSync(
+    process.execPath,
+    [join(root, "scripts/accounts-sql.ts"), allowlist, "dev"],
+    { encoding: "utf8" },
+  );
+
+  expect(run).toMatchObject({ status: 0, stderr: "" });
+  expect(run.stdout).toContain("'ada@example.com'");
 });

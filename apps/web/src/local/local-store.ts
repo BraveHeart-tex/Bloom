@@ -68,7 +68,7 @@ export interface AccountSession extends PeriodCommands {
   readonly close: () => void;
 }
 
-type OpenAccountResult =
+export type OpenAccountResult =
   | { readonly kind: "opened"; readonly account: AccountSession }
   | Fenced
   | Revoked
@@ -82,6 +82,7 @@ type OpenMarkedAccountResult =
 export interface LocalStore extends AccessCommands<OpenAccountResult> {
   readonly openAccount: (accountId: string) => Promise<OpenAccountResult>;
   readonly openMarkedAccount: () => Promise<OpenMarkedAccountResult>;
+  readonly openAccountId: () => string | undefined;
   readonly close: () => void;
 }
 
@@ -332,6 +333,7 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
     ...access.commands,
     openAccount,
     openMarkedAccount,
+    openAccountId: () => active,
     close() {
       disposeActive?.();
       active = undefined;
