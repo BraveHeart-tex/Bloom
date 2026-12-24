@@ -60,8 +60,8 @@ export const knip: StepSeeds = {
       edits: [
         {
           file: "packages/contracts/src/index.ts",
-          find: "export {};\n",
-          replace: seeded,
+          find: 'export { googleIdentityClaims, googleTokenReply } from "./google";\n',
+          replace: `export { googleIdentityClaims, googleTokenReply } from "./google";\n\n${seeded}`,
         },
       ],
       fails: /^seeded\s+function\s+packages\/contracts\/src\/index\.ts/,

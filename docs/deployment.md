@@ -47,10 +47,24 @@ These steps are the maintainer's. The pipeline refuses to deploy until they are 
 - **Custom domains:** in the Cloudflare dashboard, attach each environment's domain to its Worker under the Worker's domain settings. Do not add `routes` to `apps/api/wrangler.jsonc`. Deploys leave the attached domain alone, and smoke fails if it is missing.
 - **`development` environment:** deploys only from `main` (deployment branch policy, selected branches, `main`), has no required reviewer, and holds the dev token as the environment secret `CLOUDFLARE_API_TOKEN` and the account ID as the variable `CLOUDFLARE_ACCOUNT_ID`.
 - **`production` environment:** deploys only from `main`, has the maintainer as a required reviewer with self-review allowed, and holds the prod token as `CLOUDFLARE_API_TOKEN` and the variable `CLOUDFLARE_ACCOUNT_ID`.
+- **Google sign-in:** each Worker holds its own OAuth client as the secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (`wrangler secret put <name> --env <dev|prod>`). `apps/api/wrangler.jsonc` lists the names under `secrets.required`. The client's only redirect URI is `https://<custom domain>/api/auth/callback`.
 - **No repository secrets:** `gh secret list` prints nothing. Pull-request workflows name no environment, and the main-only branch policy refuses any job that does.
 - **Confirmation:** after checking an environment's branch policy, reviewers and token, set its variable `DEPLOY_SETUP_CONFIRMED` to `true`.
 
 The first CI deploy to each environment replaces the placeholder Worker that #13 deployed by hand.
+
+### Accounts
+
+Who may sign in comes from one allowlist: a JSON file on the deployment administrator's machine, `{"dev":[...],"prod":[...]}`, kept outside the repository. After changing it, or after the first deploy that creates the `account` table, apply it from the repository root:
+
+```sh
+sql=$(mktemp)
+pnpm --silent accounts:sql <allowlist file> <dev|prod> > "$sql"
+(cd apps/api && pnpm exec wrangler d1 execute DB --env <dev|prod> --remote --file "$sql")
+rm "$sql"
+```
+
+An address outside the list is disabled, not deleted: its sessions stop working at once, and restoring the address restores the same account. Until an environment's list is applied, every sign-in there is refused.
 
 ### Diagnosing a failed run
 
@@ -76,5 +90,5 @@ Do not infer a rollback from a failed run. Read its SHA and stage first.
 
 - **Rerun:** while the failed commit is still the newest runtime commit on `main`, use **Re-run all jobs**. The rerun repeats verification and every stage, the guard included. Wrangler skips applied migrations. A rerun of a superseded commit is refused by the guard, so deploy or promote the newer commit instead.
 - **Roll back the Worker version and its static assets together:** they are one version, so a rollback restores both. With the environment's token, from `apps/api`, run `pnpm exec wrangler versions list --env <dev|prod>` to find the earlier version by its tag and message. Then run `pnpm exec wrangler rollback <version-id> --env <dev|prod> --message "<reason>"`. A rollback does not touch D1.
-- **D1 migration compatibility:** a released migration is immutable. Fix forward with a new migration, never by editing an applied one. Old code must never run on newer data. Roll a Worker back past a migration only when that older version is known to read and write the migrated schema correctly. Otherwise, repair forward with a new commit through the pipeline.
+- **D1 migration compatibility:** a released migration is immutable. Fix forward with a new migration, never by editing an applied one; `pnpm commit:check` fails a PR that edits, renames or deletes a merged one. Old code must never run on newer data. Roll a Worker back past a migration only when that older version is known to read and write the migrated schema correctly. Otherwise, repair forward with a new commit through the pipeline.
 - **Restore a bad migration from the pre-migration bookmark:** find the bookmark that the failed or offending run logged in its **bookmark** stage. First stop writes: hold deploys and promotions, and keep reminder processing and other writers off the database. A restore replaces the whole database, migration ledger included, and discards every write after the bookmark. It is not a selective undo, so review that loss before you run it. Time Travel keeps restore points for 30 days on Workers Paid (7 on Free), and recording a bookmark does not extend that window. Then run `pnpm exec wrangler d1 time-travel restore DB --env <dev|prod> --bookmark '<bookmark>'` from `apps/api`. Afterwards, check that the serving Worker version is compatible with the restored schema, or roll the Worker back to the version that ran on it, before resuming writes.

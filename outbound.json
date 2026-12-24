@@ -42,7 +42,23 @@
         "packages/*/src/**"
       ],
       "except": [],
-      "destinations": [],
+      "destinations": [
+        {
+          "reference": "https://accounts.google.com",
+          "purpose": "Google sign-in: the authorization page the sign-in start redirects the browser to, and the issuer the ID token must name; the Worker does not request it",
+          "ticket": "#24"
+        },
+        {
+          "reference": "https://oauth2.googleapis.com",
+          "purpose": "Google sign-in: the token endpoint that exchanges the authorization code",
+          "ticket": "#24"
+        },
+        {
+          "reference": "https://www.googleapis.com",
+          "purpose": "Google sign-in: the public keys that verify an ID token's signature",
+          "ticket": "#24"
+        }
+      ],
       "notScanned": [
         "Dependency code bundled from node_modules: pnpm artifact:check bans prohibited SDK hosts in the built Worker. Workers have no CSP, so ADR 0004 requires each outbound call to be a fixed approved endpoint in code.",
         "A URL assembled from parts at runtime has no literal destination to find."

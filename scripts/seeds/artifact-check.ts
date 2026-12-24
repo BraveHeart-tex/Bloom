@@ -33,19 +33,17 @@ export const artifactCheck: StepSeeds = {
     },
     {
       name: "Secret string",
-      change:
-        "the Worker answers API requests with an AWS-format access key in a header",
+      change: "the Worker adds an AWS-format access key header to API requests",
       edits: [
         {
           file: "apps/api/src/index.ts",
-          find: "      return withSecurityHeaders(new Response(null, { status: 404 }), {\n        noStore: true,\n      });\n",
+          find: "      return api(request, env);\n",
           replace: [
-            "      return withSecurityHeaders(",
-            "        new Response(null, {",
-            "          status: 404,",
+            "      return api(",
+            "        new Request(request, {",
             '          headers: { "x-seeded": "AKIASEEDEDEXAMPLE000" },',
             "        }),",
-            "        { noStore: true },",
+            "        env,",
             "      );",
             "",
           ].join("\n"),

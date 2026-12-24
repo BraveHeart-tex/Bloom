@@ -5,13 +5,12 @@ export const lint: StepSeeds = {
   seeds: [
     {
       name: "Lint",
-      change: "an `async` Worker `scheduled()` handler with no await",
+      change: "the Worker `scheduled()` handler stops awaiting its sweep",
       edits: [
         {
           file: "apps/api/src/index.ts",
-          find: "export default {\n",
-          replace:
-            "export default {\n  async scheduled(controller) {\n    controller.noRetry();\n  },\n",
+          find: "    await identityStore(env)",
+          replace: "    void identityStore(env)",
         },
       ],
       fails: /@typescript-eslint\/require-await/,

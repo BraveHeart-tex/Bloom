@@ -31,6 +31,8 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 | `prettier`                         | root                               | Formatting check                                                                                            |
 | `knip`                             | root                               | Unused file, export and dependency check                                                                    |
 | `vitest`                           | root, `@bloom/api`, `@bloom/tests` | Test runner                                                                                                 |
+| `jose`                             | `@bloom/api`                       | Verifies Google ID tokens against Google's published keys (ADR 0004); Web Crypto only, no dependencies      |
+| `zod`                              | `@bloom/contracts`                 | Request and Google reply schemas at the Worker boundary (ADR 0011); no dependencies                         |
 | `temporal-polyfill`                | `@bloom/domain`                    | `Temporal.PlainDate` arithmetic for `CalendarDate` (ADR 0003); delegates to native `Temporal` when present  |
 | `fast-check`                       | `@bloom/domain`, `@bloom/web`      | Property-based domain and local command tests                                                               |
 | `@commitlint/cli`                  | root                               | Commit message check for the commit hook and `pnpm commit:check` ([commits](agents/commits.md))             |

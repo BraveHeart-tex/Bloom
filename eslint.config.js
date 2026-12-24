@@ -91,6 +91,41 @@ const dateConstruction = ["NewExpression", "CallExpression"].map((call) => ({
   message: compositionRootsOnly,
 }));
 
+const databaseBinding = {
+  property: "DB",
+  message:
+    "ADR 0011: only apps/api/src/store/ reads env.DB; call the store instead.",
+};
+
+/** @param {string} selector */
+const requestBody = (selector) => ({
+  selector,
+  message:
+    "ADR 0011: only route() in apps/api/src/http/route.ts reads a request body; take the validated input as the handler's parameter.",
+});
+
+const bodyMethods = "/^(json|text|formData|arrayBuffer|blob|bytes)$/";
+const bodyReads = [
+  `CallExpression[callee.property.name=${bodyMethods}]`,
+  `CallExpression[callee.property.value=${bodyMethods}]`,
+].map(requestBody);
+const bodyStreams = [
+  "MemberExpression[property.name='body']",
+  "ObjectPattern > Property[key.name='body']",
+].map(requestBody);
+const requestBodies = [...bodyReads, ...bodyStreams];
+
+const rawResponses = [
+  "NewExpression[callee.name='Response']",
+  "NewExpression[callee.property.name='Response']",
+  "CallExpression[callee.object.name='Response']",
+  "CallExpression[callee.object.property.name='Response']",
+].map((selector) => ({
+  selector,
+  message:
+    "ADR 0011: only route() in apps/api/src/http/route.ts builds responses, so each one has the security headers; return a Reply instead.",
+}));
+
 const domainAmbientInputs = [
   { property: "Now" },
   { object: "Math", property: "random" },
@@ -362,6 +397,76 @@ export default defineConfig(
     ignores: ["apps/web/src/local/local-store.ts", "apps/api/src/index.ts"],
     rules: {
       "no-restricted-properties": ["error", ...clockAndRandomness],
+      "no-restricted-syntax": ["error", ...dateConstruction, ...forgedDates],
+    },
+  },
+  {
+    name: "bloom/api-database",
+    files: ["apps/api/src/**"],
+    ignores: ["apps/api/src/store/**"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        ...clockAndRandomness,
+        databaseBinding,
+      ],
+    },
+  },
+  {
+    name: "bloom/api-raw-requests",
+    files: ["apps/api/src/**"],
+    ignores: ["apps/api/src/http/route.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...dateConstruction,
+        ...forgedDates,
+        ...requestBodies,
+        ...rawResponses,
+      ],
+    },
+  },
+  {
+    name: "bloom/api-composition-root",
+    files: ["apps/api/src/index.ts"],
+    rules: {
+      "no-restricted-properties": ["error", databaseBinding],
+      "no-restricted-syntax": [
+        "error",
+        ...forgedDates,
+        ...requestBodies,
+        ...rawResponses,
+      ],
+    },
+  },
+  {
+    name: "bloom/api-security-headers",
+    files: ["apps/api/src/security-headers.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...dateConstruction,
+        ...forgedDates,
+        ...bodyReads,
+      ],
+    },
+  },
+  {
+    name: "bloom/api-google-replies",
+    files: ["apps/api/src/auth/google.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...dateConstruction,
+        ...forgedDates,
+        ...rawResponses,
+      ],
+    },
+  },
+  {
+    name: "bloom/api-test-support",
+    files: ["apps/api/src/**/test-support/**"],
+    rules: {
       "no-restricted-syntax": ["error", ...dateConstruction, ...forgedDates],
     },
   },

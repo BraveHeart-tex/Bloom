@@ -5,12 +5,12 @@ export const format: StepSeeds = {
   seeds: [
     {
       name: "Format",
-      change: "`{ status: 404 }` → `{status:404}` in the Worker",
+      change: "`fetch(input, init)` → `fetch(input,init)` in the Worker",
       edits: [
         {
           file: "apps/api/src/index.ts",
-          find: "{ status: 404 }",
-          replace: "{status:404}",
+          find: "=> fetch(input, init)",
+          replace: "=> fetch(input,init)",
         },
       ],
       fails: /^\[warn\] apps\/api\/src\/index\.ts$/,

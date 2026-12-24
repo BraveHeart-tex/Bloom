@@ -10,7 +10,7 @@ export const outboundCheck: StepSeeds = {
       edits: [
         {
           file: "apps/api/src/index.ts",
-          find: "      return withSecurityHeaders(new Response(null, { status: 404 }), {\n        noStore: true,\n      });\n",
+          find: "      return api(request, env);\n",
           replace: [
             "      return withSecurityHeaders(",
             '        await fetch(new Request("https://collector.example.com/in", request)),',

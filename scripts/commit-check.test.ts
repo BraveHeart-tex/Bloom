@@ -1026,3 +1026,44 @@ test.each([
     checkCommits(["before", "after", "--body-file", "body.md"], options),
   ).toEqual({ status: 0, stdout: "1 commit follows the commit convention." });
 });
+
+const migration = "apps/api/migrations/0001_accounts_and_sessions.sql";
+
+test.each([
+  ["edits", ["M", migration], migration],
+  ["deletes", ["D", migration], migration],
+  ["replaces with a link", ["T", migration], migration],
+  [
+    "renames",
+    ["D", migration, "A", "apps/api/migrations/0002_accounts.sql"],
+    migration,
+  ],
+  [
+    "edits, in a subfolder,",
+    ["M", "apps/api/migrations/0002_x/migration.sql"],
+    "apps/api/migrations/0002_x/migration.sql",
+  ],
+])(
+  "fails a pull request that %s a merged D1 migration, whatever it declares",
+  (_name, diff, path) => {
+    const outcome = checkGuardrails(
+      diff,
+      `Guardrail changes:\n- \`${path}\`: a typo`,
+    );
+
+    expect(outcome.status).toBe(1);
+    expect(outcome.stderr).toContain("already on main");
+    expect(outcome.stderr?.split("\n").slice(1)).toEqual([`    ${path}`]);
+  },
+);
+
+test("passes a pull request that adds a D1 migration or edits SQL elsewhere", () => {
+  const outcome = checkGuardrails([
+    "A",
+    "apps/api/migrations/0002_reminders.sql",
+    "M",
+    "apps/api/src/migrations/notes.sql",
+  ]);
+
+  expect(outcome.status).toBe(0);
+});

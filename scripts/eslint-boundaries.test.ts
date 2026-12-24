@@ -216,6 +216,94 @@ describe("ADR 0011: the real clock and randomness are read only in the compositi
   ]);
 });
 
+const storeFile = "apps/api/src/store/identity-store.ts";
+const apiFiles = [
+  "apps/api/src/index.ts",
+  "apps/api/src/auth/sign-in.ts",
+  "apps/api/src/http/route.ts",
+];
+
+describe("ADR 0011: env.DB is read only in apps/api/src/store/", () => {
+  const readsDatabase = [
+    "export const db = (env: Cloudflare.Env) => env.DB;",
+    'export const db = (env: Cloudflare.Env) => env["DB"];',
+    "export const db = ({ DB }: Cloudflare.Env) => DB;",
+    "export const db = (call: Call) => call.env.DB.prepare('SELECT 1');",
+  ];
+  expectBlocked(
+    "no-restricted-properties",
+    cases([...apiFiles, "apps/api/src/auth/auth.test.ts"], readsDatabase),
+  );
+  expectAllowed(
+    cases(
+      [storeFile, "apps/api/src/store/test-support/database.ts"],
+      readsDatabase,
+    ),
+  );
+});
+
+describe("ADR 0011: requests are read and responses built only by the route module", () => {
+  const readsBody = [
+    "json",
+    "text",
+    "formData",
+    "arrayBuffer",
+    "blob",
+    "bytes",
+  ].map(
+    (method) =>
+      `export const read = async (request: Request) => (await request.${method}()) as Input;`,
+  );
+  const otherBodyReads = [
+    "export const read = (call: Call) => call.request.clone().json();",
+    "export const read = (request: Request) => request.body;",
+    'export const read = (request: Request) => request["json"]();',
+    "export const read = ({ body }: Request) => body;",
+  ];
+  const buildsResponse = [
+    "export const reply = () => new Response(null, { status: 404 });",
+    "export const reply = () => new globalThis.Response(null);",
+    "export const reply = () => Response.json({});",
+    'export const reply = () => Response.redirect("/");',
+  ];
+  const raw = [...readsBody, ...otherBodyReads, ...buildsResponse];
+  expectBlocked(
+    "no-restricted-syntax",
+    cases(
+      ["apps/api/src/index.ts", "apps/api/src/auth/sign-in.ts", storeFile],
+      raw,
+    ),
+  );
+  expectBlocked(
+    "no-restricted-syntax",
+    cases(["apps/api/src/security-headers.ts"], readsBody),
+  );
+  expectBlocked(
+    "no-restricted-syntax",
+    cases(["apps/api/src/auth/google.ts"], buildsResponse),
+  );
+  expectBlocked(
+    "no-restricted-syntax",
+    cases(
+      ["apps/api/src/http/route.ts", "apps/api/src/auth/google.ts"],
+      dateConstruction,
+    ),
+  );
+  expectAllowed([
+    ...cases(["apps/api/src/http/route.ts"], raw),
+    [
+      "apps/api/src/security-headers.ts",
+      "export const secure = (response: Response) => new Response(response.body, response);",
+    ],
+    ...cases(["apps/api/src/auth/google.ts"], readsBody),
+    ...cases(["apps/api/src/auth/auth.test.ts"], raw),
+    [
+      "apps/api/src/auth/sign-in.ts",
+      'export const reply = (name: string) => ({ redirect: "/", name });',
+    ],
+  ]);
+});
+
 describe("domain code and its tests read no ambient time or randomness", () => {
   expectBlocked(
     "no-restricted-properties",

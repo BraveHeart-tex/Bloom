@@ -30,6 +30,7 @@ catalog:
   fake-indexeddb: 6.2.9
   fast-check: 5.0.1
   husky: 9.1.7
+  jose: 6.3.1
   knip: 6.56.2
   prettier: 3.10.3
   react: 19.3.1
@@ -40,6 +41,7 @@ catalog:
   vite: 8.4.4
   vitest: 4.1.12
   wrangler: 4.176.0
+  zod: 4.6.7
 strictDepBuilds: true
 allowBuilds:
   esbuild: false
