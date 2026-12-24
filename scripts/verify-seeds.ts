@@ -16,7 +16,9 @@ step or without its error line, or the tree is not clean afterwards. Restores th
 interrupt.
 
   --step <step>   run only that step's seeds, with the exact step command instead of
-                  \`pnpm verify\`: a step of the verify script, such as \`lint\` or \`pnpm lint\`
+                  \`pnpm verify\`: a step of the verify script, such as \`lint\` or \`pnpm lint\`.
+                  A step that reads the build, such as \`bundle:check\`, gets \`pnpm build\` first
+                  for each seed and once more on the restored tree
 
 Seeds are registered per step in scripts/seeds/. It is an evidence tool, not part of
 \`pnpm verify\`, but \`pnpm test\` fails when a registered seed no longer applies to the working
@@ -46,6 +48,8 @@ interface Row {
 
 // eslint-disable-next-line no-control-regex -- ANSI color codes start with the ESC control character.
 const ANSI_COLOR = /\u001b\[[0-9;]*m/g;
+
+const buildStep = "pnpm build";
 
 const cell = (line: string, root?: string) =>
   (root ? line.replaceAll(root, ".") : line)
@@ -148,8 +152,22 @@ async function runSeed(
   command: readonly string[],
   steps: ReturnType<typeof verifySteps>,
   deps: Deps,
+  buildFirst: boolean,
 ): Promise<Row | undefined> {
   apply(seed, deps.files);
+  if (buildFirst) {
+    const build = await deps.runner.run("pnpm", ["build"], deps.signal);
+    if (deps.signal?.aborted) return undefined;
+    if (build.status !== 0) {
+      return {
+        seed,
+        step: buildStep,
+        status: build.status,
+        observed: "build failed",
+        problem: `${seed.name} failed \`${buildStep}\` instead of \`${expected}\`.`,
+      };
+    }
+  }
   const { status, output } = await deps.runner.run(
     "pnpm",
     command,
@@ -259,12 +277,22 @@ export async function verifySeeds(
 
     const rows: Row[] = [];
     let interrupted: Seed | undefined;
-    for (const { step, seeds } of registry) {
+    let rebuild = false;
+    for (const { step, seeds, needsBuild = false } of registry) {
       if (only !== undefined && step !== only) continue;
       for (const seed of seeds) {
         if (deps.signal?.aborted) break;
         try {
-          const row = await runSeed(seed, step, command, steps, deps);
+          const buildFirst = only !== undefined && needsBuild;
+          rebuild ||= buildFirst;
+          const row = await runSeed(
+            seed,
+            step,
+            command,
+            steps,
+            deps,
+            buildFirst,
+          );
           if (row) rows.push(row);
           else interrupted = seed;
         } finally {
@@ -284,9 +312,16 @@ export async function verifySeeds(
     const problems = rows.flatMap(({ problem }) =>
       problem === undefined ? [] : [problem],
     );
+    if (rebuild && !deps.signal?.aborted) {
+      const { status } = await deps.runner.run("pnpm", ["build"], deps.signal);
+      if (status !== 0)
+        problems.push(
+          `\`${buildStep}\` failed on the restored tree, so the build is stale.`,
+        );
+    }
     const summary = deps.signal?.aborted
       ? `Interrupted${interrupted ? ` during ${interrupted.name}` : ""}. The working tree is clean.`
-      : `${String(rows.length - problems.length)} of ${String(rows.length)} seeds behaved as expected. The working tree is clean.`;
+      : `${String(rows.filter(({ problem }) => problem === undefined).length)} of ${String(rows.length)} seeds behaved as expected. The working tree is clean.`;
     return {
       status: deps.signal?.aborted ? 130 : problems.length ? 1 : 0,
       stdout: [...table(rows), "", summary].join("\n"),

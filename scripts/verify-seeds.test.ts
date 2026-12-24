@@ -55,7 +55,9 @@ const registry: StepSeeds[] = [
   },
 ];
 
-function repository(verifyReply: (files: Map<string, string>) => Result) {
+function repository(
+  verifyReply: (files: Map<string, string>, line: string) => Result,
+) {
   const files = new Map(Object.entries(original));
   const porcelain = () =>
     [...new Set([...files.keys(), ...Object.keys(original)])]
@@ -79,7 +81,7 @@ function repository(verifyReply: (files: Map<string, string>) => Result) {
         return "";
       },
     ],
-    ["pnpm", () => verifyReply(files)],
+    ["pnpm", (call) => verifyReply(files, call.line)],
   ]);
   const deps = {
     runner: fake.runner,
@@ -279,6 +281,65 @@ test("with --step runs only that step's seeds, with the exact step command", asy
       .filter((call) => call.command === "pnpm")
       .map((call) => call.line),
   ).toEqual(["pnpm lint"]);
+});
+
+const builtStep: StepSeeds[] = [
+  {
+    step: "pnpm lint",
+    needsBuild: true,
+    seeds: registry.flatMap(({ step, seeds }) =>
+      step === "pnpm lint" ? seeds : [],
+    ),
+  },
+];
+
+test("with --step builds each seed before a step that reads the build, then rebuilds the clean tree", async () => {
+  const built: boolean[] = [];
+  const repo = repository((files, line) => {
+    if (line === "pnpm build") {
+      built.push(files.has("src/seeded.ts"));
+      return { status: 0, output: "" };
+    }
+    return verifyOutput(files);
+  });
+
+  const outcome = await verifySeeds(builtStep, { step: "lint" }, repo.deps);
+
+  expect(outcome.status).toBe(0);
+  expect(
+    repo.calls
+      .filter((call) => call.command === "pnpm")
+      .map((call) => call.line),
+  ).toEqual(["pnpm build", "pnpm lint", "pnpm build"]);
+  expect(built).toEqual([true, false]);
+});
+
+test("with --step reports a seed whose build fails and does not run its step", async () => {
+  const repo = repository((files, line) =>
+    line === "pnpm build" && files.has("src/seeded.ts")
+      ? { status: 2, output: "error during build" }
+      : { status: 0, output: "" },
+  );
+
+  const outcome = await verifySeeds(builtStep, { step: "lint" }, repo.deps);
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr).toBe(
+    "Lint failed `pnpm build` instead of `pnpm lint`.",
+  );
+  expect(repo.calls.map((call) => call.line)).not.toContain("pnpm lint");
+});
+
+test("without --step leaves the build to pnpm verify", async () => {
+  const repo = repository(verifyOutput);
+
+  await verifySeeds(builtStep, {}, repo.deps);
+
+  expect(
+    repo.calls
+      .filter((call) => call.command === "pnpm")
+      .map((call) => call.line),
+  ).toEqual(["pnpm verify"]);
 });
 
 test("refuses a --step that is not a verify step", async () => {
