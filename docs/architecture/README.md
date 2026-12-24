@@ -242,6 +242,7 @@ apps/web/src/
   app/                 composition, routing, access state
   features/            today, calendar, insights, logging, settings
   ui/                  owned accessible primitives and visual tokens
+  api/                 typed client for the Worker operations
   local/               Dexie, migrations, commands, projections
   backup/              versioned on-device file handling
   reminders/           client planning/reconciliation, FCM adapter

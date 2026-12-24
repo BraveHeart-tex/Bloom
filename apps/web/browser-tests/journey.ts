@@ -51,6 +51,9 @@ function readEveryDatabase(page: Page) {
 export const test = base.extend<JourneyFixtures>({
   page: async ({ page, context, baseURL }, use, testInfo) => {
     const findProblems = await watchJourney(context, baseURL);
+    await context.route("**/api/session/status", (route) =>
+      route.fulfill({ json: { state: "signed-out" } }),
+    );
     await use(page);
     const problems = await findProblems(page);
     if (problems.length || testInfo.status !== testInfo.expectedStatus) {
