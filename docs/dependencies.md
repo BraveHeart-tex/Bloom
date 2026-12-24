@@ -31,6 +31,7 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 | `prettier`                         | root                               | Formatting check                                                                                            |
 | `knip`                             | root                               | Unused file, export and dependency check                                                                    |
 | `vitest`                           | root, `@bloom/api`, `@bloom/tests` | Test runner                                                                                                 |
+| `zod`                              | `@bloom/contracts`                 | Schemas at the Worker boundary (ADR 0011), such as the canonical account email; no dependencies             |
 | `temporal-polyfill`                | `@bloom/domain`                    | `Temporal.PlainDate` arithmetic for `CalendarDate` (ADR 0003); delegates to native `Temporal` when present  |
 | `fast-check`                       | `@bloom/domain`, `@bloom/web`      | Property-based domain and local command tests                                                               |
 | `@commitlint/cli`                  | root                               | Commit message check for the commit hook and `pnpm commit:check` ([commits](agents/commits.md))             |

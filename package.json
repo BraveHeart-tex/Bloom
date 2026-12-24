@@ -45,6 +45,7 @@
     "evidence:post": "node scripts/evidence-post.ts",
     "verify:seeds": "node scripts/verify-seeds.ts",
     "verify:mode": "node scripts/verify-mode.ts",
+    "accounts:sql": "node scripts/accounts-sql.ts",
     "deploy:guard": "node scripts/deploy-guard.ts",
     "worktree": "node scripts/worktree.ts",
     "prepare": "husky",

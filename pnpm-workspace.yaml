@@ -40,6 +40,7 @@ catalog:
   vite: 8.4.4
   vitest: 4.1.12
   wrangler: 4.176.0
+  zod: 4.6.7
 strictDepBuilds: true
 allowBuilds:
   esbuild: false
