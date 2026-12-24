@@ -115,6 +115,8 @@ export function accessState({
         showOpening(result.opening);
       } else if (result.kind === "revoked") {
         show({ kind: "access-removed" });
+      } else if (result.kind === "revoke-failed") {
+        show({ kind: "open-failed", failure: result.failure });
       }
     },
     async startSignIn() {

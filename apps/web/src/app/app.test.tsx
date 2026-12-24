@@ -30,14 +30,19 @@ async function grantedStorage() {
 
 function renderApp(path: string, storeOptions: LocalStoreOptions) {
   window.history.replaceState(null, "", path);
-  const device = { online: true, status: "signed-out" };
+  const device = {
+    online: true,
+    status: "signed-out",
+    whileAsked: () => Promise.resolve(),
+  };
   const openedPages: string[] = [];
   const leaving = Promise.withResolvers<string>();
   const access = accessState({
     storeOptions,
-    api: apiClient(() =>
-      Promise.resolve(Response.json({ state: device.status })),
-    ),
+    api: apiClient(async () => {
+      await device.whileAsked();
+      return Response.json({ state: device.status });
+    }),
     openPage: (page) => {
       openedPages.push(page);
       leaving.resolve(page);
@@ -354,6 +359,19 @@ test("Access removed replaces the history on a revoked status, stays after a res
   await restarted.expectAccessible();
   await restarted.user.click(await continueWithGoogle());
   expect(await restarted.leaving).toBe("/api/auth/start");
+});
+
+test("a revoked status that cannot be saved closes the history and asks to reload", async () => {
+  const storage = await grantedStorage();
+  const { access, device } = renderApp(webRoutes.today, { storage });
+  expect(await heading("Today")).toBeDefined();
+  device.status = "revoked";
+  device.whileAsked = () => upgradeControlDatabaseForTest(storage, {});
+
+  await access.refresh();
+
+  expect(await heading("Reload Bloom")).toBeDefined();
+  expect(screen.queryByRole("navigation")).toBeNull();
 });
 
 test("access that ends in another tab replaces the history with Sign in", async () => {

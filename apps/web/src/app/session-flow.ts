@@ -12,6 +12,10 @@ type RefreshResult =
     }
   | { readonly kind: "signed-in"; readonly opening: OpenAccountResult }
   | { readonly kind: "revoked" }
+  | {
+      readonly kind: "revoke-failed";
+      readonly failure: AccessFailure["kind"];
+    }
   | AccessFailure;
 
 interface SessionFlow {
@@ -72,7 +76,9 @@ export function sessionFlow({
     if (open !== undefined && open !== accountId) {
       return { kind: "session", state: "expired" };
     }
-    return ended.kind === "ended" ? { kind: "revoked" } : ended;
+    return ended.kind === "ended"
+      ? { kind: "revoked" }
+      : { kind: "revoke-failed", failure: ended.kind };
   }
 
   return {
