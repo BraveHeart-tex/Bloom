@@ -89,6 +89,9 @@ it.
    `Complete Bloom issue: #<n>` line and an `## Evidence` section whose `Head commit:` names the
    local HEAD and links the evidence comments. Validate it before creating:
    `pnpm pr:evidence --title "<type(#n): subject>" --body-file <path>` (sets Status In Review).
+   It prints the net source lines from the merge base with `origin/main` and fails above 400;
+   tests, docs, the lockfile and generated files do not count. Split an oversized PR; one that
+   cannot be split carries a `Size exception: <reason>` line.
    A maintenance PR under #84 carries no completion line or Evidence section and ends
    `Maintenance under #84, which stays open.`; validate it with `--maintenance` added.
    A PR carries a `Removed tests:` line followed by a list naming, each with a reason, every
