@@ -1,7 +1,15 @@
 # Testing tiers and budgets
 
-Which tier a new test goes in, what it may do there and how long it may take. The seam to test
-at is chosen first, by [cheapest proof](../../AGENTS.md#cheapest-proof) and the
+Which seam proves a behavior, which tier its test goes in, what it may do there and how long it
+may take.
+
+## Cheapest proof
+
+Prove each behavior with the cheapest proof: the fastest public seam that can observe it and goes
+red on its regression. Seams in cost order: domain function, local command/query, backup file,
+component test, Worker boundary, Playwright journey, real device. Move to a costlier seam only for
+what a cheaper one cannot observe, such as browser storage semantics, layout, painted rendering or
+installed-iPhone behavior. The seams and the test quality bar are in the
 [Testing Decisions](../spec/testing.md#testing-decisions).
 
 ## Tiers
@@ -59,7 +67,8 @@ Lint (`bloom/bounded-tests`) fails the first four in every tier:
   through an injected `Runner`, `lint` or `generate`, as `scripts/commit-check.test.ts` does.
   Most suite time is process starts, and they slow every test running beside them.
 - **Declare the cost:** a test that starts a process ends its name with `(spawns git)` or
-  `(runs wrangler twice)`.
+  `(runs wrangler twice)`. When a test needs real time, a browser or a device, its name or setup
+  makes that cost visible.
 - **Share expensive setup** (a Worker, an ESLint instance, a git repository) in `beforeAll`.
   Share only what no test changes, or give each test its own folder or fresh storage.
 - **Clean up what you start:** close stores and servers, stop child processes and remove
