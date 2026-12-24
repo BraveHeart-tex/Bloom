@@ -14,7 +14,7 @@ Estimates (possible-start window, estimated ovulation date, fertile-window estim
 
 ### Access and accounts
 
-1. As an approved user, I want to sign in once online with my allowlisted email and a one-time code, so that I can start using Bloom without managing another password.
+1. As an approved user, I want to sign in once online with the Google account for my allowlisted email, so that I can start using Bloom without managing another password.
 2. As a person whose email is not allowlisted, I want a clear, non-revealing refusal, so that I know I cannot use the app without learning anything about other users.
 3. As an approved user, I want to keep viewing, logging and editing my history offline after setup, even after my online session expires, so that connectivity never blocks tracking.
 4. As an approved user, I want sign-out to keep my history on the device but hide it until I sign in online again with the same email, so that signing out is not deletion.
