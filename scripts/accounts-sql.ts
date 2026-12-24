@@ -8,7 +8,8 @@ const usage = `Usage: pnpm --silent accounts:sql <allowlist file> <dev|prod>
 Prints the SQL that makes one environment's D1 accounts match the reviewed allowlist, a JSON file
 kept outside the repository: {"dev":["<address>"],"prod":["<address>"]}. It enables each listed
 address, in the canonical form sign-in compares, and disables every other account. A disabled
-account keeps its ID and Google subject, so restoring access restores the same account. It changes nothing itself: apply the output with
+account keeps its ID and Google subject, so restoring access restores the same account, but ends
+its earlier sessions: the person signs in again. It changes nothing itself: apply the output with
 wrangler (docs/deployment.md, under Accounts). The output holds addresses: never commit or post
 it. Refuses a file that is not JSON, an empty list, a malformed address and an address listed
 twice, without printing an address.`;
@@ -67,6 +68,7 @@ export function accountsSql(
     return {
       status: 0,
       stdout: [
+        `DELETE FROM session WHERE account_id IN (SELECT id FROM account WHERE enabled = 0 AND email IN (${listed}));`,
         ...emails.map(
           (email) =>
             `INSERT INTO account (id, email, enabled) VALUES (${quoted(newId())}, ${quoted(email)}, 1) ON CONFLICT (email) DO UPDATE SET enabled = 1;`,

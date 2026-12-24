@@ -65,6 +65,28 @@ test("keeps an account's ID and Google subject when access is removed and restor
   ).toEqual({ id: "id-1", enabled: 1 });
 });
 
+test("ends a removed account's sessions before restoring its access", () => {
+  const { db, sync } = database();
+  const both = { dev: ["ada@example.com", "grace@example.com"] };
+  const sessions = () =>
+    db
+      .prepare("SELECT id_hash FROM session ORDER BY id_hash")
+      .all()
+      .map((row) => row.id_hash);
+  sync(both);
+  db.exec(
+    "INSERT INTO session VALUES ('ada', 'id-1', 1000), ('grace', 'id-2', 1000)",
+  );
+
+  sync({ dev: ["grace@example.com"] });
+  sync({ dev: ["grace@example.com"] });
+  const whileRemoved = sessions();
+  sync(both);
+
+  expect(whileRemoved).toEqual(["ada", "grace"]);
+  expect(sessions()).toEqual(["grace"]);
+});
+
 test.each([
   ["an unknown environment", { dev: ["ada@example.com"] }, "preview"],
   ["a missing list", { prod: ["ada@example.com"] }, "dev"],

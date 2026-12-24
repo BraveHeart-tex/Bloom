@@ -64,7 +64,7 @@ pnpm --silent accounts:sql <allowlist file> <dev|prod> > "$sql"
 rm "$sql"
 ```
 
-An address outside the list is disabled, not deleted: its sessions stop working at once, and restoring the address restores the same account. Until an environment's list is applied, every sign-in there is refused.
+An address outside the list is disabled, not deleted: its sessions stop working at once, and restoring the address restores the same account but ends its earlier sessions, so the person signs in again. Until an environment's list is applied, every sign-in there is refused.
 
 ### Diagnosing a failed run
 
