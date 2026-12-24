@@ -4,6 +4,7 @@ const workerPort = process.env.WORKER_PORT;
 
 export default defineConfig({
   testDir: ".",
+  globalSetup: "./warm-up.ts",
   outputDir: "../node_modules/.tmp/browser-tests/results",
   forbidOnly: true,
   timeout: 15_000,

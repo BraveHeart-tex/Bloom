@@ -132,7 +132,12 @@ not wall time.
 
 The Playwright reporter in `scripts/lib/test-budget.ts` fails `pnpm test:browser`, by the same
 load rule, when one browser test takes over 5 s or the tests together take over 30 s of wall time,
-from the first start to the last end. Builds and the server start do not count.
+from the first start to the last end. Builds, the server start and the warm-up do not count.
+
+**Warm-up:** the first page WebKit opens on a fresh CI runner can take seconds, because the runner
+reads WebKit's files from a cold disk. `browser-tests/warm-up.ts` loads the app once before the
+first test, so no test pays for that. Only such one-time startup belongs there, never a test's
+own steps.
 
 Timeouts sit above the budgets and only stop hangs: 15 s per `tooling` or `app` test, 5 s per
 `worker` test, 15 s per browser test and 2 minutes per browser run.
