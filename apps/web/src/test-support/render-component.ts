@@ -3,6 +3,7 @@ import { userEvent } from "@testing-library/user-event";
 import axe from "axe-core";
 import type { ReactNode } from "react";
 import { onTestFinished } from "vitest";
+import { describeViolations } from "./describe-violations.ts";
 
 const rulesNeedingLayout = ["color-contrast", "scrollable-region-focusable"];
 const rulesForWholePages = ["region"];
@@ -25,14 +26,7 @@ export function renderComponent(ui: ReactNode) {
         rules,
       });
       if (violations.length)
-        throw new Error(
-          violations
-            .map(
-              ({ id, help, nodes }) =>
-                `${id}: ${help}\n${nodes.map(({ html }) => `  ${html}`).join("\n")}`,
-            )
-            .join("\n"),
-        );
+        throw new Error(describeViolations(violations).join("\n"));
     },
   };
 }
