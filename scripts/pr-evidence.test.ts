@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { validateHandoff } from "./pr-evidence.ts";
+import { reportSize, validateHandoff } from "./pr-evidence.ts";
 import { fakeRunner, projectRoutes } from "./test-support/fake-runner.ts";
 
 const head = "a".repeat(40);
@@ -225,6 +225,21 @@ test.each([
 
     expect(outcome).toEqual({ status: 1, stderr: oversized });
     expect(calls.some((call) => call.line.includes("item-edit"))).toBe(false);
+  },
+);
+
+test.each([
+  {
+    net: 400,
+    expected: { status: 0, stdout: "Net source lines (limit 400): 400" },
+  },
+  { net: 401, expected: { status: 1, stderr: oversized } },
+])(
+  "reports the size alone at $net lines and changes no Status",
+  ({ net, expected }) => {
+    const fake = fakeRunner(sizeRoutes(net));
+
+    expect(reportSize(fake.runner)).toEqual(expected);
   },
 );
 

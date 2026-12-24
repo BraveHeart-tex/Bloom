@@ -9,7 +9,12 @@ const EXCLUDED = [
   /^scripts\/fixtures\//,
   /^apps\/api\/worker-configuration\.d\.ts$/,
 ];
-const TEST = [/\.test\.tsx?$/, /(^|\/)test-support\//, /^tests\//];
+const TEST = [
+  /\.test\.tsx?$/,
+  /(^|\/)test-support\//,
+  /(^|\/)browser-tests\//,
+  /^tests\//,
+];
 
 type Kind = "source" | "test" | "docs" | "excluded";
 

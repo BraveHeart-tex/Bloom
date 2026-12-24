@@ -12,6 +12,7 @@ import { type Runner, systemRunner } from "./lib/runner.ts";
 
 const usage = `Usage: pnpm pr:evidence --title <PR title> --body-file <path>
          [--base <branch>] [--maintenance]
+       pnpm pr:evidence --size [--base <branch>]
 
 Validates a PR title and body before \`gh pr create\` (ADR 0010): exactly one
 \`Complete Bloom issue: #<n>\` line, a nonempty \`## Evidence\` section whose \`Head commit:\` line
@@ -23,6 +24,8 @@ Project Status to In Review.
 
   --base <branch> count the size from the merge base with this git ref instead of origin/main:
                   a stacked PR's lower branch, such as origin/feat/issue-1-lower
+  --size          only count the committed net source lines, before a description exists: fails
+                  above the limit, validates nothing else and changes no Status
   --maintenance   a PR under the pinned maintenance issue (#${String(MAINTENANCE)}), which never closes: the
                   title names (#${String(MAINTENANCE)}), the body has no completion line and needs no
                   Evidence section, and no Status changes. The TODO, closing keyword,
@@ -123,6 +126,17 @@ function checkSize(body: string, runner: Runner, base?: string) {
     : { count };
 }
 
+export function reportSize(runner: Runner, base?: string): Outcome {
+  try {
+    const size = checkSize("", runner, base);
+    return "defect" in size
+      ? { status: 1, stderr: size.defect }
+      : { status: 0, stdout: size.count };
+  } catch (error) {
+    return failed(error);
+  }
+}
+
 export function validateHandoff(
   pr: { title: string; body: string },
   runner: Runner,
@@ -165,11 +179,14 @@ if (import.meta.main) {
         title: { type: "string" },
         "body-file": { type: "string" },
         base: { type: "string" },
+        size: { type: "boolean" },
         maintenance: { type: "boolean" },
       },
       allowPositionals: true,
     });
     const { title, "body-file": bodyFile } = values;
+    if (values.size && !positionals.length)
+      return reportSize(systemRunner, values.base);
     if (title === undefined || bodyFile === undefined || positionals.length) {
       return failed(new Error(usage));
     }
