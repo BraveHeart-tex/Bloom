@@ -40,10 +40,9 @@ product owner. Canvas content uses synthetic data only
   letter. Where the installed app and iOS Safari differ (safe-area insets, the browser
   toolbar), add the Safari variant with a `-safari` suffix. The artboard title reads
   `<Screen> <k> · <state>`.
-- **Material.** Earlier approved frames (read their `.dc.html` from their canvas) and, once
-  [#35](https://github.com/BraveHeart-tex/Bloom/issues/35) lands, the production tokens and
-  primitives. New work extends the approved direction; a new direction needs the product
-  owner's ask.
+- **Material.** [DESIGN.md](../../DESIGN.md) for the visual rules, earlier approved frames (read
+  their `.dc.html` from their canvas), and the production tokens and primitives it names. New
+  work extends the approved direction; a new direction needs the product owner's ask.
 - **Every frame** carries a non-color cue for its state, copy from the spec's contracts, and
   text and indicator colors at WCAG 2.2 AA (4.5:1 text, 3:1 large text and non-text),
   computed for every new color pair. Buttons and links are at least 44x44 CSS px.
