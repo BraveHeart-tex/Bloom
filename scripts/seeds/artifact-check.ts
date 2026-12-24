@@ -2,6 +2,7 @@ import type { StepSeeds } from "../lib/seeds.ts";
 
 export const artifactCheck: StepSeeds = {
   step: "pnpm artifact:check",
+  needsBuild: true,
   seeds: [
     {
       name: "Remote script",

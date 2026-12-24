@@ -11,5 +11,6 @@ export interface Seed {
 
 export interface StepSeeds {
   step: string;
+  needsBuild?: boolean;
   seeds: readonly Seed[];
 }
