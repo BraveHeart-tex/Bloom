@@ -52,6 +52,41 @@ on the document and names each rule that fails. It skips the rules jsdom cannot 
 computes no layout (`color-contrast`, `scrollable-region-focusable`) and `region`, which judges a
 whole page rather than one component; prove those in a browser test.
 
+## Journeys
+
+A journey proves what only a real browser shows across views: routes, reloads, touch, focus and
+storage. Write one in `apps/web/browser-tests/<name>.journey.spec.ts` with the `test` from
+`journey.ts`; it supplies everything except the seed and the steps:
+
+```ts
+import { expect } from "@playwright/test";
+import { test } from "./journey.ts";
+
+test("Calendar opens by keyboard", async ({ page, seed, focusByKeyboard }) => {
+  await seed(async (account) => [
+    await account.recordPeriodStart({ start: "2026-06-14" }),
+  ]);
+  await page.goto("/");
+  await focusByKeyboard(page.getByRole("link", { name: "Calendar" }));
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Calendar" })).toBeVisible();
+});
+```
+
+- **Server:** `pnpm test:browser <file>` builds the app and serves it from the local Worker on a
+  free port, so routes and CSP match production. It needs no earlier build or running server.
+- **`seed`** marks the synthetic account for offline access and runs the callback in the page
+  against the real local commands. Return every command result: one that did not commit fails
+  the test. Seed before `page.goto`. Omit the callback for an empty account; skip `seed` for a
+  device without a marker.
+- **`storage()`** returns the records of every database, by database and store name.
+- **`focusByKeyboard(target)`** tabs to the control and fails unless its focus is visible.
+- **Automatic checks** run after the steps: axe on the final page; no request to another origin;
+  no CSP violation, console error or uncaught error; no calendar date or account ID in a visited
+  URL or title. Never repeat them in a journey.
+- **On failure** the output names a screenshot and a page snapshot. There is no video or trace.
+- Use synthetic data only, `tap()` for touch, and a fresh page per test.
+
 ## Rules
 
 Lint (`bloom/bounded-tests`) fails the first four in every tier:
@@ -93,8 +128,19 @@ fails.
 
 The numbers leave room for a busy CI runner and are limits, not targets: alone, a unit test
 takes milliseconds and a tooling test under a second. A tier's time is the sum over its files,
-not wall time. Timeouts sit above the budgets and only stop hangs: 15 s per `tooling` or
-`app` test, 5 s per `worker` test, 15 s per browser test and 2 minutes per browser run.
+not wall time.
+
+The Playwright reporter in `scripts/lib/test-budget.ts` fails `pnpm test:browser`, by the same
+load rule, when one browser test takes over 5 s or the tests together take over 30 s of wall time,
+from the first start to the last end. Builds, the server start and the warm-up do not count.
+
+**Warm-up:** the first page WebKit opens on a fresh CI runner can take seconds, because the runner
+reads WebKit's files from a cold disk. `browser-tests/warm-up.ts` loads the app once before the
+first test, so no test pays for that. Only such one-time startup belongs there, never a test's
+own steps.
+
+Timeouts sit above the budgets and only stop hangs: 15 s per `tooling` or `app` test, 5 s per
+`worker` test, 15 s per browser test and 2 minutes per browser run.
 
 ## Report new tests
 
