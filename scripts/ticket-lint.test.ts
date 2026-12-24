@@ -210,6 +210,22 @@ test("rejects unfilled placeholders outside code fences", () => {
   ]);
 });
 
+test("rejects a doubled hash before an issue number outside code fences", () => {
+  const body = ticket20
+    .replace("commands (#25)", "commands (##25, ##25)")
+    .concat("\n\n```\n##254\n```\n## 2 screens");
+
+  const problem =
+    'The body has the broken issue link "##25"; write it with one #.';
+  expect(lintTicket(body)).toContain(problem);
+  expect(lintTicket(body).filter((text) => text.includes("##25"))).toEqual([
+    problem,
+  ]);
+  expect(lintParent(parent.replace("#92", "##92"))).toEqual([
+    'The body has the broken issue link "##92"; write it with one #.',
+  ]);
+});
+
 const parent = `**Area:** Foundation and delivery · **Executor:** coding agents per slice
 **Traceability:** reverses ADR 0008
 

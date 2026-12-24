@@ -53,6 +53,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm types`                           | Regenerate the Worker `Env` type in `apps/api/worker-configuration.d.ts`                    |
 | `pnpm types:check`                     | Fail when that file differs from a fresh `wrangler types` (verify)                          |
 | `pnpm verify:seeds`                    | Prove each `pnpm verify` step fails on a seeded violation                                   |
+| `pnpm verify:markdown`                 | Run the Markdown mode checks and record a pass the pre-push hook takes for Markdown diffs   |
 | `pnpm verify:mode`                     | Select the CI `verify` mode, Markdown or full, from a pull request's diff                   |
 | `pnpm accounts:sql <file> <env>`       | Print the SQL that makes an environment's accounts match the private allowlist              |
 | `pnpm deploy:guard`                    | Refuse a deploy superseded on `main` by more than allowlisted Markdown                      |
