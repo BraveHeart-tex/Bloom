@@ -21,7 +21,8 @@ renames to a non-test path, or edits or renames so that it declares fewer tests.
 it() call with a title and a body counts once, so a test.each table is one test
 (docs/agents/verification.md, under Handoff). Its "Guardrail changes:" list names, in the same
 format, every guardrail file the pull request adds, edits, deletes or renames since the merge base
-(docs/agents/verification.md, under Guardrail changes). A \`Head commit:\` line in its \`## Evidence\` section
+(docs/agents/verification.md, under Guardrail changes). It edits, renames or deletes no file that
+apps/api/migrations/ had at the merge base: a deploy has applied it. A \`Head commit:\` line in its \`## Evidence\` section
 names <head>, so a push without pnpm pr:evidence-head fails. --title also checks a pull request title, which
 becomes the squash commit header: one line, at most ${String(TITLE_LIMIT)} characters (GitHub appends " (#<pr>)" and
 commitlint allows 100), passing commitlint. --event-file reads the pull_request event payload at
@@ -282,8 +283,12 @@ function changesGuardrail(
   return GUARDRAIL_FILES.has(path) || GUARDRAIL_PATH.test(path);
 }
 
-function changedGuardrails(runner: Runner, base: string, head: string) {
-  const mergeBase = runner.text("git", ["merge-base", base, head]).trim();
+interface FileChange {
+  status: string;
+  path: string;
+}
+
+function changedFiles(runner: Runner, mergeBase: string, head: string) {
   const fields = runner
     .text("git", [
       "diff",
@@ -294,32 +299,46 @@ function changedGuardrails(runner: Runner, base: string, head: string) {
       head,
     ])
     .split("\0");
-  const changed: string[] = [];
-  for (let index = 0; index + 1 < fields.length; index += 2) {
-    const status = fields[index] ?? "";
-    const path = fields[index + 1] ?? "";
-    const missingAt =
-      status === "A" ? mergeBase : status === "D" ? head : undefined;
-    const readAt: ReadAt = (commit) =>
-      commit === missingAt
-        ? undefined
-        : runner.text("git", ["show", `${commit}:${path}`]);
-    if (changesGuardrail(path, readAt, [mergeBase, head])) changed.push(path);
-  }
-  return changed;
+  const changes: FileChange[] = [];
+  for (let index = 0; index + 1 < fields.length; index += 2)
+    changes.push({
+      status: fields[index] ?? "",
+      path: fields[index + 1] ?? "",
+    });
+  return changes;
 }
 
 function guardrailProblem(
   runner: Runner,
-  [base, head]: readonly [string, string],
+  changes: readonly FileChange[],
+  [mergeBase, head]: readonly [string, string],
   body: string,
 ) {
   const declared = declaredPaths(body, "Guardrail changes:");
-  const undeclared = changedGuardrails(runner, base, head).filter(
-    (path) => !declared.has(path),
-  );
+  const undeclared = changes
+    .filter(({ status, path }) => {
+      const missingAt =
+        status === "A" ? mergeBase : status === "D" ? head : undefined;
+      const readAt: ReadAt = (commit) =>
+        commit === missingAt
+          ? undefined
+          : runner.text("git", ["show", `${commit}:${path}`]);
+      return changesGuardrail(path, readAt, [mergeBase, head]);
+    })
+    .map(({ path }) => path)
+    .filter((path) => !declared.has(path));
   if (!undeclared.length) return undefined;
   return `The pull request changes guardrail files that its description's \`Guardrail changes:\` section does not name with a reason (docs/agents/verification.md, under Guardrail changes). List each under a \`Guardrail changes:\` line as \`- <path>: <reason>\`:\n${indent(undeclared.join("\n"))}`;
+}
+
+const MIGRATIONS = "apps/api/migrations/";
+
+function migrationProblem(changes: readonly FileChange[]) {
+  const changed = changes
+    .filter(({ status, path }) => status !== "A" && path.startsWith(MIGRATIONS))
+    .map(({ path }) => path);
+  if (!changed.length) return undefined;
+  return `The pull request edits, renames or deletes D1 migrations already on main, which a deploy has applied. Restore each file and make the change in a new migration (docs/deployment.md, under Failure and recovery):\n${indent(changed.join("\n"))}`;
 }
 
 const HEAD_LINE = /^Head commit:[ \t]+(\S+)[ \t]*$/;
@@ -424,8 +443,17 @@ export function checkCommits(
           `The pull request description has standalone attribution lines. Remove them:\n${indent(lines.map((line) => line.trim()).join("\n"))}`,
         );
       problems.push(...removalProblems(runner, commits, body));
-      const guardrail = guardrailProblem(runner, commits, body);
+      const mergeBase = runner.text("git", ["merge-base", ...commits]).trim();
+      const changes = changedFiles(runner, mergeBase, commits[1]);
+      const guardrail = guardrailProblem(
+        runner,
+        changes,
+        [mergeBase, commits[1]],
+        body,
+      );
       if (guardrail) problems.push(guardrail);
+      const migration = migrationProblem(changes);
+      if (migration) problems.push(migration);
       const stale = staleHeadProblem(body, commits[1]);
       if (stale) problems.push(stale);
     }

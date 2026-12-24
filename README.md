@@ -53,6 +53,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm types:check`                     | Fail when that file differs from a fresh `wrangler types` (verify)                          |
 | `pnpm verify:seeds`                    | Prove each `pnpm verify` step fails on a seeded violation                                   |
 | `pnpm verify:mode`                     | Select the CI `verify` mode, Markdown or full, from a pull request's diff                   |
+| `pnpm accounts:sql <file> <env>`       | Print the SQL that makes an environment's accounts match the private allowlist              |
 | `pnpm deploy:guard`                    | Refuse a deploy superseded on `main` by more than allowlisted Markdown                      |
 | `pnpm pr:evidence`, `pr:evidence-head` | Validate a PR's title and evidence before `gh pr create`, refresh after a push              |
 | `pnpm pr:context <pr>`                 | Print what a PR review reads: checks, file kinds, linked issue, filtered diff               |

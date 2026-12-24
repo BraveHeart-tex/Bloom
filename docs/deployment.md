@@ -52,6 +52,19 @@ These steps are the maintainer's. The pipeline refuses to deploy until they are 
 
 The first CI deploy to each environment replaces the placeholder Worker that #13 deployed by hand.
 
+### Accounts
+
+Who may sign in comes from one allowlist: a JSON file on the deployment administrator's machine, `{"dev":[...],"prod":[...]}`, kept outside the repository. After changing it, or after the first deploy that creates the `account` table, apply it from the repository root:
+
+```sh
+sql=$(mktemp)
+pnpm --silent accounts:sql <allowlist file> <dev|prod> > "$sql"
+(cd apps/api && pnpm exec wrangler d1 execute DB --env <dev|prod> --remote --file "$sql")
+rm "$sql"
+```
+
+An address outside the list is disabled, not deleted: its sessions stop working at once, and restoring the address restores the same account but ends its earlier sessions, so the person signs in again. Until an environment's list is applied, every sign-in there is refused.
+
 ### Diagnosing a failed run
 
 ```sh
@@ -76,5 +89,5 @@ Do not infer a rollback from a failed run. Read its SHA and stage first.
 
 - **Rerun:** while the failed commit is still the newest runtime commit on `main`, use **Re-run all jobs**. The rerun repeats verification and every stage, the guard included. Wrangler skips applied migrations. A rerun of a superseded commit is refused by the guard, so deploy or promote the newer commit instead.
 - **Roll back the Worker version and its static assets together:** they are one version, so a rollback restores both. With the environment's token, from `apps/api`, run `pnpm exec wrangler versions list --env <dev|prod>` to find the earlier version by its tag and message. Then run `pnpm exec wrangler rollback <version-id> --env <dev|prod> --message "<reason>"`. A rollback does not touch D1.
-- **D1 migration compatibility:** a released migration is immutable. Fix forward with a new migration, never by editing an applied one. Old code must never run on newer data. Roll a Worker back past a migration only when that older version is known to read and write the migrated schema correctly. Otherwise, repair forward with a new commit through the pipeline.
+- **D1 migration compatibility:** a released migration is immutable. Fix forward with a new migration, never by editing an applied one; `pnpm commit:check` fails a PR that edits, renames or deletes a merged one. Old code must never run on newer data. Roll a Worker back past a migration only when that older version is known to read and write the migrated schema correctly. Otherwise, repair forward with a new commit through the pipeline.
 - **Restore a bad migration from the pre-migration bookmark:** find the bookmark that the failed or offending run logged in its **bookmark** stage. First stop writes: hold deploys and promotions, and keep reminder processing and other writers off the database. A restore replaces the whole database, migration ledger included, and discards every write after the bookmark. It is not a selective undo, so review that loss before you run it. Time Travel keeps restore points for 30 days on Workers Paid (7 on Free), and recording a bookmark does not extend that window. Then run `pnpm exec wrangler d1 time-travel restore DB --env <dev|prod> --bookmark '<bookmark>'` from `apps/api`. Afterwards, check that the serving Worker version is compatible with the restored schema, or roll the Worker back to the version that ran on it, before resuming writes.

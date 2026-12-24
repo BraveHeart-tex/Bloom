@@ -106,6 +106,8 @@ it.
    entry format, one line per entry; a maintenance PR puts it before its closing line. A rename
    counts as a delete plus an add, so name each side that is on the list. A deleted guardrail
    test needs an entry in both lists. `commit:check` fails the PR naming each file the list omits.
+   No list excuses a PR that edits, renames or deletes a file `apps/api/migrations/` had at the
+   merge base: `commit:check` fails it, because a deploy has applied the file. Add a migration instead.
    A PR that adds tests carries an `Added tests:` list with each file's tier and local runtime
    ([format](testing.md#report-new-tests)), before a maintenance PR's closing line. No check
    enforces it.

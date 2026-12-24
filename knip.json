@@ -9,6 +9,9 @@
     "packages/*": {
       "project": ["src/**/*.ts!", "!src/test-support/**!"]
     },
+    "apps/api": {
+      "project": ["src/**/*.ts!", "!src/**/test-support/**!"]
+    },
     "apps/web": {
       "entry": ["src/local/index.ts!", "browser-tests/harness/main.ts"],
       "project": [
