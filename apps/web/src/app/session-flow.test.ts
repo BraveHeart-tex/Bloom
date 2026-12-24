@@ -25,6 +25,7 @@ function device() {
   const store = openLocalStore({ storage });
   onTestFinished(store.close);
   const server = { status: signedOut, signOut: signedOut };
+  const network = { online: true };
   const steps: string[] = [];
   const flow = sessionFlow({
     store,
@@ -37,8 +38,9 @@ function device() {
     openPage: (path) => {
       steps.push(path);
     },
+    isOnline: () => network.online,
   });
-  return { store, server, steps, flow };
+  return { store, server, network, steps, flow };
 }
 
 async function signInAs(store: LocalStore, accountId: string) {
@@ -133,6 +135,18 @@ test("a signed-in answer completes the current attempt once", async () => {
   expect(store.openAccountId()).toBe(accountA);
 
   expect(await flow.refresh()).toEqual({ kind: "session", state: "valid" });
+});
+
+test("offline, starting a sign-in stays in the app and records no attempt", async () => {
+  const { store, network, steps, flow } = device();
+  network.online = false;
+
+  expect(await flow.startSignIn()).toEqual({ kind: "unreachable" });
+
+  expect(steps).toEqual([]);
+  expect(await store.readPendingAccess()).toMatchObject({
+    attemptId: undefined,
+  });
 });
 
 test("A6.3: a signed-in answer without an attempt lifts no fence", async () => {

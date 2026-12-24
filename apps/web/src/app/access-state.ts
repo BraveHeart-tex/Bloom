@@ -1,0 +1,134 @@
+import type { SignInFailure } from "@bloom/contracts";
+import type { ApiClient } from "../api/client";
+import { openLocalStore } from "../local";
+import type { LocalStore, LocalStoreOptions } from "../local";
+import { sessionFlow } from "./session-flow.ts";
+
+type Opening = Awaited<ReturnType<LocalStore["openMarkedAccount"]>>;
+type Opened = Extract<Opening, { kind: "opened" }>;
+
+export type SignInProblem = SignInFailure | "offline";
+
+type AccessView =
+  | { readonly kind: "opening" }
+  | Opened
+  | { readonly kind: "sign-in"; readonly problem?: SignInProblem }
+  | { readonly kind: "access-removed" }
+  | {
+      readonly kind: "open-failed";
+      readonly failure:
+        "reload-required" | "migration-failed" | "storage-failed";
+    };
+
+export interface AccessState {
+  readonly view: () => AccessView;
+  readonly subscribe: (listener: () => void) => () => void;
+  readonly open: () => Promise<void>;
+  readonly refresh: () => Promise<void>;
+  readonly startSignIn: () => Promise<void>;
+  readonly close: () => void;
+}
+
+interface AccessStateOptions {
+  readonly storeOptions?: Omit<LocalStoreOptions, "onAccessEnded">;
+  readonly api: ApiClient;
+  readonly openPage: (path: string) => void;
+  readonly isOnline: () => boolean;
+  readonly signInFailure?: SignInFailure | undefined;
+}
+
+export function accessState({
+  storeOptions,
+  api,
+  openPage,
+  isOnline,
+  signInFailure,
+}: AccessStateOptions): AccessState {
+  const listeners = new Set<() => void>();
+  let current: AccessView = { kind: "opening" };
+
+  function show(next: AccessView): void {
+    if (current.kind === "opened") {
+      current.account.close();
+    }
+    current = next;
+    for (const listener of listeners) {
+      listener();
+    }
+  }
+
+  const store = openLocalStore({
+    ...storeOptions,
+    onAccessEnded: () => {
+      show({ kind: "sign-in" });
+    },
+  });
+  const flow = sessionFlow({ store, api, openPage, isOnline });
+
+  function showOpening(result: Opening, problem?: SignInFailure): void {
+    switch (result.kind) {
+      case "opened":
+        show(result);
+        break;
+      case "no-access":
+      case "fenced":
+        show({ kind: "sign-in", ...(problem && { problem }) });
+        break;
+      case "revoked":
+        show(
+          problem ? { kind: "sign-in", problem } : { kind: "access-removed" },
+        );
+        break;
+      case "reload-required":
+      case "migration-failed":
+      case "storage-failed":
+        show({ kind: "open-failed", failure: result.kind });
+        break;
+    }
+  }
+
+  return {
+    view: () => current,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    async open() {
+      showOpening(await store.openMarkedAccount(), signInFailure);
+    },
+    async refresh() {
+      const result = await flow.refresh();
+      if (result.kind === "signed-in") {
+        showOpening(result.opening);
+      } else if (result.kind === "revoked") {
+        show({ kind: "access-removed" });
+      }
+    },
+    async startSignIn() {
+      const result = await flow.startSignIn();
+      switch (result.kind) {
+        case "leaving":
+          break;
+        case "unreachable":
+          show({ kind: "sign-in", problem: "offline" });
+          break;
+        case "rejected":
+        case "invalid-response":
+          show({ kind: "sign-in", problem: "failed" });
+          break;
+        case "reload-required":
+        case "storage-failed":
+          show({ kind: "open-failed", failure: result.kind });
+          break;
+      }
+    },
+    close() {
+      if (current.kind === "opened") {
+        current.account.close();
+      }
+      store.close();
+    },
+  };
+}

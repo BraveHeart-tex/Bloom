@@ -1,5 +1,14 @@
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { Button } from "#ui/button";
+import { Companion, type CompanionPose } from "#ui/companion";
+import googleLogo from "../ui/google-logo.png?no-inline";
+import {
+  AccountRefusedIcon,
+  LockIcon,
+  OfflineIcon,
+  RetryIcon,
+} from "#ui/icons";
+import type { SignInProblem } from "./access-state.ts";
 import { mainClassName, pageClassName } from "./class-names.ts";
 
 const failures = {
@@ -36,13 +45,116 @@ export function OpeningScreen() {
   );
 }
 
-export function SignIn() {
+interface Message {
+  readonly pose: CompanionPose;
+  readonly Icon?: ComponentType;
+  readonly title: string;
+  readonly detail?: string;
+}
+
+const welcome: Message = {
+  pose: "waving",
+  title: "Welcome to Bloom",
+  detail: "Sign in to use Bloom on this device.",
+};
+
+const problems: Record<SignInProblem, Message> = {
+  refused: {
+    pose: "thinking",
+    Icon: AccountRefusedIcon,
+    title: "This Google account can’t use Bloom",
+  },
+  failed: {
+    pose: "surprised",
+    Icon: RetryIcon,
+    title: "Sign-in didn’t finish",
+    detail: "Try again.",
+  },
+  offline: {
+    pose: "sleeping",
+    Icon: OfflineIcon,
+    title: "You need internet to sign in",
+  },
+};
+
+const accessRemoved: Message = {
+  pose: "hugging",
+  Icon: LockIcon,
+  title: "Your access has ended",
+  detail: "Your history is still on this device.",
+};
+
+function ContinueScreen({
+  message: { pose, Icon, title, detail },
+  isProblem = false,
+  onContinue,
+}: {
+  readonly message: Message;
+  readonly isProblem?: boolean;
+  readonly onContinue: () => void;
+}) {
   return (
-    <AccessScreen>
-      <h1>Sign in</h1>
-      <p>Sign in to use Bloom on this device.</p>
-    </AccessScreen>
+    <main className="min-h-dvh pb-[max(1.5rem,var(--inset-bottom))]">
+      <div className="relative flex min-h-[calc(31.125rem+var(--inset-top))] flex-col items-center gap-8.5 overflow-hidden rounded-b-5xl bg-blush px-6 pt-[calc(3.125rem+var(--inset-top))] pb-6 text-center">
+        <div className="absolute -top-22.5 -left-15 size-65 rounded-full bg-card/40" />
+        <div className="relative flex size-62.5 shrink-0 items-center justify-center">
+          <span className="absolute inset-x-5.5 top-9 bottom-2.75 rounded-full bg-card/75" />
+          <Companion pose={pose} />
+          {Icon && (
+            <span className="absolute right-2 bottom-4.5 flex size-13 items-center justify-center rounded-full bg-card text-accent-foreground shadow-control">
+              <Icon />
+            </span>
+          )}
+        </div>
+        <div
+          key={title}
+          className="relative flex flex-col items-center gap-2.5"
+          role={isProblem ? "alert" : undefined}
+        >
+          <h1 className="text-balance">{title}</h1>
+          {detail !== undefined && (
+            <p className="max-w-75 text-lg leading-[1.45] text-muted-foreground">
+              {detail}
+            </p>
+          )}
+        </div>
+      </div>
+      <div className="px-6 pt-26">
+        <button
+          type="button"
+          className="flex min-h-14 w-full items-center justify-center gap-3.75 rounded-full border border-google-border bg-google px-5 text-xl font-extrabold text-google-foreground"
+          onClick={onContinue}
+        >
+          <img className="size-6.5" src={googleLogo} alt="" />
+          Continue with Google
+        </button>
+      </div>
+    </main>
   );
+}
+
+export function SignIn({
+  problem,
+  onContinue,
+}: {
+  readonly problem: SignInProblem | undefined;
+  readonly onContinue: () => void;
+}) {
+  return (
+    <ContinueScreen
+      message={problem ? problems[problem] : welcome}
+      isProblem={problem !== undefined}
+      onContinue={onContinue}
+    />
+  );
+}
+
+export function AccessRemoved({
+  onContinue,
+}: {
+  readonly onContinue: () => void;
+}) {
+  return <ContinueScreen message={accessRemoved} onContinue={onContinue} />;
 }
 
 export function OpenFailed({

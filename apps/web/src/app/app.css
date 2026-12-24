@@ -40,6 +40,9 @@
   --inverse-accent: #ffc2d3;
   --past-estimate: #786470;
   --switch-off: #9a8690;
+  --google: #ffffff;
+  --google-foreground: #1f1f1f;
+  --google-border: #747775;
 
   --inset-top: env(safe-area-inset-top, 0px);
   --inset-right: env(safe-area-inset-right, 0px);
@@ -86,6 +89,9 @@
   --color-inverse-accent: var(--inverse-accent);
   --color-past-estimate: var(--past-estimate);
   --color-switch-off: var(--switch-off);
+  --color-google: var(--google);
+  --color-google-foreground: var(--google-foreground);
+  --color-google-border: var(--google-border);
 
   --default-font-family:
     Nunito, ui-rounded, "SF Pro Rounded", system-ui, sans-serif;

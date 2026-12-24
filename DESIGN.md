@@ -139,8 +139,9 @@ a named compact size to Button. (85·A-Day-saved, 85·A-Day-failed,
 - A plus sign leads an action that records or adds something. (85·A-Today-1-no-history,
   85·A-Day-failed)
 - **Continue with Google** is not a Button variant. It keeps Google's logo, white fill and grey
-  outline, with a Nunito label, and never takes Bloom's nearest color. The ticket that builds it
-  adds named tokens for the fill, outline and label. (U1, 253·C-Sign-in-1-default)
+  outline, with a Nunito label, and never takes Bloom's nearest color: use the `google` fill,
+  `google-border` outline and `google-foreground` label, as in
+  [access-screens.tsx](apps/web/src/app/access-screens.tsx). (U1, 253·C-Sign-in-1-default)
 - Going to another screen is a link, not a Button. Underline text links and **Edit**. The back link
   and a row that is a link as a whole have no underline. (85·A-Today-1-no-history,
   85·A-Dialog-conflict, 85·A-Settings)
@@ -208,6 +209,9 @@ a named compact size to Button. (85·A-Day-saved, 85·A-Day-failed,
   and on the sign-in and access screens. (85·A-Today-1-no-history, 85·A-Insights-min,
   253·C-Sign-in-1-default)
 - Its pose follows the screen's state and never reacts to logged data. (U1)
+- Use [Companion](apps/web/src/ui/companion.tsx). Its artwork is one SVG file per pose and keeps
+  its own colors, which are not tokens.
+  ([#254](https://github.com/BraveHeart-tex/Bloom/issues/254))
 
 ## Screens
 

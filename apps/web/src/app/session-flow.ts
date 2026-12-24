@@ -23,12 +23,14 @@ interface SessionFlowOptions {
   readonly store: LocalStore;
   readonly api: ApiClient;
   readonly openPage: (path: string) => void;
+  readonly isOnline: () => boolean;
 }
 
 export function sessionFlow({
   store,
   api,
   openPage,
+  isOnline,
 }: SessionFlowOptions): SessionFlow {
   async function sendPendingSignOuts() {
     const pending = await store.readPendingAccess();
@@ -71,6 +73,9 @@ export function sessionFlow({
 
   return {
     async startSignIn() {
+      if (!isOnline()) {
+        return { kind: "unreachable" };
+      }
       const pending = await sendPendingSignOuts();
       if (pending.kind !== "pending-access") {
         return pending;

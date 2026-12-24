@@ -1,33 +1,33 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
-import type { LocalStore } from "../local";
 import "./app.css";
-import { OpenFailed, OpeningScreen, SignIn } from "./access-screens.tsx";
+import {
+  AccessRemoved,
+  OpenFailed,
+  OpeningScreen,
+  SignIn,
+} from "./access-screens.tsx";
+import type { AccessState } from "./access-state.ts";
 import { Calendar, Insights, Log, Settings, Today } from "./placeholders.tsx";
 import { Shell } from "./shell.tsx";
 
-type Opening = ReturnType<LocalStore["openMarkedAccount"]>;
-
-export function App({ opening }: { readonly opening: Opening }) {
-  const [result, setResult] = useState<Awaited<Opening>>();
-  useEffect(() => {
-    void opening.then(setResult);
-  }, [opening]);
-  if (result === undefined) {
-    return <OpeningScreen />;
-  }
-  switch (result.kind) {
+export function App({ access }: { readonly access: AccessState }) {
+  const view = useSyncExternalStore(access.subscribe, access.view);
+  const startSignIn = () => {
+    void access.startSignIn();
+  };
+  switch (view.kind) {
+    case "opening":
+      return <OpeningScreen />;
     case "opened":
       return <ShellRoutes />;
-    case "no-access":
-    case "fenced":
-    case "revoked":
-      return <SignIn />;
-    case "reload-required":
-    case "migration-failed":
-    case "storage-failed":
-      return <OpenFailed failure={result.kind} />;
+    case "sign-in":
+      return <SignIn problem={view.problem} onContinue={startSignIn} />;
+    case "access-removed":
+      return <AccessRemoved onContinue={startSignIn} />;
+    case "open-failed":
+      return <OpenFailed failure={view.failure} />;
   }
 }
 

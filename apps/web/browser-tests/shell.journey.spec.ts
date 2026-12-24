@@ -137,7 +137,9 @@ test("without an offline-access marker, Bloom asks to sign in and creates no acc
 }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Welcome to Bloom" }),
+  ).toBeVisible();
   expect(await storage()).toEqual({
     "bloom-control": { access: [], pendingSignOut: [], signInAttempt: [] },
   });
@@ -152,7 +154,9 @@ test("Bloom asks for the session status at start and again on reconnect", async 
   const atStart = page.waitForRequest(isStatus);
   await page.goto("/");
   await atStart;
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Welcome to Bloom" }),
+  ).toBeVisible();
 
   await context.setOffline(true);
   const onReconnect = page.waitForRequest(isStatus);

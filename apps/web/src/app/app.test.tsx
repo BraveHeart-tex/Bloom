@@ -1,6 +1,7 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
-import { screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { expect, onTestFinished, test } from "vitest";
+import { apiClient } from "../api/client";
 import { openLocalStore } from "../local";
 import type { LocalStoreOptions } from "../local";
 import {
@@ -9,7 +10,9 @@ import {
   upgradeControlDatabaseForTest,
 } from "../local/test-support/fake-indexeddb";
 import { renderComponent } from "../test-support/render-component.ts";
+import { accessState } from "./access-state.ts";
 import { App } from "./app.tsx";
+import { takeSignInFailure } from "./sign-in-failure.ts";
 
 const routes = Object.values(webRoutes);
 
@@ -25,18 +28,30 @@ async function grantedStorage() {
   return storage;
 }
 
-function renderApp(path: string, options: LocalStoreOptions) {
+function renderApp(path: string, storeOptions: LocalStoreOptions) {
   window.history.replaceState(null, "", path);
-  const store = openLocalStore(options);
-  const opening = store.openMarkedAccount();
-  onTestFinished(async () => {
-    const result = await opening;
-    if (result.kind === "opened") {
-      result.account.close();
-    }
-    store.close();
+  const device = { online: true, status: "signed-out" };
+  const openedPages: string[] = [];
+  const access = accessState({
+    storeOptions,
+    api: apiClient(() =>
+      Promise.resolve(Response.json({ state: device.status })),
+    ),
+    openPage: (page) => openedPages.push(page),
+    isOnline: () => device.online,
+    signInFailure: takeSignInFailure(),
   });
-  return renderComponent(<App opening={opening} />);
+  const opened = access.open();
+  onTestFinished(async () => {
+    await opened;
+    access.close();
+  });
+  return {
+    ...renderComponent(<App access={access} />),
+    access,
+    device,
+    openedPages,
+  };
 }
 
 async function renderOpened(path: string) {
@@ -153,7 +168,7 @@ test.each(routes)(
     const storage = freshStorage();
     const { expectAccessible } = renderApp(path, { storage });
 
-    expect(await heading("Sign in")).toBeDefined();
+    expect(await heading("Welcome to Bloom")).toBeDefined();
     expect(screen.queryByRole("navigation")).toBeNull();
     const databases = await storage.indexedDB.databases();
     expect(databases.map(({ name }) => name)).toEqual(["bloom-control"]);
@@ -214,7 +229,121 @@ test.each<{
 
     expect(await heading(title)).toBeDefined();
     expect(screen.getByRole("button", { name: "Reload" })).toBeDefined();
-    expect(screen.queryByRole("heading", { name: "Sign in" })).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "Welcome to Bloom" }),
+    ).toBeNull();
     await expectAccessible();
   },
 );
+
+const continueWithGoogle = () =>
+  screen.findByRole("button", { name: "Continue with Google" });
+
+test.each([
+  {
+    way: "a tap",
+    act: async ({ user }: ReturnType<typeof renderComponent>) => {
+      await user.click(await continueWithGoogle());
+    },
+  },
+  {
+    way: "the keyboard",
+    act: async ({ user }: ReturnType<typeof renderComponent>) => {
+      await continueWithGoogle();
+      await user.tab();
+      await user.keyboard("{Enter}");
+    },
+  },
+])("the one action on Sign in opens Google by $way", async ({ act }) => {
+  const leaving = Promise.withResolvers<string>();
+  const rendered = renderApp(webRoutes.today, { storage: freshStorage() });
+  rendered.openedPages.push = (page) => {
+    leaving.resolve(page);
+    return 1;
+  };
+
+  await act(rendered);
+
+  expect(await leaving.promise).toBe("/api/auth/start");
+  expect(screen.getAllByRole("button")).toHaveLength(1);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test.each([
+  {
+    problem: "refused",
+    path: "/?sign-in=refused",
+    title: "This Google account can’t use Bloom",
+    text: "This Google account can’t use Bloom",
+  },
+  {
+    problem: "failed",
+    path: "/?sign-in=failed",
+    title: "Sign-in didn’t finish",
+    text: "Sign-in didn’t finishTry again.",
+  },
+  {
+    problem: "offline",
+    path: "/",
+    title: "You need internet to sign in",
+    text: "You need internet to sign in",
+  },
+])(
+  "a sign-in that is $problem announces its message and can be tried again",
+  async ({ problem, path, title, text }) => {
+    const rendered = renderApp(path, { storage: freshStorage() });
+    const { user, device, openedPages, expectAccessible } = rendered;
+    if (problem === "offline") {
+      device.online = false;
+      await user.click(await continueWithGoogle());
+    }
+
+    expect(await heading(title)).toBeDefined();
+    expect(screen.getByRole("alert").textContent).toBe(text);
+    expect(window.location.search).toBe("");
+    expect(openedPages).toEqual([]);
+    await expectAccessible();
+
+    device.online = true;
+    await rendered.access.startSignIn();
+    expect(openedPages).toEqual(["/api/auth/start"]);
+    expect(await continueWithGoogle()).toBeDefined();
+  },
+);
+
+test("Access removed replaces the history on a revoked status, stays after a restart and offers sign-in", async () => {
+  const storage = await grantedStorage();
+  const { access, device } = renderApp(webRoutes.today, { storage });
+  expect(await heading("Today")).toBeDefined();
+  device.status = "revoked";
+
+  await access.refresh();
+
+  expect(await heading("Your access has ended")).toBeDefined();
+  expect(screen.queryByRole("navigation")).toBeNull();
+
+  cleanup();
+  const restarted = renderApp(webRoutes.today, { storage });
+  expect(await heading("Your access has ended")).toBeDefined();
+  expect(
+    screen.getByText("Your history is still on this device."),
+  ).toBeDefined();
+  await restarted.expectAccessible();
+  await restarted.access.startSignIn();
+  expect(await continueWithGoogle()).toBeDefined();
+  expect(restarted.openedPages).toEqual(["/api/auth/start"]);
+});
+
+test("access that ends in another tab replaces the history with Sign in", async () => {
+  const storage = await grantedStorage();
+  renderApp(webRoutes.calendar, { storage });
+  expect(await heading("Calendar")).toBeDefined();
+  const otherTab = openLocalStore({ storage });
+  onTestFinished(otherTab.close);
+
+  await otherTab.signOut("account-a");
+
+  expect(await heading("Welcome to Bloom")).toBeDefined();
+  expect(screen.queryByRole("navigation")).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Calendar" })).toBeNull();
+});
