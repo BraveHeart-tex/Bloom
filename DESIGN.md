@@ -197,8 +197,8 @@ a named compact size to Button. (85·A-Day-saved, 85·A-Day-failed,
 
 ### Tab bar
 
-- Today, Calendar and Insights keep the floating tab bar. Settings, sheets and the
-  access screens have none. (85·A-Calendar, 85·A-Settings, 85·A-Day-saved, 253·C-Sign-in-1-default)
+- Today, Calendar and Insights keep the floating tab bar. Settings, sheets and the access
+  screens have none. (85·A-Calendar, 85·A-Settings, 85·A-Day-saved, 253·C-Sign-in-1-default)
 - Use the bar in [shell.tsx](apps/web/src/app/shell.tsx). A screen never draws its own.
   ([#269](https://github.com/BraveHeart-tex/Bloom/issues/269))
 
@@ -222,8 +222,9 @@ a named compact size to Button. (85·A-Day-saved, 85·A-Day-failed,
 - **Focal point:** each screen has one, and it comes first: Today's headline, the month, the
   average cycle. Everything below it is quieter. (85·A-Today-3-window, 85·A-Calendar,
   85·A-Insights, [Q52](docs/discovery/period-tracker.md#q52-approved-visual-principles-not-a-finalized-design-system))
-- **One primary action:** a screen or sheet has at most one `default` Button, not counting
-  the action in an alert. On Today it comes right after the focal area, above logging. Calendar, Insights and Settings have none.
+- **One primary action:** a screen or sheet has at most one `default` Button, not counting the action
+  in an alert. On Today it comes right after the focal area, above logging. Calendar, Insights and
+  Settings have none.
   (85·A-Today-3-window, 85·A-Calendar, 85·A-Insights, 85·A-Settings)
 - **Secondary estimates** come below the primary action, in one card, and never as the focal
   point. (85·A-Today-7-secondary, spec)
@@ -260,8 +261,11 @@ Every state carries a cue besides color: a shape, an icon or words. (spec)
 
 ### Records and estimates
 
-A record is solid. An estimate is hatched inside a dashed outline. Nothing else in Bloom is
-hatched or dashed. (85·A-Calendar, U1)
+In Calendar and the week strip, recorded days are solid and estimated days are hatched inside a
+dashed outline. Nothing else in Bloom is hatched or dashed. (85·A-Calendar, 85·A-Today-3-window, U1)
+
+An estimate written as text, such as Today's headline or a row under "More estimates", has no
+hatching. Its words mark it as an estimate. (85·A-Today-3-window, 85·A-Today-7-secondary, U1)
 
 | Days                                 | Look                                                            | Source                             |
 | ------------------------------------ | --------------------------------------------------------------- | ---------------------------------- |
@@ -273,8 +277,8 @@ hatched or dashed. (85·A-Calendar, U1)
 
 - Consecutive days join into one band, rounded only where it starts and ends. (85·A-Calendar)
 - Calendar has a key that names every marker in words. (85·A-Calendar)
-- Words separate them too: "may start" and "Your estimate was" for estimates. There is no
-  Estimate badge. (U1)
+- The words are "may start", "Your estimate was" and "More estimates". There is no Estimate badge.
+  (U1, 85·A-Today-7-secondary)
 - An average of recorded cycles is a record. Show it solid. (85·A-Insights, spec)
 
 ## Don'ts
