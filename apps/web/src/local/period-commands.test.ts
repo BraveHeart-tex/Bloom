@@ -11,6 +11,7 @@ import {
   timeZones,
   withAmbientTimeZone,
 } from "@bloom/domain/test-support/calendar-dates";
+import type { StoredPeriod } from "./databases";
 import type { AccountSession, CommandResult } from "./index";
 import {
   dumpAccountStores,
@@ -18,6 +19,7 @@ import {
 } from "./test-support/account-stores";
 import {
   freshStorage,
+  holdAccountStores,
   openTestAccount,
   sequentialIds,
 } from "./test-support/fake-indexeddb";
@@ -281,13 +283,12 @@ type Step = typeof steps extends fc.Arbitrary<infer S> ? S : never;
 
 async function apply(
   account: AccountSession,
+  periods: readonly StoredPeriod[],
   step: Step,
 ): Promise<CommandResult<unknown>> {
   if (step.op === "record") {
     return account.recordPeriodStart({ start: step.start });
   }
-  const read = await account.readPeriods();
-  const periods = read.kind === "read" ? read.value : [];
   const period = periods[step.target.index % Math.max(periods.length, 1)];
   const edit = {
     id: period?.id ?? "period-missing",
@@ -310,26 +311,30 @@ async function apply(
 }
 
 test("every invalid or conflicting period write leaves every store unchanged, data revision included", async () => {
+  const { account, storage } = await testAccount();
+  const stores = await holdAccountStores(storage, testAccountId);
+  onTestFinished(stores.close);
+  const untouched = await stores.dump();
   await fc.assert(
     fc.property(
       fc.array(steps, { minLength: 1, maxLength: 12 }),
       async (sequence) => {
-        const { account, storage, close } = await openTestAccount();
-        try {
-          let revision = 0;
-          let before = await dumpAccountStores(storage, testAccountId);
-          for (const step of sequence) {
-            const result = await apply(account, step);
-            const committed = result.kind === "committed";
-            revision += committed ? 1 : 0;
-            expect(["committed", "invalid", "conflict"]).toContain(result.kind);
-            expect(committed ? result.dataRevision : revision).toBe(revision);
-            const after = await dumpAccountStores(storage, testAccountId);
-            expect(committed ? before : after).toEqual(before);
-            before = after;
-          }
-        } finally {
-          close();
+        await stores.restore(untouched);
+        let revision = 0;
+        let before = untouched;
+        for (const step of sequence) {
+          const result = await apply(
+            account,
+            before.periods as readonly StoredPeriod[],
+            step,
+          );
+          const committed = result.kind === "committed";
+          revision += committed ? 1 : 0;
+          expect(["committed", "invalid", "conflict"]).toContain(result.kind);
+          expect(committed ? result.dataRevision : revision).toBe(revision);
+          const after = await stores.dump();
+          expect(committed ? before : after).toEqual(before);
+          before = after;
         }
       },
     ),
