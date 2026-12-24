@@ -13,7 +13,7 @@ Test external behavior through the highest available seam; never assert on imple
 3. **Backup file interface**: export/inspect/replace, invoked through seam 2; known-answer vectors from standard primitives, tamper/wrong-password/owner/version/size failures, round trips.
 4. **Worker boundary**: HTTP operations and the Cron handler against local D1 in Cloudflare's supported local test environment, with injected clock and a fake FCM/OAuth transport at the outbound fetch edge; plus the remote development environment for real SQL/cron/auth.
 
-Plus Playwright journeys over the built PWA and local Worker (synthetic data, storage and network-egress inspection, axe checks), and a recorded real-iPhone evidence protocol (model, OS/build, installed context, release, result) for gates that desktop or simulator runs cannot satisfy.
+Plus component tests of `apps/web` under jsdom for UI states, names, keyboard actions and structural axe checks; Playwright journeys over the built PWA and local Worker (synthetic data, storage and network-egress inspection, axe checks) only for what needs a real browser, at most one new journey per ticket unless the ticket gives the reason **(product-owner decision, 2026-12-24)**; and a recorded real-iPhone evidence protocol (model, OS/build, installed context, release, result) for gates that desktop or simulator runs cannot satisfy.
 
 ### Prior art
 
