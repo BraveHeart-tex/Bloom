@@ -14,6 +14,12 @@ const evidenceBody = `Complete Bloom issue: #7\n\n## Evidence\n\nHead commit: ${
 const title = "feat(#7): one";
 const rebasedBody = evidenceBody.replace(old, rebased);
 
+const approved = "d".repeat(40);
+const onMain = "e".repeat(40);
+const guardrail = "scripts/commit-check.ts";
+const patch = (line: number, blob: string, added = "strict", context = "a") =>
+  `diff --git a/${guardrail} b/${guardrail}\nindex ${blob}..${blob}1 100644\n--- a/${guardrail}\n+++ b/${guardrail}\n@@ -${String(line)} +${String(line)},2 @@ function near${String(line)}() {\n ${context}\n+${added}\n`;
+
 const failedRun = (output = "") => ({ status: 1, output });
 
 interface Setup {
@@ -32,6 +38,7 @@ interface Setup {
   commitCheck?: (body: string, title: string) => boolean;
   push?: { status: number; output: string };
   restore?: { status: number; output: string };
+  patches?: Record<string, Record<string, string>>;
 }
 
 function setup(options: Setup = {}) {
@@ -83,6 +90,30 @@ function setup(options: Setup = {}) {
         const result = options.rebase ?? { status: 0, output: "" };
         moved = result.status === 0;
         return result;
+      },
+    ],
+    [
+      "rev-parse --verify",
+      ({ line }) =>
+        line.includes("d".repeat(7)) ? `${approved}\n` : failedRun("unknown"),
+    ],
+    [
+      "merge-base origin/main",
+      ({ args }) => `${onMain.slice(0, 39)}${args.at(-1)?.[0] ?? ""}\n`,
+    ],
+    [
+      "diff --name-status",
+      ({ args }) =>
+        Object.keys(options.patches?.[args.at(-1) ?? ""] ?? {})
+          .map((path) => `M\0${path}\0`)
+          .join(""),
+    ],
+    [
+      "diff --binary",
+      ({ args }) => {
+        const [base = "", commit = "", , path = ""] = args.slice(-4);
+        expect(base).toBe(`${onMain.slice(0, 39)}${commit[0] ?? ""}`);
+        return options.patches?.[commit]?.[path] ?? "";
       },
     ],
     ["diff --name-only --diff-filter=U", "docs/spec/README.md\n"],
@@ -404,3 +435,99 @@ test("a PR without ## Evidence is pushed and its description left alone", async 
   expect(outcome.stdout).toContain("no ## Evidence section");
   expect(lines(calls, "gh pr edit")).toHaveLength(0);
 });
+
+test("pushes a guardrail patch that differs only in line numbers, hunk headings and blobs", async () => {
+  const { runner, calls } = setup({
+    based: false,
+    patches: {
+      [old]: { [guardrail]: patch(10, "aaa"), "knip.json": "landed" },
+      [rebased]: { [guardrail]: patch(25, "bbb"), "README.md": "text" },
+    },
+  });
+
+  const outcome = await prRebase("7", deps(runner));
+
+  expect(outcome.status).toBe(0);
+  expect(outcome.stdout).toContain("guardrail patch unchanged");
+  expect(outcome.stdout).toContain("no longer changes:\n- knip.json");
+  expect(lines(calls, "push --force-with-lease")).toHaveLength(1);
+});
+
+test.each([
+  ["changed", { [guardrail]: patch(10, "aaa") }, patch(10, "bbb", "loose")],
+  [
+    "changed",
+    { [guardrail]: patch(10, "aaa") },
+    patch(10, "bbb", "strict", "b"),
+  ],
+  ["new", {}, patch(10, "bbb")],
+])(
+  "stops on a %s guardrail patch, printing it (%#)",
+  async (kind, before, after) => {
+    const { runner, calls } = setup({
+      based: false,
+      patches: { [old]: before, [rebased]: { [guardrail]: after } },
+    });
+
+    const outcome = await prRebase("7", deps(runner));
+
+    expect(outcome.status).toBe(1);
+    expect(outcome.stderr).toContain(`- ${guardrail} (${kind})`);
+    expect(outcome.stderr).toContain(after);
+    expect(outcome.stderr).toContain(`--guardrails-approved ${rebased}`);
+    expect(lines(calls, `pnpm --dir ${tree} verify`)).toHaveLength(1);
+    expect(lines(calls, "push --force-with-lease")).toHaveLength(0);
+    expect(lines(calls, "gh pr edit")).toHaveLength(0);
+  },
+);
+
+test("an approved rerun verifies and pushes the approved patch from another commit", async () => {
+  const { runner, calls } = setup({
+    based: false,
+    patches: {
+      [old]: { [guardrail]: patch(10, "aaa") },
+      [approved]: { [guardrail]: patch(12, "bbb", "loose") },
+      [rebased]: { [guardrail]: patch(30, "ccc", "loose") },
+    },
+  });
+
+  const outcome = await prRebase("7", deps(runner), approved.slice(0, 7));
+
+  expect(outcome.status).toBe(0);
+  expect(outcome.stdout).toContain(
+    `guardrail patch unchanged since approval of ${approved}`,
+  );
+  expect(lines(calls, `pnpm --dir ${tree} verify`)).toHaveLength(1);
+  expect(lines(calls, "push --force-with-lease")).toHaveLength(1);
+});
+
+test("an approval of another patch pushes nothing, even when the PR's old head matches", async () => {
+  const { runner, calls } = setup({
+    based: false,
+    patches: {
+      [old]: { [guardrail]: patch(10, "aaa") },
+      [approved]: { [guardrail]: patch(10, "bbb", "loose") },
+      [rebased]: { [guardrail]: patch(10, "ccc") },
+    },
+  });
+
+  const outcome = await prRebase("7", deps(runner), approved);
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr).toContain(`- ${guardrail} (changed)`);
+  expect(lines(calls, "push --force-with-lease")).toHaveLength(0);
+  expect(lines(calls, "gh pr edit")).toHaveLength(0);
+});
+
+test.each(["HEAD", "f".repeat(40)])(
+  "refuses %s as an approved commit before it verifies",
+  async (commit) => {
+    const { runner, calls } = setup({ based: false });
+
+    const outcome = await prRebase("7", deps(runner), commit);
+
+    expect(outcome.status).toBe(1);
+    expect(outcome.stderr).toContain("--guardrails-approved");
+    expect(lines(calls, "pnpm")).toHaveLength(0);
+  },
+);

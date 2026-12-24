@@ -70,8 +70,13 @@ judge an edit to the check itself, so the maintainer reviews it in the session t
 Before pushing a commit that touches any of these, show the maintainer its exact diff
 (`git show --stat HEAD` and `git show HEAD -- <guardrail paths>`) and push only after they
 approve that diff in the session. A ruleset change is shown as the `gh api` call and payload
-and made only after the same approval. A later edit to the commit needs a fresh approval. The
-commit's message and evidence say why the guardrail changed. No local hook stands in for this
+and made only after the same approval. A later edit to the commit needs a fresh approval, except
+that a rebase keeps the approval when it leaves every guardrail file's patch identical, each
+measured from its own merge base with `origin/main`. Line numbers and the heading git prints after
+them do not count; context lines do. A patch that is gone because its commit landed needs none.
+`pnpm pr:rebase` makes this comparison and pushes nothing when a patch changed or is new, until it
+is rerun with `--guardrails-approved <sha>` naming the rebased commit whose patches the maintainer
+approved. The commit's message and evidence say why the guardrail changed. No local hook stands in for this
 review or for the ruleset.
 
 The PR also names each such file under `Guardrail changes:` ([handoff](#handoff)), and
