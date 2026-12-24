@@ -251,7 +251,7 @@ apps/api/src/
   reminders/           lifecycle, D1 statements, cron and FCM transport
   operations/          safe metrics and expiry
 packages/domain/       date values, observations, summaries, prediction policy
-packages/contracts/    small versioned server-control schemas only
+packages/contracts/    small versioned server-control schemas and the app route paths only
 tests/                 cross-layer fixtures and end-to-end scenarios
 docs/architecture/     this execution handoff
 docs/adr/              consequential decisions
@@ -263,7 +263,7 @@ Use one pnpm workspace without a separate build orchestrator. Web imports domain
 
 - Domain may import only its own modules and `temporal-polyfill`; its tests may also import `vitest` and `fast-check`. Domain code outside tests and `test-support/` uses no `Date` global and no `getTime`/`valueOf` arithmetic. No domain file, tests included, reads `Temporal.Now`, `Math.random` or `performance.now`.
 - Only `packages/domain/src/calendar-date.ts` casts to `CalendarDate`; `apps/**` and the rest of `packages/**`, tests included, get one from a domain function.
-- Web code outside `local/`, feature views, `backup/` and the app shell included, imports local commands and queries from the `local/` root only, never a deeper `local/` path or Dexie ([ADR 0011](../adr/0011-one-way-at-each-boundary.md)).
+- Web code outside `local/`, feature views, `backup/` and the app shell included, imports local commands and queries from the `local/` root only, never a deeper `local/` path or Dexie. Component tests (`*.test.tsx`) may also import `local/test-support/` to run a view over fake IndexedDB ([ADR 0011](../adr/0011-one-way-at-each-boundary.md)).
 - In `apps/web/src/**`, only `*.test.ts`, `*.test.tsx` and `test-support/` files import a `test-support/` module or a test package: `@testing-library/*`, `@playwright/test`, `axe-core`, `fake-indexeddb`, `fast-check`, `jsdom` or `vitest`. The rule does not see a dynamic `import()`.
 - In `apps/web/src/**`, only `local/` uses `localStorage`, `sessionStorage`, `indexedDB` or `document.cookie`; only `local/` and `pwa/` use `caches`; only `api/` and `pwa/` call `fetch`; and nothing uses `XMLHttpRequest`, `WebSocket`, `EventSource` or `navigator.sendBeacon`.
 - In `apps/api/src/**`, only `store/` reads `env.DB`, and only `http/route.ts` reads request bodies and builds responses ([ADR 0011](../adr/0011-one-way-at-each-boundary.md)).

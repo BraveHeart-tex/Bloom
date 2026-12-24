@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "devDependencies": {
+    "@bloom/contracts": "workspace:*",
     "@types/node": "catalog:",
     "vitest": "catalog:",
     "wrangler": "catalog:"

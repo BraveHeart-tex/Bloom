@@ -419,6 +419,29 @@ export default defineConfig(
     },
     [...reminderInstructions, ...localStore],
   ),
+  {
+    name: "bloom/web-component-test-boundary",
+    files: ["apps/web/src/**/*.test.tsx"],
+    ignores: ["apps/web/src/local/**", "apps/web/src/reminders/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            ...reminderInstructions,
+            ...localStore.map((pattern) =>
+              pattern.regex === undefined
+                ? pattern
+                : {
+                    ...pattern,
+                    regex: String.raw`(^|/)local/(?!test-support/[\w-]+$).`,
+                  },
+            ),
+          ],
+        },
+      ],
+    },
+  },
   webImports(
     "web-local-boundary",
     { files: "apps/web/src/local/**" },
