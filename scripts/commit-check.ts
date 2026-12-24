@@ -333,7 +333,7 @@ interface FileChange {
   path: string;
 }
 
-function changedFiles(runner: Runner, mergeBase: string, head: string) {
+export function changedFiles(runner: Runner, mergeBase: string, head: string) {
   const fields = runner
     .text("git", [
       "diff",
@@ -353,14 +353,12 @@ function changedFiles(runner: Runner, mergeBase: string, head: string) {
   return changes;
 }
 
-function guardrailProblem(
+export function changedGuardrails(
   runner: Runner,
   changes: readonly FileChange[],
   [mergeBase, head]: readonly [string, string],
-  body: string,
 ) {
-  const declared = declaredEntries(body, "Guardrail changes:");
-  const undeclared = changes
+  return changes
     .filter(({ status, path }) => {
       const missingAt =
         status === "A" ? mergeBase : status === "D" ? head : undefined;
@@ -370,8 +368,19 @@ function guardrailProblem(
           : runner.text("git", ["show", `${commit}:${path}`]);
       return changesGuardrail(path, readAt, [mergeBase, head]);
     })
-    .map(({ path }) => path)
-    .filter((path) => !declared.has(path));
+    .map(({ path }) => path);
+}
+
+function guardrailProblem(
+  runner: Runner,
+  changes: readonly FileChange[],
+  range: readonly [string, string],
+  body: string,
+) {
+  const declared = declaredEntries(body, "Guardrail changes:");
+  const undeclared = changedGuardrails(runner, changes, range).filter(
+    (path) => !declared.has(path),
+  );
   if (!undeclared.length) return undefined;
   return `The pull request changes guardrail files that its description's \`Guardrail changes:\` section does not name with a reason (docs/agents/verification.md, under Guardrail changes). List each under a \`Guardrail changes:\` line as \`- <path>: <reason>\`:\n${indent(undeclared.join("\n"))}`;
 }

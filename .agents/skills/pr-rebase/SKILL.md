@@ -4,13 +4,13 @@ description: Rebase a Bloom pull request on origin/main and resolve its conflict
 ---
 
 `pnpm pr:rebase` owns the mechanics: it finds or makes the PR's worktree, rebases, verifies,
-checks the title and description, refreshes the evidence `Head commit:` and pushes with a lease.
-You own the conflicts. Run git in the worktree the recipe prints, with `git -C <worktree>`,
+checks the title and description, compares the guardrail patches, refreshes the evidence
+`Head commit:` and pushes with a lease. You own the conflicts. Run git in the worktree the recipe prints, with `git -C <worktree>`,
 never in the main checkout.
 
 1. **Rebase.** Run `pnpm -s pr:rebase <n>`.
-   _Done when_ it exits 0 (go to step 4) or stops on a conflict, naming the worktree, the
-   commit it was applying and the conflicted files.
+   _Done when_ it exits 0 (go to step 5), stops for guardrail approval (go to step 4) or stops
+   on a conflict, naming the worktree, the commit it was applying and the conflicted files.
 2. **Check for a landed commit.** When the stop says the commit already landed on `origin/main`
    (a stacked PR's lower commit, squash-merged), compare the two patches before touching a file:
    `git -C <worktree> range-diff <applying>^! <landed>^!`. Trace each difference with
@@ -35,13 +35,36 @@ never in the main checkout.
    Stage each file, run `git -C <worktree> -c core.editor=true rebase --continue`, and run
    `pnpm -s pr:rebase <n>` again; it stops at the next conflicting commit or verifies and
    pushes.
-   _Done when_ `pr:rebase` exits 0. A `pnpm verify` failure it prints is a semantic conflict:
-   fix it in a new `fix(#n): <subject>` commit on the branch and rerun; the recipe pushes it
+   _Done when_ `pr:rebase` exits 0 (go to step 5) or stops for guardrail approval (go to
+   step 4). A `pnpm verify` failure it prints is a semantic conflict: fix it in a new `fix(#n): <subject>` commit on the branch and rerun; the recipe pushes it
    with the rebased commits and names it.
 
-4. **Wait.** Run one background `pnpm pr:wait <n>` from the worktree and act on its `result`
+4. **Get guardrail approval.** Only when `pr:rebase` stops with `guardrail approval needed`: a
+   [guardrail](../../../docs/agents/verification.md#guardrail-changes) patch changed or is new,
+   and nothing was pushed. Send the report below with every patch it printed, in full, and wait
+   for the maintainer. Never pass a commit they have not approved. Once they approve, run
+   `pnpm -s pr:rebase <n> --guardrails-approved <sha>` with the commit they approved, and keep
+   the flag on every later rerun. If `main` moved and a patch changed again, it stops again: show
+   the new patches and ask again.
+   _Done when_ `pr:rebase` exits 0.
+
+5. **Wait.** Run one background `pnpm pr:wait <n>` from the worktree and act on its `result`
    per [handoff](../../../docs/agents/verification.md#handoff) step 4.
    _Done when_ `result` is `passed` on the pushed head.
 
-Report each skipped commit with its commit on `main`, each conflict and how it was resolved, and
-any file that merged cleanly on both sides of a seam the conflict touched.
+Report in this format, at the approval stop and at the end. Keep the lines that apply: after a
+push the first line reads `PR <n> rebased and pushed: <sha> | verify: passed` and `Next` names
+the `pr:wait` result. `Skipped as landed` pairs each commit with its commit on `main`; `Merged
+cleanly on both sides` names files on a seam a conflict touched.
+
+```
+PR 197 rebased, NOT pushed: guardrail approval needed | verify: passed
+Guardrail patch: changed in <files>, diff below | unchanged since approval
+Skipped as landed: <sha> -> <sha on main>
+Conflicts
+- <files>: <how each was resolved and why>
+Merged cleanly on both sides: <files or none>
+Description lines now stale: <lines or none>
+
+Next: reply "push" to approve and push 5395506.
+```
