@@ -1,7 +1,8 @@
-import type { BrowserContext, Page } from "@playwright/test";
+import type { BrowserContext, Locator, Page } from "@playwright/test";
 import axe from "axe-core";
 import { testAccountId } from "../src/local/test-support/account-stores";
 import { describeViolations } from "../src/test-support/describe-violations";
+import { findMotion, findSmallTargets } from "./page-checks.ts";
 
 const months = "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*";
 const calendarDate = new RegExp(
@@ -18,6 +19,11 @@ function privateValueIn(text: string) {
   if (text.includes(testAccountId)) return "account ID";
   return calendarDate.test(text) ? "calendar date" : undefined;
 }
+
+const refusedStyle = {
+  console: /^Refused to apply a stylesheet/,
+  csp: /^style-src-elem blocked inline$/,
+};
 
 function reportFromPage() {
   const { report } = window as unknown as {
@@ -43,6 +49,13 @@ export async function watchJourney(
 ) {
   const { host: ownHost } = new URL(baseURL ?? "");
   const problems = new Set<string>();
+  const playwrightStyleRefusals = { console: 0, csp: 0 };
+  const isPlaywrightStyle = (kind: "console" | "csp", text: string) => {
+    if (!playwrightStyleRefusals[kind] || !refusedStyle[kind].test(text))
+      return false;
+    playwrightStyleRefusals[kind] -= 1;
+    return true;
+  };
   const checkPrivacy = (place: string, text: string) => {
     const found = privateValueIn(text);
     if (found) problems.add(`${found} in a ${place}: ${text}`);
@@ -69,7 +82,10 @@ export async function watchJourney(
     checkDestination(request.url());
   });
   context.on("console", (message) => {
-    if (message.type() === "error")
+    if (
+      message.type() === "error" &&
+      !isPlaywrightStyle("console", message.text())
+    )
       problems.add(`console error: ${message.text()}`);
   });
   context.on("weberror", (webError) => {
@@ -79,19 +95,42 @@ export async function watchJourney(
     "report",
     (kind: "title" | "csp", text: string) => {
       if (kind === "title") checkPrivacy("page title", text);
-      else problems.add(`CSP violation: ${text}`);
+      else if (!isPlaywrightStyle("csp", text))
+        problems.add(`CSP violation: ${text}`);
     },
   );
   await context.addInitScript(reportFromPage);
 
-  return async (finalPage: Page) => {
-    await finalPage.evaluate(axe.source);
-    const { violations } = await finalPage.evaluate(() =>
-      (window as unknown as { axe: typeof axe }).axe.run(),
-    );
-    return [
-      ...problems,
-      ...describeViolations(violations).map((text) => `accessibility: ${text}`),
-    ];
+  return {
+    problems,
+    checkPage: async (page: Page) => {
+      await page.evaluate(axe.source);
+      const { violations } = await page.evaluate(() =>
+        (window as unknown as { axe: typeof axe }).axe.run(),
+      );
+      const found = [
+        ...describeViolations(violations).map(
+          (text) => `accessibility: ${text}`,
+        ),
+        ...(await findSmallTargets(page)),
+        ...(await findMotion(page)),
+      ];
+      if (playwrightStyleRefusals.console || playwrightStyleRefusals.csp)
+        found.push(
+          "Playwright no longer adds the inline style that journey-checks.ts discounts per screenshot",
+        );
+      found.forEach((problem) => problems.add(problem));
+      return found;
+    },
+    screenshot: (target: Page | Locator, path?: string) => {
+      playwrightStyleRefusals.console += 1;
+      playwrightStyleRefusals.csp += 1;
+      return target.screenshot({
+        animations: "disabled",
+        ...(path && { path }),
+      });
+    },
   };
 }
+
+export type JourneyChecks = Awaited<ReturnType<typeof watchJourney>>;
