@@ -4,8 +4,9 @@ description: Rebase a Bloom pull request on origin/main and resolve its conflict
 ---
 
 `pnpm pr:rebase` owns the mechanics: it finds or makes the PR's worktree, rebases, verifies,
-pushes with a lease and refreshes the evidence `Head commit:`. You own the conflicts. Run git
-in the worktree the recipe prints, with `git -C <worktree>`, never in the main checkout.
+checks the title and description, refreshes the evidence `Head commit:` and pushes with a lease.
+You own the conflicts. Run git in the worktree the recipe prints, with `git -C <worktree>`,
+never in the main checkout.
 
 1. **Rebase.** Run `pnpm -s pr:rebase <n>`.
    _Done when_ it exits 0 (go to step 4) or stops on a conflict, naming the worktree, the
