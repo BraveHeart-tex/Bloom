@@ -1,4 +1,10 @@
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -10,24 +16,25 @@ import { withHeadCommit } from "./pr-evidence-head.ts";
 
 const usage = `Usage: pnpm pr:rebase <pr number|url|branch> [--guardrails-approved <sha>]
 
-Rebases an open PR's branch on origin/main and updates the PR. It works in the worktree that
-has the branch checked out, or checks the branch out into .claude/worktrees/pr-<n>. It refuses
-a PR whose base is not main (a stacked PR whose lower PR is still open), uncommitted changes and
-a local branch that does not start with the PR's commits, except those
-already on origin/main as \`<subject> (#<pr>)\`, such as a stacked PR's squash-merged lower
-commits: it names each. Local commits after the PR's, such as a fix for a semantic conflict, are
-pushed and named.
+Rebases an open PR's branch on origin/main and updates the PR. It works in the worktree that has the
+branch checked out or is rebasing it, or checks the branch out into .claude/worktrees/pr-<n>. It
+refuses a PR whose base is not main (a stacked PR whose lower PR is still open), uncommitted changes
+and a local branch that does not start with the PR's commits, except those already on origin/main as
+\`<subject> (#<pr>)\`, such as a stacked PR's squash-merged lower commits: it names each. Local
+commits after the PR's, such as a fix for a semantic conflict, are pushed and named.
 
-On a conflict it stops mid-rebase and prints the conflicted files, the commit being applied and
-the commit on origin/main it already landed as, if any (then see the pr-rebase skill). Otherwise
-resolve them, \`git add\` them, run \`git -c core.editor=true rebase --continue\` in the
-worktree, and run pnpm pr:rebase again. Once the branch is on origin/main it runs pnpm verify
-and pnpm commit:check origin/main HEAD with the PR's title and its description, whose
-\`## Evidence\` \`Head commit:\` it sets to the rebased commit. When both pass it compares the
-patch of each guardrail file (docs/agents/verification.md, under Guardrail changes) with the one
-on the PR's last head, each from its own merge base with origin/main, ignoring line numbers and
-the heading git prints after them. A changed or new patch stops it: it prints the patch and the rebased
-commit, and pushes nothing. Once the maintainer approves, rerun with
+On a conflict it stops mid-rebase and prints the commit being applied, the commit on origin/main it
+already landed as, if any (then see the pr-rebase skill), each conflicted file with the origin/main
+commits that touched it and its conflict hunks, and the files both sides changed that are not in
+conflict. It cuts hunks, never the rest, to print at most 7,000 characters, and says what it cut.
+Resolve the files, \`git add\` them, run \`git -c core.editor=true rebase --continue\` in the
+worktree, and run pnpm pr:rebase again; until then a rerun prints the stop again. Once the branch is
+on origin/main it runs pnpm verify and pnpm commit:check origin/main HEAD with the PR's title and
+its description, whose \`## Evidence\` \`Head commit:\` it sets to the rebased commit. When both
+pass it compares the patch of each guardrail file (docs/agents/verification.md, under Guardrail
+changes) with the one on the PR's last head, each from its own merge base with origin/main, ignoring
+line numbers and the heading git prints after them. A changed or new patch stops it: it prints the
+patch and the rebased commit, and pushes nothing. Once the maintainer approves, rerun with
 \`--guardrails-approved <sha>\` naming that commit, which compares with its patches instead.
 
 It then updates the description and pushes with a lease on the PR's last head; a failed push
@@ -49,6 +56,7 @@ interface PullRequest {
 interface Deps {
   runner: Runner;
   exists: (path: string) => boolean;
+  read: (path: string) => string;
   cwd: string;
 }
 
@@ -61,24 +69,47 @@ const lines = (text: string) =>
 const tail = (text: string, count = 40) =>
   text.trimEnd().split("\n").slice(-count).join("\n");
 
-function worktreeWith(runner: Runner, root: string, branch: string) {
+const gitPath = (runner: Runner, path: string, name: string) =>
+  runner
+    .text("git", [
+      ...["-C", path, "rev-parse", "--path-format=absolute"],
+      ...["--git-path", name],
+    ])
+    .trim();
+
+const rebaseStates = ["rebase-merge", "rebase-apply"];
+
+function worktreeWith(
+  { runner, exists, read }: Deps,
+  root: string,
+  branch: string,
+) {
+  const ref = `refs/heads/${branch}`;
   const blocks = runner
     .text("git", ["-C", root, "worktree", "list", "--porcelain"])
     .trim()
     .split("\n\n");
   for (const block of blocks) {
     const entries = block.split("\n");
-    if (!entries.includes(`branch refs/heads/${branch}`)) continue;
-    return entries
+    const path = entries
       .find((entry) => entry.startsWith("worktree "))
       ?.slice("worktree ".length);
+    if (path === undefined) continue;
+    if (entries.includes(`branch ${ref}`)) return path;
+    const missing = entries.some((entry) => entry.startsWith("prunable"));
+    if (missing || !entries.includes("detached")) continue;
+    const rebasing = rebaseStates.some((state) => {
+      const file = gitPath(runner, path, `${state}/head-name`);
+      return exists(file) && read(file).trim() === ref;
+    });
+    if (rebasing) return path;
   }
   return undefined;
 }
 
 async function openWorktree(pr: PullRequest, root: string, deps: Deps) {
   const { runner } = deps;
-  const existing = worktreeWith(runner, root, pr.headRefName);
+  const existing = worktreeWith(deps, root, pr.headRefName);
   if (existing) return existing;
   const path = join(root, ".claude", "worktrees", `pr-${String(pr.number)}`);
   if (deps.exists(path))
@@ -116,30 +147,116 @@ function landedOnMain(
   });
 }
 
-function conflictStop(runner: Runner, path: string, pr: PullRequest): Outcome {
-  const files = lines(
-    runner.text("git", ["-C", path, "diff", "--name-only", "--diff-filter=U"]),
+const conflictOutputLimit = 7000;
+
+function conflictHunks(runner: Runner, path: string, file: string) {
+  const hunks = runner
+    .text("git", [
+      ...["-C", path, "diff", "--cc", "--no-color", "--no-ext-diff"],
+      ...["--no-textconv", "--", file],
+    ])
+    .split(/^(?=@@@)/m)
+    .filter((part) => part.startsWith("@@@") && part.includes("\n++<<<<<<<"))
+    .join("")
+    .trimEnd();
+  if (hunks) return { file, hunks };
+  const status = runner
+    .text("git", ["-C", path, "status", "--porcelain", "--", file])
+    .slice(0, 2);
+  return {
+    file,
+    note: `${file}: no conflict hunks, git status is ${status} (origin/main's side first)`,
+  };
+}
+
+function fitHunks(
+  conflicts: readonly ReturnType<typeof conflictHunks>[],
+  room: number,
+) {
+  const headings = conflicts.map(({ file, hunks, note }) =>
+    hunks === undefined
+      ? note
+      : `${file}: cut, ${String(hunks.length)} of ${String(hunks.length)} characters shown`,
   );
-  const commit = runner
-    .text("git", ["-C", path, "log", "-1", "--format=%h %s", "REBASE_HEAD"])
-    .trim();
+  let left = room - headings.join("\n\n").length - conflicts.length;
+  if (left < 0)
+    return "All hunks were cut: the names and commits above leave no room.";
+  const shown = new Map<string, string>();
+  const shortestFirst = conflicts
+    .flatMap(({ file, hunks }) =>
+      hunks === undefined ? [] : [{ file, hunks }],
+    )
+    .sort((a, b) => a.hunks.length - b.hunks.length);
+  for (const [index, { file, hunks }] of shortestFirst.entries()) {
+    const share = Math.floor(left / (shortestFirst.length - index));
+    const part = hunks.slice(0, share);
+    left -= part.length;
+    shown.set(
+      file,
+      part === hunks
+        ? `${file}:\n${part}`
+        : `${file}: cut, ${String(part.length)} of ${String(hunks.length)} characters shown\n${part}`,
+    );
+  }
+  return conflicts
+    .map(({ file, note }) => shown.get(file) ?? note)
+    .join("\n\n");
+}
+
+function conflictStop(runner: Runner, path: string, pr: PullRequest): Outcome {
+  const git = (...args: string[]) => runner.text("git", ["-C", path, ...args]);
+  const files = git("diff", "--name-only", "--diff-filter=U", "-z")
+    .split("\0")
+    .filter(Boolean);
+  const commit = git("log", "-1", "--format=%h %s", "REBASE_HEAD").trim();
   const subject = commit.slice(commit.indexOf(" ") + 1);
   const landed = landedOnMain(runner, path, pr, subject);
-  return {
-    status: 1,
-    stderr: [
+  const onto = git("merge-base", "origin/main", "HEAD").trim();
+  const base = git("merge-base", onto, "REBASE_HEAD").trim();
+  const onMain = new Set(
+    changedFiles(runner, base, onto).map((change) => change.path),
+  );
+  const merged = changedFiles(runner, base, "REBASE_HEAD")
+    .map((change) => change.path)
+    .filter((file) => onMain.has(file) && !files.includes(file));
+  const commits = (file: string) => {
+    const touched = lines(
+      git("log", "--format=%h %s", `${base}..${onto}`, "--", file),
+    );
+    return (touched.length ? touched : ["none"])
+      .map((line) => `\n  - ${line}`)
+      .join("");
+  };
+  const before = [
+    [
       `Rebase of ${pr.headRefName} stopped in ${path} applying ${commit}.`,
       ...(landed
         ? [
             `It already landed on origin/main as ${landed}: compare the two before resolving, and run git rebase --skip there if the branch has no work main lacks.`,
           ]
         : []),
-      files.length
-        ? `Conflicted files:\n${files.map((file) => `- ${file}`).join("\n")}`
-        : "No conflicted files are left.",
-      `Resolve, git add, run git -c core.editor=true rebase --continue there, then pnpm pr:rebase ${String(pr.number)} again.`,
     ].join("\n"),
-  };
+    files.length
+      ? `Conflicted files, each with the origin/main commits since the merge base that touched it:\n${files.map((file) => `- ${file}${commits(file)}`).join("\n")}`
+      : "No conflicted files are left.",
+    `Changed on both sides up to this commit and not in conflict now (merged cleanly, or already resolved), so check them for a semantic conflict:\n${merged.map((file) => `- ${file}`).join("\n") || "- none"}`,
+  ];
+  const after = [
+    ...(files.length
+      ? [`Read a cut hunk in full with git -C ${path} diff -- <file>.`]
+      : []),
+    `Resolve, git add, run git -c core.editor=true rebase --continue there, then pnpm pr:rebase ${String(pr.number)} again.`,
+  ].join("\n");
+  const room = conflictOutputLimit - [...before, "", after].join("\n\n").length;
+  const hunks = files.length
+    ? [
+        fitHunks(
+          files.map((file) => conflictHunks(runner, path, file)),
+          room,
+        ),
+      ]
+    : [];
+  return { status: 1, stderr: [...before, ...hunks, after].join("\n\n") };
 }
 
 async function check(
@@ -291,17 +408,7 @@ export async function prRebase(
         ? undefined
         : approvedCommit(runner, path, approvedSha);
 
-    const gitPath = (name: string) =>
-      runner
-        .text("git", [
-          ...["-C", path, "rev-parse", "--path-format=absolute"],
-          ...["--git-path", name],
-        ])
-        .trim();
-    if (
-      deps.exists(gitPath("rebase-merge")) ||
-      deps.exists(gitPath("rebase-apply"))
-    )
+    if (rebaseStates.some((state) => deps.exists(gitPath(runner, path, state))))
       return conflictStop(runner, path, pr);
     if (runner.text("git", ["-C", path, "status", "--porcelain"]).trim())
       throw new Error(`${path} has uncommitted changes.`);
@@ -426,7 +533,12 @@ if (import.meta.main) {
       ? failed(new Error(usage))
       : prRebase(
           selector,
-          { runner: systemRunner, exists: existsSync, cwd: process.cwd() },
+          {
+            runner: systemRunner,
+            exists: existsSync,
+            read: (path) => readFileSync(path, "utf8"),
+            cwd: process.cwd(),
+          },
           values["guardrails-approved"],
         );
   });

@@ -1,5 +1,16 @@
-import { readFileSync } from "node:fs";
-import { expect, test } from "vitest";
+import { execFileSync } from "node:child_process";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, onTestFinished, test } from "vitest";
+import { commandRunner, type Runner } from "./lib/runner.ts";
 import { prRebase } from "./pr-rebase.ts";
 import { fakeRunner } from "./test-support/fake-runner.ts";
 
@@ -20,6 +31,9 @@ const guardrail = "scripts/commit-check.ts";
 const patch = (line: number, blob: string, added = "strict", context = "a") =>
   `diff --git a/${guardrail} b/${guardrail}\nindex ${blob}..${blob}1 100644\n--- a/${guardrail}\n+++ b/${guardrail}\n@@ -${String(line)} +${String(line)},2 @@ function near${String(line)}() {\n ${context}\n+${added}\n`;
 
+const conflictHunk = (text: string) =>
+  `diff --cc file\n--- a/file\n+++ b/file\n@@@ -1,1 -1,1 +1,5 @@@\n++<<<<<<< HEAD\n +${text}\n++=======\n+ theirs\n++>>>>>>> 71078d6\n`;
+
 const failedRun = (output = "") => ({ status: 1, output });
 
 interface Setup {
@@ -39,6 +53,7 @@ interface Setup {
   push?: { status: number; output: string };
   restore?: { status: number; output: string };
   patches?: Record<string, Record<string, string>>;
+  hunks?: Record<string, string>;
 }
 
 function setup(options: Setup = {}) {
@@ -97,6 +112,12 @@ function setup(options: Setup = {}) {
       ({ line }) =>
         line.includes("d".repeat(7)) ? `${approved}\n` : failedRun("unknown"),
     ],
+    [`merge-base ${onMain.slice(0, 39)}H REBASE_HEAD`, `${"f".repeat(40)}\n`],
+    ["log --format=%h %s ffff", "1234567 docs(#3): reword (#4)\n"],
+    [
+      "diff --cc",
+      ({ args }) => options.hunks?.[args.at(-1) ?? ""] ?? conflictHunk("one"),
+    ],
     [
       "merge-base origin/main",
       ({ args }) => `${onMain.slice(0, 39)}${args.at(-1)?.[0] ?? ""}\n`,
@@ -116,7 +137,12 @@ function setup(options: Setup = {}) {
         return options.patches?.[commit]?.[path] ?? "";
       },
     ],
-    ["diff --name-only --diff-filter=U", "docs/spec/README.md\n"],
+    [
+      "diff --name-only --diff-filter=U",
+      Object.keys(options.hunks ?? { "docs/spec/README.md": "" })
+        .map((path) => `${path}\0`)
+        .join(""),
+    ],
     [
       "log -1 --format=%h %s REBASE_HEAD",
       `71078d6 ${options.applying ?? "feat(#7): one"}\n`,
@@ -149,6 +175,7 @@ const deps = (
   runner,
   cwd: root,
   exists: (path: string) => mid && path.endsWith("rebase-merge"),
+  read: () => "",
 });
 
 const lines = <T extends { line: string }>(calls: T[], part: string) =>
@@ -326,6 +353,132 @@ test("refuses a local branch whose commits differ from the PR's", async () => {
   expect(outcome.status).toBe(1);
   expect(outcome.stderr).toContain("commits differ from the PR's");
   expect(lines(calls, "rebase origin/main")).toHaveLength(0);
+});
+
+test("a conflict stop prints each file's commits and hunks and the files both sides changed (spawns git)", async () => {
+  const repo = realpathSync(mkdtempSync(join(tmpdir(), "bloom-pr-rebase-")));
+  onTestFinished(() => {
+    rmSync(repo, { recursive: true, force: true });
+  });
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: repo, encoding: "utf8", stdio: "pipe" });
+  const commit = (subject: string, files: Record<string, string | null>) => {
+    for (const [name, text] of Object.entries(files))
+      if (text === null) rmSync(join(repo, name));
+      else writeFileSync(join(repo, name), text);
+    git("add", "-A");
+    git("commit", "-qm", subject);
+  };
+  const middle = "2\n3\n4\n5\n6\n7\n8\n";
+  git("init", "-qb", "main");
+  git("config", "user.name", "Test");
+  git("config", "user.email", "test@example.com");
+  git("config", "commit.gpgsign", "false");
+  git("config", "core.hooksPath", "/dev/null");
+  commit("chore: before", {
+    "both.txt": "old\n",
+    "clean.txt": `1\n${middle}9\n`,
+    "gone.txt": "old\n",
+  });
+  git("switch", "-qc", branch);
+  commit(title, {
+    "both.txt": "from the PR\n",
+    "clean.txt": `1\n${middle}nine\n`,
+    "gone.txt": "kept by the PR\n",
+    "only-pr.txt": "x\n",
+  });
+  const head = git("rev-parse", "HEAD").trim();
+  git("switch", "-q", "main");
+  commit("fix(#1): both (#2)", { "both.txt": "from main\n" });
+  commit("fix(#3): clean (#4)", {
+    "clean.txt": `one\n${middle}9\n`,
+    "only-main.txt": "x\n",
+  });
+  commit("fix(#5): drop gone (#6)", { "gone.txt": null });
+  git("update-ref", "refs/remotes/origin/main", "main");
+  git("switch", "-q", branch);
+
+  const real = commandRunner(repo);
+  const runner: Runner = {
+    ...real,
+    text(command, args, input) {
+      if (command === "gh")
+        return JSON.stringify({
+          ...{ number: 7, url, state: "OPEN", isCrossRepository: false, title },
+          ...{ baseRefName: "main", headRefName: branch, headRefOid: head },
+          body: evidenceBody,
+        });
+      return args.includes("fetch") ? "" : real.text(command, args, input);
+    },
+  };
+  const stop = () =>
+    prRebase("7", {
+      ...{ runner, exists: existsSync, cwd: repo },
+      read: (path) => readFileSync(path, "utf8"),
+    });
+
+  const outcome = await stop();
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr).toMatch(
+    /- both\.txt\n {2}- \w+ fix\(#1\): both \(#2\)\n- gone\.txt\n {2}- \w+ fix\(#5\): drop gone \(#6\)\n/,
+  );
+  expect(outcome.stderr).toMatch(
+    /<<<<<<< .*\n.*from main\n.*=======\n.*from the PR\n.*>>>>>>> /,
+  );
+  expect(outcome.stderr).toContain(
+    "gone.txt: no conflict hunks, git status is DU",
+  );
+  expect(outcome.stderr).toMatch(/semantic conflict:\n- clean\.txt\n\n/);
+  expect(outcome.stderr).not.toContain("only-");
+
+  const later = git("commit-tree", "-p", "main", "-m", "later", "main^{tree}");
+  git("update-ref", "refs/remotes/origin/main", later.trim());
+
+  expect(await stop()).toEqual(outcome);
+});
+
+test("a conflict stop with long hunks prints at most 7,000 characters and names what it cut", async () => {
+  const { runner } = setup({
+    based: false,
+    rebase: failedRun("CONFLICT"),
+    hunks: {
+      "long.md": conflictHunk("l".repeat(9000)),
+      "short.md": conflictHunk("brief"),
+      "wide.md": conflictHunk("w\n".repeat(9000)),
+    },
+  });
+
+  const { stderr = "" } = await prRebase("7", deps(runner));
+
+  expect(stderr.length).toBeLessThanOrEqual(7000);
+  expect(stderr.length).toBeGreaterThan(6500);
+  expect(stderr).toMatch(/long\.md: cut, \d+ of 9\d+ characters shown/);
+  expect(stderr).toMatch(/wide\.md: cut, \d+ of 18\d+ characters shown/);
+  expect(stderr).not.toContain("short.md: cut");
+  expect(stderr).toContain("+brief");
+  expect(stderr.match(/- 1234567 docs\(#3\): reword \(#4\)/g)).toHaveLength(3);
+  expect(stderr).toContain("pnpm pr:rebase 7 again");
+});
+
+test("a conflict stop keeps every file name and commit when they leave no room for hunks", async () => {
+  const names = Array.from(
+    { length: 60 },
+    (_, index) => `docs/${"n".repeat(80)}-${String(index)}.md`,
+  );
+  const { runner } = setup({
+    based: false,
+    rebase: failedRun("CONFLICT"),
+    hunks: Object.fromEntries(names.map((name) => [name, conflictHunk("x")])),
+  });
+
+  const { stderr = "" } = await prRebase("7", deps(runner));
+
+  for (const name of names)
+    expect(stderr).toContain(`- ${name}\n  - 1234567 docs(#3): reword (#4)`);
+  expect(stderr).toContain("All hunks were cut");
+  expect(stderr).not.toContain("<<<<<<<");
+  expect(stderr).toContain("pnpm pr:rebase 7 again");
 });
 
 const stacked = {
