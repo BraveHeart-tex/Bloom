@@ -25,9 +25,22 @@ function body({
   ].join("\n");
 }
 
-function handoff(pr: { title: string; body: string }) {
+const sizeRoutes = (net: number): Parameters<typeof fakeRunner>[0] => [
+  ["git merge-base origin/main HEAD", "m0\n"],
+  [
+    "git diff --numstat",
+    [
+      `${String(net + 5)}\t5\tscripts/x.ts`,
+      "900\t0\tscripts/x.test.ts",
+      "",
+    ].join("\0"),
+  ],
+];
+
+function handoff(pr: { title: string; body: string }, net = 25) {
   const fake = fakeRunner([
     ["git rev-parse HEAD", `${head}\n`],
+    ...sizeRoutes(net),
     ...projectRoutes,
   ]);
   return { outcome: validateHandoff(pr, fake.runner), calls: fake.calls };
@@ -38,7 +51,8 @@ test("accepts a valid title and body and sets the issue's Status In Review", () 
 
   expect(outcome).toEqual({
     status: 0,
-    stdout: "PR title and evidence validated. #73 Status set to In Review.",
+    stdout:
+      "PR title and evidence validated. #73 Status set to In Review.\nNet source lines (limit 400): 25",
   });
   expect(calls.find((call) => call.line.includes("item-edit"))?.line).toContain(
     "--single-select-option-id option-review",
@@ -187,13 +201,50 @@ test("does not count prose that mentions fixing an issue as a closing keyword", 
   expect(outcome.status).toBe(0);
 });
 
+const oversized =
+  "Net source lines (limit 400): 401. Split the PR, or add a `Size exception: <reason>` line to the description.";
+
+test("accepts a PR at the size limit", () => {
+  const { outcome } = handoff({ title, body: body() }, 400);
+
+  expect(outcome.status).toBe(0);
+  expect(outcome.stdout).toContain("Net source lines (limit 400): 400");
+});
+
+test.each([
+  { name: "no exception", before: "" },
+  { name: "an exception without a reason", before: "Size exception:  " },
+  {
+    name: "an exception whose reason is on the next line",
+    before: "Size exception:\nOne atomic migration.",
+  },
+])(
+  "rejects a PR over the size limit with $name and leaves the Status alone",
+  ({ before }) => {
+    const { outcome, calls } = handoff({ title, body: body({ before }) }, 401);
+
+    expect(outcome).toEqual({ status: 1, stderr: oversized });
+    expect(calls.some((call) => call.line.includes("item-edit"))).toBe(false);
+  },
+);
+
+test("accepts a PR over the size limit whose exception has a reason", () => {
+  const { outcome } = handoff(
+    { title, body: body({ before: "Size exception: one atomic migration." }) },
+    401,
+  );
+
+  expect(outcome.status).toBe(0);
+  expect(outcome.stdout).toContain("Net source lines (limit 400): 401");
+});
+
 describe("--maintenance", () => {
   const maintenanceTitle = "chore(#84): add pnpm worktree";
   const maintenanceBody =
     "Ports the helper.\n\nMaintenance under #84, which stays open.\n";
 
-  function maintenance(pr: { title: string; body: string }) {
-    const fake = fakeRunner([]);
+  function maintenance(pr: { title: string; body: string }, net = 25) {
+    const fake = fakeRunner(sizeRoutes(net));
     return {
       outcome: validateHandoff(pr, fake.runner, { maintenance: true }),
       calls: fake.calls,
@@ -209,9 +260,18 @@ describe("--maintenance", () => {
     expect(outcome).toEqual({
       status: 0,
       stdout:
-        "Maintenance PR title and body validated. #84 stays open; no Status changed.",
+        "Maintenance PR title and body validated. #84 stays open; no Status changed.\nNet source lines (limit 400): 25",
     });
-    expect(calls).toEqual([]);
+    expect(calls.filter((call) => call.command !== "git")).toEqual([]);
+  });
+
+  test("refuses a PR over the size limit", () => {
+    const pr = { title: maintenanceTitle, body: maintenanceBody };
+
+    expect(maintenance(pr, 401).outcome).toEqual({
+      status: 1,
+      stderr: oversized,
+    });
   });
 
   test.each([

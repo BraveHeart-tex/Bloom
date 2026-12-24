@@ -1,4 +1,10 @@
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
+import {
+  type ChangedFile,
+  fileKind,
+  NET_SOURCE_LIMIT,
+  netSourceLines,
+} from "./lib/pr-size.ts";
 import { repo } from "./lib/project.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 
@@ -7,31 +13,13 @@ const usage = `Usage: pnpm pr:context <pr number|url|branch>
 
 Prints what a pull request review reads first: the PR's title, state, head commit and check
 conclusions; each changed file's +/- with its kind (source, test, docs or excluded) and the net
-source lines the ~400-line split rule counts; the linked issue (\`Complete Bloom issue: #<n>\`)
+source lines the ~${String(NET_SOURCE_LIMIT)}-line split rule counts; the linked issue (\`Complete Bloom issue: #<n>\`)
 with its body; the PR description; and the command that prints the diff.
 
 --diff prints the diff alone, limited to the named files or folders if any, without excluded
 files, which are named instead. A path that matches no changed file fails. Excluded:
 pnpm-lock.yaml, dist/, *.snap, scripts/fixtures/ and generated
 apps/api/worker-configuration.d.ts.`;
-
-const EXCLUDED = [
-  /(^|\/)pnpm-lock\.yaml$/,
-  /(^|\/)dist\//,
-  /\.snap$/,
-  /^scripts\/fixtures\//,
-  /^apps\/api\/worker-configuration\.d\.ts$/,
-];
-const TEST = [/\.test\.tsx?$/, /(^|\/)test-support\//, /^tests\//];
-
-type Kind = "source" | "test" | "docs" | "excluded";
-
-function fileKind(path: string): Kind {
-  if (EXCLUDED.some((pattern) => pattern.test(path))) return "excluded";
-  if (TEST.some((pattern) => pattern.test(path))) return "test";
-  if (path.endsWith(".md")) return "docs";
-  return "source";
-}
 
 interface Check {
   name?: string;
@@ -68,7 +56,7 @@ interface PullRequest {
   url: string;
   headRefOid: string;
   body: string;
-  files: { path: string; additions: number; deletions: number }[];
+  files: ChangedFile[];
   statusCheckRollup: Check[];
 }
 
@@ -79,13 +67,13 @@ interface Issue {
 }
 
 function filesSection(files: PullRequest["files"]) {
-  let net = 0;
-  const lines = files.map(({ path, additions, deletions }) => {
-    const kind = fileKind(path);
-    if (kind === "source") net += additions - deletions;
-    return `${kind.padEnd(8)} +${String(additions)} -${String(deletions)} ${path}`;
-  });
-  return [...lines, `Net source lines (split rule ~400): ${String(net)}`];
+  return [
+    ...files.map(
+      ({ path, additions, deletions }) =>
+        `${fileKind(path).padEnd(8)} +${String(additions)} -${String(deletions)} ${path}`,
+    ),
+    `Net source lines (split rule ~${String(NET_SOURCE_LIMIT)}): ${String(netSourceLines(files))}`,
+  ];
 }
 
 const covers = (named: string, path: string) =>

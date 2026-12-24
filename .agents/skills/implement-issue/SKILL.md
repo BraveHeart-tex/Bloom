@@ -40,12 +40,18 @@ Work **lean** throughout:
    _Done when_ the script exits 0, the title is stated and `base` is saved.
 
 2. **Check the shape.** Before reading code, check the issue against
-   [shape](../../../docs/agents/tickets.md#shape). If it bundles independently shippable
-   outcomes or will not fit one context window: stop, propose a split by layer, and ask. On
-   approval, rescope per [changing scope](../../../docs/agents/tickets.md#changing-scope).
+   [shape](../../../docs/agents/tickets.md#shape). Estimate the net source lines (added minus
+   deleted, without tests, docs, lockfile and generated files) of each acceptance criterion and
+   state the estimates with their total. If the issue bundles independently shippable outcomes,
+   will not fit one context window or totals over 400 lines: stop, propose a split by layer,
+   and ask. On approval, rescope per
+   [changing scope](../../../docs/agents/tickets.md#changing-scope). Scope the user adds, in the
+   invocation or later, reopens this step: estimate the issue and the additions together. Asking
+   for an addition does not approve the oversized whole.
    A design ticket (title `Design: …`) continues in
    [design-ticket](../design-ticket/SKILL.md) from its step 2 with this `issue.json` and `base`.
-   _Done when_ the issue is one tracer bullet, or the user approved building it as it is.
+   _Done when_ the estimate is stated and the issue is one tracer bullet of at most 400 lines,
+   or the user, shown the estimate, approved building it as it is.
 
 3. **Find the owner and its rules.** Read the files the issue's `## Read` section names, else
    find the owning code with `rg`. Open every spec section, ADR and gate record the issue

@@ -2,6 +2,11 @@ import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { evidenceRange } from "./lib/evidence.ts";
+import {
+  changedFiles,
+  NET_SOURCE_LIMIT,
+  netSourceLines,
+} from "./lib/pr-size.ts";
 import { MAINTENANCE, setStatus } from "./lib/project.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 
@@ -10,16 +15,19 @@ const usage = `Usage: pnpm pr:evidence --title <PR title> --body-file <path> [--
 Validates a PR title and body before \`gh pr create\` (ADR 0010): exactly one
 \`Complete Bloom issue: #<n>\` line, a nonempty \`## Evidence\` section whose \`Head commit:\` line
 names the local HEAD, no TODO, no closing keywords and no attribution lines. Evidence entries are
-issue comments (docs/agents/evidence.md); the section links them. On success sets the issue's
-Bloom Project Status to In Review.
+issue comments (docs/agents/evidence.md); the section links them. Prints the net source lines
+from the merge base with origin/main, counted as \`pnpm pr:context\` does, and fails above
+${String(NET_SOURCE_LIMIT)} unless the body has a \`Size exception: <reason>\` line. On success sets the issue's Bloom
+Project Status to In Review.
 
   --maintenance   a PR under the pinned maintenance issue (#${String(MAINTENANCE)}), which never closes: the
                   title names (#${String(MAINTENANCE)}), the body has no completion line and needs no
-                  Evidence section, and no Status changes. The TODO, closing keyword and
-                  attribution checks still apply.`;
+                  Evidence section, and no Status changes. The TODO, closing keyword,
+                  attribution and size checks still apply.`;
 
 const COMPLETION = /^Complete Bloom issue: #([1-9]\d*)$/;
 const CANDIDATE = /^\s*complete\s+bloom\s+issue\b/i;
+const SIZE_EXCEPTION = /^Size exception:[ \t]*\S/;
 const CLOSING_KEYWORD_REFERENCE =
   /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:[\w.-]+\/[\w.-]+#\d+|#\d+|https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+)/i;
 const ATTRIBUTION =
@@ -99,6 +107,19 @@ function check({ title, body }: { title: string; body: string }, head: string) {
   return declared;
 }
 
+function checkSize(body: string, runner: Runner) {
+  const net = netSourceLines(changedFiles(runner));
+  const count = `Net source lines (limit ${String(NET_SOURCE_LIMIT)}): ${String(net)}`;
+  const excepted = body
+    .split(/\r?\n/)
+    .some((line) => SIZE_EXCEPTION.test(line));
+  return net > NET_SOURCE_LIMIT && !excepted
+    ? {
+        defect: `${count}. Split the PR, or add a \`Size exception: <reason>\` line to the description.`,
+      }
+    : { count };
+}
+
 export function validateHandoff(
   pr: { title: string; body: string },
   runner: Runner,
@@ -107,20 +128,23 @@ export function validateHandoff(
   try {
     if (maintenance) {
       const defect = checkMaintenance(pr);
-      return defect
-        ? { status: 1, stderr: defect }
-        : {
-            status: 0,
-            stdout: `Maintenance PR title and body validated. #${String(MAINTENANCE)} stays open; no Status changed.`,
-          };
+      if (defect) return { status: 1, stderr: defect };
+      const size = checkSize(pr.body, runner);
+      if ("defect" in size) return { status: 1, stderr: size.defect };
+      return {
+        status: 0,
+        stdout: `Maintenance PR title and body validated. #${String(MAINTENANCE)} stays open; no Status changed.\n${size.count}`,
+      };
     }
     const head = runner.text("git", ["rev-parse", "HEAD"]).trim();
     const result = check(pr, head);
     if ("defect" in result) return { status: 1, stderr: result.defect };
+    const size = checkSize(pr.body, runner);
+    if ("defect" in size) return { status: 1, stderr: size.defect };
     setStatus(runner, result.issue, "In Review");
     return {
       status: 0,
-      stdout: `PR title and evidence validated. #${String(result.issue)} Status set to In Review.`,
+      stdout: `PR title and evidence validated. #${String(result.issue)} Status set to In Review.\n${size.count}`,
     };
   } catch (error) {
     return failed(error);
