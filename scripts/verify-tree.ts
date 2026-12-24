@@ -6,24 +6,26 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
-  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
+import { commandRunner } from "./lib/runner.ts";
+import { selectMode } from "./verify-mode.ts";
 
-const usage = `Usage: node scripts/verify-tree.ts <start | pass | push>
+const usage = `Usage: node scripts/verify-tree.ts push
 
-Ties a push to a passing pnpm verify on the same files. package.json runs start before and pass
-after \`pnpm verify\`, and the pre-push hook runs push.
-
-  start   note the working tree \`pnpm verify\` is about to check
-  pass    record that tree as passed, or exit 1 when a file changed while verify ran
-  push    read the pre-push ref lines on stdin and exit 1 for a commit whose tree has no
-          recorded pass; a deleted ref and a commit already on a remote need none
+Ties a push to a passing pnpm verify or pnpm verify:markdown on the same files. Both record the
+tree they checked. The pre-push hook runs push, which reads the ref lines on stdin and exits 1 for
+a commit whose tree has neither a full pass, nor a Markdown pass while the commit's diff from its
+merge base with origin/main selects Markdown mode (pnpm verify:mode). A deleted ref and a commit
+already on a remote need no pass.
 
 A tree is every file git tracks or would add, so verifying before committing counts. Passes are
 kept in the git directory and shared by the repository's worktrees.`;
+
+const recipes = { full: "pnpm verify", markdown: "pnpm verify:markdown" };
+type Mode = keyof typeof recipes;
 
 function git(cwd: string, args: readonly string[], index?: string) {
   return execFileSync("git", args, {
@@ -39,11 +41,11 @@ function git(cwd: string, args: readonly string[], index?: string) {
 const gitPath = (cwd: string, args: readonly string[]) =>
   git(cwd, ["rev-parse", "--path-format=absolute", ...args]);
 
-const startedFile = (cwd: string) =>
-  gitPath(cwd, ["--git-path", "bloom-verify-started"]);
-
-const passedFile = (cwd: string) =>
-  join(gitPath(cwd, ["--git-common-dir"]), "bloom-verify-passed");
+const passedFile = (cwd: string, mode: Mode) =>
+  join(
+    gitPath(cwd, ["--git-common-dir"]),
+    mode === "full" ? "bloom-verify-passed" : "bloom-verify-passed-markdown",
+  );
 
 function workingTree(cwd: string) {
   const root = gitPath(cwd, ["--show-toplevel"]);
@@ -59,60 +61,74 @@ function workingTree(cwd: string) {
   }
 }
 
-export function startVerify(cwd: string): Outcome {
-  writeFileSync(startedFile(cwd), workingTree(cwd));
-  return { status: 0 };
-}
-
-export function passVerify(cwd: string): Outcome {
+export function recordVerify(
+  cwd: string,
+  mode: Mode,
+  check: () => number,
+): Outcome {
   const tree = workingTree(cwd);
-  if (readFileSync(startedFile(cwd), "utf8") !== tree) {
+  const status = check();
+  if (status !== 0) return { status };
+  const recipe = recipes[mode];
+  if (workingTree(cwd) !== tree) {
     return failed(
       new Error(
-        "Files changed while pnpm verify ran, so this pass does not count. Run pnpm verify again with no edits in progress.",
+        `Files changed while ${recipe} ran, so this pass does not count. Run ${recipe} again with no edits in progress.`,
       ),
     );
   }
-  appendFileSync(passedFile(cwd), `${tree}\n`);
-  return { status: 0, stdout: `pnpm verify passed for tree ${tree}.` };
+  appendFileSync(passedFile(cwd, mode), `${tree}\n`);
+  return { status: 0, stdout: `${recipe} passed for tree ${tree}.` };
+}
+
+function passes(cwd: string, mode: Mode) {
+  const file = passedFile(cwd, mode);
+  return new Set(
+    existsSync(file) ? readFileSync(file, "utf8").split("\n") : [],
+  );
+}
+
+function pushMode(sha: string, cwd: string) {
+  let base: string | undefined;
+  try {
+    base = git(cwd, ["rev-parse", "--verify", "refs/remotes/origin/main"]);
+  } catch {
+    base = undefined;
+  }
+  return selectMode(
+    { event: "pull_request", base, head: sha },
+    commandRunner(cwd),
+  );
 }
 
 export function checkPush(refs: string, cwd: string): Outcome {
-  const passed = new Set(
-    existsSync(passedFile(cwd))
-      ? readFileSync(passedFile(cwd), "utf8").split("\n")
-      : [],
-  );
-  const unverified = refs
+  const full = passes(cwd, "full");
+  const markdown = passes(cwd, "markdown");
+  const problems = refs
     .split("\n")
     .flatMap((line) => line.split(" ")[1] ?? [])
     .filter((sha) => !/^0+$/.test(sha))
     .filter(
       (sha) => git(cwd, ["rev-list", "-1", sha, "--not", "--remotes"]) !== "",
     )
-    .filter((sha) => !passed.has(git(cwd, ["rev-parse", `${sha}^{tree}`])));
-  return unverified.length === 0
+    .flatMap((sha) => {
+      const tree = git(cwd, ["rev-parse", `${sha}^{tree}`]);
+      if (full.has(tree)) return [];
+      const { mode, reason } = pushMode(sha, cwd);
+      if (mode === "markdown" && markdown.has(tree)) return [];
+      return [
+        `Push refused: ${recipes[mode]} has not passed on the files in ${sha.slice(0, 12)}, which needs it (${reason}). Run ${recipes[mode]} on that commit and push once it exits 0.`,
+      ];
+    });
+  return problems.length === 0
     ? { status: 0 }
-    : failed(
-        new Error(
-          `Push refused: pnpm verify has not passed on the files in ${unverified.map((sha) => sha.slice(0, 12)).join(", ")}. Run pnpm verify on that commit and push once it exits 0.`,
-        ),
-      );
+    : failed(new Error(problems.join("\n")));
 }
 
 if (import.meta.main) {
-  await runCli(usage, ([mode]) => {
-    const cwd = process.cwd();
-    switch (mode) {
-      case "start":
-        return startVerify(cwd);
-      case "pass":
-        return passVerify(cwd);
-      case "push":
-        return checkPush(readFileSync(0, "utf8"), cwd);
-      case undefined:
-      default:
-        return failed(new Error(usage));
-    }
-  });
+  await runCli(usage, ([mode, ...rest]) =>
+    mode === "push" && rest.length === 0
+      ? checkPush(readFileSync(0, "utf8"), process.cwd())
+      : failed(new Error(usage)),
+  );
 }

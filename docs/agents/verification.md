@@ -24,7 +24,9 @@ rejects a direct push and requires `Merge check`, so a change is checked before 
 2. **Before every push**, run `pnpm verify` on the final tree, with no edits in progress, and
    push only on exit 0. Run it as a whole command: a trailing `echo` or `tail` replaces its exit
    code. A pass records the tree it checked, and the `pre-push` hook refuses a commit whose tree
-   has none; it is a local safeguard, CI is the gate. An environment blocker is not a pass: report the blocked check and do
+   has none; it is a local safeguard, CI is the gate. When the commit's whole diff from its merge
+   base with `origin/main` selects [Markdown mode](#verify-modes), `pnpm verify:markdown` is
+   enough. An environment blocker is not a pass: report the blocked check and do
    not push. Check the branch's commit messages with `pnpm commit:check origin/main HEAD`.
 
 3. **Push the branch** and open or update its pull request ([handoff](#handoff)). Never push
@@ -59,8 +61,8 @@ judge an edit to the check itself, so the maintainer reviews it in the session t
 - `scripts/seeds/`
 - the checks that `pnpm verify` and CI run, each with its test (`scripts/<check>.ts` and
   `scripts/<check>.test.ts`): `artifact-check`, `bundle-check`, `commit-check`, `deploy-guard`,
-  `links-check`, `merge-check`, `outbound-check`, `types-check`, `verify-mode`, `verify-seeds`
-  and `verify-tree`
+  `links-check`, `merge-check`, `outbound-check`, `types-check`, `verify` (the steps of
+  `pnpm verify`), `verify-markdown`, `verify-mode`, `verify-seeds` and `verify-tree`
 - the other guardrail tests: `scripts/commitlint.test.ts`, `scripts/dependency-policy.test.ts`,
   `scripts/eslint-boundaries.test.ts`, `scripts/eslint-no-comments.test.ts` and
   `scripts/test-budget.test.ts`
@@ -203,6 +205,13 @@ job publishes it:
   failure, and every run that is not a `pull_request`, so every push to `main` verifies in
   full, and so does the `deploy` workflow's call of `verify.yml`
   ([deployment](../deployment.md#pipeline)).
+
+`pnpm verify:markdown` runs the `Markdown checks` steps locally and records a Markdown pass for the
+tree, apart from the full passes of `pnpm verify`. The `pre-push` hook classifies each pushed
+commit's diff from its merge base with the local `origin/main` by the same rule as CI, and accepts a
+Markdown pass only in Markdown mode. A diff in full mode, or one it cannot classify, such as with no
+`origin/main`, needs a full pass. A branch stacked on unmerged code is in full mode.
+`scripts/verify-markdown.test.ts` fails when the recipe's steps differ from the job's.
 
 A Markdown file that a build, test or lint step reads leaves the allowlist in the same change
 that starts reading it. A check that runs in both modes, such as `pnpm links:check`, is the
