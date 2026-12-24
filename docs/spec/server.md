@@ -2,7 +2,7 @@
 
 ### Server API contract
 
-Operations (all JSON, strict schemas, body-size limits, rate limits, same-origin Origin/CSRF checks, `no-store` on sensitive responses, safe error codes only, never another account's data):
+Operations (all JSON over `POST`, strict schemas, body-size limits, rate limits, same-origin Origin/CSRF checks, `no-store` on sensitive responses, safe error codes only, never another account's data):
 
 | Operation | Auth | Contract |
 | --- | --- | --- |
@@ -18,6 +18,8 @@ Operations (all JSON, strict schemas, body-size limits, rate limits, same-origin
 | Delete reminder data | Session or cleanup capability | Remove route, instructions and control metadata; keep eligibility; idempotent acknowledgement |
 
 Sign-in start and callback are the only operations reached by page navigation instead of JSON. `state`, `nonce` and PKCE protect them in place of the Origin check. They accept no return address from the request.
+
+Session status (`/api/session/status`) and sign-out (`/api/session/sign-out`) take an empty JSON object. Status answers `signed-in` with the account ID and canonical email, `signed-out`, or `revoked` for a live session whose account lost access. A failed JSON operation answers `{ "error": "<code>" }`.
 
 Instruction fields only: opaque ID, account, device epoch, schedule revision, UTC due instant, UTC expiry, template ID, bounded template parameters, attempt count, lease. No period history, observations, forecast distributions, broad context, preferences, local time or zone.
 
@@ -35,4 +37,4 @@ No generic record CRUD, health search, arbitrary forwarding, caller-supplied cal
 
 ### Retention and operator access
 
-Implement the [architecture retention table](../architecture/README.md#backend-data-access-and-retention) as the proposed policy: sessions ≤ 24 h (expired swept within 1 h); instructions removed on success/cancel/replace, terminal rows purged within 1 h; route/control leases expire within 61 days of last authorized refresh; dedupe receipts ≤ 24 h; safe operational events ≤ 7 days; no schedule archive. Sweeper runs on Cron with failure alerting. Restored server database starts with delivery disabled and invalidates routes/sessions. D1 console/export restricted to the MFA-protected deployment administrator; no support/admin read UI. Provider-side retention (Access logs, Cloudflare metadata, D1 Time Travel, Firebase installation deletion) is inventoried under R1 and never presented as immediate erasure.
+Implement the [architecture retention table](../architecture/README.md#backend-data-access-and-retention) as the proposed policy: sessions ≤ 7 days (expired swept within 1 h); instructions removed on success/cancel/replace, terminal rows purged within 1 h; route/control leases expire within 61 days of last authorized refresh; dedupe receipts ≤ 24 h; safe operational events ≤ 7 days; no schedule archive. Sweeper runs on Cron with failure alerting. Restored server database starts with delivery disabled and invalidates routes/sessions. D1 console/export restricted to the MFA-protected deployment administrator; no support/admin read UI. Provider-side retention (Access logs, Cloudflare metadata, D1 Time Travel, Firebase installation deletion) is inventoried under R1 and never presented as immediate erasure.

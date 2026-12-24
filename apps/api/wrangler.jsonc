@@ -11,6 +11,7 @@
     "binding": "ASSETS",
     "run_worker_first": true,
   },
+  "triggers": { "crons": ["*/15 * * * *"] },
   "env": {
     "dev": {
       "name": "bloom-dev",
@@ -24,6 +25,13 @@
           "migrations_dir": "migrations",
         },
       ],
+      "ratelimits": [
+        {
+          "name": "RATE_LIMITER",
+          "namespace_id": "2401",
+          "simple": { "limit": 30, "period": 60 },
+        },
+      ],
     },
     "prod": {
       "name": "bloom-prod",
@@ -35,6 +43,13 @@
           "database_name": "bloom-prod",
           "database_id": "af54d8c2-e6a0-4dfb-8269-083f81d3f1cc",
           "migrations_dir": "migrations",
+        },
+      ],
+      "ratelimits": [
+        {
+          "name": "RATE_LIMITER",
+          "namespace_id": "2402",
+          "simple": { "limit": 30, "period": 60 },
         },
       ],
     },
