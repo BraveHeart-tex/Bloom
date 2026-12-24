@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { prContext } from "./pr-context.ts";
+import { prContext, prDiff } from "./pr-context.ts";
 import { fakeRunner } from "./test-support/fake-runner.ts";
 
 const url = "https://github.com/BraveHeart-tex/Bloom/pull/7";
@@ -42,19 +42,21 @@ function pr(body: string) {
   });
 }
 
+const sourceDiff =
+  "diff --git a/apps/web/src/x.ts b/apps/web/src/x.ts\n+export const x = 1;";
+const docsDiff =
+  "diff --git a/docs/spec/README.md b/docs/spec/README.md\n+A rule.";
 const diff = [
-  "diff --git a/apps/web/src/x.ts b/apps/web/src/x.ts",
-  "+export const x = 1;",
+  sourceDiff,
   "diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml",
   "+  lock: bulk",
-  "diff --git a/docs/spec/README.md b/docs/spec/README.md",
-  "+A rule.",
+  docsDiff,
   "",
 ].join("\n");
 
-test("prints each check's latest run, file kinds, net source lines, the linked issue, the description and the diff without excluded files", () => {
+test("prints each check's latest run, file kinds, net source lines, the linked issue, the description and the command for the diff, without fetching it", () => {
   const body = "Complete Bloom issue: #73\n\n## Evidence\n\nHead commit: x\n";
-  const { runner } = fakeRunner([
+  const { runner, calls } = fakeRunner([
     ["gh pr view 7", pr(body)],
     [
       "gh issue view 73",
@@ -64,7 +66,6 @@ test("prints each check's latest run, file kinds, net source lines, the linked i
         body: "## Acceptance criteria\n- [ ] x works\n",
       }),
     ],
-    ["gh pr diff 7", diff],
   ]);
 
   const outcome = prContext("7", runner);
@@ -97,22 +98,48 @@ test("prints each check's latest run, file kinds, net source lines, the linked i
       "",
       body.trim(),
       "",
-      "## Diff",
-      "Omitted: pnpm-lock.yaml",
-      "",
-      "diff --git a/apps/web/src/x.ts b/apps/web/src/x.ts",
-      "+export const x = 1;",
-      "diff --git a/docs/spec/README.md b/docs/spec/README.md",
-      "+A rule.",
+      "Diff, limited to any files or folders added at the end: pnpm -s pr:context 7 --diff",
     ].join("\n"),
   );
+  expect(calls.some((call) => call.line.includes("pr diff"))).toBe(false);
+});
+
+test.each([
+  {
+    name: "every diff that is not excluded without paths",
+    paths: [],
+    expected: ["Omitted: pnpm-lock.yaml", "", sourceDiff, docsDiff],
+  },
+  {
+    name: "one named file",
+    paths: ["apps/web/src/x.ts"],
+    expected: [sourceDiff],
+  },
+  {
+    name: "a folder, with or without its trailing slash, and an excluded file",
+    paths: ["docs/", "apps/web", "pnpm-lock.yaml"],
+    expected: ["Omitted: pnpm-lock.yaml", "", sourceDiff, docsDiff],
+  },
+])("--diff prints $name", ({ paths, expected }) => {
+  const { runner } = fakeRunner([["gh pr diff 7", diff]]);
+
+  expect(prDiff("7", paths, runner)).toEqual({
+    status: 0,
+    stdout: expected.join("\n"),
+  });
+});
+
+test("--diff fails naming each path that matches no changed file", () => {
+  const { runner } = fakeRunner([["gh pr diff 7", diff]]);
+
+  expect(prDiff("7", ["docs", "apps/web/src/x", "packages"], runner)).toEqual({
+    status: 1,
+    stderr: "No changed file matches: apps/web/src/x, packages",
+  });
 });
 
 test("says so when the description links no issue", () => {
-  const { runner, calls } = fakeRunner([
-    ["gh pr view 7", pr("No link here.")],
-    ["gh pr diff 7", ""],
-  ]);
+  const { runner, calls } = fakeRunner([["gh pr view 7", pr("No link here.")]]);
 
   expect(prContext("7", runner).stdout).toContain(
     "## Issue\nNo `Complete Bloom issue: #<n>` line in the description.",
