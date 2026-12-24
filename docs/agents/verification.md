@@ -80,6 +80,9 @@ the review, because the check runs the PR's own code. `scripts/commit-check.ts` 
 copy of this list, so change both together. The ruleset is not a file, so only the review covers
 it.
 
+Run `pnpm verify:seeds --step <step>` after changing that step's command, config, check script or
+seed, and a full `pnpm verify:seeds` for O1 evidence before release.
+
 ## Handoff
 
 1. **Branch** from current `origin/main`, never work on `main`. Commit per
@@ -169,12 +172,10 @@ job publishes it:
 A Markdown file that a build, test or lint step reads leaves the allowlist in the same change
 that starts reading it. A check that runs in both modes, such as `pnpm links:check`, is the
 exception: Markdown mode runs it too, so the files it reads stay on the allowlist. A seed in
-`scripts/seeds/` never finds text in an allowlisted file, because `pnpm test` is what catches a
-stale seed; it creates the Markdown it needs instead. Nor does a seed find text in app code
-(`apps/*/src/`, `apps/web/browser-tests/`, `packages/` or `tests/`), where ordinary edits would
-make it stale: it creates a file or appends to one. The same allowlist decides that a push to
-`main` skips the dev deploy and that a later commit does not supersede a deploy
-(`pnpm deploy:guard`, [ordering and locking](../deployment.md#ordering-and-locking)).
+`scripts/seeds/` never finds text in app code (`apps/*/src/`, `apps/web/browser-tests/`,
+`packages/` or `tests/`), where ordinary edits would make it stale: it creates a file or appends
+to one. The same allowlist decides that a push to `main` skips the dev deploy and that a later
+commit does not supersede a deploy (`pnpm deploy:guard`, [ordering and locking](../deployment.md#ordering-and-locking)).
 
 ## Evidence
 

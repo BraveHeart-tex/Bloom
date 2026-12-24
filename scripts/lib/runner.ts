@@ -16,7 +16,6 @@ export interface Runner {
     command: Command,
     args: readonly string[],
     signal?: AbortSignal,
-    env?: Readonly<Record<string, string>>,
   ): Promise<Result>;
 }
 
@@ -86,12 +85,12 @@ export const commandRunner = (cwd?: string): Runner => ({
       },
     };
   },
-  run(command, args, signal, env) {
+  run(command, args, signal) {
     return new Promise((resolve, reject) => {
       const child = spawn(executable(command), args, {
         cwd,
         stdio: ["ignore", "pipe", "pipe"],
-        env: { ...process.env, ...env, FORCE_COLOR: "0", NO_COLOR: "1" },
+        env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1" },
         detached: true,
       });
       const stopProcessGroup = () => {
