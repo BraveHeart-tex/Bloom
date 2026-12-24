@@ -105,6 +105,45 @@ export function nativeControlSnapshot(
   return nativeSnapshot(storage, "control");
 }
 
+interface HeldAccountStores {
+  readonly dump: () => Promise<StoreDump>;
+  readonly restore: (dump: StoreDump) => Promise<void>;
+  readonly close: () => void;
+}
+
+export async function holdAccountStores(
+  storage: IndexedDbAccess,
+  accountId: string,
+): Promise<HeldAccountStores> {
+  const db = await openNativeAccount(storage, accountId);
+  const names = Array.from(db.objectStoreNames);
+  return {
+    async dump() {
+      const entries = await Promise.all(
+        names.map(async (name) => {
+          const store = db.transaction(name, "readonly").objectStore(name);
+          return [name, await settled<unknown[]>(store.getAll())] as const;
+        }),
+      );
+      return Object.fromEntries(entries);
+    },
+    async restore(dump) {
+      await Promise.all(
+        names.map(async (name) => {
+          const store = db.transaction(name, "readwrite").objectStore(name);
+          await Promise.all([
+            settled(store.clear()),
+            ...(dump[name] ?? []).map((record) => settled(store.put(record))),
+          ]);
+        }),
+      );
+    },
+    close() {
+      db.close();
+    },
+  };
+}
+
 async function nativeSnapshot(
   storage: IndexedDbAccess,
   nameEnding: string,
