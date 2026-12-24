@@ -29,15 +29,24 @@ Work **lean** throughout:
 
 ## Steps
 
-1. **Load the issue.** `mkdir -p /tmp/bloom-issue-<n>`, then check the tree: `git status`
-   must be clean on `main`; unrelated changes stop the run, report them and ask. Run
-   `git pull --ff-only origin main`, `git switch -c <type>/issue-<n>-<slug>` and
+1. **Load the issue.** `mkdir -p /tmp/bloom-issue-<n>`, then run
    `pnpm issue:start <n|url> > /tmp/bloom-issue-<n>/issue.json`
    ([selecting work](../../../docs/agents/tickets.md#selecting-work)). Read the body with
    `jq -r .issue.body` and the rest with `jq 'del(.issue.body)'`, state the title, open any
-   `images`. Save `git rev-parse HEAD > /tmp/bloom-issue-<n>/base`. A refusal (closed issue or
-   open blocker) stops the run: report it and ask.
-   _Done when_ the script exits 0, the title is stated and `base` is saved.
+   `images`. A refusal (closed issue or open blocker) stops the run: report it and ask.
+
+   Work in a worktree unless the user asks for the main checkout. Run `pnpm worktree <n>`,
+   which branches off a freshly fetched `origin/main`, then move the session into the path it
+   prints: Claude Code's `EnterWorktree` with `path`, or a Codex `workdir` on every call. There
+   run `git branch -m <type>/issue-<n>-<slug>` and
+   `git rev-parse HEAD > /tmp/bloom-issue-<n>/base`. When the worktree already exists, enter it,
+   read its `git status` and `git log origin/main..`, and resume this issue's work, keeping its
+   saved `base`.
+   In the main checkout instead: `git status` must be clean on `main` (unrelated changes stop
+   the run: report them and ask), then `git pull --ff-only origin main` and
+   `git switch -c <type>/issue-<n>-<slug>`, and save `base` the same way.
+   _Done when_ `issue:start` exited 0, the title is stated, `git rev-parse --show-toplevel`
+   prints the chosen checkout, its branch is named for the issue and `base` is saved.
 
 2. **Check the shape.** Before reading code, check the issue against
    [shape](../../../docs/agents/tickets.md#shape). Estimate the net source lines (added minus
@@ -83,14 +92,23 @@ Work **lean** throughout:
    _Done when_ every changed file is read in the diff, every criterion points to code plus its
    evidence, and every finding is fixed or rejected with a one-line reason.
 
-7. **Verify locally.** With no edits in progress, run `pnpm verify > <log> 2>&1` as the
-   whole background command, so its exit code is the verdict. Commit in a later call, once it is 0.
-   _Done when_ it exits 0 on the final tree. A failure returns to step 5.
+7. **Commit, preflight and verify.** The preflight finds in seconds what would otherwise cost
+   a second full verify:
+   1. Commit per [commits](../../../docs/agents/commits.md) as `type(#<n>): subject`, checking
+      the message with `printf '%s\n' "$msg" | pnpm exec commitlint` first.
+   2. `git fetch origin main && git rebase origin/main`. When it moved the branch, save the new
+      `git rev-parse origin/main` as `base` and read what landed in the files and specs this
+      issue uses: a new rule there can change a criterion without a conflict.
+   3. `pnpm pr:evidence --size`. Over the limit, return to step 2's split.
+   4. When the diff touches `apps/web/src/` or `apps/web/browser-tests/`, `pnpm test:browser`.
+      `pnpm verify` runs it last.
+   5. With no edits in progress, run `pnpm verify > <log> 2>&1` as the whole background
+      command, so its exit code is the verdict.
 
-8. **Commit and open the PR.** Commit per [commits](../../../docs/agents/commits.md) as
-   `type(#<n>): subject`, checking the message with
-   `printf '%s\n' "$msg" | pnpm exec commitlint` first, and run
-   `pnpm commit:check origin/main HEAD`. Write the description to
+   _Done when_ verify exits 0 on the committed tree, rebased on the fetched `origin/main`. A
+   failure returns to step 5; amend the commit with the fix.
+
+8. **Open the PR.** Run `pnpm commit:check origin/main HEAD`. Write the description to
    `/tmp/bloom-issue-<n>/pr.md` per [handoff](../../../docs/agents/verification.md#handoff)
    (one `Complete Bloom issue: #<n>` line; an `Added tests:` list, enforced by `commit:check`,
    with the tier and [local runtime](../../../docs/agents/testing.md#report-new-tests) of each

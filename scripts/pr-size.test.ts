@@ -8,6 +8,16 @@ test("counts added minus deleted lines of source files only", () => {
     { path: "scripts/y.ts", additions: 2, deletions: 9 },
     { path: "apps/web/src/x.test.ts", additions: 80, deletions: 0 },
     { path: "apps/web/src/test-support/fake.ts", additions: 12, deletions: 0 },
+    {
+      path: "apps/web/browser-tests/local-commands.spec.ts",
+      additions: 67,
+      deletions: 0,
+    },
+    {
+      path: "apps/web/browser-tests/harness/main.ts",
+      additions: 21,
+      deletions: 6,
+    },
     { path: "docs/spec/README.md", additions: 20, deletions: 2 },
     { path: "pnpm-lock.yaml", additions: 400, deletions: 10 },
     {

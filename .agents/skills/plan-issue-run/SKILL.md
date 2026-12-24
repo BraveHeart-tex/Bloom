@@ -35,7 +35,7 @@ implementation sessions.
    Issues sharing files, tests or docs run in one session, one after another. Every session
    lands through its own PR and the merge queue
    ([ADR 0010](../../../docs/adr/0010-pr-only-integration-through-a-merge-queue.md)), so
-   parallel sessions are only for issues with no overlap, each in its own git worktree.
+   parallel sessions are only for issues with no overlap.
    _Done when_ every kept issue belongs to exactly one session.
 
 4. **Order each session.** Blockers first; then fixes for a red `main` or broken tests that
@@ -51,7 +51,6 @@ implementation sessions.
 
    Rules for the whole run:
    - Work unattended. Ask me only if an ambiguity changes scope, issue:start refuses, or verify stays red after two fix attempts. For anything else, pick the reading that matches the cited spec and note that choice in the evidence comment.
-   - Before each issue, make sure `git status` is clean and `main` is current with origin. If unrelated changes are present, stop and tell me.
    - <issue-specific guidance>
    - Between issues, run /compact if your context is heavy, keeping <the shared area these issues touch>.
    - At the end, give one report covering all issues: each commit and verify run link, what changed, what failed, what's next.
@@ -59,9 +58,8 @@ implementation sessions.
 
    Add issue-specific guidance only where it prevents a likely mistake: a scope limit, a
    Preserve item that is easy to break, a spec rule to rewrite, the gate an evidence entry
-   counts toward. A single-issue session drops the "Then run" block. A parallel session adds:
-   "Work in your own git worktree, made inside the repo with pnpm worktree <n>, on its branch off
-   origin/main. Before each push, rebase on origin/main and run pnpm verify again."
+   counts toward. A single-issue session drops the "Then run" block. Each issue
+   gets its own worktree from implement-issue step 1.
 
 ## Reply
 
