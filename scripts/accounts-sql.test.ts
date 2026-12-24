@@ -81,3 +81,14 @@ test.each([
     expect(outcome.stderr).not.toMatch(/@|secret-value/);
   },
 );
+
+test("refuses a file that is not JSON without printing its text", () => {
+  const outcome = accountsSql(["allowlist.json", "dev"], {
+    readFile: () => '{"dev":[ada@example.com]}',
+  });
+
+  expect(outcome).toEqual({
+    status: 1,
+    stderr: "The allowlist is not valid JSON.",
+  });
+});
