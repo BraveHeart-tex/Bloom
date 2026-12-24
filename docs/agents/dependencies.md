@@ -22,9 +22,9 @@ yes n | pnpm dlx shadcn@4.24.1 add <component> -c apps/web --yes
 
 It writes to `apps/web/src/ui/` and, when the component needs a package, to `apps/web/package.json`, `pnpm-workspace.yaml` and `pnpm-lock.yaml`. `yes n` keeps the owned files: `--yes` does not answer the overwrite question, and without an answer the CLI exits 0 having written nothing. Then review the source as application code:
 
-- Keep only sizes of at least 44 px, and draw focus as an outline: stock removes it for a box shadow.
+- Keep only sizes of at least 44 px, and remove its focus styles (`outline-none`, `focus-visible:*`): `app.css` draws the one focus ring on every control.
 - Remove `dark:` variants and `animate-*` classes, which need a package Bloom does not have.
-- Match its tokens to those in `apps/web/src/app/app.css`. Tailwind emits nothing for a token that is not there, without an error.
+- Match its tokens to those in `apps/web/src/app/app.css`. Tailwind emits nothing for a token that is not there, without an error. The theme holds only Bloom's colors, text sizes, radii and shadows, so stock values such as `bg-red-500` and `shadow-md` are not there.
 - Replace a `lucide-react` import, which the CLI does not install, and any Button variant or size `button.tsx` does not have. `pnpm typecheck` reports both.
 - Record each new package as above.
 

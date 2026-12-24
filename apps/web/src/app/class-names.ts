@@ -1,7 +1,9 @@
 export const pageClassName =
-  "flex min-h-dvh flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]";
+  "flex min-h-dvh flex-col pt-(--header-gap) pr-(--inset-right) pl-(--inset-left)";
 
-export const mainClassName = "flex-1 p-4";
+export const headerClassName = "relative flex h-13 items-center px-4";
+
+export const mainClassName = "flex flex-1 flex-col items-start gap-4 px-6 pb-6";
 
 export const linkClassName =
-  "inline-flex min-h-11 min-w-11 items-center justify-center underline aria-[current=page]:font-bold";
+  "inline-flex min-h-11 min-w-11 items-center font-extrabold text-accent-foreground";
