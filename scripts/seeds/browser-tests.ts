@@ -5,15 +5,15 @@ export const browserTests: StepSeeds = {
   seeds: [
     {
       name: "Failing WebKit test",
-      change: "expected the aborted command to report `unavailable`",
+      change: "a new spec that expects WebKit to be `chromium`",
       edits: [
         {
-          file: "apps/web/browser-tests/local-commands.spec.ts",
-          find: 'code: "interrupted"',
-          replace: 'code: "unavailable"',
+          file: "apps/web/browser-tests/seeded.spec.ts",
+          create:
+            'import { expect, test } from "@playwright/test";\n\ntest("runs in chromium", ({ browserName }) => {\n  expect(browserName).toBe("chromium");\n});\n',
         },
       ],
-      fails: /^- {3}"code": "unavailable",$/,
+      fails: /^Expected: "chromium"$/,
     },
   ],
 };

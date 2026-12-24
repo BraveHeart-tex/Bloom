@@ -1,5 +1,6 @@
 type Edit =
   | { file: string; find: string; replace: string }
+  | { file: string; append: string }
   | { file: string; create: string };
 
 export interface Seed {

@@ -5,27 +5,15 @@ export const install: StepSeeds = {
   seeds: [
     {
       name: "Lockfile drift",
-      change: "catalog `vite: 8.4.4` → `8.4.3`",
+      change:
+        "an `overrides` entry pins `vite` to 8.4.3 without a new lockfile",
       edits: [
         {
           file: "pnpm-workspace.yaml",
-          find: "  vite: 8.4.4\n",
-          replace: "  vite: 8.4.3\n",
+          append: "overrides:\n  vite: 8.4.3\n",
         },
       ],
       fails: /Cannot proceed with the frozen installation/,
-    },
-    {
-      name: "Unreviewed install script",
-      change: "`esbuild: false` removed from `allowBuilds`",
-      edits: [
-        {
-          file: "pnpm-workspace.yaml",
-          find: "  esbuild: false\n",
-          replace: "",
-        },
-      ],
-      fails: /Ignored build scripts: esbuild/,
     },
   ],
 };

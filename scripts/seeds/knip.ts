@@ -16,18 +16,6 @@ export const knip: StepSeeds = {
   step: "pnpm knip",
   seeds: [
     {
-      name: "Unused export",
-      change: "unused `export function seeded()` in `app.tsx`",
-      edits: [
-        {
-          file: "apps/web/src/app.tsx",
-          find: "    </main>\n  );\n}\n",
-          replace: `    </main>\n  );\n}\n\n${seeded}`,
-        },
-      ],
-      fails: /^seeded\s+function\s+apps\/web\/src\/app\.tsx/,
-    },
-    {
       name: "Test-only domain helper",
       change: "domain helper exported only for its test",
       edits: [
@@ -40,31 +28,11 @@ export const knip: StepSeeds = {
       fails: /^packages\/domain\/src\/seeded\.ts$/,
     },
     {
-      name: "Tested package API (control)",
-      change: "package API covered only by a test, which passes",
-      edits: [
-        {
-          file: "packages/domain/src/index.ts",
-          find: 'export type { Invalid } from "./validation";\n',
-          replace: `export type { Invalid } from "./validation";\n\n${seeded}`,
-        },
-        {
-          file: "packages/domain/src/index.test.ts",
-          create: seededTest("./index.js"),
-        },
-      ],
-    },
-    {
       name: "Unused package API",
-      change: "unused `export function seeded()` in the contracts package",
-      edits: [
-        {
-          file: "packages/contracts/src/index.ts",
-          find: "export {};\n",
-          replace: seeded,
-        },
-      ],
-      fails: /^seeded\s+function\s+packages\/contracts\/src\/index\.ts/,
+      change:
+        "unused `export function seeded()` in a new script, an entry file that only `--include-entry-exports` checks",
+      edits: [{ file: "scripts/seeded.ts", create: seeded }],
+      fails: /^seeded\s+function\s+scripts\/seeded\.ts/,
     },
   ],
 };

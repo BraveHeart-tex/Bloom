@@ -96,6 +96,10 @@ function apply(seed: Seed, files: Files) {
       continue;
     }
     const text = files.read(edit.file);
+    if ("append" in edit) {
+      files.write(edit.file, text + edit.append);
+      continue;
+    }
     const parts = text.split(edit.find);
     if (parts.length !== 2) {
       throw new Error(
