@@ -69,8 +69,12 @@ type OpenAccountResult =
   | ReloadRequired
   | StorageFailed;
 
+type OpenMarkedAccountResult =
+  OpenAccountResult | { readonly kind: "no-access" };
+
 export interface LocalStore {
   readonly openAccount: (accountId: string) => Promise<OpenAccountResult>;
+  readonly openMarkedAccount: () => Promise<OpenMarkedAccountResult>;
   readonly close: () => void;
 }
 
@@ -193,48 +197,68 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
     };
   }
 
-  return {
-    async openAccount(accountId) {
-      let db: AccountDatabase | undefined;
-      const opening = { done: false, upgradeFailed: false, newer: false };
-      try {
-        const access = await control.access.get(accountId);
-        if (access?.signedOut === true) {
-          return { kind: "fenced" };
-        }
-        db = openAccountDatabase(storage, accountId, {
-          migrations,
-          onUpgradeFailure: () => {
-            opening.upgradeFailed = true;
-          },
-          onNewerVersion: () => {
-            opening.newer = true;
-            if (opening.done) {
-              onReloadRequired();
-            }
-          },
-          onReloadRequired,
-        });
-        if (!usable(await ownedMeta(db, accountId), accountId)) {
-          db.close();
-          return { kind: "fenced" };
-        }
-        opening.done = true;
-        disposeActive?.();
-        const live = projections();
-        disposeActive = live.dispose;
-        active = accountId;
-        return { kind: "opened", account: session(accountId, db, live) };
-      } catch (error) {
-        db?.close();
-        if (opening.newer || controlOutdated) {
-          return { kind: "reload-required" };
-        }
-        return opening.upgradeFailed
-          ? { kind: "migration-failed" }
-          : storageFailed(error);
+  async function openAccount(accountId: string): Promise<OpenAccountResult> {
+    let db: AccountDatabase | undefined;
+    const opening = { done: false, upgradeFailed: false, newer: false };
+    try {
+      const access = await control.access.get(accountId);
+      if (access?.signedOut === true) {
+        return { kind: "fenced" };
       }
-    },
+      db = openAccountDatabase(storage, accountId, {
+        migrations,
+        onUpgradeFailure: () => {
+          opening.upgradeFailed = true;
+        },
+        onNewerVersion: () => {
+          opening.newer = true;
+          if (opening.done) {
+            onReloadRequired();
+          }
+        },
+        onReloadRequired,
+      });
+      if (!usable(await ownedMeta(db, accountId), accountId)) {
+        db.close();
+        return { kind: "fenced" };
+      }
+      opening.done = true;
+      disposeActive?.();
+      const live = projections();
+      disposeActive = live.dispose;
+      active = accountId;
+      return { kind: "opened", account: session(accountId, db, live) };
+    } catch (error) {
+      db?.close();
+      if (opening.newer || controlOutdated) {
+        return { kind: "reload-required" };
+      }
+      return opening.upgradeFailed
+        ? { kind: "migration-failed" }
+        : storageFailed(error);
+    }
+  }
+
+  async function openMarkedAccount(): Promise<OpenMarkedAccountResult> {
+    let granted;
+    try {
+      const rows = await control.access.toArray();
+      granted = rows.filter(({ signedOut }) => !signedOut);
+    } catch (error) {
+      return controlOutdated
+        ? { kind: "reload-required" }
+        : storageFailed(error);
+    }
+    const [marked, ...others] = granted;
+    if (marked === undefined || others.length > 0) {
+      return { kind: "no-access" };
+    }
+    return openAccount(marked.accountId);
+  }
+
+  return {
+    openAccount,
+    openMarkedAccount,
     close() {
       disposeActive?.();
       active = undefined;
