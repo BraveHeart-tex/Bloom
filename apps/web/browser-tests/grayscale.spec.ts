@@ -14,7 +14,9 @@ test("states that differ only in hue look the same in grayscale, and a pattern t
   expectDistinctInGrayscale,
 }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Welcome to Bloom" }),
+  ).toBeVisible();
   await page.getByRole("main").evaluate((main, styles) => {
     for (const [name, style] of Object.entries(styles)) {
       const box = document.createElement("div");

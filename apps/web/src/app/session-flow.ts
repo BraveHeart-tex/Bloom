@@ -12,6 +12,10 @@ type RefreshResult =
     }
   | { readonly kind: "signed-in"; readonly opening: OpenAccountResult }
   | { readonly kind: "revoked" }
+  | {
+      readonly kind: "revoke-failed";
+      readonly failure: AccessFailure["kind"];
+    }
   | AccessFailure;
 
 interface SessionFlow {
@@ -23,12 +27,14 @@ interface SessionFlowOptions {
   readonly store: LocalStore;
   readonly api: ApiClient;
   readonly openPage: (path: string) => void;
+  readonly isOnline: () => boolean;
 }
 
 export function sessionFlow({
   store,
   api,
   openPage,
+  isOnline,
 }: SessionFlowOptions): SessionFlow {
   async function sendPendingSignOuts() {
     const pending = await store.readPendingAccess();
@@ -66,11 +72,20 @@ export function sessionFlow({
       return { kind: "session", state: "expired" };
     }
     const ended = await store.revoke(accountId);
-    return ended.kind === "ended" ? { kind: "revoked" } : ended;
+    const open = store.openAccountId();
+    if (open !== undefined && open !== accountId) {
+      return { kind: "session", state: "expired" };
+    }
+    return ended.kind === "ended"
+      ? { kind: "revoked" }
+      : { kind: "revoke-failed", failure: ended.kind };
   }
 
   return {
     async startSignIn() {
+      if (!isOnline()) {
+        return { kind: "unreachable" };
+      }
       const pending = await sendPendingSignOuts();
       if (pending.kind !== "pending-access") {
         return pending;

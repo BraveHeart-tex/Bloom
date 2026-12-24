@@ -68,3 +68,45 @@ export function BackIcon() {
     </Icon>
   );
 }
+
+function StateIcon({ children }: { readonly children: ReactNode }) {
+  return (
+    <Icon className="size-6.5" strokeWidth="2.2">
+      {children}
+    </Icon>
+  );
+}
+
+export function AccountRefusedIcon() {
+  return (
+    <StateIcon>
+      <circle cx="10" cy="8" r="3.8" />
+      <path d="M3.5 19.5a6.5 6.5 0 0 1 11-4.7M16.5 16.5l4.5 4.5M21 16.5 16.5 21" />
+    </StateIcon>
+  );
+}
+
+export function RetryIcon() {
+  return (
+    <StateIcon>
+      <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4.5V9H15" />
+    </StateIcon>
+  );
+}
+
+export function OfflineIcon() {
+  return (
+    <StateIcon>
+      <path d="M3 3l18 18M8.5 16.2a5 5 0 0 1 7 0M5 12.6a10 10 0 0 1 4.2-2.5M19 12.6a10 10 0 0 0-3-2M12 19.5h.01" />
+    </StateIcon>
+  );
+}
+
+export function LockIcon() {
+  return (
+    <StateIcon>
+      <rect x="5" y="10.5" width="14" height="9.5" rx="2.6" />
+      <path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5" />
+    </StateIcon>
+  );
+}

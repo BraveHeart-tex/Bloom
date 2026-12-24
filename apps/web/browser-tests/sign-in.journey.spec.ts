@@ -1,0 +1,41 @@
+import { expect } from "@playwright/test";
+import { test } from "./journey.ts";
+
+test("a sign-in interrupted at Google reopens on Sign in, and a finished one reaches Today", async ({
+  page,
+  checkPage,
+  focusByKeyboard,
+}) => {
+  let google = "<title>Google</title><h1>Choose an account</h1>";
+  await page.route("**/api/auth/start", (route) =>
+    route.fulfill({ contentType: "text/html", body: google }),
+  );
+  const signIn = page.getByRole("button", { name: "Continue with Google" });
+  const heading = (name: string) =>
+    page.getByRole("heading", { level: 1, name, exact: true });
+
+  await page.goto("/");
+  await expect(heading("Welcome to Bloom")).toBeVisible();
+  await checkPage();
+  await signIn.tap();
+  await expect(heading("Choose an account")).toBeVisible();
+
+  await page.goto("/");
+  await expect(heading("Welcome to Bloom")).toBeVisible();
+
+  google = '<meta http-equiv="refresh" content="0;url=/">';
+  await page.route("**/api/session/status", (route) =>
+    route.fulfill({
+      json: {
+        state: "signed-in",
+        accountId: "account-test-1",
+        email: "a@example.test",
+      },
+    }),
+  );
+  await focusByKeyboard(signIn);
+  await page.keyboard.press("Enter");
+
+  await expect(heading("Today")).toBeVisible();
+  await expect(page).toHaveURL("/");
+});
