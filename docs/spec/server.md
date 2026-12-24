@@ -17,7 +17,7 @@ Operations (all JSON over `POST`, strict schemas, body-size limits, rate limits,
 | Pause | Session or cleanup capability | Remove queued instructions; keep route |
 | Delete reminder data | Session or cleanup capability | Remove route, instructions and control metadata; keep eligibility; idempotent acknowledgement |
 
-Sign-in start and callback are the only operations reached by page navigation instead of JSON. `state`, `nonce` and PKCE protect them in place of the Origin check. They accept no return address from the request.
+Sign-in start (`/api/auth/start`) and callback (`/api/auth/callback`) are the only operations reached by page navigation (`GET`) instead of JSON. `state`, `nonce` and PKCE protect them in place of the Origin check. They accept no return address from the request. A completed sign-in redirects to `/`. A failed one creates no session, clears the sign-in cookie and redirects to `/?sign-in=refused` when Google proved an identity that is not eligible, or `/?sign-in=failed` for anything else.
 
 Session status (`/api/session/status`) and sign-out (`/api/session/sign-out`) take an empty JSON object. Status answers `signed-in` with the account ID and canonical email, `signed-out`, or `revoked` for a live session whose account lost access. A failed JSON operation answers `{ "error": "<code>" }`.
 

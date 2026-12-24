@@ -1,9 +1,20 @@
+const attributes = "Path=/; Secure; HttpOnly; SameSite=Lax";
+
+export const signInCookie = "__Host-bloom-sign-in";
 export const sessionCookie = "__Host-bloom-session";
 
-type CookieName = typeof sessionCookie;
+type CookieName = typeof signInCookie | typeof sessionCookie;
+
+export function setCookie(
+  name: CookieName,
+  value: string,
+  maxAgeSeconds: number,
+): string {
+  return `${name}=${value}; ${attributes}; Max-Age=${String(maxAgeSeconds)}`;
+}
 
 export function clearCookie(name: CookieName): string {
-  return `${name}=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0`;
+  return setCookie(name, "", 0);
 }
 
 export function readCookie(

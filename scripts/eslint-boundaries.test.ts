@@ -280,7 +280,14 @@ describe("ADR 0011: requests are read and responses built only by the route modu
   );
   expectBlocked(
     "no-restricted-syntax",
-    cases(["apps/api/src/http/route.ts"], dateConstruction),
+    cases(["apps/api/src/auth/google.ts"], buildsResponse),
+  );
+  expectBlocked(
+    "no-restricted-syntax",
+    cases(
+      ["apps/api/src/http/route.ts", "apps/api/src/auth/google.ts"],
+      dateConstruction,
+    ),
   );
   expectAllowed([
     ...cases(["apps/api/src/http/route.ts"], raw),
@@ -288,6 +295,7 @@ describe("ADR 0011: requests are read and responses built only by the route modu
       "apps/api/src/security-headers.ts",
       "export const secure = (response: Response) => new Response(response.body, response);",
     ],
+    ...cases(["apps/api/src/auth/google.ts"], readsBody),
     ...cases(["apps/api/src/auth/session.test.ts"], raw),
     [
       "apps/api/src/auth/session.ts",

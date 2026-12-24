@@ -5,6 +5,8 @@ import type { System } from "./system";
 
 const system: System = {
   now: () => new Date(),
+  randomBytes: (length) => crypto.getRandomValues(new Uint8Array(length)),
+  fetch: (input, init) => fetch(input, init),
 };
 
 const api = createApi(system);

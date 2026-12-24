@@ -34,6 +34,7 @@ export function browser() {
 
   return {
     cookies,
+    get: (path: string) => send(path),
     post: (path: string, body = "{}", headers: Record<string, string> = {}) =>
       send(path, {
         method: "POST",
