@@ -19,8 +19,11 @@ it has no standalone attribution lines, and its "Removed tests:" list names, eac
 every *.test.ts(x) or *.spec.ts(x) file that, since the merge base, the pull request deletes,
 renames to a non-test path, or edits or renames so that it declares fewer tests. Each test() or
 it() call with a title and a body counts once, so a test.each table is one test
-(docs/agents/verification.md, under Handoff). Its "Guardrail changes:" list names, in the same
-format, every guardrail file the pull request adds, edits, deletes or renames since the merge base
+(docs/agents/verification.md, under Handoff). Its "Added tests:" list names, each with a tier and a
+time in ms, s or min, every such file that the pull request adds, renames from a non-test path, or
+edits or renames so that it declares more tests (docs/agents/testing.md, under Report new tests).
+Its "Guardrail changes:" list names, in the same format as "Removed tests:", every guardrail file
+the pull request adds, edits, deletes or renames since the merge base
 (docs/agents/verification.md, under Guardrail changes). It edits, renames or deletes no file that
 apps/api/migrations/ had at the merge base: a deploy has applied it. A \`Head commit:\` line in its \`## Evidence\` section
 names <head>, so a push without pnpm pr:evidence-head fails. --title also checks a pull request title, which
@@ -111,28 +114,30 @@ function titleProblem(title: string, lint: Lint) {
 
 const testFile = /\.(?:test|spec)\.tsx?$/;
 
-function lostTests(runner: Runner, base: string, head: string) {
+function changedTests(runner: Runner, base: string, head: string) {
   const fields = runner
     .text("git", [
       "diff",
       "--name-status",
       "-z",
       "-M",
-      "--diff-filter=DMRT",
+      "--diff-filter=ADMRT",
       `${base}...${head}`,
     ])
     .split("\0");
   const removed: string[] = [];
+  const added: string[] = [];
   const edited: { from: string; to: string }[] = [];
   for (let index = 0; index < fields.length;) {
     const status = fields[index++] ?? "";
     const from = fields[index++] ?? "";
     const to = status.startsWith("R") ? (fields[index++] ?? "") : from;
-    if (!testFile.test(from)) continue;
-    if (status === "D" || !testFile.test(to)) removed.push(from);
+    if (status === "A" || !testFile.test(from)) {
+      if (testFile.test(to)) added.push(to);
+    } else if (status === "D" || !testFile.test(to)) removed.push(from);
     else if (status !== "R100") edited.push({ from, to });
   }
-  if (!edited.length) return { removed, lowered: [] };
+  if (!edited.length) return { removed, added, lowered: [], raised: [] };
 
   const mergeBase = runner.text("git", ["merge-base", base, head]).trim();
   const countAt = (commit: string, path: string) =>
@@ -140,24 +145,27 @@ function lostTests(runner: Runner, base: string, head: string) {
       path,
       runner.text("git", ["cat-file", "blob", `${commit}:${path}`]),
     );
-  const lowered = edited
-    .map(({ from, to }) => ({
-      from,
-      to,
-      before: countAt(mergeBase, from),
-      after: countAt(head, to),
-    }))
-    .filter(({ before, after }) => after < before);
-  return { removed, lowered };
+  const counted = edited.map(({ from, to }) => ({
+    from,
+    to,
+    before: countAt(mergeBase, from),
+    after: countAt(head, to),
+  }));
+  return {
+    removed,
+    added,
+    lowered: counted.filter(({ before, after }) => after < before),
+    raised: counted.filter(({ before, after }) => after > before),
+  };
 }
 
 const declaration =
-  /^[-*][ \t]+(`?)([^\s`:]+)\1(?:[ \t]*:[ \t]*|[ \t]+-[ \t]+)\S/;
+  /^[-*][ \t]+(`?)([^\s`:]+)\1(?:[ \t]*:[ \t]*|[ \t]+-[ \t]+)(\S.*)/;
 
-function declaredPaths(body: string, heading: string) {
+function declaredEntries(body: string, heading: string) {
   const lines = body.split(/\r\n|\n|\r/);
   const start = lines.findIndex((line) => line.trim() === heading);
-  const declared = new Set<string>();
+  const declared = new Map<string, string>();
   if (start === -1) return declared;
   for (const line of lines.slice(start + 1)) {
     if (!line.trim()) {
@@ -165,19 +173,16 @@ function declaredPaths(body: string, heading: string) {
       continue;
     }
     const match = declaration.exec(line.trim());
-    if (match?.[2]) declared.add(match[2]);
+    if (match?.[2]) declared.set(match[2], match[3] ?? "");
     else if (!/^[-*][ \t]/.test(line.trim())) break;
   }
   return declared;
 }
 
-function removalProblems(
-  runner: Runner,
-  [base, head]: readonly [string, string],
-  body: string,
-) {
-  const declared = declaredPaths(body, "Removed tests:");
-  const { removed, lowered } = lostTests(runner, base, head);
+type ChangedTests = ReturnType<typeof changedTests>;
+
+function removalProblems({ removed, lowered }: ChangedTests, body: string) {
+  const declared = declaredEntries(body, "Removed tests:");
   const files = removed.filter((path) => !declared.has(path));
   const counts = lowered
     .filter(({ from }) => !declared.has(from))
@@ -193,6 +198,46 @@ function removalProblems(
   if (counts.length)
     problems.push(
       `The pull request lowers the number of tests declared in files that its description's \`Removed tests:\` section does not name with a reason (docs/agents/verification.md, under Handoff). Merging tests into one test.each or moving them to another file counts too. List each under a \`Removed tests:\` line as \`- <path>: <reason>\`, by its old path if renamed:\n${indent(counts.join("\n"))}`,
+    );
+  return problems;
+}
+
+const TIER =
+  /(?<![\w./-])(?:unit|component|tooling|integration|browser)(?![\w/-])/i;
+const TIME = /\b\d+[ \t]*(?:ms|s|min)\b/;
+
+function additionProblems({ added, raised }: ChangedTests, body: string) {
+  const declared = declaredEntries(body, "Added tests:");
+  const needed = [
+    ...added.map((path) => ({ path, change: `${path}: new file` })),
+    ...raised.map(({ from, to, before, after }) => ({
+      path: to,
+      change: `${to}${to === from ? "" : ` (was ${from})`}: ${String(before)} -> ${String(after)}`,
+    })),
+  ];
+  const omitted: string[] = [];
+  const incomplete: string[] = [];
+  for (const { path, change } of needed) {
+    const text = declared.get(path);
+    if (text === undefined) {
+      omitted.push(change);
+      continue;
+    }
+    const missing = [
+      ...(TIER.test(text) ? [] : ["no tier"]),
+      ...(TIME.test(text) ? [] : ["no time"]),
+    ];
+    if (missing.length) incomplete.push(`${path}: ${missing.join(", ")}`);
+  }
+  const format = "`- <path>: <tier>, <n> tests, <time>`";
+  const problems: string[] = [];
+  if (omitted.length)
+    problems.push(
+      `The pull request adds test files, or raises the number of tests declared in files, that its description's \`Added tests:\` section does not name (docs/agents/testing.md, under Report new tests). Moving tests in from another file or splitting a test.each counts too. List each under an \`Added tests:\` line as ${format}, by its new path if renamed:\n${indent(omitted.join("\n"))}`,
+    );
+  if (incomplete.length)
+    problems.push(
+      `The pull request description's \`Added tests:\` section has entries without a tier (unit, component, tooling, integration or browser) or a time in ms, s or min (docs/agents/testing.md, under Report new tests). Write each as ${format}:\n${indent(incomplete.join("\n"))}`,
     );
   return problems;
 }
@@ -314,7 +359,7 @@ function guardrailProblem(
   [mergeBase, head]: readonly [string, string],
   body: string,
 ) {
-  const declared = declaredPaths(body, "Guardrail changes:");
+  const declared = declaredEntries(body, "Guardrail changes:");
   const undeclared = changes
     .filter(({ status, path }) => {
       const missingAt =
@@ -442,7 +487,9 @@ export function checkCommits(
         problems.push(
           `The pull request description has standalone attribution lines. Remove them:\n${indent(lines.map((line) => line.trim()).join("\n"))}`,
         );
-      problems.push(...removalProblems(runner, commits, body));
+      const tests = changedTests(runner, ...commits);
+      problems.push(...removalProblems(tests, body));
+      problems.push(...additionProblems(tests, body));
       const mergeBase = runner.text("git", ["merge-base", ...commits]).trim();
       const changes = changedFiles(runner, mergeBase, commits[1]);
       const guardrail = guardrailProblem(

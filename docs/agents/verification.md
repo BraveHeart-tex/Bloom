@@ -115,9 +115,10 @@ seed, and a full `pnpm verify:seeds` for O1 evidence before release.
    test needs an entry in both lists. `commit:check` fails the PR naming each file the list omits.
    No list excuses a PR that edits, renames or deletes a file `apps/api/migrations/` had at the
    merge base: `commit:check` fails it, because a deploy has applied the file. Add a migration instead.
-   A PR that adds tests carries an `Added tests:` list with each file's tier and local runtime
-   ([format](testing.md#report-new-tests)), before a maintenance PR's closing line. No check
-   enforces it.
+   A PR that adds a test file, or edits or renames one so that it declares more tests, carries an
+   `Added tests:` list with each such file's tier and local runtime
+   ([rule and format](testing.md#report-new-tests)), before a maintenance PR's closing line.
+   `commit:check` fails the PR naming each file the list omits or gives no tier or time.
 3. **Open it as a draft**: push the branch, then
    `gh pr create --draft --base main --title "<type(#n): subject>" --body-file <path>`.
 4. **Wait** with `pnpm pr:wait <n>` in the background and act on its `result`: `passed` hands
