@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "#zod";
 
 export const emptyRequest = z.strictObject({});
 
@@ -9,7 +9,16 @@ export const signInCallbackQuery = z.object({
 
 export type SignInFailure = "refused" | "failed";
 
-export type SessionStatus =
-  | { state: "signed-in"; accountId: string; email: string }
-  | { state: "signed-out" }
-  | { state: "revoked" };
+export const signOutReply = z.object({ state: z.literal("signed-out") });
+
+export const sessionStatusReply = z.discriminatedUnion("state", [
+  z.object({
+    state: z.literal("signed-in"),
+    accountId: z.string().min(1),
+    email: z.string().min(1),
+  }),
+  signOutReply,
+  z.object({ state: z.literal("revoked") }),
+]);
+
+export type SessionStatus = z.infer<typeof sessionStatusReply>;

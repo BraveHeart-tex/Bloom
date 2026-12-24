@@ -6,12 +6,20 @@ import type {
 } from "./databases";
 import type { ReloadRequired, StorageFailed } from "./results";
 
-type Failure = ReloadRequired | StorageFailed;
+export type AccessFailure = ReloadRequired | StorageFailed;
+
+type Failure = AccessFailure;
 
 type StartSignInResult =
   { readonly kind: "started"; readonly attemptId: string } | Failure;
 
 export type EndAccessResult = { readonly kind: "ended" } | Failure;
+
+interface PendingAccess {
+  readonly kind: "pending-access";
+  readonly attemptId: string | undefined;
+  readonly signOuts: readonly string[];
+}
 
 interface AttemptNotCurrent {
   readonly kind: "attempt-not-current";
@@ -25,6 +33,10 @@ export interface AccessCommands<Opened> {
   ) => Promise<Opened | AttemptNotCurrent | Failure>;
   readonly signOut: (accountId: string) => Promise<EndAccessResult>;
   readonly revoke: (accountId: string) => Promise<EndAccessResult>;
+  readonly readPendingAccess: () => Promise<PendingAccess | Failure>;
+  readonly acknowledgeSignOuts: (
+    accountIds: readonly string[],
+  ) => Promise<{ readonly kind: "acknowledged" } | Failure>;
 }
 
 interface AccessContext<Opened> {
@@ -222,6 +234,25 @@ export function accessCommands<Opened>({
     },
     signOut: (accountId) => endAccess(accountId, "signed-out"),
     revoke: (accountId) => endAccess(accountId, "revoked"),
+    async readPendingAccess() {
+      try {
+        return await control.transaction("r", control.tables, async () => ({
+          kind: "pending-access" as const,
+          attemptId: (await control.signInAttempt.get("attempt"))?.id,
+          signOuts: await control.pendingSignOut.toCollection().primaryKeys(),
+        }));
+      } catch (error) {
+        return failed(error);
+      }
+    },
+    async acknowledgeSignOuts(accountIds) {
+      try {
+        await control.pendingSignOut.bulkDelete([...accountIds]);
+        return { kind: "acknowledged" };
+      } catch (error) {
+        return failed(error);
+      }
+    },
   };
 
   return { commands, finishFences };

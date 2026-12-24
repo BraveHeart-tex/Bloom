@@ -4,7 +4,9 @@ export type {
   PeriodHistory,
   LocalStore,
   LocalStoreOptions,
+  OpenAccountResult,
 } from "./local-store";
+export type { AccessFailure } from "./access-commands";
 export type { CommandResult, QueryResult } from "./results";
 export {
   readPersistentStorage,
