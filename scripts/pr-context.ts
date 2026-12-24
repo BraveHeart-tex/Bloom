@@ -17,9 +17,13 @@ source lines the ~${String(NET_SOURCE_LIMIT)}-line split rule counts; the linked
 with its body; the PR description; and the command that prints the diff.
 
 --diff prints the diff alone, limited to the named files or folders if any, without excluded
-files, which are named instead. A path that matches no changed file fails. Excluded:
-pnpm-lock.yaml, dist/, *.snap, scripts/fixtures/ and generated
-apps/api/worker-configuration.d.ts.`;
+files, which are named instead. TypeScript, JavaScript and CSS files are printed without lines
+where only the amount of whitespace changed, and named if nothing else did. A path that matches
+no changed file fails. Excluded: pnpm-lock.yaml, dist/, *.snap, scripts/fixtures/ and generated
+apps/api/worker-configuration.d.ts.
+
+Both fetch the PR's head and base commits from origin, so \`git show <head>:<path>\` works; no
+branch or file in the working tree changes.`;
 
 interface Check {
   name?: string;
@@ -49,12 +53,16 @@ function latestChecks(checks: readonly Check[]) {
   return [...latest.values()].map(checkLine).join(", ");
 }
 
-interface PullRequest {
+interface Commits {
+  headRefOid: string;
+  baseRefOid: string;
+}
+
+interface PullRequest extends Commits {
   number: number;
   title: string;
   state: string;
   url: string;
-  headRefOid: string;
   body: string;
   files: ChangedFile[];
   statusCheckRollup: Check[];
@@ -79,20 +87,57 @@ function filesSection(files: PullRequest["files"]) {
 const covers = (named: string, path: string) =>
   path === named || path.startsWith(`${named.replace(/\/$/, "")}/`);
 
+const isCode = (path: string) => /\.(?:[cm]?[jt]sx?|css)$/.test(path);
+
+function viewPr(selector: string, fields: string, runner: Runner): unknown {
+  return JSON.parse(
+    runner.text("gh", [
+      ...["pr", "view", selector, "--repo", repo],
+      ...["--json", `headRefOid,baseRefOid${fields}`],
+    ]),
+  );
+}
+
+function fetchCommits({ headRefOid, baseRefOid }: Commits, runner: Runner) {
+  runner.text("git", [
+    ...["fetch", "origin", "--quiet", "--no-tags", "--no-write-fetch-head"],
+    ...[headRefOid, baseRefOid],
+  ]);
+}
+
+function diffBlocks(
+  from: string,
+  to: string,
+  options: readonly string[],
+  runner: Runner,
+) {
+  return runner
+    .text("git", ["diff-tree", "-p", "-M", ...options, from, to])
+    .split(/^(?=diff --git )/m)
+    .filter(Boolean)
+    .map((block) => ({
+      block,
+      path: /^diff --git a\/\S+ b\/(\S+)/.exec(block)?.[1] ?? "",
+    }));
+}
+
 export function prDiff(
   selector: string,
   paths: readonly string[],
   runner: Runner,
 ): Outcome {
   try {
-    const files = runner
-      .text("gh", ["pr", "diff", selector, "--repo", repo])
-      .split(/^(?=diff --git )/m)
-      .filter(Boolean)
-      .map((block) => ({
+    const commits = viewPr(selector, "", runner) as Commits;
+    fetchCommits(commits, runner);
+    const { headRefOid: head, baseRefOid } = commits;
+    const base = runner.text("git", ["merge-base", baseRefOid, head]).trim();
+    const files = diffBlocks(base, head, [], runner);
+    const codeBlocks = new Map(
+      diffBlocks(base, head, ["-b"], runner).map(({ path, block }) => [
+        path,
         block,
-        path: /^diff --git a\/\S+ b\/(\S+)/.exec(block)?.[1] ?? "",
-      }));
+      ]),
+    );
     const unmatched = paths.filter(
       (named) => !files.some(({ path }) => covers(named, path)),
     );
@@ -102,12 +147,22 @@ export function prDiff(
       );
     const kept: string[] = [];
     const omitted: string[] = [];
+    const whitespaceOnly: string[] = [];
     for (const { block, path } of files) {
       if (paths.length && !paths.some((named) => covers(named, path))) continue;
       if (fileKind(path) === "excluded") omitted.push(path);
-      else kept.push(block);
+      else if (!isCode(path)) kept.push(block);
+      else {
+        const codeBlock = codeBlocks.get(path);
+        if (codeBlock === undefined) whitespaceOnly.push(path);
+        else kept.push(codeBlock);
+      }
     }
-    const header = omitted.length ? `Omitted: ${omitted.join(", ")}\n\n` : "";
+    const named = (label: string, names: readonly string[]) =>
+      names.length ? `${label}: ${names.join(", ")}\n\n` : "";
+    const header =
+      named("Omitted", omitted) +
+      named("Only the amount of whitespace changed", whitespaceOnly);
     return { status: 0, stdout: `${header}${kept.join("")}`.trim() };
   } catch (error) {
     return failed(error);
@@ -116,12 +171,12 @@ export function prDiff(
 
 export function prContext(selector: string, runner: Runner): Outcome {
   try {
-    const pr = JSON.parse(
-      runner.text("gh", [
-        ...["pr", "view", selector, "--repo", repo, "--json"],
-        "number,title,state,url,headRefOid,body,files,statusCheckRollup",
-      ]),
+    const pr = viewPr(
+      selector,
+      ",number,title,state,url,body,files,statusCheckRollup",
+      runner,
     ) as PullRequest;
+    fetchCommits(pr, runner);
     const linked = /^Complete Bloom issue: #(\d+)[ \t]*\r?$/m.exec(
       pr.body,
     )?.[1];

@@ -10,9 +10,12 @@ Review the PR the user passed (a URL or `#n`); none given: ask.
    lines, the linked issue and the description.
 2. **Diff, one area at a time.** Group the summary's files into areas, such as a workspace, a
    folder or a source file with its test, and read each with
-   `pnpm -s pr:context <n> --diff <path...>`, which removes and names excluded files. Continue
-   until every file not marked `excluded` is read. Read the enclosing function of any hunk
-   whose correctness depends on it with `git show <head>:<path>`.
+   `pnpm -s pr:context <n> --diff <path...>`, which removes and names excluded files, and code
+   files where only the amount of whitespace changed. Continue until every file not marked
+   `excluded` is read. Read the enclosing function of any hunk whose correctness depends on it,
+   and any unchanged file, at the summary's `Head commit`, never in the checkout, which may be
+   behind: `git show <head>:<path>` to read, `git grep <pattern> <head>` to search. Both
+   commands have fetched that commit.
 
 Print the review in chat; never comment on, approve or merge the PR.
 To apply the findings afterwards, follow [applying-findings.md](applying-findings.md).
@@ -67,4 +70,11 @@ At most 5 findings, zero style nits, severity `BLOCKER` or `WARN` only. Any `BLO
 ```
 Verdict: APPROVE | REQUEST_CHANGES | SPLIT_PR
 - [BLOCKER|WARN] `path:line` - 1-sentence impact + exact fix.
+```
+
+With no findings, give the approval its reasons instead, one line per acceptance criterion of the
+linked issue:
+
+```
+- <criterion, shortened> - the test (`path`, name) or observation that proves it.
 ```

@@ -1,17 +1,30 @@
-import { expect, test } from "vitest";
+import { execFileSync } from "node:child_process";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { commandRunner, type Runner } from "./lib/runner.ts";
 import { prContext, prDiff } from "./pr-context.ts";
 import { fakeRunner } from "./test-support/fake-runner.ts";
 
 const url = "https://github.com/BraveHeart-tex/Bloom/pull/7";
 const head = "c".repeat(40);
+const base = "b".repeat(40);
 
-function pr(body: string) {
+function pr(body: string, commits = { headRefOid: head, baseRefOid: base }) {
   return JSON.stringify({
     number: 7,
     title: "feat(#73): add x",
     state: "OPEN",
     url,
-    headRefOid: head,
+    ...commits,
     body,
     files: [
       { path: "apps/web/src/x.ts", additions: 30, deletions: 5 },
@@ -53,11 +66,18 @@ const diff = [
   docsDiff,
   "",
 ].join("\n");
+const diffRoutes: Parameters<typeof fakeRunner>[0] = [
+  ["gh pr view 7", pr("")],
+  ["git fetch origin", ""],
+  ["git merge-base", `${base}\n`],
+  ["git diff-tree", diff],
+];
 
-test("prints each check's latest run, file kinds, net source lines, the linked issue, the description and the command for the diff, without fetching it", () => {
+test("prints each check's latest run, file kinds, net source lines, the linked issue, the description and the command for the diff, without printing it", () => {
   const body = "Complete Bloom issue: #73\n\n## Evidence\n\nHead commit: x\n";
   const { runner, calls } = fakeRunner([
     ["gh pr view 7", pr(body)],
+    ["git fetch origin", ""],
     [
       "gh issue view 73",
       JSON.stringify({
@@ -101,7 +121,7 @@ test("prints each check's latest run, file kinds, net source lines, the linked i
       "Diff, limited to any files or folders added at the end: pnpm -s pr:context 7 --diff",
     ].join("\n"),
   );
-  expect(calls.some((call) => call.line.includes("pr diff"))).toBe(false);
+  expect(calls.some((call) => call.line.includes("diff-tree"))).toBe(false);
 });
 
 test.each([
@@ -121,7 +141,7 @@ test.each([
     expected: ["Omitted: pnpm-lock.yaml", "", sourceDiff, docsDiff],
   },
 ])("--diff prints $name", ({ paths, expected }) => {
-  const { runner } = fakeRunner([["gh pr diff 7", diff]]);
+  const { runner } = fakeRunner(diffRoutes);
 
   expect(prDiff("7", paths, runner)).toEqual({
     status: 0,
@@ -130,7 +150,7 @@ test.each([
 });
 
 test("--diff fails naming each path that matches no changed file", () => {
-  const { runner } = fakeRunner([["gh pr diff 7", diff]]);
+  const { runner } = fakeRunner(diffRoutes);
 
   expect(prDiff("7", ["docs", "apps/web/src/x", "packages"], runner)).toEqual({
     status: 1,
@@ -139,7 +159,10 @@ test("--diff fails naming each path that matches no changed file", () => {
 });
 
 test("says so when the description links no issue", () => {
-  const { runner, calls } = fakeRunner([["gh pr view 7", pr("No link here.")]]);
+  const { runner, calls } = fakeRunner([
+    ["gh pr view 7", pr("No link here.")],
+    ["git fetch origin", ""],
+  ]);
 
   expect(prContext("7", runner).stdout).toContain(
     "## Issue\nNo `Complete Bloom issue: #<n>` line in the description.",
@@ -155,5 +178,179 @@ test("reports a failed gh call", () => {
   expect(prContext("7", runner)).toEqual({
     status: 1,
     stderr: "gh pr view failed: no pull request",
+  });
+});
+
+const commands = [
+  { command: "pr:context <pr>", read: prContext },
+  {
+    command: "pr:context <pr> --diff",
+    read: (selector: string, runner: Runner) => prDiff(selector, [], runner),
+  },
+];
+
+test.each(commands)(
+  "$command fails with git's error when the PR's commits cannot be fetched",
+  ({ read }) => {
+    const { runner } = fakeRunner([
+      ["gh pr view 7", pr("")],
+      ["git fetch origin", new Error("git fetch origin failed: not our ref")],
+    ]);
+
+    expect(read("7", runner)).toEqual({
+      status: 1,
+      stderr: "git fetch origin failed: not our ref",
+    });
+  },
+);
+
+describe("in a clone behind the PR's base", () => {
+  let folder: string;
+  let commits: { headRefOid: string; baseRefOid: string };
+  const git = (cwd: string, ...args: string[]) =>
+    execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+
+  beforeAll(() => {
+    folder = realpathSync(mkdtempSync(join(tmpdir(), "bloom-pr-context-")));
+    const origin = join(folder, "origin");
+    mkdirSync(origin);
+    git(origin, "init", "-q", "-b", "main");
+    const commit = (files: Record<string, string[]>) => {
+      for (const [path, lines] of Object.entries(files))
+        writeFileSync(join(origin, path), `${lines.join("\n")}\n`);
+      git(origin, "add", "-A");
+      git(
+        origin,
+        ...["-c", "core.hooksPath=/dev/null", "-c", "user.name=Fixture"],
+        ...["-c", "user.email=fixture@example.com", "commit", "-qm", "x"],
+      );
+      return git(origin, "rev-parse", "HEAD");
+    };
+    commit({
+      "moved.ts": [
+        "export const store = {",
+        "  open() {",
+        "    first();",
+        "    if (ready) {",
+        "      second();",
+        "    }",
+        "  },",
+        "};",
+      ],
+      "reindented.ts": ["call(", "    one,", "      two,", ");"],
+      "text.ts": ['export const text = "a b";'],
+      "style.css": [".a .b {", "  color: red;", "}"],
+      "config.yaml": ["a:", "  b:", "    c: 1"],
+      "notes.md": ["- a", "  - b", "    - c"],
+      "main.ts": ["export const version = 1;"],
+    });
+    git(folder, "clone", "-q", origin, "clone");
+    commit({ "main.ts": ["export const version = 2;"] });
+    git(origin, "switch", "-qc", "pr");
+    const headRefOid = commit({
+      "moved.ts": [
+        "function open() {",
+        "  first();",
+        "  if (ready) {",
+        "    second();",
+        "  }",
+        "}",
+        "export const store = { open };",
+      ],
+      "reindented.ts": ["call(", "  one,", "    two,", ");"],
+      "text.ts": ['export const text = "ab";'],
+      "style.css": [".a.b {", "  color: red;", "}"],
+      "config.yaml": ["a:", "  b:", "  c: 1"],
+      "notes.md": ["- a", "  - b", "  - c"],
+    });
+    git(origin, "switch", "-q", "main");
+    const baseRefOid = commit({ "main.ts": ["export const version = 3;"] });
+    commits = { headRefOid, baseRefOid };
+  });
+
+  afterAll(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  const runnerIn = (cwd: string): Runner => {
+    const system = commandRunner(cwd);
+    const { runner } = fakeRunner([["gh pr view 7", pr("", commits)]]);
+    return {
+      ...system,
+      text: (command, args) =>
+        (command === "gh" ? runner : system).text(command, args),
+    };
+  };
+  const diffOf = (...paths: string[]) => {
+    const outcome = prDiff("7", paths, runnerIn(join(folder, "clone")));
+    expect(outcome.stderr).toBeUndefined();
+    return outcome.stdout ?? "";
+  };
+  const changedLines = (output: string) =>
+    output.split("\n").filter((line) => /^[+-](?![+-]{2} )/.test(line));
+
+  test.each(commands)(
+    "$command brings the PR's head and base commits in, leaving the working tree and refs alone (spawns git)",
+    ({ command, read }) => {
+      const clone = join(folder, command.replace(/\W+/g, "-"));
+      cpSync(join(folder, "clone"), clone, { recursive: true });
+      writeFileSync(join(clone, "main.ts"), "local edit\n");
+      const state = () => [
+        git(clone, "status", "--porcelain", "--branch"),
+        git(clone, "for-each-ref"),
+        git(clone, "diff"),
+      ];
+      const before = state();
+      const known = () =>
+        git(clone, "cat-file", "--batch-all-objects", "--batch-check");
+      expect(known()).not.toContain(commits.headRefOid);
+      expect(known()).not.toContain(commits.baseRefOid);
+
+      expect(read("7", runnerIn(clone)).status).toBe(0);
+
+      expect(known()).toContain(commits.headRefOid);
+      expect(known()).toContain(commits.baseRefOid);
+      expect(state()).toEqual(before);
+    },
+  );
+
+  test("--diff prints only the PR's own changes (spawns git)", () => {
+    const output = diffOf();
+
+    expect(output).toContain("diff --git a/moved.ts b/moved.ts");
+    expect(output).not.toContain("main.ts");
+  });
+
+  test("--diff leaves out a code file's lines that only changed indent depth (spawns git)", () => {
+    expect(changedLines(diffOf("moved.ts"))).toEqual([
+      "-export const store = {",
+      "-  open() {",
+      "+function open() {",
+      "-  },",
+      "-};",
+      "+}",
+      "+export const store = { open };",
+    ]);
+  });
+
+  test("--diff prints whitespace edits that carry meaning (spawns git)", () => {
+    expect(
+      changedLines(diffOf("text.ts", "style.css", "config.yaml", "notes.md")),
+    ).toEqual([
+      "-    c: 1",
+      "+  c: 1",
+      "-    - c",
+      "+  - c",
+      "-.a .b {",
+      "+.a.b {",
+      '-export const text = "a b";',
+      '+export const text = "ab";',
+    ]);
+  });
+
+  test("--diff names a code file whose only change is indent depth (spawns git)", () => {
+    expect(diffOf("reindented.ts")).toBe(
+      "Only the amount of whitespace changed: reindented.ts",
+    );
   });
 });
