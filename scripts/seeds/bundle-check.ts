@@ -2,7 +2,6 @@ import type { StepSeeds } from "../lib/seeds.ts";
 
 export const bundleCheck: StepSeeds = {
   step: "pnpm bundle:check",
-  needsBuild: true,
   seeds: [
     {
       name: "Domain code in the Worker",

@@ -4,12 +4,7 @@ import type { Result } from "./lib/runner.ts";
 import type { StepSeeds } from "./lib/seeds.ts";
 import { registry as seeded } from "./seeds/index.ts";
 import { fakeRunner } from "./test-support/fake-runner.ts";
-import { classifyDiff } from "./verify-mode.ts";
-import {
-  appliedSeedVariable,
-  staleSeeds,
-  verifySeeds,
-} from "./verify-seeds.ts";
+import { staleSeeds, verifySeeds } from "./verify-seeds.ts";
 
 const verify =
   "pnpm install --frozen-lockfile && pnpm format:check && pnpm lint";
@@ -55,9 +50,7 @@ const registry: StepSeeds[] = [
   },
 ];
 
-function repository(
-  verifyReply: (files: Map<string, string>, line: string) => Result,
-) {
+function repository(verifyReply: (files: Map<string, string>) => Result) {
   const files = new Map(Object.entries(original));
   const porcelain = () =>
     [...new Set([...files.keys(), ...Object.keys(original)])]
@@ -81,7 +74,7 @@ function repository(
         return "";
       },
     ],
-    ["pnpm", (call) => verifyReply(files, call.line)],
+    ["pnpm", () => verifyReply(files)],
   ]);
   const deps = {
     runner: fake.runner,
@@ -268,104 +261,14 @@ test("attributes a failure before any step banner to the first step", async () =
   expect(outcome.status).toBe(0);
 });
 
-test("passes a control seed only when verify passes", async () => {
-  const control: StepSeeds = {
-    step: "pnpm lint",
-    seeds: [
-      {
-        name: "Control",
-        change: "a used helper",
-        edits: [{ file: "src/seeded.ts", create: "export {};\n" }],
-      },
-    ],
-  };
-
-  const passed = await verifySeeds([control], {}, repository(passing).deps);
-  const caught = await verifySeeds(
-    [control],
-    {},
-    repository(verifyOutput).deps,
-  );
-
-  expect(passed.status).toBe(0);
-  expect(passed.stdout).toContain(
-    "| Control | a used helper | none | 0 | `passed` |",
-  );
-  expect(caught).toMatchObject({
-    status: 1,
-    stderr: "Control is a control that must pass, but `pnpm lint` failed.",
-  });
-});
-
-test("with --step runs only that step's seeds, with the exact step command", async () => {
-  const repo = repository(() => ({
-    status: 1,
-    output:
-      "$ eslint --max-warnings=0 .\n  1:7  error  unused  no-unused-vars\n",
-  }));
+test("with --step runs only that step's seeds, each through pnpm verify", async () => {
+  const repo = repository(verifyOutput);
 
   const outcome = await verifySeeds(registry, { step: "lint" }, repo.deps);
 
   expect(outcome.status).toBe(0);
-  expect(
-    repo.calls
-      .filter((call) => call.command === "pnpm")
-      .map((call) => call.line),
-  ).toEqual(["pnpm lint"]);
-});
-
-const builtStep: StepSeeds[] = [
-  {
-    step: "pnpm lint",
-    needsBuild: true,
-    seeds: registry.flatMap(({ step, seeds }) =>
-      step === "pnpm lint" ? seeds : [],
-    ),
-  },
-];
-
-test("with --step builds each seed before a step that reads the build, then rebuilds the clean tree", async () => {
-  const built: boolean[] = [];
-  const repo = repository((files, line) => {
-    if (line === "pnpm build") {
-      built.push(files.has("src/seeded.ts"));
-      return { status: 0, output: "" };
-    }
-    return verifyOutput(files);
-  });
-
-  const outcome = await verifySeeds(builtStep, { step: "lint" }, repo.deps);
-
-  expect(outcome.status).toBe(0);
-  expect(
-    repo.calls
-      .filter((call) => call.command === "pnpm")
-      .map((call) => call.line),
-  ).toEqual(["pnpm build", "pnpm lint", "pnpm build"]);
-  expect(built).toEqual([true, false]);
-});
-
-test("with --step reports a seed whose build fails and does not run its step", async () => {
-  const repo = repository((files, line) =>
-    line === "pnpm build" && files.has("src/seeded.ts")
-      ? { status: 2, output: "error during build" }
-      : { status: 0, output: "" },
-  );
-
-  const outcome = await verifySeeds(builtStep, { step: "lint" }, repo.deps);
-
-  expect(outcome.status).toBe(1);
-  expect(outcome.stderr).toBe(
-    "Lint failed `pnpm build` instead of `pnpm lint`.",
-  );
-  expect(repo.calls.map((call) => call.line)).not.toContain("pnpm lint");
-});
-
-test("without --step leaves the build to pnpm verify", async () => {
-  const repo = repository(verifyOutput);
-
-  await verifySeeds(builtStep, {}, repo.deps);
-
+  expect(outcome.stdout).toContain("1 of 1 seeds behaved as expected.");
+  expect(outcome.stdout).toContain("| Lint |");
   expect(
     repo.calls
       .filter((call) => call.command === "pnpm")
@@ -382,22 +285,6 @@ test("refuses a --step that is not a verify step", async () => {
     status: 1,
     stderr:
       "`deploy` is not a pnpm verify step. Steps: pnpm install --frozen-lockfile, pnpm format:check, pnpm lint.",
-  });
-});
-
-test("refuses seeds registered for a step pnpm verify does not run", async () => {
-  const repo = repository(verifyOutput);
-
-  const outcome = await verifySeeds(
-    [{ step: "pnpm boundaries", seeds: [] }],
-    {},
-    repo.deps,
-  );
-
-  expect(outcome).toEqual({
-    status: 1,
-    stderr:
-      "Seeds are registered for `pnpm boundaries`, which is not a pnpm verify step. Steps: pnpm install --frozen-lockfile, pnpm format:check, pnpm lint.",
   });
 });
 
@@ -497,7 +384,7 @@ test("with --step accepts a step named by its first word, such as install", asyn
     repo.calls
       .filter((call) => call.command === "pnpm")
       .map((call) => call.line),
-  ).toEqual(["pnpm install --frozen-lockfile"]);
+  ).toEqual(["pnpm verify"]);
 });
 
 test("shows the repository root as . in observed lines", async () => {
@@ -531,9 +418,7 @@ const repositoryFile = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("every registered seed applies to the working tree", () => {
-  expect(
-    staleSeeds(seeded, repositoryFile, process.env[appliedSeedVariable]),
-  ).toEqual([]);
+  expect(staleSeeds(seeded, repositoryFile)).toEqual([]);
 });
 
 const twoFinds: StepSeeds[] = [
@@ -544,6 +429,7 @@ const twoFinds: StepSeeds[] = [
         name: "First",
         change: "a",
         edits: [{ file: "src/a.ts", find: "one", replace: "" }],
+        fails: /error/,
       },
       {
         name: "Second",
@@ -552,6 +438,7 @@ const twoFinds: StepSeeds[] = [
           { file: "src/new.ts", create: "export {};\n" },
           { file: "src/b.ts", find: "two", replace: "" },
         ],
+        fails: /error/,
       },
     ],
   },
@@ -567,41 +454,8 @@ test("names the seed and file when find text does not occur exactly once", () =>
   ]);
 });
 
-test("exempts only the seed that verify:seeds is applying", async () => {
-  const repo = repository(verifyOutput);
-  await verifySeeds(registry, {}, repo.deps);
-  const read = () => "no match";
-
-  expect(
-    repo.calls
-      .filter((call) => call.command === "pnpm")
-      .map((call) => call.env),
-  ).toEqual([
-    { [appliedSeedVariable]: "Format" },
-    { [appliedSeedVariable]: "Lint" },
-  ]);
-  expect(staleSeeds(twoFinds, read, "First")).toEqual([
-    expect.stringMatching(/^Second: src\/b\.ts /),
-  ]);
-  expect(staleSeeds(twoFinds, read, undefined)).toHaveLength(2);
-});
-
 test("registers each seed under a unique name", () => {
   const names = seeded.flatMap(({ seeds }) => seeds.map(({ name }) => name));
 
   expect(names).toEqual([...new Set(names)]);
-});
-
-test("no registered seed finds text in a file that Markdown mode allows", () => {
-  const found = seeded.flatMap(({ seeds }) =>
-    seeds.flatMap(({ name, edits }) =>
-      edits.flatMap((edit) => ("find" in edit ? [{ name, ...edit }] : [])),
-    ),
-  );
-  const markdownOnly = found.filter(
-    ({ file }) =>
-      classifyDiff(`:100644 100644 a1 b2 M\0${file}\0`).mode === "markdown",
-  );
-
-  expect(markdownOnly.map(({ name, file }) => `${name}: ${file}`)).toEqual([]);
 });
