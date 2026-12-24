@@ -104,12 +104,12 @@ The larger the surface, the rounder its corners.
 
 ### Shadow
 
-| Token             | Use it for                                                                    | Source                               |
-| ----------------- | ----------------------------------------------------------------------------- | ------------------------------------ |
-| `shadow-card`     | Cards and unchosen tiles on the ground                                        | 85·A-Insights, 85·A-Day-saved        |
-| `shadow-control`  | Round header buttons                                                          | 85·A-Calendar                        |
-| `shadow-action`   | The primary action only                                                       | 85·A-Today-3-window                  |
-| `shadow-floating` | What floats over scrolling content: the tab bar, the undo toast, a save alert | 85·A-Today-3-window, 85·A-Day-failed |
+| Token             | Use it for                                                                | Source                               |
+| ----------------- | ------------------------------------------------------------------------- | ------------------------------------ |
+| `shadow-card`     | Cards and unchosen tiles on the ground                                    | 85·A-Insights, 85·A-Day-saved        |
+| `shadow-control`  | Round header buttons                                                      | 85·A-Calendar                        |
+| `shadow-action`   | The primary action only, not the action in an alert                       | 85·A-Today-3-window                  |
+| `shadow-floating` | What floats over scrolling content: the tab bar, the undo toast, an alert | 85·A-Today-3-window, 85·A-Day-failed |
 
 Panels inside a sheet, the blush areas and the secondary action have no shadow.
 (85·A-Dialog-delete, 85·A-Insights, 85·A-Today-4-passed)
@@ -122,7 +122,7 @@ Use [Button](apps/web/src/ui/button.tsx) at its own size and weight on screens a
 
 | Variant     | Use it for                                                                      | Source                                                  |
 | ----------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `default`   | The one primary action                                                          | 85·A-Today-3-window                                     |
+| `default`   | The one primary action, and the action in an alert                              | 85·A-Today-3-window, 85·A-Day-failed                    |
 | `secondary` | The other answer or a safer alternative, and **Done** on a full-height sheet    | 85·A-Today-4-passed, 85·A-Dialog-delete, 85·A-Day-saved |
 | `outline`   | Adding one more entry to a list                                                 | 85·A-Day-failed                                         |
 | `ghost`     | **Cancel** below other actions. When Cancel is the only button, use `secondary` | 85·A-Dialog-delete, 85·A-Dialog-conflict                |
@@ -166,14 +166,28 @@ Use [Button](apps/web/src/ui/button.tsx) at its own size and weight on screens a
 - A question or a warning is only as tall as its content, on `card`, with full-width actions
   stacked at the bottom and **Cancel** last. (85·A-Dialog-delete, 253·C-Dialog-sign-out-offline)
 
+### Alerts
+
+- An alert is a `card` that floats over the open screen: a round icon, a headline of what
+  happened, at most one supporting line, then one control. (85·A-Day-failed,
+  253·C-Today-sign-in-again-failed)
+- Its outline is `destructive` when something failed or was refused, and `butter-foreground` when
+  there is no connection. (85·A-Day-failed, 253·C-Settings-sign-in-again-offline)
+- The control is a `default` Button without a shadow when trying again can help, such as **Retry**.
+  Otherwise it is a round `secondary` close button. (85·A-Day-failed,
+  253·C-Today-sign-in-again-failed, 253·C-Today-sign-in-again-refused)
+- It sits at the bottom, above the tab bar if there is one. On Settings it sits below the header.
+  (85·A-Day-failed, 253·C-Today-sign-in-again-failed, 253·C-Settings-sign-in-again-offline)
+
 ### Icons
 
 - Take interface icons from [icons.tsx](apps/web/src/ui/icons.tsx): rounded strokes in the
   current text color. (85·A-Settings, [#269](https://github.com/BraveHeart-tex/Bloom/issues/269))
 - Logging and method icons are duotone, a tinted fill with a rounded stroke. Each is literal and
   has one meaning. (U1, 85·A-Encounter)
-- An icon has a text label beside it. Only the round header buttons and the info button stand
-  alone, with an accessible name. (85·A-Today-3-window, 85·A-Calendar, spec)
+- An icon has a text label beside it. Only the round header buttons, the info button and an
+  alert's close button stand alone, with an accessible name. (85·A-Today-3-window,
+  85·A-Calendar, 253·C-Today-sign-in-again-refused, spec)
 
 ### Tab bar
 
@@ -202,8 +216,8 @@ Use [Button](apps/web/src/ui/button.tsx) at its own size and weight on screens a
 - **Focal point:** each screen has one, and it comes first: Today's headline, the month, the
   average cycle. Everything below it is quieter. (85·A-Today-3-window, 85·A-Calendar,
   85·A-Insights, [Q52](docs/discovery/period-tracker.md#q52-approved-visual-principles-not-a-finalized-design-system))
-- **One primary action:** a screen or sheet has at most one `default` Button. On Today it comes
-  right after the focal area, above logging. Calendar, Insights and Settings have none.
+- **One primary action:** a screen or sheet has at most one `default` Button, not counting
+  the action in an alert. On Today it comes right after the focal area, above logging. Calendar, Insights and Settings have none.
   (85·A-Today-3-window, 85·A-Calendar, 85·A-Insights, 85·A-Settings)
 - **Secondary estimates** come below the primary action, in one card, and never as the focal
   point. (85·A-Today-7-secondary, spec)
@@ -232,7 +246,7 @@ Every state carries a cue besides color: a shape, an icon or words. (spec)
 | Saving                                      | Three dots and "Saving…"                                                                     | 85·A-Day-saving                                                                                |
 | Saved                                       | Check and "Saved"; a toast names the change and offers **Undo**                              | 85·A-Day-saved                                                                                 |
 | Not saved                                   | "!" and "Not saved"; the failed tile has a "!" badge; an alert names it and offers **Retry** | 85·A-Day-failed                                                                                |
-| Sign-in refused or failed over open history | Outlined alert with "!", a headline and one action                                           | 253·C-Today-sign-in-again-refused, 253·C-Today-sign-in-again-failed                            |
+| Sign-in refused or failed over open history | Outlined alert with "!", a headline and one control                                          | 253·C-Today-sign-in-again-refused, 253·C-Today-sign-in-again-failed                            |
 | Access screen that is not the first sign-in | The headline says what happened; the companion's pose and a round icon on it follow          | 253·C-Sign-in-2-refused, 253·C-Sign-in-3-failed, 253·C-Sign-in-4-offline, 253·C-Access-removed |
 | No connection                               | Crossed-out signal icon and words                                                            | 253·C-Settings-sign-in-again-offline, 85·A-Dialog-delete                                       |
 | Erased, kept                                | A cross or a check before each line, under a heading in words                                | 85·A-Dialog-delete                                                                             |
@@ -260,7 +274,8 @@ hatched or dashed. (85·A-Calendar, U1)
 ## Don'ts
 
 - Don't add a second accent color or a second typeface. (U1)
-- Don't put two `default` Buttons on one screen. (85·A-Today-4-passed)
+- Don't put two `default` Buttons on one screen, apart from the one in an alert.
+  (85·A-Today-4-passed, 253·C-Today-sign-in-again-failed)
 - Don't use hatching, dashes or an "Estimate" badge as decoration or on recorded data. (U1)
 - Don't show a state by color alone. (spec)
 - Don't make a control's touch area smaller than the spec allows, even where a frame draws the
