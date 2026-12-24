@@ -10,6 +10,7 @@ const networks = new Set([
 const globalObjects = new Set(["globalThis", "window", "self"]);
 const polls = new Set(["waitFor", "waitUntil", "poll", "waitForTimeout"]);
 const pollOwners = new Set(["vi", "expect", "page"]);
+const libraryPolls = new Set(["waitFor", "waitForElementToBeRemoved"]);
 const testFunctions = new Set(["test", "it", "describe"]);
 const retryOptions = new Set(["retry", "retries"]);
 
@@ -49,6 +50,7 @@ export const boundedTests: Rule.RuleModule = {
     ],
     messages: {
       wait: "`{{name}}` waits on real time: inject the clock or `sleep`, use fake timers, or await the observable event (docs/agents/testing.md).",
+      poll: "`{{name}}` polls: await a `findBy` query or the observable event (docs/agents/testing.md).",
       network:
         "`{{name}}` reaches the network: inject a fake transport at the outbound edge (docs/agents/testing.md).",
       process:
@@ -61,6 +63,12 @@ export const boundedTests: Rule.RuleModule = {
     const [{ processes = false } = {}] = context.options as [
       { processes?: boolean }?,
     ];
+
+    const libraryNamespaces = new Set<string>();
+
+    const reportPoll = (node: Rule.Node, name: string) => {
+      context.report({ node, messageId: "poll", data: { name } });
+    };
 
     const reportName = (node: Rule.Node, name: string) => {
       if (waits.has(name))
@@ -95,6 +103,17 @@ export const boundedTests: Rule.RuleModule = {
       },
       ImportDeclaration(node) {
         reportModule(node, node.source.value);
+        if (!String(node.source.value).startsWith("@testing-library/")) return;
+        for (const specifier of node.specifiers) {
+          if (specifier.type === "ImportNamespaceSpecifier")
+            libraryNamespaces.add(specifier.local.name);
+          else if (
+            specifier.type === "ImportSpecifier" &&
+            specifier.imported.type === "Identifier" &&
+            libraryPolls.has(specifier.imported.name)
+          )
+            reportPoll(specifier as Rule.Node, specifier.imported.name);
+        }
       },
       ImportExpression(node) {
         if (node.source.type === "Literal")
@@ -105,6 +124,11 @@ export const boundedTests: Rule.RuleModule = {
         const { name } = node.property;
         if (node.object.type !== "Identifier") return;
         if (globalObjects.has(node.object.name)) reportName(node, name);
+        else if (
+          libraryNamespaces.has(node.object.name) &&
+          libraryPolls.has(name)
+        )
+          reportPoll(node, `${node.object.name}.${name}`);
         else if (polls.has(name) && pollOwners.has(node.object.name))
           context.report({
             node,

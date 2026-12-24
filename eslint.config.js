@@ -4,6 +4,7 @@ import vitest from "@vitest/eslint-plugin";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 import { boundedTests } from "./scripts/eslint/bounded-tests.ts";
+import { jsxA11yRecommended } from "./scripts/eslint/jsx-a11y.ts";
 import { noComments } from "./scripts/eslint/no-comments.ts";
 
 const bloom = {
@@ -242,6 +243,7 @@ const webGlobals = (...globals) => ({
 const testAssertions = [
   "expect",
   "expectTypeOf",
+  "expectAccessible",
   "expectBlocked",
   "expectAllowed",
 ];
@@ -533,8 +535,13 @@ export default defineConfig(
     files: ["apps/web/**/*.tsx"],
   },
   {
+    ...jsxA11yRecommended,
+    name: "bloom/jsx-a11y",
+    files: ["apps/web/**/*.tsx"],
+  },
+  {
     name: "bloom/bounded-tests",
-    files: ["**/*.{test,spec}.{ts,tsx}", "**/test-support/**/*.ts"],
+    files: ["**/*.{test,spec}.{ts,tsx}", "**/test-support/**/*.{ts,tsx}"],
     plugins: { bloom },
     rules: { "bloom/bounded-tests": "error" },
   },
