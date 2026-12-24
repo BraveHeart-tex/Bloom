@@ -44,6 +44,9 @@ async function violations(path: string, source: string): Promise<string[]> {
 
 type Case = readonly [path: string, source: string];
 
+const cases = (paths: readonly string[], sources: readonly string[]) =>
+  paths.flatMap((path) => sources.map((source): Case => [path, source]));
+
 function expectBlocked(rule: string, cases: readonly Case[]) {
   test.each(cases)("%s rejects %s", async (path, source) => {
     expect(await violations(path, source)).toContain(rule);
@@ -173,6 +176,64 @@ describe("ADR 0011: Dexie and local/ internals are used only inside apps/web/src
   ]);
 });
 
+describe("shipped web code imports no test packages or test-support modules", () => {
+  const testCode = [
+    'import { render } from "@testing-library/react";',
+    'import { test } from "@playwright/test";',
+    'import axe from "axe-core";',
+    'import "fake-indexeddb/auto";',
+    'import * as fc from "fast-check";',
+    'import { JSDOM } from "jsdom";',
+    'import { expect } from "vitest";',
+    'import { builtinEnvironments } from "vitest/runtime";',
+    'import { day } from "@bloom/domain/test-support/calendar-dates";',
+    'import { helper } from "./test-support/helper.ts";',
+    'export * from "../../test-support/helper";',
+  ];
+  expectBlocked(
+    "no-restricted-imports",
+    cases(
+      [feature, appShell, "apps/web/src/local/period-commands.ts", reminders],
+      testCode,
+    ),
+  );
+  expectAllowed(
+    cases(
+      [
+        "apps/web/src/features/today/today.test.ts",
+        "apps/web/src/app.test.tsx",
+        "apps/web/src/test-support/render-component.ts",
+        "apps/web/src/local/period-commands.test.ts",
+        "apps/web/src/local/test-support/account-stores.ts",
+        "apps/web/src/reminders/coordinator.test.ts",
+        "apps/web/browser-tests/harness/main.ts",
+      ],
+      testCode,
+    ),
+  );
+});
+
+describe("web tests keep the import rules of the area they test", () => {
+  const dexie = 'import Dexie from "dexie";';
+  const localInternal = 'import { openDatabases } from "../local/databases";';
+  const firebase = 'import { getMessaging } from "firebase/messaging";';
+  expectBlocked("no-restricted-imports", [
+    ...cases(
+      [
+        "apps/web/src/features/today/today.test.ts",
+        "apps/web/src/features/today/today-view.test.tsx",
+        "apps/web/src/test-support/render-component.ts",
+      ],
+      [dexie, localInternal, firebase],
+    ),
+    ...cases(
+      ["apps/web/src/reminders/coordinator.test.ts"],
+      [dexie, localInternal],
+    ),
+    ["apps/web/src/local/period-commands.test.ts", firebase],
+  ]);
+});
+
 const clockAndRandomness = [
   "export const now = Date.now();",
   "export const roll = Math.random();",
@@ -196,8 +257,6 @@ const appModules = [
   "apps/web/src/pwa/service-worker.ts",
   "apps/web/browser-tests/today.spec.ts",
 ];
-const cases = (paths: readonly string[], sources: readonly string[]) =>
-  paths.flatMap((path) => sources.map((source): Case => [path, source]));
 
 describe("ADR 0011: the real clock and randomness are read only in the composition roots", () => {
   expectBlocked(

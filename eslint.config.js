@@ -75,6 +75,49 @@ const localStore = [
   },
 ];
 
+const testCode = [
+  {
+    regex: String.raw`(^|/)test-support(/|$)`,
+    message:
+      "Shipped web code imports no test-support/ module; only tests and test support do.",
+  },
+  {
+    regex:
+      "^(@testing-library|@playwright/test|axe-core|fake-indexeddb|fast-check|jsdom|vitest)(/|$)",
+    message:
+      "Shipped web code imports no test package; only tests and test support do.",
+  },
+];
+
+/**
+ * @param {string} name
+ * @param {{ files: string, ignores?: string[] }} area
+ * @param {({ message: string } & ({ group: string[] } | { regex: string }))[]} patterns
+ * @returns {import("eslint").Linter.Config[]}
+ */
+const webImports = (name, { files, ignores = [] }, patterns) => [
+  {
+    name: `bloom/${name}`,
+    files: [files],
+    ignores,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [...patterns, ...testCode] },
+      ],
+    },
+  },
+  {
+    name: `bloom/${name}-tests`,
+    files: ["**/*.test.{ts,tsx}", "**/test-support/**"].map((tests) => [
+      files,
+      tests,
+    ]),
+    ignores,
+    rules: { "no-restricted-imports": ["error", { patterns }] },
+  },
+];
+
 const compositionRootsOnly =
   "ADR 0011: the real clock and randomness are read only in the composition roots apps/web/src/local/local-store.ts and apps/api/src/index.ts and injected from there.";
 
@@ -368,31 +411,24 @@ export default defineConfig(
       ],
     },
   },
-  {
-    name: "bloom/web-boundary",
-    files: ["apps/web/src/**"],
-    ignores: ["apps/web/src/local/**", "apps/web/src/reminders/**"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        { patterns: [...reminderInstructions, ...localStore] },
-      ],
+  webImports(
+    "web-boundary",
+    {
+      files: "apps/web/src/**",
+      ignores: ["apps/web/src/local/**", "apps/web/src/reminders/**"],
     },
-  },
-  {
-    name: "bloom/web-local-boundary",
-    files: ["apps/web/src/local/**"],
-    rules: {
-      "no-restricted-imports": ["error", { patterns: reminderInstructions }],
-    },
-  },
-  {
-    name: "bloom/web-reminders-boundary",
-    files: ["apps/web/src/reminders/**"],
-    rules: {
-      "no-restricted-imports": ["error", { patterns: localStore }],
-    },
-  },
+    [...reminderInstructions, ...localStore],
+  ),
+  webImports(
+    "web-local-boundary",
+    { files: "apps/web/src/local/**" },
+    reminderInstructions,
+  ),
+  webImports(
+    "web-reminders-boundary",
+    { files: "apps/web/src/reminders/**" },
+    localStore,
+  ),
   {
     name: "bloom/composition-roots",
     files: ["apps/**"],
