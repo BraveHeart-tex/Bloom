@@ -5,7 +5,7 @@
 - Covers: #{{n}} acceptance criteria {{list}}{{; U1 item <i> when it counts}}
 - Steps:
   1. Compared {{k}} directions ({{A "name", B "name", C "name"}}) in {{r}} review rounds on the Design canvas, synthetic data only. The product owner chose direction {{L}}.
-  2. Drew direction {{L}}'s {{count}} frames at 402x874 CSS px portrait on the page "Direction {{L}} · all states" and checked each for clipping, overlap and safe areas.
+  2. Drew direction {{L}}'s {{count}} frames at 402x874 CSS px portrait on the page "Direction {{L}} · all states" rendered every frame in Playwright WebKit with `pnpm design:check` (exit 0), and opened every screenshot to check for clipping, overlap and safe areas.
   3. Computed WCAG 2.2 contrast ratios (sRGB relative luminance) for every new text and state-indicator color pair.
   4. The product owner reviewed the page, the copy and the open spec choices, and approved them on {{YYYY-MM-DD}}.
 - Expected: every listed state drawn at 402x874 CSS px; text >= 4.5:1, large text and non-text >= 3:1; a non-color cue per state; every open choice decided.

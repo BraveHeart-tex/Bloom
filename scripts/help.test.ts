@@ -30,6 +30,7 @@ const recipes = {
   "links-check.ts": "pnpm links:check",
   "types-check.ts": "pnpm types:check",
   "worktree.ts": "pnpm worktree",
+  "../apps/web/browser-tests/design-check.ts": "pnpm design:check",
   "verify-tree.ts": "node scripts/verify-tree.ts",
 };
 

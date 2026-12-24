@@ -13,10 +13,14 @@ from [templates/design-ticket.md](templates/design-ticket.md) and `pnpm issue:cr
 ready-for-human`. Worked example: #15 (U1 visual concepts).
 
 Work **lean**: the "Work lean" list in [implement-issue](../implement-issue/SKILL.md) governs
-every step here. Read the Design type's own instructions (the canvas's `SKILL.md`) once, before
-the first canvas write, and only its Creating, Checking and Revising sections. Read canvas
-files you need by path, and of the type's `artifact-type/` files only the references its
-instructions send you to.
+every step here. Load canvas material once:
+
+- **Type instructions:** the reply to `create_from_type` carries them, so never call
+  `describe_type` before it. For a canvas that already exists, read them once before the first
+  canvas write. Of the type's `artifact-type/` files, read only the references they send you to.
+- **Approved frames:** fetch them in one `read_file` call with `paths`, which saves them to disk
+  outside the repository, then search the saved files with `rg`. Never print a whole frame or
+  fetch it again.
 
 Write `<n>` for the design ticket's number; examples show `15`.
 
@@ -46,12 +50,17 @@ Write `<n>` for the design ticket's number; examples show `15`.
    _Done when_ every listed state has a frame in each direction (or an `S-` frame), and the
    recommendation names one direction with its reasons.
 
-4. **Check every frame.** Run the Design type's "Checking a new canvas" pass on each frame,
-   then check against the rules: 402x874 portrait, safe-area bands for the installed app and
-   for Safari where they differ, a non-color cue per state, spec copy, and WCAG 2.2 contrast
+4. **Render and check every frame**, on every round and on the approved page. With the page's
+   `.dc.html` files in one folder outside the repository, run `pnpm design:check <dir>` and open
+   every screenshot it prints. This replaces the Design type's reading-only check: a frame
+   nobody has seen rendered never goes to the product owner. On the screenshots look for what
+   the command cannot judge: overlaps, icons, the companion's pose and each `note:` line. Then
+   check against the rules: 402x874 portrait, safe-area bands for the installed app and for
+   Safari where they differ, a non-color cue per state, spec copy, and WCAG 2.2 contrast
    computed (sRGB relative luminance) for every new text and indicator color pair. Fix in one
-   pass.
-   _Done when_ every frame passes and you have a contrast table for the new pairs.
+   pass, then run the command again and open the screenshots of the changed frames.
+   _Done when_ `pnpm design:check` exits 0 on the frames as they are on the canvas, you have
+   opened every screenshot, and you have a contrast table for the new pairs.
 
 5. **Get the pick.** Send the product owner the round's page link and ask which direction to
    take, recommended first (`AskUserQuestion` in Claude Code). Requested changes go on a new
