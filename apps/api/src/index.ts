@@ -1,3 +1,4 @@
+import { webRoutes } from "@bloom/contracts/web-routes";
 import { createApi } from "./api";
 import { withSecurityHeaders } from "./security-headers";
 import { identityStore } from "./store/identity-store";
@@ -15,12 +16,21 @@ function isApiPath(pathname: string): boolean {
   return pathname === "/api" || pathname.startsWith("/api/");
 }
 
+const appRoutes = new Set<string>(Object.values(webRoutes));
+
+function assetRequest(request: Request): Request {
+  const { pathname } = new URL(request.url);
+  return appRoutes.has(pathname)
+    ? new Request(new URL("/", request.url), request)
+    : request;
+}
+
 export default {
   async fetch(request, env) {
     if (isApiPath(new URL(request.url).pathname)) {
       return api(request, env);
     }
-    return withSecurityHeaders(await env.ASSETS.fetch(request), {
+    return withSecurityHeaders(await env.ASSETS.fetch(assetRequest(request)), {
       noStore: false,
     });
   },

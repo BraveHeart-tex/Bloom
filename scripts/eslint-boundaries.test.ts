@@ -142,6 +142,7 @@ describe("the API imports only @bloom/contracts from the workspace", () => {
 
 const feature = "apps/web/src/features/today/today-view.tsx";
 const appShell = "apps/web/src/app.tsx";
+const shellTest = "apps/web/src/app/app.test.tsx";
 const backup = "apps/web/src/backup/restore.ts";
 const reminders = "apps/web/src/reminders/coordinator.ts";
 
@@ -157,6 +158,13 @@ describe("ADR 0011: Dexie and local/ internals are used only inside apps/web/src
     [backup, 'import { Dexie } from "dexie";'],
     [backup, 'import { exportDB } from "dexie-export-import";'],
     [backup, 'import { openDatabases } from "../local/databases";'],
+    [shellTest, 'import Dexie from "dexie";'],
+    [shellTest, 'import { openControlDatabase } from "../local/databases";'],
+    [shellTest, 'import { v1 } from "../local/test-support/../migrations/v1";'],
+    [
+      appShell,
+      'import { freshStorage } from "./local/test-support/fake-indexeddb";',
+    ],
     [reminders, 'import Dexie from "dexie";'],
     [reminders, 'import { run } from "../local/runner";'],
   ]);
@@ -165,6 +173,10 @@ describe("ADR 0011: Dexie and local/ internals are used only inside apps/web/src
     [feature, 'import { Button } from "../../ui/button";'],
     [appShell, 'import { openLocalStore } from "./local";'],
     [backup, 'import { restore } from "../local";'],
+    [
+      shellTest,
+      'import { freshStorage } from "../local/test-support/fake-indexeddb";',
+    ],
     [
       "apps/web/src/local/databases.ts",
       'import Dexie from "dexie";\nimport { liveQuery } from "dexie";',

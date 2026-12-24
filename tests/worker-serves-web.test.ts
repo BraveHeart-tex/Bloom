@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { webRoutes } from "@bloom/contracts/web-routes";
 import { createTestHarness } from "wrangler";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -40,11 +41,26 @@ describe("API Worker", () => {
     expect(await response.text()).toContain("<title>Bloom</title>");
   });
 
-  it("answers requests that match no asset with 404", async () => {
-    const response = await server.fetch("/no-such-asset");
+  it.each(Object.values(webRoutes))(
+    "serves the shell with its security headers at %s",
+    async (route) => {
+      const response = await server.fetch(route, { redirect: "manual" });
 
-    expect(response.status).toBe(404);
-  });
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toMatch(/^text\/html/);
+      expect(await response.text()).toContain('<div id="root">');
+      expectWorkerSecurityHeaders(response);
+    },
+  );
+
+  it.each(["/no-such-asset", "/assets/missing.js", "/calendar/2026-12-24"])(
+    "answers %s, which is no asset or app route, with 404",
+    async (path) => {
+      const response = await server.fetch(path);
+
+      expect(response.status).toBe(404);
+    },
+  );
 
   it("runs before static assets so they carry its security headers", async () => {
     const page = await server.fetch("/");
