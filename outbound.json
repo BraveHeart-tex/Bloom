@@ -3,6 +3,7 @@
     "**/node_modules/**",
     "**/dist/**",
     "**/*.test.ts",
+    "**/*.test.tsx",
     "**/test-support/**",
     "apps/web/browser-tests/**",
     "scripts/seeds/**",

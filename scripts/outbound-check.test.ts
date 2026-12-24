@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, expect, test } from "vitest";
@@ -196,6 +202,24 @@ test("ignores excluded files and a bare scheme with no host", () => {
   });
 
   expect(outboundCheck({ root }).status).toBe(0);
+});
+
+test("the real exclusions skip a component test but scan the component beside it", () => {
+  const { exclude } = JSON.parse(
+    readFileSync(join(import.meta.dirname, "../outbound.json"), "utf8"),
+  ) as { exclude: string[] };
+  const probe = 'export const url = "https://probe.example.com";';
+  const root = repo(
+    {
+      "apps/web/src/probe.test.tsx": probe,
+      "apps/web/src/probe.tsx": probe,
+    },
+    { ...config(), exclude },
+  );
+
+  expect(failure(root)).toEqual([
+    "  browser: apps/web/src/probe.tsx:1 https://probe.example.com",
+  ]);
 });
 
 test("refuses an allowlist without exactly the four runtimes", () => {
