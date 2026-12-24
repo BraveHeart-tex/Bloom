@@ -8,6 +8,36 @@ interface SessionRow {
 
 export function identityStore({ DB: db }: Pick<Cloudflare.Env, "DB">) {
   return {
+    async claimAccount(identity: { email: string; subject: string }) {
+      const account = await db
+        .prepare(
+          `UPDATE account SET google_subject = ?1
+           WHERE email = ?2 AND enabled = 1
+             AND (google_subject IS NULL OR google_subject = ?1)
+             AND NOT EXISTS (
+               SELECT 1 FROM account AS other
+               WHERE other.google_subject = ?1 AND other.email <> ?2
+             )
+           RETURNING id`,
+        )
+        .bind(identity.subject, identity.email)
+        .first<{ id: string }>();
+      return account?.id;
+    },
+
+    async createSession(session: {
+      idHash: string;
+      accountId: string;
+      expiresAt: number;
+    }) {
+      await db
+        .prepare(
+          "INSERT INTO session (id_hash, account_id, expires_at) VALUES (?1, ?2, ?3)",
+        )
+        .bind(session.idHash, session.accountId, session.expiresAt)
+        .run();
+    },
+
     async sessionStatus(idHash: string, now: number): Promise<SessionStatus> {
       const row = await db
         .prepare(

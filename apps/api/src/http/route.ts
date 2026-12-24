@@ -1,10 +1,14 @@
-import type { ApiErrorCode, RequestSchema } from "@bloom/contracts";
+import type {
+  ApiErrorCode,
+  RequestSchema,
+  SignInFailure,
+} from "@bloom/contracts";
 import { withSecurityHeaders } from "../security-headers";
+import { clearCookie, signInCookie } from "./cookies";
 
-export interface Reply {
-  json: object;
-  cookies?: string[];
-}
+export type Reply = { cookies?: string[] } & (
+  { json: object } | { redirect: string }
+);
 
 export interface Call {
   request: Request;
@@ -33,8 +37,16 @@ class RequestError extends Error {
   }
 }
 
+export class SignInRefused extends Error {}
+
 function respond(reply: Reply, status = 200): Response {
-  const response = Response.json(reply.json, { status });
+  const response =
+    "json" in reply
+      ? Response.json(reply.json, { status })
+      : new Response(null, {
+          status: 303,
+          headers: { Location: reply.redirect },
+        });
   for (const cookie of reply.cookies ?? []) {
     response.headers.append("Set-Cookie", cookie);
   }
@@ -46,12 +58,28 @@ function jsonFailure(error: unknown): Response {
   return respond({ json: { error: code } }, statuses[code]);
 }
 
+function navigationFailure(error: unknown): Response {
+  const outcome: SignInFailure =
+    error instanceof SignInRefused ? "refused" : "failed";
+  return respond({
+    redirect: `/?sign-in=${outcome}`,
+    cookies: [clearCookie(signInCookie)],
+  });
+}
+
 async function limitRate(request: Request, env: Cloudflare.Env) {
   const client = request.headers.get("cf-connecting-ip") ?? "unknown";
   const { success } = await env.RATE_LIMITER.limit({
     key: `${client} ${new URL(request.url).pathname}`,
   });
   if (!success) throw new RequestError("rate-limited");
+}
+
+function readQuery(request: Request): unknown {
+  const params = [...new URL(request.url).searchParams];
+  const query = new Map(params);
+  if (query.size !== params.length) throw new RequestError("invalid-request");
+  return Object.fromEntries(query);
 }
 
 async function readBody(request: Request): Promise<string> {
@@ -89,13 +117,16 @@ export function route<Input>(
   handler: (input: Input, call: Call) => Promise<Reply>,
 ): Operation {
   return async (request, env) => {
+    const isNavigation = request.method === "GET";
     try {
       await limitRate(request, env);
-      const input = schema.safeParse(await readJson(request));
+      const input = schema.safeParse(
+        isNavigation ? readQuery(request) : await readJson(request),
+      );
       if (!input.success) throw new RequestError("invalid-request");
       return respond(await handler(input.data, { request, env }));
     } catch (error) {
-      return jsonFailure(error);
+      return isNavigation ? navigationFailure(error) : jsonFailure(error);
     }
   };
 }

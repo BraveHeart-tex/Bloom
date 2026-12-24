@@ -5,6 +5,12 @@ export default defineProject(async () => ({
   plugins: [
     cloudflareTest({
       wrangler: { configPath: "./wrangler.jsonc", environment: "dev" },
+      miniflare: {
+        bindings: {
+          GOOGLE_CLIENT_ID: "bloom-test-client",
+          GOOGLE_CLIENT_SECRET: "bloom-test-secret",
+        },
+      },
     }),
   ],
   test: {

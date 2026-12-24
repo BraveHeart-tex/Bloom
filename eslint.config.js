@@ -452,6 +452,18 @@ export default defineConfig(
     },
   },
   {
+    name: "bloom/api-google-replies",
+    files: ["apps/api/src/auth/google.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...dateConstruction,
+        ...forgedDates,
+        ...rawResponses,
+      ],
+    },
+  },
+  {
     name: "bloom/api-test-support",
     files: ["apps/api/src/**/test-support/**"],
     rules: {

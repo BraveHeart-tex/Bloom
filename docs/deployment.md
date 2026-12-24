@@ -47,6 +47,7 @@ These steps are the maintainer's. The pipeline refuses to deploy until they are 
 - **Custom domains:** in the Cloudflare dashboard, attach each environment's domain to its Worker under the Worker's domain settings. Do not add `routes` to `apps/api/wrangler.jsonc`. Deploys leave the attached domain alone, and smoke fails if it is missing.
 - **`development` environment:** deploys only from `main` (deployment branch policy, selected branches, `main`), has no required reviewer, and holds the dev token as the environment secret `CLOUDFLARE_API_TOKEN` and the account ID as the variable `CLOUDFLARE_ACCOUNT_ID`.
 - **`production` environment:** deploys only from `main`, has the maintainer as a required reviewer with self-review allowed, and holds the prod token as `CLOUDFLARE_API_TOKEN` and the variable `CLOUDFLARE_ACCOUNT_ID`.
+- **Google sign-in:** each Worker holds its own OAuth client as the secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (`wrangler secret put <name> --env <dev|prod>`). `apps/api/wrangler.jsonc` lists the names under `secrets.required`. The client's only redirect URI is `https://<custom domain>/api/auth/callback`.
 - **No repository secrets:** `gh secret list` prints nothing. Pull-request workflows name no environment, and the main-only branch policy refuses any job that does.
 - **Confirmation:** after checking an environment's branch policy, reviewers and token, set its variable `DEPLOY_SETUP_CONFIRMED` to `true`.
 

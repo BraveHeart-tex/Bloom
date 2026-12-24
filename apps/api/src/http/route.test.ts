@@ -38,4 +38,21 @@ describe("route", () => {
       expectSafeHeaders(response);
     },
   );
+
+  test.each([
+    ["fails its schema", "?extra=1"],
+    ["reaches a handler that throws", ""],
+  ])(
+    "returns a navigation that %s to the app with a safe code",
+    async (_, query) => {
+      const response = await throwing(
+        new Request(`${origin}/api/example${query}`),
+        env,
+      );
+
+      expect(response.status).toBe(303);
+      expect(response.headers.get("location")).toBe("/?sign-in=failed");
+      expectSafeHeaders(response);
+    },
+  );
 });

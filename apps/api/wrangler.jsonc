@@ -32,6 +32,9 @@
           "simple": { "limit": 30, "period": 60 },
         },
       ],
+      "secrets": {
+        "required": ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
+      },
     },
     "prod": {
       "name": "bloom-prod",
@@ -52,6 +55,9 @@
           "simple": { "limit": 30, "period": 60 },
         },
       ],
+      "secrets": {
+        "required": ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
+      },
     },
   },
 }
