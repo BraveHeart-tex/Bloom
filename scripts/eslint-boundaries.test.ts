@@ -21,7 +21,8 @@ const eslint = new ESLint({
     ruleId === "no-console" ||
     ruleId === "bloom/bounded-tests" ||
     ruleId.startsWith("vitest/") ||
-    ruleId.startsWith("react-hooks/"),
+    ruleId.startsWith("react-hooks/") ||
+    ruleId.startsWith("jsx-a11y/"),
 });
 
 beforeAll(async () => {
@@ -676,6 +677,8 @@ describe("tests wait on no real time, network, retry or process outside tooling"
   const toolingTest = "scripts/pr-wait.test.ts";
   const browserSpec = "apps/web/browser-tests/today.spec.ts";
   const testSupport = "apps/web/src/local/test-support/clock.ts";
+  const componentTest = "apps/web/src/today/today-screen.test.tsx";
+  const componentTestSupport = "apps/web/src/test-support/today-screen.tsx";
   expectBlocked("bloom/bounded-tests", [
     [appTest, "await new Promise((resolve) => setTimeout(resolve, 50));"],
     [toolingTest, "const timer = setInterval(() => undefined, 10);"],
@@ -692,8 +695,29 @@ describe("tests wait on no real time, network, retry or process outside tooling"
     [testSupport, 'const { spawn } = await import("node:child_process");'],
     [appTest, 'test("x", { retry: 2 }, () => { expect(1).toBe(1); });'],
     [appTest, "test.describe.configure({ retries: 1 });"],
+    [
+      componentTest,
+      'import { waitFor } from "@testing-library/react";\nawait waitFor(() => ready());',
+    ],
+    [
+      componentTest,
+      'import { waitFor as settle } from "@testing-library/dom";\nawait settle(() => ready());',
+    ],
+    [
+      componentTest,
+      'import { waitForElementToBeRemoved } from "@testing-library/react";\nawait waitForElementToBeRemoved(dialog);',
+    ],
+    [
+      componentTest,
+      'import * as rtl from "@testing-library/react";\nawait rtl.waitFor(() => ready());',
+    ],
+    [componentTestSupport, "export const later = setTimeout(() => 1, 5);"],
   ]);
   expectAllowed([
+    [
+      componentTest,
+      'import { screen } from "@testing-library/react";\nconst heading = await screen.findByRole("heading");',
+    ],
     [toolingTest, 'import { execFileSync } from "node:child_process";'],
     [toolingTest, 'const fetch = (path: string) => path;\nfetch("/x");'],
     ["tests/worker.test.ts", 'const page = await server.fetch("/");'],
@@ -721,6 +745,25 @@ describe("apps/web components follow the Rules of Hooks", () => {
     [
       component,
       'import { useState } from "react";\nexport function Today({ open }: { open: boolean }) {\n  const [count] = useState(0);\n  return open ? <p>{count}</p> : null;\n}',
+    ],
+  ]);
+});
+
+describe("apps/web markup follows the static accessibility rules", () => {
+  const component = "apps/web/src/today/today-screen.tsx";
+  expectBlocked("jsx-a11y/alt-text", [
+    [component, 'export const Bloom = () => <img src="/bloom.svg" />;'],
+  ]);
+  expectBlocked("jsx-a11y/click-events-have-key-events", [
+    [
+      component,
+      "export const Day = ({ pick }: { pick: () => void }) => <div onClick={pick}>1</div>;",
+    ],
+  ]);
+  expectAllowed([
+    [
+      component,
+      "export const Day = ({ pick }: { pick: () => void }) => <button onClick={pick}>1</button>;",
     ],
   ]);
 });

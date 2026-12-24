@@ -9,6 +9,7 @@ at is chosen first, by [cheapest proof](../../AGENTS.md#cheapest-proof) and the
 | Tier | Files | May use | Run it alone |
 | --- | --- | --- | --- |
 | unit | `packages/*/src/**/*.test.ts`, `apps/web/src/**/*.test.ts` | pure functions, fake IndexedDB, injected clock and IDs | `pnpm test --project app` |
+| component | `apps/web/src/**/*.test.tsx` | jsdom, Testing Library, user-event, the axe check | `pnpm test --project app` |
 | tooling | `scripts/**/*.test.ts` | temporary folders, `git`, and one real start of the tool under test | `pnpm test --project tooling` |
 | integration | `apps/api/src/**/*.test.ts`, `tests/**/*.test.ts` | one local Worker per file | `pnpm test --project worker`, `pnpm test tests/` |
 | browser | `apps/web/browser-tests/*.spec.ts` | Playwright WebKit | `pnpm test:browser` |
@@ -16,12 +17,40 @@ at is chosen first, by [cheapest proof](../../AGENTS.md#cheapest-proof) and the
 Integration tests read `apps/web/dist`, and `scripts/artifact-hash.test.ts` hashes both built
 apps, so run `pnpm build` first. `pnpm verify` runs every tier.
 
+## Component tests
+
+A component test proves what a view shows and does: its states, names, keyboard actions and
+structural accessibility. The file extension picks the environment: `.test.tsx` runs under jsdom
+and `.test.ts` stays in Node, both in the `app` project with its budgets. Render through
+`apps/web/src/test-support/render-component.ts`, which unmounts after the test:
+
+```tsx
+import { screen } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { renderComponent } from "../test-support/render-component.ts";
+import { PauseSwitch } from "./pause-switch.tsx";
+
+test("Space turns the pause on", async () => {
+  const { user, expectAccessible } = renderComponent(<PauseSwitch />);
+  await user.tab();
+  await user.keyboard(" ");
+  expect(await screen.findByRole("switch", { checked: true })).toBeDefined();
+  await expectAccessible();
+});
+```
+
+Query by role and name, as a person using assistive technology would. `expectAccessible` runs axe
+on the document and names each rule that fails. It skips the rules jsdom cannot judge because it
+computes no layout (`color-contrast`, `scrollable-region-focusable`) and `region`, which judges a
+whole page rather than one component; prove those in a browser test.
+
 ## Rules
 
 Lint (`bloom/bounded-tests`) fails the first four in every tier:
 
-- **No real waits or polling:** no `setTimeout`, `setInterval`, `vi.waitFor`, `expect.poll` or
-  `waitForTimeout`. Inject the clock or a `sleep`, use fake timers, or await the event.
+- **No real waits or polling:** no `setTimeout`, `setInterval`, `vi.waitFor`, `expect.poll`,
+  `waitForTimeout`, or Testing Library's `waitFor` or `waitForElementToBeRemoved`. Await a
+  `findBy` query, inject the clock or a `sleep`, use fake timers, or await the event.
 - **No network:** no global `fetch`, sockets or HTTP modules. Fake the transport at the
   outbound edge. A local Worker's own `server.fetch` is fine.
 - **No processes outside the tooling tier.**

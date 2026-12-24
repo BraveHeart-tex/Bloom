@@ -40,7 +40,7 @@ Adding or changing a dependency records its purpose in `docs/dependencies.md`, r
 
 ### Cheapest proof
 
-Prove each behavior with the cheapest proof: the fastest public seam that can observe it and goes red on its regression. Seams in cost order: domain function, local command/query, backup file, Worker boundary, Playwright journey, real device. Move to a costlier seam only for what a cheaper one cannot observe, such as browser storage semantics, rendering or installed-iPhone behavior. The seam rules and test quality bar are in `docs/spec/testing.md` under Testing Decisions.
+Prove each behavior with the cheapest proof: the fastest public seam that can observe it and goes red on its regression. Seams in cost order: domain function, local command/query, backup file, component test, Worker boundary, Playwright journey, real device. Move to a costlier seam only for what a cheaper one cannot observe, such as browser storage semantics, layout, painted rendering or installed-iPhone behavior. The seam rules and test quality bar are in `docs/spec/testing.md` under Testing Decisions.
 
 Keep every test tight: inject time and randomness instead of waiting, await the observable event instead of sleeping or polling, and share expensive setup such as a started Worker across a file. When a test needs real time, a browser or a device, its name or setup makes that cost visible.
 

@@ -31,6 +31,11 @@ Local command tests reuse `apps/web/src/local/test-support/`:
 - `fake-indexeddb.ts`: a fresh fake-IndexedDB factory per test, an opened test account with an injected clock and sequential IDs, a test-only fence setter, a test-only control database upgrade, a seeder that writes a store dump at a chosen schema version, a native snapshot of the account or control database (version, stores, indexes, records), a held connection that dumps and restores every account store cheaply enough to use after each step of a property (one transaction per store, so await every command first), a factory whose latest connection a test can close as the browser would, command probes for a hook between validation and the transaction and a storage failure before commit. Importing it lets Dexie live queries run in Node; projection tests record emissions and await the next one instead of waiting.
 - `migration-check.ts`: the migration check over the released versions, their fixtures and hashes.
 
+Component tests reuse `apps/web/src/test-support/`:
+
+- `render-component.ts`: renders a component, unmounts it after the test, and returns the user-event session and an axe check that names each failing rule ([component tests](../agents/testing.md#component-tests)).
+- `component-environment.ts`: the `app` project's setup file; it gives `.test.tsx` files a jsdom document and leaves `.test.ts` files in Node.
+
 WebKit tests live in `apps/web/browser-tests/` and run with `pnpm test:browser`, the last `pnpm verify` step. Playwright serves a built page (`harness/`) that exposes the real `local/` module on `window.localHarness`; tests hold an account through `evaluateHandle` and call its commands. Each test gets a fresh browser context, two pages in one context share its IndexedDB, and a function exposed to both pages holds them until each has validated. The page also offers the next schema version and a native transaction abort on the second write.
 
 ### Required properties and regression suites

@@ -28,6 +28,7 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 | `typescript-eslint`                | root                               | Type-aware lint rules                                                                                       |
 | `@vitest/eslint-plugin`            | root                               | Lint rules that block skipped, focused, assertion-free and conditional tests (ADR 0011 guardrails)          |
 | `eslint-plugin-react-hooks`        | root                               | Rules of Hooks and the React Compiler lint rules on `apps/web` components (`recommended` config)            |
+| `eslint-plugin-jsx-a11y`           | root                               | Static accessibility rules on `apps/web` components (`recommended` config)                                  |
 | `prettier`                         | root                               | Formatting check                                                                                            |
 | `knip`                             | root                               | Unused file, export and dependency check                                                                    |
 | `vitest`                           | root, `@bloom/api`, `@bloom/tests` | Test runner                                                                                                 |
@@ -42,6 +43,11 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 | `husky`                            | root                               | Installs the `commit-msg` hook on `pnpm install`; a convenience, CI enforces                                |
 | `dexie`                            | `@bloom/web`                       | IndexedDB wrapper: account and control databases, transactions and live projections (ADR 0002)              |
 | `fake-indexeddb`                   | `@bloom/web`                       | In-memory IndexedDB for local command tests in Vitest (local command/query seam), a fresh factory per test  |
+| `jsdom`                            | root                               | DOM for component tests in the Vitest `app` project; root, because Vitest loads it as its peer              |
+| `@testing-library/react`           | `@bloom/web`                       | Renders components and queries them by role and name in component tests                                     |
+| `@testing-library/dom`             | `@bloom/web`                       | Required peer of `@testing-library/react` and `@testing-library/user-event`                                 |
+| `@testing-library/user-event`      | `@bloom/web`                       | Keyboard and pointer input in component tests                                                               |
+| `axe-core`                         | `@bloom/web`                       | Structural accessibility check in component tests                                                           |
 | `@playwright/test`                 | `@bloom/web`                       | WebKit test runner for local command semantics fake IndexedDB cannot show (local command/query seam)        |
 
 ## Audit exceptions
@@ -63,6 +69,8 @@ None are listed.
 - `strictDepBuilds: true` fails `pnpm install` on any dependency whose install or build script is not decided in `allowBuilds`; pnpm 12 defaults to it, and the setting keeps the rule from resting on a default.
 - `esbuild` and `workerd` install scripts are denied in `allowBuilds`; both ship their platform binaries as optional dependencies, so the scripts are not needed.
 - `@playwright/test` brings `playwright` and `playwright-core` and no install script, so `allowBuilds` is unchanged. It is a test-only dependency that starts processes and downloads the WebKit build its version pins from Playwright's CDN; `pnpm test:browser` runs `playwright install webkit`, which downloads nothing once that build is present. CI also installs the Ubuntu packages WebKit needs: `playwright install-deps --dry-run webkit` names them, and `apt-get` downloads them under a time limit, once with the runner's mirrors and once without the Azure mirror, before installing them. Playwright WebKit is not proof of installed iPhone behavior.
+- `eslint-plugin-jsx-a11y` 6.10.2 declares ESLint 9 as its highest peer while this repository runs ESLint 10, so `pnpm install` warns about the peer. Its rules report violations correctly on 10.17.0; the seeded violations in `scripts/eslint-boundaries.test.ts` prove it on every run. It ships no types, and `@types/eslint-plugin-jsx-a11y` installs a second, deprecated ESLint 9, so `scripts/eslint/jsx-a11y.ts` types the one config used. If a later ESLint breaks it, escalate rather than patch or fork.
+- `jsdom`, `axe-core` and the Testing Library packages are test-only: none has an install script, and none reaches the web build. `jsdom` can run page scripts and fetch subresources; Vitest's environment leaves subresource loading off, and `bloom/bounded-tests` bans network calls in the tests.
 - pnpm's default minimum release age applies with `minimumReleaseAgeStrict: true`, so pnpm cannot silently add release-age exclusions; none are configured.
 - `verifyDepsBeforeRun: false` stops pnpm 12 from re-resolving and rewriting the lockfile before `pnpm verify` starts; the frozen install inside `pnpm verify` is the lockfile check.
 
