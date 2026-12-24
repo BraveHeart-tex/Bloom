@@ -289,7 +289,8 @@ async function apply(
   if (step.op === "record") {
     return account.recordPeriodStart({ start: step.start });
   }
-  const period = periods[step.target.index % Math.max(periods.length, 1)];
+  const byStart = periods.toSorted((a, b) => (a.start < b.start ? -1 : 1));
+  const period = byStart[step.target.index % Math.max(byStart.length, 1)];
   const edit = {
     id: period?.id ?? "period-missing",
     expectedRevision: (period?.revision ?? 1) + (step.target.stale ? 1 : 0),
