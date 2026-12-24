@@ -5,6 +5,7 @@ import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 import type { Seed, StepSeeds } from "./lib/seeds.ts";
 import { registry } from "./seeds/index.ts";
+import { fullSteps } from "./verify.ts";
 
 const usage = `Usage: pnpm verify:seeds [--step <step>]
 
@@ -15,7 +16,7 @@ Prints a Markdown results table. Exits non-zero if a seed passes unexpectedly, f
 step or without its error line, or the tree is not clean afterwards. Restores the tree on
 interrupt.
 
-  --step <step>   run only that step's seeds: a step of the verify script, such as \`lint\` or
+  --step <step>   run only that step's seeds: a \`pnpm verify\` step, such as \`lint\` or
                   \`pnpm lint\`. Such a run can leave a seeded \`dist\` until the next
                   \`pnpm build\`
 
@@ -29,6 +30,7 @@ interface Files {
 }
 
 interface Deps {
+  steps: readonly string[];
   runner: Runner;
   files: Files;
   signal?: AbortSignal;
@@ -53,14 +55,11 @@ const cell = (line: string, root?: string) =>
     .trim()
     .slice(0, 200);
 
-function verifySteps(files: Files) {
+function stepBanners(verifySteps: readonly string[], files: Files) {
   const { scripts = {} } = JSON.parse(files.read("package.json")) as {
     scripts?: Record<string, string>;
   };
-  const verify = scripts.verify;
-  if (verify === undefined)
-    throw new Error("package.json has no verify script.");
-  return verify.split(" && ").map((step) => {
+  return verifySteps.map((step) => {
     const script = /^pnpm (\S+)$/.exec(step)?.[1];
     const body = script === undefined ? undefined : scripts[script];
     return { step, banner: body === undefined ? undefined : `$ ${body}` };
@@ -68,7 +67,7 @@ function verifySteps(files: Files) {
 }
 
 function failingStep(
-  steps: ReturnType<typeof verifySteps>,
+  steps: ReturnType<typeof stepBanners>,
   lines: readonly string[],
 ) {
   let found = steps[0]?.step;
@@ -146,7 +145,7 @@ function restore(seed: Seed, runner: Runner) {
 async function runSeed(
   seed: Seed,
   expected: string,
-  steps: ReturnType<typeof verifySteps>,
+  steps: ReturnType<typeof stepBanners>,
   deps: Deps,
 ): Promise<Row | undefined> {
   apply(seed, deps.files);
@@ -216,7 +215,7 @@ export async function verifySeeds(
         stderr: `The working tree is not clean. Commit or stash these changes first:\n${dirty}`,
       };
     }
-    const steps = verifySteps(deps.files);
+    const steps = stepBanners(deps.steps, deps.files);
     const known = steps.map(({ step }) => step);
     const { step: wanted } = options;
     const only =
@@ -290,6 +289,7 @@ if (import.meta.main) {
       registry,
       values.step === undefined ? {} : { step: values.step },
       {
+        steps: fullSteps,
         runner: systemRunner,
         signal: controller.signal,
         root: process.cwd(),

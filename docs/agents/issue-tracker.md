@@ -39,7 +39,8 @@ Use the `gh` CLI from this repository.
 ## Ticket template
 
 `pnpm ticket:lint <body file>` checks a ticket body; `pnpm issue:create`, `issue:edit` and
-`issue:split` run it first. Every body is free of unfilled placeholders such as `{{key}}` or `#A`.
+`issue:split` run it first. Every body is free of unfilled placeholders such as `{{key}}` or `#A`, and
+of `##` followed by a digit, which GitHub does not link. Neither rule reads code fences.
 A tracking parent (`pnpm ticket:lint --parent`) needs only the header below and one
 `## Acceptance criteria` criterion that its sub-issues are closed. A ticket body has:
 

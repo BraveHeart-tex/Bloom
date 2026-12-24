@@ -251,6 +251,8 @@ const GUARDRAIL_CHECKS = [
   "merge-check",
   "outbound-check",
   "types-check",
+  "verify",
+  "verify-markdown",
   "verify-mode",
   "verify-seeds",
   "verify-tree",

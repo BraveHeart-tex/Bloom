@@ -6,9 +6,9 @@ const usage = `Usage: pnpm ticket:lint [--parent] <body file>
 Checks a Bloom ticket body against the ticket template and prints each problem as a sentence.
 Exits 0 when it finds none. --parent checks a tracking parent instead: the same header, exactly
 one criterion that its sub-issues are closed, and no closing keyword. Both refuse an unfilled
-placeholder such as {{key}} or #A. Area map issues are not linted. Rules:
-docs/agents/issue-tracker.md, under Ticket template; frame citations: docs/agents/design.md,
-under Citations.`;
+placeholder such as {{key}} or #A, and ## followed by a digit, which does not link, outside code
+fences. Area map issues are not linted. Rules: docs/agents/issue-tracker.md, under Ticket
+template; frame citations: docs/agents/design.md, under Citations.`;
 
 const required = [
   "What to build",
@@ -48,6 +48,13 @@ function placeholderProblems(prose: readonly string[]) {
   return [...new Set(prose.join("\n").match(placeholder))].map(
     (match) =>
       `The body has the unfilled placeholder "${match}"; replace it with the issue number.`,
+  );
+}
+
+function brokenLinkProblems(prose: readonly string[]) {
+  return [...new Set(prose.join("\n").match(/##+\d+/g))].map(
+    (match) =>
+      `The body has the broken issue link "${match}"; write it with one #.`,
   );
 }
 
@@ -158,6 +165,7 @@ export function lintTicket(body: string): string[] {
   problems.push(...frameProblems(body, found));
   problems.push(...closingProblems(body));
   problems.push(...placeholderProblems(prose));
+  problems.push(...brokenLinkProblems(prose));
   return problems;
 }
 
@@ -178,6 +186,7 @@ export function lintParent(body: string): string[] {
     );
   problems.push(...closingProblems(body));
   problems.push(...placeholderProblems(prose));
+  problems.push(...brokenLinkProblems(prose));
   return problems;
 }
 
