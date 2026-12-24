@@ -69,21 +69,31 @@ const timed = (module: TestModule): TimedModule => ({
   })),
 });
 
+function reportTimings({
+  failures,
+  warnings,
+}: {
+  failures: readonly string[];
+  warnings: readonly string[];
+}) {
+  for (const warning of warnings)
+    console.warn(`Test budget warning: ${warning}`);
+  if (!failures.length) return false;
+  console.error(
+    [
+      "Tests over their time budget (docs/agents/testing.md):",
+      ...failures.map((failure) => `  ${failure}`),
+    ].join("\n"),
+  );
+  return true;
+}
+
 const reporter = (budgets: Readonly<Record<string, Budget>>): Reporter => ({
   onTestRunEnd(modules) {
-    const { failures, warnings } = judgeTimings(modules.map(timed), budgets, {
+    const timings = judgeTimings(modules.map(timed), budgets, {
       overloaded: machineOverloaded(),
     });
-    for (const warning of warnings)
-      console.warn(`Test budget warning: ${warning}`);
-    if (!failures.length) return;
-    console.error(
-      [
-        "Tests over their time budget (docs/agents/testing.md):",
-        ...failures.map((failure) => `  ${failure}`),
-      ].join("\n"),
-    );
-    process.exitCode = 1;
+    if (reportTimings(timings)) process.exitCode = 1;
   },
 });
 
@@ -96,4 +106,59 @@ export function testBudget(budgets: Readonly<Record<string, Budget>>): Plugin {
       if (!reporters.includes(budgetReporter)) reporters.push(budgetReporter);
     },
   };
+}
+
+interface TimedBrowserTest {
+  name: string;
+  start: number;
+  duration: number;
+}
+
+const browserLimits = { test: 5_000, run: 30_000 };
+
+export function judgeBrowserTimings(
+  tests: readonly TimedBrowserTest[],
+  limits: { test: number; run: number },
+  { overloaded = false }: { overloaded?: boolean } = {},
+) {
+  const slow = tests
+    .filter(({ duration }) => duration > limits.test)
+    .map(
+      ({ name, duration }) =>
+        `${name}: ${seconds(duration)}, over the browser test limit of ${seconds(limits.test)}`,
+    );
+  const wall =
+    Math.max(...tests.map(({ start, duration }) => start + duration)) -
+    Math.min(...tests.map(({ start }) => start));
+  if (wall > limits.run)
+    slow.push(
+      `the browser tests took ${seconds(wall)} of wall time, over the run limit of ${seconds(limits.run)}`,
+    );
+  return overloaded
+    ? { failures: [], warnings: slow }
+    : { failures: slow, warnings: [] };
+}
+
+export default class BrowserBudgetReporter {
+  private readonly tests: TimedBrowserTest[] = [];
+
+  onTestEnd(
+    test: { titlePath(): string[] },
+    { startTime, duration }: { startTime: Date; duration: number },
+  ) {
+    this.tests.push({
+      name: test.titlePath().filter(Boolean).slice(1).join(" > "),
+      start: startTime.getTime(),
+      duration,
+    });
+  }
+
+  onEnd(): { status: "failed" } | undefined {
+    const failed = reportTimings(
+      judgeBrowserTimings(this.tests, browserLimits, {
+        overloaded: machineOverloaded(),
+      }),
+    );
+    return failed ? { status: "failed" } : undefined;
+  }
 }

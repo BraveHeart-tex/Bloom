@@ -1,11 +1,6 @@
 import { expect, test } from "@playwright/test";
-import type { BrowserContext, Page } from "@playwright/test";
-
-async function openHarness(context: BrowserContext): Promise<Page> {
-  const page = await context.newPage();
-  await page.goto("/");
-  return page;
-}
+import type { Page } from "@playwright/test";
+import { openHarness } from "./harness-page.ts";
 
 function dumpStores(page: Page) {
   return page.evaluate(() => window.localHarness.dumpStores());

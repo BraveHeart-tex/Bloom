@@ -41,7 +41,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm ticket:lint [--parent] <file>`   | Check a ticket or tracking-parent body against the template                                 |
 | `pnpm test --project <tier>`           | Run one Vitest tier: `app`, `tooling` or `worker` (docs/agents/testing.md)                  |
 | `pnpm test:related <files>`            | Run the tests that reach the given files (iteration aid)                                    |
-| `pnpm test:browser`                    | Run the local store tests in Playwright WebKit, installing it if missing (verify)           |
+| `pnpm test:browser`                    | Run the browser tests in Playwright WebKit, installing it if missing (verify)               |
 | `pnpm lint:changed <base>`             | Format-check and lint files changed since a base (iteration aid)                            |
 | `pnpm commit:check <base> <head>`      | Check commit messages against the commit convention                                         |
 | `pnpm evidence:post <n>`               | Post an evidence entry, optionally linked from a gate record issue                          |
