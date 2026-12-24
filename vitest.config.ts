@@ -28,6 +28,7 @@ export default defineConfig({
             "apps/web/src/**/*.test.{ts,tsx}",
             "packages/*/src/**/*.test.ts",
           ],
+          setupFiles: ["apps/web/src/test-support/component-environment.ts"],
           testTimeout: 15_000,
         },
       },
