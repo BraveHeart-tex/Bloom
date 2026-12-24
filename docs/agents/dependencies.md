@@ -12,6 +12,22 @@ Bundled dependencies run with the application's privileges ([ADR 0004](../adr/00
 
 A direct dependency without a row, or a row naming a dependency no workspace declares, fails `pnpm verify` (`scripts/dependency-policy.test.ts`).
 
+## Adding a shadcn component
+
+Run the pinned CLI from the repository root:
+
+```sh
+yes n | pnpm dlx shadcn@4.24.1 add <component> -c apps/web --yes
+```
+
+It writes to `apps/web/src/ui/` and, when the component needs a package, to `apps/web/package.json`, `pnpm-workspace.yaml` and `pnpm-lock.yaml`. `yes n` keeps the owned files: `--yes` does not answer the overwrite question, and without an answer the CLI exits 0 having written nothing. Then review the source as application code:
+
+- Keep only sizes of at least 44 px, and draw focus as an outline: stock removes it for a box shadow.
+- Remove `dark:` variants and `animate-*` classes, which need a package Bloom does not have.
+- Match its tokens to those in `apps/web/src/app/app.css`. Tailwind emits nothing for a token that is not there, without an error.
+- Replace a `lucide-react` import, which the CLI does not install, and any Button variant or size `button.tsx` does not have. `pnpm typecheck` reports both.
+- Record each new package as above.
+
 ## Install and build scripts
 
 `strictDepBuilds: true` makes `pnpm install` fail on any dependency with an install or build script (`preinstall`, `install`, `postinstall`, native builds) that `allowBuilds` in pnpm-workspace.yaml does not decide. To decide one:

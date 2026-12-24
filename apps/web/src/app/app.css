@@ -1,62 +1,37 @@
+@import "tailwindcss";
+
 :root {
+  --background: Canvas;
+  --foreground: CanvasText;
+  --primary: ButtonFace;
+  --primary-foreground: ButtonText;
+  --secondary: ButtonFace;
+  --secondary-foreground: ButtonText;
+  --muted: ButtonFace;
+  --border: GrayText;
   color-scheme: light dark;
-  font-family: system-ui, sans-serif;
+  line-height: normal;
   scroll-padding-block-end: calc(5rem + env(safe-area-inset-bottom));
 }
 
-body {
-  margin: 0;
+@theme inline {
+  --default-font-family: system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
 }
 
-.shell {
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  min-block-size: 100dvh;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0
-    env(safe-area-inset-left);
-}
+@layer base {
+  h1 {
+    @apply my-[0.67em] text-[2em] font-bold;
+  }
 
-.shell main {
-  flex: 1;
-  padding: 1rem;
-}
-
-.shell-header {
-  display: flex;
-  justify-content: flex-end;
-  padding-inline: 1rem;
-}
-
-.shell-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-inline-size: 44px;
-  min-block-size: 44px;
-  color: inherit;
-}
-
-.shell-link[aria-current="page"] {
-  font-weight: bold;
-}
-
-.shell-tabs {
-  position: sticky;
-  inset-block-end: 0;
-  padding-block-end: env(safe-area-inset-bottom);
-  background: Canvas;
-  border-block-start: 1px solid;
-}
-
-.shell-tabs ul {
-  display: flex;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.shell-tabs li {
-  flex: 1;
-  text-align: center;
+  p {
+    @apply my-[1em];
+  }
 }

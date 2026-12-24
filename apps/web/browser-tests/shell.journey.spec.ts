@@ -29,6 +29,11 @@ test("the shell opens every view by touch and by keyboard, and Calendar survives
     await expect(heading(view)).toBeVisible();
   }
 
+  await link("Log").tap();
+  await focusByKeyboard(page.getByRole("button", { name: "Back" }));
+  await page.keyboard.press("Enter");
+  await expect(heading("Today")).toBeVisible();
+
   await link("Calendar").tap();
   await page.reload();
 
