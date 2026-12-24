@@ -34,7 +34,8 @@ interface Utility {
 }
 
 const anyArbitrary = /^[[(]/;
-const arbitraryColor = /^(?:\(--|\[var\(|[[(]color:)/;
+const arbitraryColor =
+  /^(?:\(--|\[var\(|[[(]color:|\[(?!(?:thin|medium|thick|center|top|bottom|left|right)\])[a-z]+\]$)/i;
 
 const utility = (
   name: string,
@@ -79,7 +80,7 @@ const utilities = [
   utility("decoration", colors, `|${line}|auto|from-font|slice|clone`),
   utility("fill|stroke", colors, String.raw`|none|\d+`),
   utility("accent|caret", colors, "|auto"),
-  utility("(?:from|via|to)(?=-(?:white|black|[a-z]+-\\d{2,3})$)", colors, ""),
+  utility("from|via|to", colors, String.raw`|\d+%`),
 ];
 
 const arbitraryProperty =
