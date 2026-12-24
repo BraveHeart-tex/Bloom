@@ -90,6 +90,7 @@ describe("fence", () => {
         (before.meta ?? []).map((meta) => ({
           ...(meta as object),
           signedOut: true,
+          accessVersion: 1,
         })),
       );
       expect(await account.readStatus()).toEqual({ kind: "fenced" });

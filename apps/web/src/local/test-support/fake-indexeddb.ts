@@ -215,7 +215,12 @@ export async function setControlAccessForTest(
   signedOut: boolean,
 ): Promise<void> {
   const control = openControlDatabase(storage);
-  await control.access.put({ accountId, signedOut });
+  await control.access.put({
+    accountId,
+    state: signedOut ? "signed-out" : "granted",
+    version: (await control.access.count()) + 1,
+    fenceCopyPending: false,
+  });
   control.close();
 }
 
@@ -233,15 +238,27 @@ export async function setSignedOutFenceForTest(
   storage: IndexedDbAccess,
   accountId: string,
 ): Promise<void> {
-  await setControlAccessForTest(storage, accountId, true);
-  const db = openAccountDatabase(storage, accountId);
-  await db.transaction("rw", db.meta, async () => {
-    const meta = await db.meta.get("account");
-    if (meta !== undefined) {
-      await db.meta.put({ ...meta, signedOut: true });
-    }
-  });
-  db.close();
+  const store = openLocalStore({ storage });
+  const result = await store.signOut(accountId);
+  store.close();
+  if (result.kind !== "ended") {
+    throw new Error(`test account did not sign out: ${result.kind}`);
+  }
+}
+
+export async function signInForTest(
+  store: LocalStore,
+  accountId: string,
+): Promise<AccountSession> {
+  const started = await store.startSignIn();
+  if (started.kind !== "started") {
+    throw new Error(`test sign-in did not start: ${started.kind}`);
+  }
+  const opened = await store.completeSignIn(started.attemptId, accountId);
+  if (opened.kind !== "opened") {
+    throw new Error(`test sign-in did not complete: ${opened.kind}`);
+  }
+  return opened.account;
 }
 
 export async function seedAccountStores(

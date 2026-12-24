@@ -18,9 +18,9 @@ Client access states (one per account on the device):
 
 Sign-out sequence: set the durable fence and broadcast to all tabs; fail in-flight commands with `fenced`; clear projections, drafts and undo; queue server pause and session revocation (with cleanup capability if the session has expired). Sign-out ends only the Bloom session; the user stays signed in to Google, and the next sign-in asks which Google account to use. A cookie, cached response or late `/session` result cannot lift the fence; only completion of a new explicit sign-in can. On reconnect, pending sign-out/cleanup drains before any resume or registration.
 
-Completing a sign-in: starting one first drains any pending sign-out, so the old session is dead, then records a one-use sign-in attempt in the control database. A signed-in session status grants access only by using up the current attempt. Sign-out cancels the attempt, and a newer attempt replaces it.
+Completing a sign-in: starting one first drains any pending sign-out, so the old session is dead, then records a one-use sign-in attempt in the control database. A signed-in session status grants access only by using up the current attempt. Sign-out cancels the attempt, and a newer attempt replaces it. Completing a missing, replaced, used or cancelled attempt changes nothing.
 
-A different approved email signing in gets its own database and never sees another account's projections. It signs the first account out on that device in every tab, as if that user had tapped Sign out **(product-owner decision, #32, 2026-12-24)**.
+A different approved email signing in gets its own database and never sees another account's projections. It signs the first account out on that device in every tab, as if that user had tapped Sign out **(product-owner decision, #32, 2026-12-24)**. The fence is set before the second account opens. The device queues no session revocation for the first account, because the browser's session cookie already belongs to the second.
 
 In Settings, Sign out is one tap. When the browser reports no connection it first asks for confirmation, because signing in again needs internet. While the session is expired, Settings offers Sign in again and nothing interrupts tracking **(product-owner decisions, #32, 2026-12-24)**.
 

@@ -22,6 +22,7 @@ export interface AccountMeta {
   readonly dataRevision: number;
   readonly datasetGeneration: number;
   readonly signedOut: boolean;
+  readonly accessVersion: number;
 }
 
 interface ReminderIntent {
@@ -40,13 +41,26 @@ export function accountTables(db: AccountDatabase) {
   return [db.periods, db.meta, db.reminderIntent];
 }
 
-interface AccountAccess {
+export interface AccountAccess {
   readonly accountId: string;
-  readonly signedOut: boolean;
+  readonly state: "granted" | "signed-out" | "revoked";
+  readonly version: number;
+  readonly fenceCopyPending: boolean;
+}
+
+interface SignInAttempt {
+  readonly key: "attempt";
+  readonly id: string;
+}
+
+interface PendingSignOut {
+  readonly accountId: string;
 }
 
 export type ControlDatabase = Dexie & {
   readonly access: EntityTable<AccountAccess, "accountId">;
+  readonly signInAttempt: EntityTable<SignInAttempt, "key">;
+  readonly pendingSignOut: EntityTable<PendingSignOut, "accountId">;
 };
 
 function accountDatabaseName(accountId: string): string {
@@ -160,6 +174,10 @@ export function openControlDatabase(
     controlDatabaseName,
     signals,
   );
-  db.version(1).stores({ access: "accountId" });
+  db.version(1).stores({
+    access: "accountId",
+    signInAttempt: "key",
+    pendingSignOut: "accountId",
+  });
   return db as ControlDatabase;
 }

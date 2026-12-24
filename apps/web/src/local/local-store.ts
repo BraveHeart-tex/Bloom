@@ -1,5 +1,7 @@
 import type { CalendarDate, DeviceClock } from "@bloom/domain";
 import { Dexie } from "dexie";
+import { accessCommands, syncAccountAccess } from "./access-commands";
+import type { AccessCommands } from "./access-commands";
 import {
   accountTables,
   openAccountDatabase,
@@ -7,6 +9,7 @@ import {
 } from "./databases";
 import type { Migration } from "./migrations";
 import type {
+  AccountAccess,
   AccountDatabase,
   AccountMeta,
   IndexedDbAccess,
@@ -22,8 +25,10 @@ import type {
   MigrationFailed,
   QueryResult,
   ReloadRequired,
+  Revoked,
   StorageFailed,
 } from "./results";
+import { isOpenFor } from "./runner";
 import type { CommandProbes } from "./runner";
 
 export interface LocalStoreOptions {
@@ -33,6 +38,7 @@ export interface LocalStoreOptions {
   readonly probes?: CommandProbes;
   readonly migrations?: readonly Migration[];
   readonly onReloadRequired?: () => void;
+  readonly onAccessEnded?: () => void;
 }
 
 interface AccountStatus {
@@ -65,6 +71,7 @@ export interface AccountSession extends PeriodCommands {
 type OpenAccountResult =
   | { readonly kind: "opened"; readonly account: AccountSession }
   | Fenced
+  | Revoked
   | MigrationFailed
   | ReloadRequired
   | StorageFailed;
@@ -72,7 +79,7 @@ type OpenAccountResult =
 type OpenMarkedAccountResult =
   OpenAccountResult | { readonly kind: "no-access" };
 
-export interface LocalStore {
+export interface LocalStore extends AccessCommands<OpenAccountResult> {
   readonly openAccount: (accountId: string) => Promise<OpenAccountResult>;
   readonly openMarkedAccount: () => Promise<OpenMarkedAccountResult>;
   readonly close: () => void;
@@ -90,32 +97,12 @@ function browserStorage(): IndexedDbAccess {
   };
 }
 
-function usable(
-  meta: AccountMeta | undefined,
-  accountId: string,
-): meta is AccountMeta {
-  return meta !== undefined && !meta.signedOut && meta.owner === accountId;
-}
+class OutdatedCode extends Error {}
 
-async function ownedMeta(
-  db: AccountDatabase,
-  accountId: string,
-): Promise<AccountMeta> {
-  return db.transaction("rw", db.meta, async () => {
-    const existing = await db.meta.get("account");
-    if (existing !== undefined) {
-      return existing;
-    }
-    const created: AccountMeta = {
-      key: "account",
-      owner: accountId,
-      dataRevision: 0,
-      datasetGeneration: 0,
-      signedOut: false,
-    };
-    await db.meta.add(created);
-    return created;
-  });
+function lastChanged(
+  rows: readonly AccountAccess[],
+): AccountAccess | undefined {
+  return rows.toSorted((a, b) => b.version - a.version)[0];
 }
 
 export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
@@ -123,7 +110,14 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
   const clock = options.clock ?? deviceClock;
   const newId = options.newId ?? (() => crypto.randomUUID());
   const probes = options.probes ?? {};
-  const { migrations, onReloadRequired = () => undefined } = options;
+  const {
+    migrations,
+    onReloadRequired = () => undefined,
+    onAccessEnded = () => undefined,
+  } = options;
+  const betweenSteps = async () => {
+    await probes.betweenAccessSteps?.();
+  };
   let controlOutdated = false;
   const control = openControlDatabase(storage, {
     onNewerVersion: () => {
@@ -137,8 +131,41 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
   let active: string | undefined;
   let disposeActive: (() => void) | undefined;
 
+  function endSession(accountId: string): void {
+    if (active !== accountId) {
+      return;
+    }
+    active = undefined;
+    disposeActive?.();
+    onAccessEnded();
+  }
+
+  function endWithAccess(
+    accountId: string,
+    accessVersion: number,
+    live: ReturnType<typeof projections>,
+  ): void {
+    live.observe(
+      async () => ({
+        kind: "read",
+        value: await control.access.get(accountId),
+      }),
+      (result) => {
+        if (
+          result.kind === "read" &&
+          result.value !== undefined &&
+          (result.value.state !== "granted" ||
+            result.value.version !== accessVersion)
+        ) {
+          endSession(accountId);
+        }
+      },
+    );
+  }
+
   function session(
     accountId: string,
+    accessVersion: number,
     db: AccountDatabase,
     live: ReturnType<typeof projections>,
   ): AccountSession {
@@ -151,7 +178,7 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
       try {
         return await db.transaction("r", accountTables(db), async () => {
           const meta = await db.meta.get("account");
-          if (!isActive() || !usable(meta, accountId)) {
+          if (!isActive() || !isOpenFor(meta, { accountId, accessVersion })) {
             return { kind: "fenced" as const };
           }
           return { kind: "read" as const, value: await query(meta) };
@@ -163,7 +190,11 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
 
     return {
       accountId,
-      ...periodCommands({ accountId, db, isActive, probes }, clock, newId),
+      ...periodCommands(
+        { accountId, accessVersion, db, isActive, probes },
+        clock,
+        newId,
+      ),
       readPeriods: () => read(() => db.periods.orderBy("start").toArray()),
       observePeriods: (listener, range = {}) =>
         live.observe(
@@ -197,59 +228,100 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
     };
   }
 
+  function connection(accountId: string) {
+    const seen = { opened: false, upgradeFailed: false, newer: false };
+    const db = openAccountDatabase(storage, accountId, {
+      migrations,
+      onUpgradeFailure: () => {
+        seen.upgradeFailed = true;
+      },
+      onNewerVersion: () => {
+        seen.newer = true;
+        if (seen.opened) {
+          onReloadRequired();
+        }
+      },
+      onReloadRequired,
+    });
+    return { db, seen };
+  }
+
   async function openAccount(accountId: string): Promise<OpenAccountResult> {
-    let db: AccountDatabase | undefined;
-    const opening = { done: false, upgradeFailed: false, newer: false };
+    let opening: ReturnType<typeof connection> | undefined;
     try {
       const access = await control.access.get(accountId);
-      if (access?.signedOut === true) {
-        return { kind: "fenced" };
+      if (access !== undefined && access.state !== "granted") {
+        return { kind: access.state === "revoked" ? "revoked" : "fenced" };
       }
-      db = openAccountDatabase(storage, accountId, {
-        migrations,
-        onUpgradeFailure: () => {
-          opening.upgradeFailed = true;
-        },
-        onNewerVersion: () => {
-          opening.newer = true;
-          if (opening.done) {
-            onReloadRequired();
-          }
-        },
-        onReloadRequired,
-      });
-      if (!usable(await ownedMeta(db, accountId), accountId)) {
+      await betweenSteps();
+      opening = connection(accountId);
+      const { db, seen } = opening;
+      const { accessVersion, ...meta } = await syncAccountAccess(
+        db,
+        accountId,
+        access,
+      );
+      if (meta.signedOut || meta.owner !== accountId) {
         db.close();
         return { kind: "fenced" };
       }
-      opening.done = true;
+      seen.opened = true;
       disposeActive?.();
       const live = projections();
       disposeActive = live.dispose;
       active = accountId;
-      return { kind: "opened", account: session(accountId, db, live) };
+      endWithAccess(accountId, accessVersion, live);
+      return {
+        kind: "opened",
+        account: session(accountId, accessVersion, db, live),
+      };
     } catch (error) {
-      db?.close();
-      if (opening.newer || controlOutdated) {
+      opening?.db.close();
+      if (opening?.seen.newer === true || controlOutdated) {
         return { kind: "reload-required" };
       }
-      return opening.upgradeFailed
+      return opening?.seen.upgradeFailed === true
         ? { kind: "migration-failed" }
         : storageFailed(error);
     }
   }
 
+  const access = accessCommands({
+    control,
+    async withAccount(accountId, use) {
+      const { db, seen } = connection(accountId);
+      try {
+        return await use(db);
+      } catch (error) {
+        throw seen.newer ? new OutdatedCode() : error;
+      } finally {
+        db.close();
+      }
+    },
+    openAccount,
+    endSession,
+    failed: (error) =>
+      controlOutdated || error instanceof OutdatedCode
+        ? { kind: "reload-required" }
+        : storageFailed(error),
+    newId,
+    betweenSteps,
+  });
+
   async function openMarkedAccount(): Promise<OpenMarkedAccountResult> {
-    let granted;
+    let rows;
     try {
-      const rows = await control.access.toArray();
-      granted = rows.filter(({ signedOut }) => !signedOut);
+      rows = await control.access.toArray();
     } catch (error) {
       return controlOutdated
         ? { kind: "reload-required" }
         : storageFailed(error);
     }
-    const [marked, ...others] = granted;
+    await access.finishFences(rows);
+    const [marked, ...others] = rows.filter(({ state }) => state === "granted");
+    if (marked === undefined && lastChanged(rows)?.state === "revoked") {
+      return { kind: "revoked" };
+    }
     if (marked === undefined || others.length > 0) {
       return { kind: "no-access" };
     }
@@ -257,6 +329,7 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
   }
 
   return {
+    ...access.commands,
     openAccount,
     openMarkedAccount,
     close() {

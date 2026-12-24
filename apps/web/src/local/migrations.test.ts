@@ -74,6 +74,7 @@ const meta = {
   dataRevision: 3,
   datasetGeneration: 0,
   signedOut: false,
+  accessVersion: 0,
 };
 
 const versionOneStores = () =>

@@ -22,6 +22,7 @@ export function App({ opening }: { readonly opening: Opening }) {
       return <ShellRoutes />;
     case "no-access":
     case "fenced":
+    case "revoked":
       return <SignIn />;
     case "reload-required":
     case "migration-failed":
