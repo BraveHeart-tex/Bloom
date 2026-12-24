@@ -1,4 +1,4 @@
-import { z } from "./zod";
+import { z } from "#zod";
 import { canonicalEmail } from "./email";
 
 export const googleTokenReply = z.object({ id_token: z.string().min(1) });

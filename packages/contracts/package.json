@@ -6,6 +6,9 @@
     ".": "./src/index.ts",
     "./web-routes": "./src/web-routes.ts"
   },
+  "imports": {
+    "#zod": "./src/zod.ts"
+  },
   "dependencies": {
     "zod": "catalog:"
   }
