@@ -20,7 +20,7 @@ Sign-out sequence: set the durable fence and broadcast to all tabs; fail in-flig
 
 Completing a sign-in: starting one first drains any pending sign-out, so the old session is dead, then records a one-use sign-in attempt in the control database. A signed-in session status grants access only by using up the current attempt. Sign-out cancels the attempt, and a newer attempt replaces it. Completing a missing, replaced, used or cancelled attempt changes nothing.
 
-A different approved email signing in gets its own database and never sees another account's projections. It signs the first account out on that device in every tab, as if that user had tapped Sign out **(product-owner decision, #32, 2026-12-24)**. The fence is set before the second account opens. The device queues no session revocation for the first account, because the browser's session cookie already belongs to the second.
+A different approved email signing in gets its own database and never sees another account's projections. It signs the first account out on that device in every tab, as if that user had tapped Sign out **(product-owner decision, #32, 2026-12-24)**. The fence is set before the second account opens. The device queues no session revocation for the first account, because the Worker revokes the session it replaces when the second signs in. The first account's server reminder pause is still required and is part of the reminder work (#52).
 
 In Settings, Sign out is one tap. When the browser reports no connection it first asks for confirmation, because signing in again needs internet. While the session is expired, Settings offers Sign in again and nothing interrupts tracking **(product-owner decisions, #32, 2026-12-24)**.
 
