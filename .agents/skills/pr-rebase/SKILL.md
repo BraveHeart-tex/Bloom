@@ -10,11 +10,13 @@ never in the main checkout.
 
 1. **Rebase.** Run `pnpm -s pr:rebase <n>`.
    _Done when_ it exits 0 (go to step 5), stops for guardrail approval (go to step 4) or stops
-   on a conflict, naming the worktree, the commit it was applying and the conflicted files.
+   on a conflict. That stop prints the context steps 2 and 3 use: the worktree, the commit
+   being applied, each conflicted file with the `origin/main` commits that touched it and its
+   conflict hunks, and the files changed on both sides that are not in conflict.
 2. **Check for a landed commit.** When the stop says the commit already landed on `origin/main`
    (a stacked PR's lower commit, squash-merged), compare the two patches before touching a file:
-   `git -C <worktree> range-diff <applying>^! <landed>^!`. Trace each difference with
-   `git -C <worktree> log --oneline ORIG_HEAD..origin/main -- <file>`:
+   `git -C <worktree> range-diff <applying>^! <landed>^!`. Trace each difference to the commits
+   the stop lists under its file:
    - Every difference comes from another change on `main`: `main` has all of this commit. Run
      `git -C <worktree> rebase --skip`, then `pnpm -s pr:rebase <n>` again.
    - The branch's commit has work `main` lacks, such as a fix pushed after the lower PR merged:
@@ -23,14 +25,20 @@ never in the main checkout.
    _Done when_ the landed commit is skipped, or you can name the work `main` lacks.
 
 3. **Resolve each conflicted file.** During a rebase, `ours` is `origin/main` and `theirs` is
-   the PR's commit. Read both sides and the `origin/main` commits that touched the file
-   (`git -C <worktree> log --oneline ORIG_HEAD..origin/main -- <file>`), then:
+   the PR's commit. Work from the printed hunks and commits. Open more only where they fall
+   short: a hunk marked `cut` (`git -C <worktree> diff -- <file>`), a file with no conflict
+   hunks, or a listed commit whose intent its subject does not show
+   (`git -C <worktree> show <sha> -- <file>`). Then:
    - Both sides add: keep both, merged into one statement where they extend the same sentence
      or list.
    - One side rewrites what the other extends: apply the extension to the rewritten text.
    - Generated files (`pnpm-lock.yaml`, `apps/api/worker-configuration.d.ts`): take `ours`,
      then regenerate (`pnpm install`, `pnpm types`) and stage the result.
    - The sides state contradictory behavior: stop and ask the user which holds.
+
+   Check each file the stop lists as changed on both sides for a semantic conflict with what you
+   resolved: a renamed symbol, a changed signature or a rule stated twice. Fix it in the same
+   commit.
 
    Stage each file, run `git -C <worktree> -c core.editor=true rebase --continue`, and run
    `pnpm -s pr:rebase <n>` again; it stops at the next conflicting commit or verifies and
