@@ -4,11 +4,17 @@ description: Review one Bloom pull request for scope, boundaries, regressions an
 disable-model-invocation: true
 ---
 
-Review the PR the user passed (a URL or `#n`); none given: ask. Read it with
-`pnpm -s pr:context <n>`: checks, each file's kind and +/-, the net source lines, the linked
-issue, the description and the diff with excluded files already removed. Read changed hunks,
-plus the enclosing function of any hunk whose correctness depends on it, with
-`git show <head>:<path>`. Print the review in chat; never comment on, approve or merge the PR.
+Review the PR the user passed (a URL or `#n`); none given: ask.
+
+1. **Summary.** Read `pnpm -s pr:context <n>`: checks, each file's kind and +/-, the net source
+   lines, the linked issue and the description.
+2. **Diff, one area at a time.** Group the summary's files into areas, such as a workspace, a
+   folder or a source file with its test, and read each with
+   `pnpm -s pr:context <n> --diff <path...>`, which removes and names excluded files. Continue
+   until every file not marked `excluded` is read. Read the enclosing function of any hunk
+   whose correctness depends on it with `git show <head>:<path>`.
+
+Print the review in chat; never comment on, approve or merge the PR.
 To apply the findings afterwards, follow [applying-findings.md](applying-findings.md).
 
 ## Hard Exclusions (Skip to Save Tokens)

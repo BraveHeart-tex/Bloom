@@ -3,12 +3,16 @@ import { repo } from "./lib/project.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 
 const usage = `Usage: pnpm pr:context <pr number|url|branch>
+       pnpm pr:context <pr number|url|branch> --diff [path...]
 
-Prints what a pull request review reads, in one call: the PR's title, state, head commit and
-check conclusions; each changed file's +/- with its kind (source, test, docs or excluded) and
-the net source lines the ~400-line split rule counts; the linked issue (\`Complete Bloom issue:
-#<n>\`) with its body; the PR description; and the diff without excluded files, which are
-named instead. Excluded: pnpm-lock.yaml, dist/, *.snap, scripts/fixtures/ and generated
+Prints what a pull request review reads first: the PR's title, state, head commit and check
+conclusions; each changed file's +/- with its kind (source, test, docs or excluded) and the net
+source lines the ~400-line split rule counts; the linked issue (\`Complete Bloom issue: #<n>\`)
+with its body; the PR description; and the command that prints the diff.
+
+--diff prints the diff alone, limited to the named files or folders if any, without excluded
+files, which are named instead. A path that matches no changed file fails. Excluded:
+pnpm-lock.yaml, dist/, *.snap, scripts/fixtures/ and generated
 apps/api/worker-configuration.d.ts.`;
 
 const EXCLUDED = [
@@ -84,16 +88,42 @@ function filesSection(files: PullRequest["files"]) {
   return [...lines, `Net source lines (split rule ~400): ${String(net)}`];
 }
 
-function reviewDiff(diff: string) {
-  const blocks = diff.split(/^(?=diff --git )/m).filter(Boolean);
-  const kept: string[] = [];
-  const omitted: string[] = [];
-  for (const block of blocks) {
-    const path = /^diff --git a\/\S+ b\/(\S+)/.exec(block)?.[1] ?? "";
-    if (fileKind(path) === "excluded") omitted.push(path);
-    else kept.push(block);
+const covers = (named: string, path: string) =>
+  path === named || path.startsWith(`${named.replace(/\/$/, "")}/`);
+
+export function prDiff(
+  selector: string,
+  paths: readonly string[],
+  runner: Runner,
+): Outcome {
+  try {
+    const files = runner
+      .text("gh", ["pr", "diff", selector, "--repo", repo])
+      .split(/^(?=diff --git )/m)
+      .filter(Boolean)
+      .map((block) => ({
+        block,
+        path: /^diff --git a\/\S+ b\/(\S+)/.exec(block)?.[1] ?? "",
+      }));
+    const unmatched = paths.filter(
+      (named) => !files.some(({ path }) => covers(named, path)),
+    );
+    if (unmatched.length)
+      return failed(
+        new Error(`No changed file matches: ${unmatched.join(", ")}`),
+      );
+    const kept: string[] = [];
+    const omitted: string[] = [];
+    for (const { block, path } of files) {
+      if (paths.length && !paths.some((named) => covers(named, path))) continue;
+      if (fileKind(path) === "excluded") omitted.push(path);
+      else kept.push(block);
+    }
+    const header = omitted.length ? `Omitted: ${omitted.join(", ")}\n\n` : "";
+    return { status: 0, stdout: `${header}${kept.join("")}`.trim() };
+  } catch (error) {
+    return failed(error);
   }
-  return { kept: kept.join(""), omitted };
 }
 
 export function prContext(selector: string, runner: Runner): Outcome {
@@ -115,9 +145,6 @@ export function prContext(selector: string, runner: Runner): Outcome {
           ]),
         ) as Issue)
       : undefined;
-    const { kept, omitted } = reviewDiff(
-      runner.text("gh", ["pr", "diff", String(pr.number), "--repo", repo]),
-    );
     const sections = [
       `# PR #${String(pr.number)}: ${pr.title}`,
       `${pr.state} ${pr.url}\nHead commit: ${pr.headRefOid}`,
@@ -127,7 +154,7 @@ export function prContext(selector: string, runner: Runner): Outcome {
         ? `## Issue #${linked} (${issue.state}): ${issue.title}\n\n${issue.body.trim()}`
         : "## Issue\nNo `Complete Bloom issue: #<n>` line in the description.",
       `## Description\n\n${pr.body.trim()}`,
-      `## Diff${omitted.length ? `\nOmitted: ${omitted.join(", ")}` : ""}\n\n${kept.trim()}`,
+      `Diff, limited to any files or folders added at the end: pnpm -s pr:context ${String(pr.number)} --diff`,
     ];
     return { status: 0, stdout: sections.join("\n\n") };
   } catch (error) {
@@ -136,9 +163,10 @@ export function prContext(selector: string, runner: Runner): Outcome {
 }
 
 if (import.meta.main) {
-  await runCli(usage, ([selector, ...rest]) =>
-    !selector || selector.startsWith("-") || rest.length
-      ? failed(new Error(usage))
-      : prContext(selector, systemRunner),
-  );
+  await runCli(usage, ([selector, flag, ...paths]) => {
+    if (!selector || selector.startsWith("-")) return failed(new Error(usage));
+    if (flag === undefined) return prContext(selector, systemRunner);
+    if (flag === "--diff") return prDiff(selector, paths, systemRunner);
+    return failed(new Error(usage));
+  });
 }
