@@ -5,9 +5,14 @@ import type { StepSeeds } from "./lib/seeds.ts";
 import { registry as seeded } from "./seeds/index.ts";
 import { fakeRunner } from "./test-support/fake-runner.ts";
 import { staleSeeds, verifySeeds } from "./verify-seeds.ts";
+import { fullSteps } from "./verify.ts";
 
-const verify =
-  "pnpm install --frozen-lockfile && pnpm format:check && pnpm lint";
+const verify = "node scripts/verify.ts";
+const steps = [
+  "pnpm install --frozen-lockfile",
+  "pnpm format:check",
+  "pnpm lint",
+];
 const original: Record<string, string> = {
   "package.json": JSON.stringify({
     scripts: {
@@ -77,6 +82,7 @@ function repository(verifyReply: (files: Map<string, string>) => Result) {
     ["pnpm", () => verifyReply(files)],
   ]);
   const deps = {
+    steps,
     runner: fake.runner,
     files: {
       read: (path: string) => {
@@ -407,11 +413,7 @@ test("shows the repository root as . in observed lines", async () => {
 });
 
 test("registers seeds for every step of the repository's pnpm verify", () => {
-  const { scripts } = JSON.parse(
-    readFileSync(new URL("../package.json", import.meta.url), "utf8"),
-  ) as { scripts: { verify: string } };
-
-  expect(seeded.map(({ step }) => step)).toEqual(scripts.verify.split(" && "));
+  expect(seeded.map(({ step }) => step)).toEqual(fullSteps);
 });
 
 const repositoryFile = (path: string) =>

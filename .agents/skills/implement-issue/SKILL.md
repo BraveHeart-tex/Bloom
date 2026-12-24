@@ -103,7 +103,9 @@ Work **lean** throughout:
    4. When the diff touches `apps/web/src/` or `apps/web/browser-tests/`, `pnpm test:browser`.
       `pnpm verify` runs it last.
    5. With no edits in progress, run `pnpm verify > <log> 2>&1` as the whole background
-      command, so its exit code is the verdict.
+      command, so its exit code is the verdict. When the whole diff selects
+      [Markdown mode](../../../docs/agents/verification.md#verify-modes), run
+      `pnpm verify:markdown` instead.
 
    _Done when_ verify exits 0 on the committed tree, rebased on the fetched `origin/main`. A
    failure returns to step 5; amend the commit with the fix.
