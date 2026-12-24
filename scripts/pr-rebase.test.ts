@@ -18,6 +18,9 @@ interface Setup {
   dirty?: boolean;
   local?: string;
   localSubjects?: string;
+  prSubjects?: string;
+  main?: string;
+  applying?: string;
   based?: boolean;
   rebase?: { status: number; output: string };
   verify?: { status: number; output: string };
@@ -33,7 +36,6 @@ function setup(options: Setup = {}) {
     headRefName: branch,
     headRefOid: old,
     body: options.body ?? evidenceBody,
-    commits: [{ messageHeadline: "feat(#7): one" }],
   });
   const worktrees = [
     `worktree ${root}\nHEAD ${"a".repeat(40)}\nbranch refs/heads/main`,
@@ -57,6 +59,11 @@ function setup(options: Setup = {}) {
       options.localSubjects ?? "feat(#7): one\n",
     ],
     [
+      `log --reverse --format=%s origin/main..${old}`,
+      options.prSubjects ?? "feat(#7): one\n",
+    ],
+    [`log --format=%h %s ${old}..origin/main`, options.main ?? ""],
+    [
       "merge-base --is-ancestor",
       options.based === false ? failedRun() : { status: 0, output: "" },
     ],
@@ -69,7 +76,10 @@ function setup(options: Setup = {}) {
       },
     ],
     ["diff --name-only --diff-filter=U", "docs/spec/README.md\n"],
-    ["log -1 --format=%h %s REBASE_HEAD", "71078d6 feat(#7): one\n"],
+    [
+      "log -1 --format=%h %s REBASE_HEAD",
+      `71078d6 ${options.applying ?? "feat(#7): one"}\n`,
+    ],
     [
       "pnpm --dir",
       (call) =>
@@ -127,6 +137,7 @@ test("stops on a conflict naming the files and the commit, and pushes nothing", 
   expect(outcome.stderr).toContain(`applying 71078d6 feat(#7): one`);
   expect(outcome.stderr).toContain("- docs/spec/README.md");
   expect(outcome.stderr).toContain("pnpm pr:rebase 7 again");
+  expect(outcome.stderr).not.toContain("already landed");
   expect(lines(calls, "push")).toHaveLength(0);
   expect(lines(calls, "verify")).toHaveLength(0);
 });
@@ -190,6 +201,70 @@ test("refuses a local branch whose commits differ from the PR's", async () => {
   expect(outcome.stderr).toContain("commits differ from the PR's");
   expect(lines(calls, "rebase origin/main")).toHaveLength(0);
 });
+
+const stacked = {
+  prSubjects: "feat(#5): schema\nfeat(#6): boundary\nfeat(#7): one\n",
+  main: [
+    "29bcfc4 feat(#6): boundary (#97)",
+    "28124ac chore(#91): seeds (#93)",
+    "2f3cbb3 feat(#5): schema (#96)",
+  ].join("\n"),
+};
+
+test("a conflict on a landed commit names its commit on origin/main", async () => {
+  const { runner } = setup({
+    ...stacked,
+    based: false,
+    rebase: failedRun("CONFLICT"),
+    applying: "feat(#6): boundary",
+  });
+
+  const outcome = await prRebase("7", deps(runner));
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr).toContain(
+    "already landed on origin/main as 29bcfc4 feat(#6): boundary (#97)",
+  );
+});
+
+test("a rerun after skipping landed commits verifies, pushes and names each on origin/main", async () => {
+  const { runner, calls } = setup({ ...stacked, local: rebased });
+
+  const outcome = await prRebase("7", deps(runner));
+
+  expect(outcome.status).toBe(0);
+  expect(outcome.stdout).toContain(
+    "- 2f3cbb3 feat(#5): schema (#96)\n- 29bcfc4 feat(#6): boundary (#97)",
+  );
+  expect(outcome.stdout).not.toContain("commits the PR did not have");
+  expect(lines(calls, `pnpm --dir ${tree} verify`)).toHaveLength(1);
+  expect(lines(calls, "push --force-with-lease")).toHaveLength(1);
+});
+
+test.each([
+  { name: "is absent from", main: "2f3cbb3 feat(#5): schema (#96)" },
+  {
+    name: "only resembles one on",
+    main: "2f3cbb3 feat(#5): schema (#96)\n29bcfc4 feat(#6): boundary checks (#97)",
+  },
+  {
+    name: "has no PR number on",
+    main: "2f3cbb3 feat(#5): schema (#96)\n29bcfc4 feat(#6): boundary",
+  },
+])(
+  "refuses and pushes nothing when a missing PR commit $name origin/main",
+  async ({ main }) => {
+    const { runner, calls } = setup({ ...stacked, main, local: rebased });
+
+    const outcome = await prRebase("7", deps(runner));
+
+    expect(outcome.status).toBe(1);
+    expect(outcome.stderr).toContain("commits differ from the PR's");
+    expect(outcome.stderr).toContain("- feat(#6): boundary");
+    expect(lines(calls, "verify")).toHaveLength(0);
+    expect(lines(calls, "push")).toHaveLength(0);
+  },
+);
 
 test("pushes and names a local fix commit after the PR's commits", async () => {
   const { runner, calls } = setup({

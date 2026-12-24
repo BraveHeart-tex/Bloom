@@ -10,7 +10,8 @@ import {
 import { MAINTENANCE, setStatus } from "./lib/project.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 
-const usage = `Usage: pnpm pr:evidence --title <PR title> --body-file <path> [--maintenance]
+const usage = `Usage: pnpm pr:evidence --title <PR title> --body-file <path>
+         [--base <branch>] [--maintenance]
 
 Validates a PR title and body before \`gh pr create\` (ADR 0010): exactly one
 \`Complete Bloom issue: #<n>\` line, a nonempty \`## Evidence\` section whose \`Head commit:\` line
@@ -20,6 +21,8 @@ from the merge base with origin/main, counted as \`pnpm pr:context\` does, and f
 ${String(NET_SOURCE_LIMIT)} unless the body has a \`Size exception: <reason>\` line. On success sets the issue's Bloom
 Project Status to In Review.
 
+  --base <branch> count the size from the merge base with this git ref instead of origin/main:
+                  a stacked PR's lower branch, such as origin/feat/issue-1-lower
   --maintenance   a PR under the pinned maintenance issue (#${String(MAINTENANCE)}), which never closes: the
                   title names (#${String(MAINTENANCE)}), the body has no completion line and needs no
                   Evidence section, and no Status changes. The TODO, closing keyword,
@@ -107,8 +110,8 @@ function check({ title, body }: { title: string; body: string }, head: string) {
   return declared;
 }
 
-function checkSize(body: string, runner: Runner) {
-  const net = netSourceLines(changedFiles(runner));
+function checkSize(body: string, runner: Runner, base?: string) {
+  const net = netSourceLines(changedFiles(runner, base));
   const count = `Net source lines (limit ${String(NET_SOURCE_LIMIT)}): ${String(net)}`;
   const excepted = body
     .split(/\r?\n/)
@@ -123,13 +126,16 @@ function checkSize(body: string, runner: Runner) {
 export function validateHandoff(
   pr: { title: string; body: string },
   runner: Runner,
-  { maintenance = false } = {},
+  {
+    maintenance = false,
+    base,
+  }: { maintenance?: boolean | undefined; base?: string | undefined } = {},
 ): Outcome {
   try {
     if (maintenance) {
       const defect = checkMaintenance(pr);
       if (defect) return { status: 1, stderr: defect };
-      const size = checkSize(pr.body, runner);
+      const size = checkSize(pr.body, runner, base);
       if ("defect" in size) return { status: 1, stderr: size.defect };
       return {
         status: 0,
@@ -139,7 +145,7 @@ export function validateHandoff(
     const head = runner.text("git", ["rev-parse", "HEAD"]).trim();
     const result = check(pr, head);
     if ("defect" in result) return { status: 1, stderr: result.defect };
-    const size = checkSize(pr.body, runner);
+    const size = checkSize(pr.body, runner, base);
     if ("defect" in size) return { status: 1, stderr: size.defect };
     setStatus(runner, result.issue, "In Review");
     return {
@@ -158,6 +164,7 @@ if (import.meta.main) {
       options: {
         title: { type: "string" },
         "body-file": { type: "string" },
+        base: { type: "string" },
         maintenance: { type: "boolean" },
       },
       allowPositionals: true,
@@ -169,7 +176,7 @@ if (import.meta.main) {
     return validateHandoff(
       { title, body: readFileSync(bodyFile, "utf8") },
       systemRunner,
-      { maintenance: values.maintenance ?? false },
+      { maintenance: values.maintenance, base: values.base },
     );
   });
 }

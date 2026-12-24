@@ -32,8 +32,11 @@ export function netSourceLines(files: readonly ChangedFile[]) {
     .reduce((net, { additions, deletions }) => net + additions - deletions, 0);
 }
 
-export function changedFiles(runner: Runner): ChangedFile[] {
-  const base = runner.text("git", ["merge-base", "origin/main", "HEAD"]).trim();
+export function changedFiles(
+  runner: Runner,
+  branch = "origin/main",
+): ChangedFile[] {
+  const base = runner.text("git", ["merge-base", branch, "HEAD"]).trim();
   const fields = runner
     .text("git", ["diff", "--numstat", "-z", "-M", base, "HEAD"])
     .split("\0");
