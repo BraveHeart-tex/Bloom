@@ -1,5 +1,6 @@
 import { openLocalStore } from "../../src/local";
 import type { AccountSession, LocalStoreOptions } from "../../src/local";
+import { openControlDatabase } from "../../src/local/databases";
 import { accountMigrations } from "../../src/local/migrations";
 import type { Migration } from "../../src/local/migrations";
 import {
@@ -25,6 +26,13 @@ async function openAccount(
     throw new Error(`test account did not open: ${opened.kind}`);
   }
   return opened.account;
+}
+
+async function openMarkedTestAccount(): Promise<AccountSession> {
+  const control = openControlDatabase({ indexedDB, IDBKeyRange });
+  await control.access.put({ accountId: testAccountId, signedOut: false });
+  control.close();
+  return openAccount();
 }
 
 function dumpStores(migrations?: readonly Migration[]): Promise<StoreDump> {
@@ -53,6 +61,7 @@ function abortTransactionOnSecondWrite(): void {
 
 const localHarness = {
   openAccount,
+  openMarkedTestAccount,
   dumpStores,
   nextMigrations,
   abortTransactionOnSecondWrite,

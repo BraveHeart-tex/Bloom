@@ -1,5 +1,9 @@
-import { expect, test } from "vitest";
-import { judgeTimings, type TimedModule } from "./lib/test-budget.ts";
+import { expect, onTestFinished, test, vi } from "vitest";
+import BrowserBudgetReporter, {
+  judgeBrowserTimings,
+  judgeTimings,
+  type TimedModule,
+} from "./lib/test-budget.ts";
 
 const budgets = { app: { test: 100, costlyTest: 500, tier: 1_000 } };
 
@@ -78,4 +82,76 @@ test("only warns about a slow test on an overloaded machine, and still fails a m
   expect(warnings).toEqual([
     "a.test.ts > undeclared: 1.2s, over the app budget of 0.1s",
   ]);
+});
+
+const limits = { test: 100, run: 300 };
+
+const timedInBrowser = (name: string, start: number, duration: number) => ({
+  name,
+  start,
+  duration,
+});
+
+test("passes browser tests at their limit whose parallel run ends at the run limit", () => {
+  expect(
+    judgeBrowserTimings(
+      [
+        timedInBrowser("a", 1_000, 100),
+        timedInBrowser("b", 1_000, 100),
+        timedInBrowser("c", 1_050, 100),
+        timedInBrowser("d", 1_200, 100),
+      ],
+      limits,
+    ),
+  ).toEqual({ failures: [], warnings: [] });
+});
+
+test("fails a slow browser test and a slow run, naming the time and the limit", () => {
+  const slow = [
+    timedInBrowser("a", 1_000, 200),
+    timedInBrowser("b", 1_500, 100),
+  ];
+  const found = [
+    "a: 0.2s, over the browser test limit of 0.1s",
+    "the browser tests took 0.6s of wall time, over the run limit of 0.3s",
+  ];
+
+  expect(judgeBrowserTimings(slow, limits)).toEqual({
+    failures: found,
+    warnings: [],
+  });
+  expect(judgeBrowserTimings(slow, limits, { overloaded: true })).toEqual({
+    failures: [],
+    warnings: found,
+  });
+});
+
+test.each([
+  { name: "a test over 5 s", results: [[0, 5_001]], status: "failed" },
+  {
+    name: "tests over 30 s of wall time",
+    results: Array.from({ length: 7 }, (_, index) => [index * 4_400, 4_400]),
+    status: "failed",
+  },
+  {
+    name: "a run within both limits",
+    results: [[0, 5_000]],
+    status: undefined,
+  },
+])("in CI, reports $name as $status", ({ results, status }) => {
+  vi.stubEnv("CI", "true");
+  const error = vi.spyOn(console, "error").mockReturnValue();
+  onTestFinished(() => {
+    vi.unstubAllEnvs();
+    error.mockRestore();
+  });
+  const reporter = new BrowserBudgetReporter();
+  for (const [start = 0, duration = 0] of results)
+    reporter.onTestEnd(
+      { titlePath: () => ["", "webkit", "a.spec.ts", "journey"] },
+      { startTime: new Date(start), duration },
+    );
+
+  expect(reporter.onEnd()?.status).toBe(status);
+  expect(error).toHaveBeenCalledTimes(status === undefined ? 0 : 1);
 });

@@ -34,9 +34,10 @@ Local command tests reuse `apps/web/src/local/test-support/`:
 Component tests reuse `apps/web/src/test-support/`:
 
 - `render-component.ts`: renders a component, unmounts it after the test, and returns the user-event session and an axe check that names each failing rule ([component tests](../agents/testing.md#component-tests)).
+- `describe-violations.ts`: names each axe rule that fails and its elements, for component tests and journeys.
 - `component-environment.ts`: the `app` project's setup file; it gives `.test.tsx` files a jsdom document and leaves `.test.ts` files in Node.
 
-WebKit tests live in `apps/web/browser-tests/` and run with `pnpm test:browser`, the last `pnpm verify` step. Playwright serves a built page (`harness/`) that exposes the real `local/` module on `window.localHarness`; tests hold an account through `evaluateHandle` and call its commands. Each test gets a fresh browser context, two pages in one context share its IndexedDB, and a function exposed to both pages holds them until each has validated. The page also offers the next schema version and a native transaction abort on the second write.
+WebKit tests live in `apps/web/browser-tests/` and run with `pnpm test:browser`, the last `pnpm verify` step. Playwright serves the built app from the local Worker, and journeys use the `test` fixture of `journey.ts` ([journeys](../agents/testing.md#journeys)). Local command tests open a separate built page (`harness/`), which Playwright answers on the same origin without adding it to `apps/web/dist`; it exposes the real `local/` module on `window.localHarness`; tests hold an account through `evaluateHandle` and call its commands. Each test gets a fresh browser context, two pages in one context share its IndexedDB, and a function exposed to both pages holds them until each has validated. The page also offers the next schema version and a native transaction abort on the second write.
 
 ### Required properties and regression suites
 
