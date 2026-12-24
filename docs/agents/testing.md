@@ -95,6 +95,11 @@ test("Calendar opens by keyboard", async ({ page, seed, focusByKeyboard }) => {
   a different label or day number already makes two states differ. It keeps the CSP enforced. A
   direct `page.screenshot()` or `locator.screenshot()` fails the journey, because Playwright adds
   an inline style that the CSP refuses.
+- **Installed app:** Playwright WebKit emulates neither safe-area insets nor standalone display, so
+  a journey only imitates the installed app: once the page is open, set `--inset-top` to `62px` and
+  `--inset-bottom` to `34px` on the root element with `style.setProperty`. The layout reads insets
+  only through the `--inset-*` properties of `app.css`, which default to `env()`. That the device
+  reports those insets is proven on a real iPhone.
 - **Session status** answers `signed-out` by default, faked at the browser's network edge because
   the local Worker has no bindings there. Override it with
   `page.route("**/api/session/status", ...)`.

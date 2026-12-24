@@ -1,7 +1,13 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Button } from "#ui/button";
-import { linkClassName } from "./class-names.ts";
+import { BackIcon } from "#ui/icons";
+import {
+  headerClassName,
+  linkClassName,
+  mainClassName,
+  pageClassName,
+} from "./class-names.ts";
 
 export function Today() {
   return (
@@ -42,5 +48,21 @@ export function Insights() {
 }
 
 export function Settings() {
-  return <h1>Settings</h1>;
+  return (
+    <div className={pageClassName}>
+      <header className={headerClassName}>
+        <Link
+          className={`${linkClassName} gap-0.5 text-lg`}
+          to={webRoutes.today}
+        >
+          <BackIcon />
+          Today
+        </Link>
+        <h1 className="pointer-events-none absolute inset-x-0 text-center text-xl">
+          Settings
+        </h1>
+      </header>
+      <main className={mainClassName} />
+    </div>
+  );
 }

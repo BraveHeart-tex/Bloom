@@ -40,8 +40,8 @@ function ShellRoutes() {
           <Route path={webRoutes.log} element={<Log />} />
           <Route path={webRoutes.calendar} element={<Calendar />} />
           <Route path={webRoutes.insights} element={<Insights />} />
-          <Route path={webRoutes.settings} element={<Settings />} />
         </Route>
+        <Route path={webRoutes.settings} element={<Settings />} />
       </Routes>
     </BrowserRouter>
   );

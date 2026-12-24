@@ -19,6 +19,7 @@ catalog:
   "@commitlint/lint": 21.3.0
   "@commitlint/load": 21.3.0
   "@eslint/js": 10.0.1
+  "@fontsource-variable/nunito": 5.3.1
   "@playwright/test": 1.66.1
   "@tailwindcss/vite": 4.3.5
   "@testing-library/dom": 10.4.2

@@ -17,7 +17,6 @@ const destinations = [
   { name: "Today", from: webRoutes.calendar, path: webRoutes.today },
   { name: "Calendar", from: webRoutes.today, path: webRoutes.calendar },
   { name: "Insights", from: webRoutes.today, path: webRoutes.insights },
-  { name: "Settings", from: webRoutes.today, path: webRoutes.settings },
 ];
 
 async function grantedStorage() {
@@ -42,7 +41,7 @@ function renderApp(path: string, options: LocalStoreOptions) {
 
 async function renderOpened(path: string) {
   const rendered = renderApp(path, { storage: await grantedStorage() });
-  await screen.findByRole("navigation", { name: "Main" });
+  await screen.findAllByRole("link");
   return rendered;
 }
 
@@ -83,6 +82,28 @@ test.each(destinations)(
 
     expect(await heading(name)).toBeDefined();
     expect(currentLinks()).toEqual([name]);
+  },
+);
+
+test("Settings opens from Today and its back link returns there", async () => {
+  const { user } = await renderOpened(webRoutes.today);
+
+  await user.click(screen.getByRole("link", { name: "Settings" }));
+  expect(await heading("Settings")).toBeDefined();
+  expect(window.location.pathname).toBe(webRoutes.settings);
+  expect(screen.queryByRole("navigation")).toBeNull();
+
+  await user.click(screen.getByRole("link", { name: "Today" }));
+  expect(await heading("Today")).toBeDefined();
+  expect(window.location.pathname).toBe(webRoutes.today);
+});
+
+test.each(routes.filter((path) => path !== webRoutes.today))(
+  "%s shows no Settings button",
+  async (path) => {
+    await renderOpened(path);
+
+    expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
   },
 );
 

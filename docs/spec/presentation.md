@@ -2,7 +2,7 @@
 
 ### Presentation contracts
 
-Navigation: bottom navigation Today, Calendar, Insights; Settings via a separate button; nested logging views. No sensitive data in route parameters, query strings, notification URLs or document titles; selected calendar date is local UI state.
+Navigation: bottom navigation Today, Calendar, Insights; Settings via a separate button on Today only, with a link back to Today and no bottom navigation on Settings; nested logging views. No sensitive data in route parameters, query strings, notification URLs or document titles; selected calendar date is local UI state.
 
 Today states (each must be demonstrable in U1 review):
 1. No history: empty state with Record period action.

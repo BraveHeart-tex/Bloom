@@ -234,6 +234,9 @@ catalogs:
     '@eslint/js':
       specifier: 10.0.1
       version: 10.0.1
+    '@fontsource-variable/nunito':
+      specifier: 5.3.1
+      version: 5.3.1
     '@playwright/test':
       specifier: 1.66.1
       version: 1.66.1
@@ -429,6 +432,9 @@ importers:
       '@bloom/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@fontsource-variable/nunito':
+        specifier: 'catalog:'
+        version: 5.3.1
       class-variance-authority:
         specifier: 'catalog:'
         version: 0.7.1
@@ -1009,6 +1015,9 @@ packages:
 
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
+
+  '@fontsource-variable/nunito@5.3.1':
+    resolution: {integrity: sha512-u19JtI1Qw2Hn0875WF1a3ggiLj+hy5pgS+/JDuYOh/YpzK9cOa4M+DyIWXveA23BMaPKXzacelgz7RSswOXjPQ==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -4035,6 +4044,8 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   '@floating-ui/utils@0.2.13': {}
+
+  '@fontsource-variable/nunito@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

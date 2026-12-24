@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import type { Request } from "@playwright/test";
 import { test } from "./journey.ts";
 
-const views = ["Calendar", "Insights", "Settings", "Today"];
+const views = ["Calendar", "Insights", "Today", "Settings", "Today"];
 
 test("the shell opens every view by touch and by keyboard, and Calendar survives a reload", async ({
   page,
@@ -41,6 +41,93 @@ test("the shell opens every view by touch and by keyboard, and Calendar survives
   await expect(page).toHaveURL("/calendar");
   expect(await storage()).toMatchObject({
     "bloom-account-account-test-1": { periods: [{ start: "2026-06-14" }] },
+  });
+});
+
+test("a device in dark mode gets the light look, in Nunito", async ({
+  page,
+  seed,
+  checkPage,
+}) => {
+  await seed();
+  await page.emulateMedia({ colorScheme: "dark" });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+
+  const look = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const { backgroundColor, color, colorScheme, fontFamily } =
+      getComputedStyle(document.documentElement);
+    return {
+      backgroundColor,
+      color,
+      colorScheme,
+      firstFont: fontFamily.split(",")[0],
+      loadedFonts: [...document.fonts]
+        .filter(({ status }) => status === "loaded")
+        .map(({ family }) => family),
+    };
+  });
+  expect(look).toEqual({
+    backgroundColor: "rgb(255, 247, 248)",
+    color: "rgb(46, 26, 34)",
+    colorScheme: "light",
+    firstFont: "Nunito",
+    loadedFonts: ["Nunito"],
+  });
+  await checkPage();
+  await page.getByRole("link", { name: "Settings" }).tap();
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+});
+
+test("the shell keeps clear of the installed app's insets and sits at the Safari spacing without them", async ({
+  page,
+  seed,
+}) => {
+  await seed();
+  await page.goto("/");
+  const spacing = async () => {
+    const settings = await page
+      .getByRole("link", { name: "Settings" })
+      .boundingBox();
+    const tabBar = await page.getByRole("navigation").boundingBox();
+    if (!settings || !tabBar) throw new Error("The shell is not visible");
+    return {
+      aboveSettings: settings.y,
+      belowTabBar: 874 - tabBar.y - tabBar.height,
+    };
+  };
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+
+  expect(await spacing()).toEqual({ aboveSettings: 12, belowTabBar: 12 });
+
+  await page.evaluate(() => {
+    const { style } = document.documentElement;
+    style.setProperty("--inset-top", "62px");
+    style.setProperty("--inset-bottom", "34px");
+  });
+  expect(await spacing()).toEqual({ aboveSettings: 66, belowTabBar: 24 });
+});
+
+test("the current tab differs from the same tab when not current in grayscale", async ({
+  page,
+  seed,
+  expectDistinctInGrayscale,
+}) => {
+  await seed();
+  await page.goto("/calendar");
+  const tab = page.getByRole("link", { name: "Calendar" });
+  await expect(tab).toBeVisible();
+  await tab.evaluate((current) => {
+    const other = current.cloneNode(true) as Element;
+    other.removeAttribute("aria-current");
+    document.querySelector('a[href="/insights"]')?.replaceWith(other);
+  });
+
+  await expectDistinctInGrayscale({
+    current: tab.and(page.locator("[aria-current=page]")),
+    other: tab.and(page.locator(":not([aria-current])")),
   });
 });
 

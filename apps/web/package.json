@@ -13,6 +13,7 @@
     "@base-ui/react": "catalog:",
     "@bloom/contracts": "workspace:*",
     "@bloom/domain": "workspace:*",
+    "@fontsource-variable/nunito": "catalog:",
     "class-variance-authority": "catalog:",
     "cn": "catalog:",
     "dexie": "catalog:",
