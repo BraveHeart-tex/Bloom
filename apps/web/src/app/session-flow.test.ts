@@ -258,8 +258,8 @@ test("a late revoked answer never ends access to an account opened after it was 
   await held.asked;
   await signInAs(store, accountB);
   held.deliver();
-  await refreshed;
 
+  expect(await refreshed).toEqual({ kind: "session", state: "expired" });
   expect(store.openAccountId()).toBe(accountB);
   expect(await store.openAccount(accountA)).toEqual({ kind: "revoked" });
   expect(await store.openMarkedAccount()).toMatchObject({

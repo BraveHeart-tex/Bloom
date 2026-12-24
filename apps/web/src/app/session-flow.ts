@@ -68,6 +68,10 @@ export function sessionFlow({
       return { kind: "session", state: "expired" };
     }
     const ended = await store.revoke(accountId);
+    const open = store.openAccountId();
+    if (open !== undefined && open !== accountId) {
+      return { kind: "session", state: "expired" };
+    }
     return ended.kind === "ended" ? { kind: "revoked" } : ended;
   }
 
