@@ -1,6 +1,5 @@
 import { openLocalStore } from "../../src/local";
 import type { AccountSession, LocalStoreOptions } from "../../src/local";
-import { openControlDatabase } from "../../src/local/databases";
 import { accountMigrations } from "../../src/local/migrations";
 import type { Migration } from "../../src/local/migrations";
 import {
@@ -28,11 +27,25 @@ async function openAccount(
   return opened.account;
 }
 
-async function openMarkedTestAccount(): Promise<AccountSession> {
-  const control = openControlDatabase({ indexedDB, IDBKeyRange });
-  await control.access.put({ accountId: testAccountId, signedOut: false });
-  control.close();
-  return openAccount();
+async function openMarkedTestAccount(
+  options: LocalStoreOptions = {},
+): Promise<AccountSession> {
+  const store = openLocalStore(options);
+  const started = await store.startSignIn();
+  if (started.kind !== "started") {
+    throw new Error(`test sign-in did not start: ${started.kind}`);
+  }
+  const opened = await store.completeSignIn(started.attemptId, testAccountId);
+  if (opened.kind !== "opened") {
+    throw new Error(`test sign-in did not complete: ${opened.kind}`);
+  }
+  return opened.account;
+}
+
+async function signOut(): Promise<string> {
+  const store = openLocalStore();
+  const { kind } = await store.signOut(testAccountId);
+  return kind;
 }
 
 function dumpStores(migrations?: readonly Migration[]): Promise<StoreDump> {
@@ -62,6 +75,7 @@ function abortTransactionOnSecondWrite(): void {
 const localHarness = {
   openAccount,
   openMarkedTestAccount,
+  signOut,
   dumpStores,
   nextMigrations,
   abortTransactionOnSecondWrite,
@@ -72,6 +86,7 @@ declare global {
   interface Window {
     localHarness: typeof localHarness;
     bothValidated: () => Promise<void>;
+    firstCommitted: () => Promise<void>;
   }
 }
 

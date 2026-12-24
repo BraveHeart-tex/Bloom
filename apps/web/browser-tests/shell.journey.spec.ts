@@ -45,5 +45,7 @@ test("without an offline-access marker, Bloom asks to sign in and creates no acc
   await page.goto("/");
 
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  expect(await storage()).toEqual({ "bloom-control": { access: [] } });
+  expect(await storage()).toEqual({
+    "bloom-control": { access: [], pendingSignOut: [], signInAttempt: [] },
+  });
 });

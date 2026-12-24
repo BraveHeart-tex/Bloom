@@ -111,8 +111,8 @@ Use one Dexie database per opaque account ID plus a small origin-level control d
 | settings | Explicit context, pause and local preferences |
 | forecastState | Current versioned planning snapshot and input revision |
 | reminderIntent | Latest desired revision, pending replacement/cancellation state; no event history |
-| meta | Owner, schema/data revision, local dataset generation, backup metadata, the account's copy of the signed-out fence |
-| control database | Active offline-access state, signed-out fence, one-use sign-in attempt, minimal pending remote cleanup; no erased health records |
+| meta | Owner, schema/data revision, local dataset generation, backup metadata, the account's copy of the signed-out fence and its access version |
+| control database | Access state and version per account (granted, signed out or revoked), one-use sign-in attempt, minimal pending remote cleanup; no erased health records |
 
 Use only necessary indexes. Indexing sensitive fields unnecessarily exposes extra local copies. No generic event-sourcing log or indefinite undo history.
 

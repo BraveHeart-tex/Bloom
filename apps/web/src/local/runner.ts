@@ -1,18 +1,35 @@
 import { accountTables } from "./databases";
-import type { AccountDatabase } from "./databases";
+import type { AccountDatabase, AccountMeta } from "./databases";
 import { storageFailed } from "./results";
 import type { CommandResult, Refusal } from "./results";
 
 export interface CommandProbes {
   readonly afterValidation?: () => void | Promise<void>;
   readonly beforeCommit?: () => void;
+  readonly betweenAccessSteps?: () => void | Promise<void>;
 }
 
 export interface CommandContext {
   readonly accountId: string;
+  readonly accessVersion: number;
   readonly db: AccountDatabase;
   readonly isActive: () => boolean;
   readonly probes: CommandProbes;
+}
+
+export function isOpenFor(
+  meta: AccountMeta | undefined,
+  {
+    accountId,
+    accessVersion,
+  }: Pick<CommandContext, "accountId" | "accessVersion">,
+): meta is AccountMeta {
+  return (
+    meta !== undefined &&
+    !meta.signedOut &&
+    meta.owner === accountId &&
+    meta.accessVersion === accessVersion
+  );
 }
 
 export type Outcome<T> =
@@ -36,11 +53,7 @@ export async function runCommand<T>(
   try {
     return await db.transaction("rw", accountTables(db), async () => {
       const meta = await db.meta.get("account");
-      if (
-        meta === undefined ||
-        meta.signedOut ||
-        meta.owner !== context.accountId
-      ) {
+      if (!context.isActive() || !isOpenFor(meta, context)) {
         throw new Refused({ kind: "fenced" });
       }
       const outcome = await write();

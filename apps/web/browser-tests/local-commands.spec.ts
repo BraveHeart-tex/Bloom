@@ -146,4 +146,71 @@ test.describe("local commands in WebKit IndexedDB (runs in a browser)", () => {
     );
     expect(after.meta).toEqual([expect.objectContaining({ dataRevision: 2 })]);
   });
+
+  test("commands racing a sign-out in another page commit before the fence or return fenced, and both pages learn access ended", async ({
+    context,
+  }) => {
+    const committing = Promise.withResolvers<undefined>();
+    await context.exposeFunction("firstCommitted", () => {
+      committing.resolve(undefined);
+    });
+    const signingOut = await openHarness(context);
+    const recording = await openHarness(context);
+    const open = (page: Page) =>
+      page.evaluateHandle(async () => {
+        const ended = Promise.withResolvers<string>();
+        const account = await window.localHarness.openMarkedTestAccount({
+          onAccessEnded: () => {
+            ended.resolve("access ended");
+          },
+        });
+        return { account, accessEnded: ended.promise };
+      });
+    const first = await open(signingOut);
+    const second = await open(recording);
+
+    const racing = second.evaluate(async ({ account }) => {
+      const recorded = await account.recordPeriodStart({ start: "2026-06-01" });
+      if (recorded.kind !== "committed") {
+        throw new Error(`test period was not recorded: ${recorded.kind}`);
+      }
+      await window.firstCommitted();
+      const kinds: string[] = [];
+      while (kinds.length < 2000 && !kinds.includes("fenced")) {
+        const edits = [1, 2, 3].map((later) =>
+          account.setPeriodEnd({
+            id: recorded.value.id,
+            expectedRevision: kinds.length + later,
+            end: "2026-06-04",
+          }),
+        );
+        kinds.push(...(await Promise.all(edits)).map(({ kind }) => kind));
+      }
+      return kinds;
+    });
+    await committing.promise;
+    expect(await signingOut.evaluate(() => window.localHarness.signOut())).toBe(
+      "ended",
+    );
+    const kinds = await racing;
+
+    const commits = kinds.filter((kind) => kind === "committed").length;
+    expect(kinds).toEqual([
+      ...Array<string>(commits).fill("committed"),
+      ...Array<string>(kinds.length - commits).fill("fenced"),
+    ]);
+    expect(kinds.at(-1)).toBe("fenced");
+    const after = await dumpStores(recording);
+    expect(after.periods).toEqual([
+      expect.objectContaining({ revision: commits + 1 }),
+    ]);
+    expect(after.meta).toEqual([
+      expect.objectContaining({ dataRevision: commits + 1, signedOut: true }),
+    ]);
+    for (const page of [first, second]) {
+      expect(await page.evaluate(({ accessEnded }) => accessEnded)).toBe(
+        "access ended",
+      );
+    }
+  });
 });
