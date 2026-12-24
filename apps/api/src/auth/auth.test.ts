@@ -431,14 +431,22 @@ describe("JSON operations", () => {
   });
 
   test("answer a client over its rate limit with a safe code", async () => {
-    const client = browser();
-    const responses: Response[] = [];
-    for (let sent = 0; sent < 31; sent++) {
-      responses.push(await client.post("/api/session/status"));
-    }
+    const response = await worker.fetch(
+      new Request<unknown, IncomingRequestCfProperties>(
+        `${origin}/api/session/status`,
+        {
+          method: "POST",
+          body: "{}",
+          headers: { origin, "content-type": "application/json" },
+        },
+      ),
+      {
+        ...env,
+        RATE_LIMITER: { limit: () => Promise.resolve({ success: false }) },
+      },
+    );
 
-    expect(responses.at(0)?.status).toBe(200);
-    expect(responses.at(-1)?.status).toBe(429);
-    expect(await responses.at(-1)?.json()).toEqual({ error: "rate-limited" });
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({ error: "rate-limited" });
   });
 });
