@@ -118,7 +118,13 @@ Panels inside a sheet, the blush areas and the secondary action have no shadow.
 
 ### Button
 
-Use [Button](apps/web/src/ui/button.tsx) at its own size and weight on screens and in sheets. (#278)
+Use [Button](apps/web/src/ui/button.tsx). Its default size is for the main actions of a screen and
+the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
+
+**Done** in a sheet header and the actions in alerts and toasts are compact: shorter, in
+`text-base`, and still as tall as the spec's touch target. The first ticket that builds one adds
+a named compact size to Button. (85·A-Day-saved, 85·A-Day-failed,
+253·C-Today-sign-in-again-failed)
 
 | Variant     | Use it for                                                                      | Source                                                  |
 | ----------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- |
