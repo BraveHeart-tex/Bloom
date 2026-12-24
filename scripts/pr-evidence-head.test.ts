@@ -38,6 +38,31 @@ test("rewrites only the Head commit line inside ## Evidence to the PR's head", (
   );
 });
 
+test("--head writes the given commit while GitHub still reports the old head", () => {
+  const next = "d".repeat(40);
+  const body = `## Evidence\n\nHead commit: ${pushed}\n`;
+  const { runner, calls } = fakeRunner([
+    ["gh pr view 7", view(body)],
+    [`gh pr edit ${url} --body-file -`, ""],
+  ]);
+
+  expect(refreshEvidenceHead("7", runner, next)).toEqual({
+    status: 0,
+    stdout: `${url}: Head commit set to ${next}.`,
+  });
+  expect(calls.at(-1)?.input).toBe(body.replace(pushed, next));
+});
+
+test("refuses a --head that is not a full commit SHA", () => {
+  const { runner, calls } = fakeRunner([]);
+
+  expect(refreshEvidenceHead("7", runner, "ddddddd")).toEqual({
+    status: 1,
+    stderr: "--head needs a full 40-character commit SHA, not ddddddd.",
+  });
+  expect(calls).toHaveLength(0);
+});
+
 test("leaves a current Head commit untouched", () => {
   const body = `## Evidence\n\nHead commit: ${pushed}\n`;
   const { runner, calls } = fakeRunner([["gh pr view 7", view(body)]]);

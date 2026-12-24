@@ -14,8 +14,8 @@ its own commit on the PR's branch.
 3. **Commit.** One `fix(#n): <subject>` commit per finding, with the PR's issue as `#n`
    ([commits](../../../docs/agents/commits.md)). Run `pnpm verify`.
    _Done when_ `pnpm verify` passes on the last commit.
-4. **Push and refresh.** Push the branch, then `pnpm pr:evidence-head <n>`. Add each fix to the
-   PR description: the behavior it adds and, under `## Evidence`, the tests that prove it and
-   what went red without it.
+4. **Refresh and push.** Add each fix to the PR description: the behavior it adds and, under
+   `## Evidence`, the tests that prove it and what went red without it. Run
+   `pnpm pr:evidence-head <n> --head "$(git rev-parse HEAD)"`, then push the branch.
    _Done when_ `pnpm -s pr:context <n>` shows the new head and the `commit-metadata` check
    passes.
