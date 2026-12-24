@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { evidenceRange } from "./lib/evidence.ts";
@@ -9,26 +10,31 @@ const usage = `Usage: pnpm pr:rebase <pr number|url|branch>
 
 Rebases an open PR's branch on origin/main and updates the PR. It works in the worktree that
 has the branch checked out, or checks the branch out into .claude/worktrees/pr-<n>. It refuses
-uncommitted changes and a local branch that does not start with the PR's commits, except those
+a PR whose base is not main (a stacked PR whose lower PR is still open), uncommitted changes and
+a local branch that does not start with the PR's commits, except those
 already on origin/main as \`<subject> (#<pr>)\`, such as a stacked PR's squash-merged lower
-commits: it names each. Local commits after the PR's, such as a fix for a semantic conflict,
-are pushed and named.
+commits: it names each. Local commits after the PR's, such as a fix for a semantic conflict, are
+pushed and named.
 
 On a conflict it stops mid-rebase and prints the conflicted files, the commit being applied and
 the commit on origin/main it already landed as, if any (then see the pr-rebase skill). Otherwise
 resolve them, \`git add\` them, run \`git -c core.editor=true rebase --continue\` in the
 worktree, and run pnpm pr:rebase again. Once the branch is on origin/main it runs pnpm verify
-and pnpm commit:check origin/main HEAD, pushes with a lease on the PR's last head, and sets the
-PR description's \`## Evidence\` \`Head commit:\` to the pushed commit. A PR already on
-origin/main is left untouched. Wait for the checks afterwards with pnpm pr:wait <n>.`;
+and pnpm commit:check origin/main HEAD with the PR's title and its description, whose
+\`## Evidence\` \`Head commit:\` it sets to the rebased commit. When both pass it updates the
+description, then pushes with a lease on the PR's last head; a failed push restores the old
+description. A PR already on origin/main is left untouched. Wait for the checks
+afterwards with pnpm pr:wait <n>.`;
 
 interface PullRequest {
   number: number;
   url: string;
   state: string;
   isCrossRepository: boolean;
+  baseRefName: string;
   headRefName: string;
   headRefOid: string;
+  title: string;
   body: string;
 }
 
@@ -136,7 +142,48 @@ async function check(
   const result = await runner.run("pnpm", ["--dir", path, ...args]);
   return result.status === 0
     ? null
-    : `pnpm ${args.join(" ")} failed in ${path}; nothing was pushed.\n${tail(result.output)}`;
+    : `pnpm ${args[0] ?? ""} failed in ${path}; nothing was pushed.\n${tail(result.output)}`;
+}
+
+async function checkMetadata(
+  runner: Runner,
+  path: string,
+  title: string,
+  body: string,
+) {
+  const folder = mkdtempSync(join(tmpdir(), "bloom-pr-rebase-"));
+  try {
+    const bodyFile = join(folder, "body.md");
+    writeFileSync(bodyFile, body);
+    return await check(runner, path, [
+      ...["commit:check", "origin/main", "HEAD"],
+      ...["--body-file", bodyFile, "--title", title],
+    ]);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+function editBody(runner: Runner, pr: PullRequest, body: string) {
+  runner.text("gh", ["pr", "edit", pr.url, "--body-file", "-"], body);
+}
+
+function pushFailure(
+  runner: Runner,
+  pr: PullRequest,
+  output: string,
+  unpushed: string | null,
+) {
+  const message = `Push of ${pr.headRefName} failed:\n${tail(output)}`;
+  if (unpushed === null) return new Error(message);
+  try {
+    editBody(runner, pr, pr.body);
+    return new Error(`${message}\nThe old description was restored.`);
+  } catch (error) {
+    return new Error(
+      `${message}\nRestoring the old description failed too, so it names the unpushed commit ${unpushed}: ${failed(error).stderr ?? ""}`,
+    );
+  }
 }
 
 export async function prRebase(selector: string, deps: Deps): Promise<Outcome> {
@@ -145,13 +192,17 @@ export async function prRebase(selector: string, deps: Deps): Promise<Outcome> {
     const pr = JSON.parse(
       runner.text("gh", [
         ...["pr", "view", selector, "--json"],
-        "number,url,state,isCrossRepository,headRefName,headRefOid,body",
+        "number,url,state,isCrossRepository,baseRefName,headRefName,headRefOid,title,body",
       ]),
     ) as PullRequest;
     if (pr.state !== "OPEN")
       throw new Error(`Pull request is not open: ${pr.url}`);
     if (pr.isCrossRepository)
       throw new Error(`${pr.url} comes from a fork; rebase it there.`);
+    if (pr.baseRefName !== "main")
+      throw new Error(
+        `${pr.url}: its base is ${pr.baseRefName}, not main. Rebasing it on origin/main would replay that branch's commits; wait until its base is main.`,
+      );
 
     const common = runner
       .text("git", [
@@ -229,18 +280,17 @@ export async function prRebase(selector: string, deps: Deps): Promise<Outcome> {
       : undefined;
     const problem =
       (await check(runner, path, ["verify"])) ??
-      (await check(runner, path, ["commit:check", "origin/main", "HEAD"]));
+      (await checkMetadata(runner, path, pr.title, evidence ?? pr.body));
     if (problem) return { status: 1, stderr: problem };
 
+    if (evidence) editBody(runner, pr, evidence);
     const push = await runner.run("git", [
       ...["-C", path, "push"],
       `--force-with-lease=refs/heads/${pr.headRefName}:${pr.headRefOid}`,
       ...["origin", `HEAD:refs/heads/${pr.headRefName}`],
     ]);
     if (push.status !== 0)
-      throw new Error(
-        `Push of ${pr.headRefName} failed:\n${tail(push.output)}`,
-      );
+      throw pushFailure(runner, pr, push.output, evidence ? rebased : null);
 
     const report = [
       `${pr.url}: rebased ${pr.headRefName} from ${pr.headRefOid} to ${rebased} in ${path}; pnpm verify passed and the push succeeded.`,
@@ -253,13 +303,11 @@ export async function prRebase(selector: string, deps: Deps): Promise<Outcome> {
       report.push(
         `Also pushed commits the PR did not have:\n${added.map((subject) => `- ${subject}`).join("\n")}`,
       );
-    if (evidence !== undefined) {
-      if (evidence !== null)
-        runner.text("gh", ["pr", "edit", pr.url, "--body-file", "-"], evidence);
-      report.push(`Head commit set to ${rebased}.`);
-    } else {
-      report.push("The description has no ## Evidence section to refresh.");
-    }
+    report.push(
+      evidence === undefined
+        ? "The description has no ## Evidence section to refresh."
+        : `Head commit set to ${rebased}.`,
+    );
     report.push(`Next: pnpm pr:wait ${String(pr.number)} from ${path}.`);
     return { status: 0, stdout: report.join("\n") };
   } catch (error) {

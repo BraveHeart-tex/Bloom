@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { prRebase } from "./pr-rebase.ts";
 import { fakeRunner } from "./test-support/fake-runner.ts";
@@ -10,10 +11,14 @@ const url = "https://github.com/BraveHeart-tex/Bloom/pull/7";
 const branch = "feat/issue-7-thing";
 const evidenceBody = `Complete Bloom issue: #7\n\n## Evidence\n\nHead commit: ${old}\n- proof\n`;
 
+const title = "feat(#7): one";
+const rebasedBody = evidenceBody.replace(old, rebased);
+
 const failedRun = (output = "") => ({ status: 1, output });
 
 interface Setup {
   body?: string;
+  base?: string;
   listed?: boolean;
   dirty?: boolean;
   local?: string;
@@ -24,6 +29,9 @@ interface Setup {
   based?: boolean;
   rebase?: { status: number; output: string };
   verify?: { status: number; output: string };
+  commitCheck?: (body: string, title: string) => boolean;
+  push?: { status: number; output: string };
+  restore?: { status: number; output: string };
 }
 
 function setup(options: Setup = {}) {
@@ -33,6 +41,8 @@ function setup(options: Setup = {}) {
     url,
     state: "OPEN",
     isCrossRepository: false,
+    baseRefName: options.base ?? "main",
+    title,
     headRefName: branch,
     headRefOid: old,
     body: options.body ?? evidenceBody,
@@ -82,13 +92,21 @@ function setup(options: Setup = {}) {
     ],
     [
       "pnpm --dir",
-      (call) =>
-        call.args.includes("verify")
-          ? (options.verify ?? { status: 0, output: "" })
-          : { status: 0, output: "" },
+      ({ args }) => {
+        if (args.includes("verify"))
+          return options.verify ?? { status: 0, output: "" };
+        const value = (flag: string) => args[args.indexOf(flag) + 1] ?? "";
+        const body = readFileSync(value("--body-file"), "utf8");
+        const passes = options.commitCheck?.(body, value("--title")) ?? true;
+        return passes ? { status: 0, output: "" } : failedRun("bad metadata");
+      },
     ],
-    ["push --force-with-lease", { status: 0, output: "" }],
-    [`gh pr edit ${url} --body-file -`, ""],
+    ["push --force-with-lease", options.push ?? { status: 0, output: "" }],
+    [
+      `gh pr edit ${url} --body-file -`,
+      ({ input }) =>
+        options.restore && input === evidenceBody ? options.restore : "",
+    ],
   ]);
   return fake;
 }
@@ -102,7 +120,7 @@ const deps = (
   exists: (path: string) => mid && path.endsWith("rebase-merge"),
 });
 
-const lines = (calls: { line: string }[], part: string) =>
+const lines = <T extends { line: string }>(calls: T[], part: string) =>
   calls.filter((call) => call.line.includes(part));
 
 test("rebases in the PR's worktree, verifies, pushes with a lease and sets the Head commit", async () => {
@@ -120,9 +138,86 @@ test("rebases in the PR's worktree, verifies, pushes with a lease and sets the H
   expect(lines(calls, "push")[0]?.line).toBe(
     `git -C ${tree} push --force-with-lease=refs/heads/${branch}:${old} origin HEAD:refs/heads/${branch}`,
   );
-  expect(calls.at(-1)?.input).toBe(
-    evidenceBody.replace(`Head commit: ${old}`, `Head commit: ${rebased}`),
-  );
+  expect(lines(calls, "gh pr edit").map(({ input }) => input)).toEqual([
+    rebasedBody,
+  ]);
+});
+
+test("updates the description before it pushes", async () => {
+  const { runner, calls } = setup({ based: false });
+
+  await prRebase("7", deps(runner));
+
+  expect(calls.slice(-2).map(({ line }) => line)).toEqual([
+    `gh pr edit ${url} --body-file -`,
+    expect.stringContaining("push --force-with-lease"),
+  ]);
+});
+
+test("refuses a PR whose base is not main before it runs git", async () => {
+  const { runner, calls } = setup({ base: "feat/issue-6-lower", based: false });
+
+  const outcome = await prRebase("7", deps(runner));
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr).toContain("base is feat/issue-6-lower, not main");
+  expect(calls).toHaveLength(1);
+});
+
+test.each([
+  {
+    name: "refreshed description",
+    commitCheck: (body: string) => body !== rebasedBody,
+  },
+  {
+    name: "title",
+    commitCheck: (_: string, checked: string) => checked !== title,
+  },
+])(
+  "pushes nothing and leaves the description alone when the $name fails commit:check",
+  async ({ commitCheck }) => {
+    const { runner, calls } = setup({ based: false, commitCheck });
+
+    const outcome = await prRebase("7", deps(runner));
+
+    expect(outcome.status).toBe(1);
+    expect(outcome.stderr).toContain("pnpm commit:check failed");
+    expect(outcome.stderr).toContain("bad metadata");
+    expect(lines(calls, "push")).toHaveLength(0);
+    expect(lines(calls, "gh pr edit")).toHaveLength(0);
+  },
+);
+
+test("restores the old description when the push fails", async () => {
+  const { runner, calls } = setup({
+    based: false,
+    push: failedRun("stale info"),
+  });
+
+  const outcome = await prRebase("7", deps(runner));
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr).toContain("stale info");
+  expect(outcome.stderr).not.toContain("unpushed");
+  expect(lines(calls, "gh pr edit").map(({ input }) => input)).toEqual([
+    rebasedBody,
+    evidenceBody,
+  ]);
+});
+
+test("says the description names an unpushed commit when the restore fails too", async () => {
+  const { runner } = setup({
+    based: false,
+    push: failedRun("stale info"),
+    restore: failedRun("gh is offline"),
+  });
+
+  const outcome = await prRebase("7", deps(runner));
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr).toContain("stale info");
+  expect(outcome.stderr).toContain(`names the unpushed commit ${rebased}`);
+  expect(outcome.stderr).toContain("gh is offline");
 });
 
 test("stops on a conflict naming the files and the commit, and pushes nothing", async () => {

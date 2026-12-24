@@ -124,9 +124,13 @@ seed, and a full `pnpm verify:seeds` for O1 evidence before release.
    off, unless `mergeState` is `BEHIND`; `failed` means fix and push; `conflict` or `BEHIND`
    means `pnpm pr:rebase <n>`, with the `pr-rebase` skill for conflicts; `head-changed` means
    push or pull, then wait again.
-   After each push run `pnpm pr:evidence-head <n>` before waiting again: `commit-metadata` fails
-   while the `## Evidence` `Head commit:` names an older commit. While checks run, edit the
-   description only for evidence.
+   Before each push to the PR, once the commit is final, run
+   `pnpm pr:evidence-head <n> --head "$(git rev-parse HEAD)"`, then push and wait again:
+   `commit-metadata` fails while the `## Evidence` `Head commit:` names another commit, and an
+   edit after the push cancels the push's run and starts a second one. The edit may start a run on
+   the old head, which can fail and which the push cancels. If the push fails, run
+   `pnpm pr:evidence-head <n>` without `--head` to name the PR's head again. `pnpm pr:rebase` does
+   all of this itself. While checks run, edit the description only for evidence.
 5. **Hand off** once `Merge check` is green on the current head and the evidence names that
    head: report the PR link, each criterion's evidence and anything unverified.
 6. **The maintainer marks the PR ready for review**; no approval is required. Mergify queues a
@@ -171,9 +175,9 @@ above apply, with these differences:
 4. **After the lower PR merges,** its branch is deleted and GitHub changes the next PR's base to
    `main`. That starts no checks and leaves the lower commits on the branch, so the green
    `Merge check` is for the old head. Run `pnpm pr:rebase <n>`: it drops or stops on the landed
-   commits, verifies, pushes and updates the `Head commit:`. On a conflict use the `pr-rebase`
-   skill. Then wait and hand off as in steps 4 to 6 above. Do not run `pnpm pr:rebase` before the
-   base is `main`: it would replay the lower PR's commits onto `origin/main`.
+   commits, verifies, updates the `Head commit:` and pushes. On a conflict use the `pr-rebase`
+   skill. Then wait and hand off as in steps 4 to 6 above. `pnpm pr:rebase` refuses a PR whose
+   base is not `main`: it would replay the lower PR's commits onto `origin/main`.
 
 ## Verify modes
 
