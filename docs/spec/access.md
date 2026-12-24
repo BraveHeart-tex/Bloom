@@ -24,6 +24,21 @@ A different approved email signing in gets its own database and never sees anoth
 
 In Settings, Sign out is one tap. When the browser reports no connection it first asks for confirmation, because signing in again needs internet. While the session is expired, Settings offers Sign in again and nothing interrupts tracking **(product-owner decisions, #32, 2026-12-24)**.
 
+Access copy **(product-owner decision, #253, 2026-12-24)**. On the full screens the message is the headline, and every one offers "Continue with Google":
+
+| State | Copy |
+| --- | --- |
+| Sign in | "Welcome to Bloom", "Sign in to use Bloom on this device." |
+| Sign in, refused | "This Google account can't use Bloom", with nothing about which accounts can |
+| Sign in, failed | "Sign-in didn't finish", "Try again." |
+| Sign in, no connection | "You need internet to sign in" |
+| Access removed | "Your access has ended", "Your history is still on this device." |
+| Settings, session expired | Sign in again, "Session ended. Tracking still works." |
+| Sign in again, no connection | An alert over Settings: "You need internet to sign in" |
+| Sign in again, refused | An alert over the open history: "This Google account can't use Bloom", "Your history is still here." |
+| Sign in again, failed | An alert over the open history: "Sign-in didn't finish", "Your history is still here.", Try again |
+| Sign out, no connection | "Sign out?", "Your history stays on this device. You need internet to sign in again.", Sign out, Cancel |
+
 Remote revocation of a fully offline copy is not promised. No local at-rest encryption is claimed as an access barrier.
 
 ### Deletion contract
