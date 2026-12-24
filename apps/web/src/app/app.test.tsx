@@ -32,12 +32,16 @@ function renderApp(path: string, storeOptions: LocalStoreOptions) {
   window.history.replaceState(null, "", path);
   const device = { online: true, status: "signed-out" };
   const openedPages: string[] = [];
+  const leaving = Promise.withResolvers<string>();
   const access = accessState({
     storeOptions,
     api: apiClient(() =>
       Promise.resolve(Response.json({ state: device.status })),
     ),
-    openPage: (page) => openedPages.push(page),
+    openPage: (page) => {
+      openedPages.push(page);
+      leaving.resolve(page);
+    },
     isOnline: () => device.online,
     signInFailure: takeSignInFailure(),
   });
@@ -51,6 +55,7 @@ function renderApp(path: string, storeOptions: LocalStoreOptions) {
     access,
     device,
     openedPages,
+    leaving: leaving.promise,
   };
 }
 
@@ -255,16 +260,11 @@ test.each([
     },
   },
 ])("the one action on Sign in opens Google by $way", async ({ act }) => {
-  const leaving = Promise.withResolvers<string>();
   const rendered = renderApp(webRoutes.today, { storage: freshStorage() });
-  rendered.openedPages.push = (page) => {
-    leaving.resolve(page);
-    return 1;
-  };
 
   await act(rendered);
 
-  expect(await leaving.promise).toBe("/api/auth/start");
+  expect(await rendered.leaving).toBe("/api/auth/start");
   expect(screen.getAllByRole("button")).toHaveLength(1);
   expect(screen.queryByRole("alert")).toBeNull();
 });
@@ -305,9 +305,8 @@ test.each([
     await expectAccessible();
 
     device.online = true;
-    await rendered.access.startSignIn();
-    expect(openedPages).toEqual(["/api/auth/start"]);
-    expect(await continueWithGoogle()).toBeDefined();
+    await user.click(await continueWithGoogle());
+    expect(await rendered.leaving).toBe("/api/auth/start");
   },
 );
 
@@ -329,9 +328,8 @@ test("Access removed replaces the history on a revoked status, stays after a res
     screen.getByText("Your history is still on this device."),
   ).toBeDefined();
   await restarted.expectAccessible();
-  await restarted.access.startSignIn();
-  expect(await continueWithGoogle()).toBeDefined();
-  expect(restarted.openedPages).toEqual(["/api/auth/start"]);
+  await restarted.user.click(await continueWithGoogle());
+  expect(await restarted.leaving).toBe("/api/auth/start");
 });
 
 test("access that ends in another tab replaces the history with Sign in", async () => {
