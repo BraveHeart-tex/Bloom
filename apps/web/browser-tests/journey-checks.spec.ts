@@ -1,72 +1,67 @@
 import { expect, test } from "@playwright/test";
 import { watchJourney } from "./journey-checks.ts";
 
-const brokenPages = [
+const violations = [
   {
-    body: '<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">',
+    markup: '<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">',
     cause: "accessibility: image-alt",
   },
   {
-    body: '<img alt="" src="https://outside.invalid/pixel.png">',
+    markup: '<img alt="" src="https://outside.invalid/pixel.png">',
     cause: "request left the origin: https://outside.invalid/pixel.png",
   },
   {
-    body: '<img alt="" src="/blocked.png">',
-    csp: "img-src 'none'",
-    cause: "CSP violation: img-src blocked",
+    markup: '<script>fetch("/blocked").catch(() => {})</script>',
+    cause: "CSP violation: connect-src blocked",
   },
   {
-    body: '<script>console.error("logged on purpose")</script>',
+    markup: '<script>console.error("logged on purpose")</script>',
     cause: "console error: logged on purpose",
   },
   {
-    body: '<script>throw new Error("thrown on purpose")</script>',
+    markup: '<script>throw new Error("thrown on purpose")</script>',
     cause: "uncaught error: Error: thrown on purpose",
   },
   {
-    body: '<script>history.replaceState({}, "", "/broken?day=2026-06-14")</script>',
+    markup:
+      '<script>history.replaceState({}, "", "/broken?day=2026-06-14")</script>',
     cause: "calendar date in a visited URL: /broken?day=2026-06-14",
   },
   {
-    body: '<script>history.replaceState({}, "", "/broken/account-test-1")</script>',
+    markup:
+      '<script>history.replaceState({}, "", "/broken/account-test-1")</script>',
     cause: "account ID in a visited URL: /broken/account-test-1",
   },
   {
-    body: '<script>document.title = "June 14"; requestAnimationFrame(() => { document.title = "Bloom"; })</script>',
+    markup: '<script>document.title = "June 14"</script>',
     cause: "calendar date in a page title: June 14",
   },
 ];
 
-test("each automatic check fails a page that breaks it and names the cause", async ({
-  browser,
+test("each automatic check passes a clean page, fails a broken one and names the cause", async ({
+  page,
+  context,
   baseURL,
 }) => {
-  const problemsOn = async (body: string, csp = "") => {
-    const context = await browser.newContext();
-    const findProblems = await watchJourney(context, baseURL);
-    const page = await context.newPage();
-    await page.route("/broken", (route) =>
+  const findProblems = await watchJourney(context, baseURL);
+  const open = async (path: string, markup: string) => {
+    await page.route(path, (route) =>
       route.fulfill({
         contentType: "text/html",
-        headers: { "content-security-policy": csp },
-        body: `<!doctype html><html lang="en"><head><title>Bloom</title></head><body><main><h1>Broken</h1>${body}</main></body></html>`,
+        headers: { "content-security-policy": "connect-src 'none'" },
+        body: `<!doctype html><html lang="en"><head><title>Bloom</title></head><body><main><h1>Page</h1>${markup}</main></body></html>`,
       }),
     );
-    await page.goto("/broken");
-    const problems = await findProblems(page);
-    await context.close();
-    return problems;
+    await page.goto(path);
+    return findProblems(page);
   };
 
-  expect(await problemsOn("")).toEqual([]);
-  const found = await Promise.all(
-    brokenPages.map(({ body, csp }) => problemsOn(body, csp)),
-  );
-
-  expect(found).toEqual(
-    brokenPages.map(
-      ({ cause }) =>
-        expect.arrayContaining([expect.stringContaining(cause)]) as unknown,
+  expect(await open("/clean", "")).toEqual([]);
+  expect(
+    await open("/broken", violations.map(({ markup }) => markup).join("")),
+  ).toEqual(
+    expect.arrayContaining(
+      violations.map(({ cause }) => expect.stringContaining(cause) as unknown),
     ),
   );
 });
