@@ -24,7 +24,7 @@ It writes to `apps/web/src/ui/` and, when the component needs a package, to `app
 
 - Keep only sizes of at least 44 px, and remove its focus styles (`outline-none`, `focus-visible:*`): `app.css` draws the one focus ring on every control.
 - Remove `dark:` variants and `animate-*` classes, which need a package Bloom does not have.
-- Match its tokens to those in `apps/web/src/app/app.css`. Tailwind emits nothing for a token that is not there, without an error. The theme holds only Bloom's colors, text sizes, radii and shadows, so stock values such as `bg-red-500` and `shadow-md` are not there.
+- Match its tokens to those in `apps/web/src/app/app.css`. Tailwind emits nothing for a token that is not there, without an error. The theme holds only Bloom's colors, text sizes, radii and shadows, so stock values such as `bg-red-500` and `shadow-md` are not there. `pnpm lint` reports these (`bloom/design-tokens`); [DESIGN.md](../../DESIGN.md) says which token to use.
 - Replace a `lucide-react` import, which the CLI does not install, and any Button variant or size `button.tsx` does not have. `pnpm typecheck` reports both.
 - Record each new package as above.
 

@@ -1,0 +1,265 @@
+# Bloom design
+
+How a Bloom screen looks: which token, component and layout to use, and where. Read it before you
+change anything in the UI.
+
+Each fact has one owner. This file holds the rules and names tokens; it holds no values.
+
+| For                                                         | Read                                                                                         |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Exact colors, text sizes, radii, shadows and safe-area gaps | [app.css](apps/web/src/app/app.css)                                                          |
+| Shared page, header, content and link classes               | [class-names.ts](apps/web/src/app/class-names.ts)                                            |
+| Behavior, screen states, copy and accessibility             | [Presentation contracts](docs/spec/presentation.md#presentation-contracts)                   |
+| The approved direction and why                              | [U1 record](docs/discovery/period-tracker.md#u1-visual-direction-and-remaining-spec-choices) |
+| How a new look is drawn and approved                        | [Design](docs/agents/design.md)                                                              |
+
+The parentheses after a rule name its source. `85·` and `253·` are
+[frame IDs](docs/agents/design.md#frame-ids) from the approved design tables of
+[#85](https://github.com/BraveHeart-tex/Bloom/issues/85) and
+[#253](https://github.com/BraveHeart-tex/Bloom/issues/253); "spec" is Presentation contracts; "U1"
+is the U1 record; "#278" is the product owner's review of this file. When a frame and this file
+seem to disagree, or neither covers your case, ask the product owner. A look no frame shows needs
+a [design ticket](docs/agents/design.md#design-tickets).
+
+## Foundations
+
+Use the token's Tailwind class, such as `bg-card` or `text-sm`. The `bloom/design-tokens` lint
+rule rejects raw colors, arbitrary values and classes without a token.
+
+A frame value without a token takes the nearest token. When that would visibly change the frame,
+the ticket that builds the frame adds a named token to `app.css` and shows both in its visual
+review. (#278)
+
+### Color
+
+One rose accent on blush and white. Pastels support it and never compete with it. (U1)
+
+| Token                             | Use it for                                                                          | Source                                                                     |
+| --------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `background`, `foreground`        | The ground of every screen and full-height sheet, and its main text                 | 85·A-Calendar, 85·A-Day-saved                                              |
+| `foreground` as a fill            | The disc behind today's date, and the undo toast                                    | 85·A-Calendar, 85·A-Day-saved                                              |
+| `blush`                           | The one area that holds the focal point: the top of Today, the average on Insights  | 85·A-Today-3-window, 85·A-Insights                                         |
+| `card`                            | Cards, tiles, list groups, round header buttons and dialog sheets                   | 85·A-Settings, 85·A-Dialog-delete                                          |
+| `card-muted`                      | Panels inside a dialog sheet                                                        | 85·A-Dialog-delete                                                         |
+| `muted-foreground`                | Supporting text, inactive tabs and the outline of a history gap                     | 85·A-Insights, 85·A-Calendar                                               |
+| `muted`                           | The fill of a disabled button                                                       | 85·A-Dialog-gap-resolution                                                 |
+| `primary`                         | The primary action, recorded period days, a switch that is on, the latest cycle bar | 85·A-Calendar, 85·A-Insights, 85·A-Settings                                |
+| `secondary`                       | The secondary action, and the icon square for flow                                  | 85·A-Today-4-passed, 85·A-Today-3-window                                   |
+| `accent`, `accent-foreground`     | The current tab; `accent-foreground` also colors links and text actions             | 85·A-Today-1-no-history                                                    |
+| `ring`                            | The outline of a chosen tile, and keyboard focus                                    | 85·A-Day-saved, [#269](https://github.com/BraveHeart-tex/Bloom/issues/269) |
+| `border`                          | Lines between rows of one card                                                      | 85·A-Settings                                                              |
+| `destructive`                     | A failed save, and an action that erases data                                       | 85·A-Day-failed, 85·A-Dialog-delete                                        |
+| `butter` with `notice-foreground` | A note the user must read before acting                                             | 85·A-Dialog-restore-preview                                                |
+| `past-estimate`                   | Days of an estimate that has passed                                                 | 85·A-Calendar                                                              |
+| `switch-off`                      | The track of a switch that is off                                                   | 85·A-Settings                                                              |
+| `inverse-accent`                  | The action on the undo toast                                                        | 85·A-Day-saved                                                             |
+
+`butter`, `mint`, `sky` and `lilac` fill small shapes behind icons, always with the
+`-foreground` token of the same name for the icon. On logging tiles the color stays with the
+subject: `secondary` for flow, `butter` for symptoms, `mint` for mood, `sky` for notes.
+(85·A-Today-3-window)
+
+### Text
+
+Nunito is the only typeface (U1). Size and weight make the hierarchy:
+
+| Token       | Use it for                                                                    | Source                                 |
+| ----------- | ----------------------------------------------------------------------------- | -------------------------------------- |
+| `text-6xl`  | Today's date or question, when it is the focal point                          | 85·A-Today-3-window                    |
+| `text-5xl`  | Screen titles, and Today's message when there is no date to show              | 85·A-Calendar, 85·A-Today-5-paused     |
+| `text-4xl`  | Sheet titles, and the number on a summary card                                | 85·A-Dialog-delete, 85·A-Insights      |
+| `text-3xl`  | Counts in a grid                                                              | 85·A-Dialog-restore-preview            |
+| `text-2xl`  | Section headings                                                              | 85·A-Today-3-window, 85·A-Day-saved    |
+| `text-xl`   | The primary action, and the Settings title                                    | 85·A-Today-3-window, 85·A-Settings     |
+| `text-lg`   | The date in Today's header, the line above its headline, calendar day numbers | 85·A-Today-3-window, 85·A-Calendar     |
+| `text-base` | Body text, row names, text actions                                            | 85·A-Settings, 85·A-Today-1-no-history |
+| `text-md`   | The value at the end of a row, segment labels                                 | 85·A-Settings, 85·A-Encounter          |
+| `text-sm`   | Supporting lines, save status                                                 | 85·A-Insights, 85·A-Day-saved          |
+| `text-xs`   | Tile labels, group headings, notes under a group                              | 85·A-Day-saved, 85·A-Settings          |
+| `text-2xs`  | Weekday letters in Calendar, chart labels                                     | 85·A-Calendar, 85·A-Insights           |
+| `text-3xs`  | Tab labels, weekday letters in the week strip                                 | 85·A-Today-3-window                    |
+
+- `font-black` marks headings, focal text and the chosen option; `font-extrabold` actions, tabs
+  and day numbers; `font-bold` row names, unchosen options and supporting lines; `font-semibold`
+  running text. (85·A-Day-saved, 85·A-Today-3-window, 85·A-Settings)
+- Only group headings are in capitals. (85·A-Settings, 85·A-Encounter)
+- Center text in Today's focal area. Align it to the start everywhere else.
+  (85·A-Today-3-window, 85·A-Dialog-delete)
+
+### Radius
+
+The larger the surface, the rounder its corners.
+
+| Token          | Use it for                                                        | Source                                            |
+| -------------- | ----------------------------------------------------------------- | ------------------------------------------------- |
+| `rounded-full` | Buttons, the tab bar, switches, runs of calendar days             | 85·A-Today-3-window, 85·A-Calendar                |
+| `rounded-5xl`  | The bottom corners of Today's blush area                          | 85·A-Today-3-window                               |
+| `rounded-4xl`  | The top corners of a dialog sheet                                 | 85·A-Dialog-delete                                |
+| `rounded-3xl`  | The top corners of a full-height sheet, the main card of a screen | 85·A-Day-saved, 85·A-Calendar                     |
+| `rounded-2xl`  | Other cards                                                       | 85·A-Insights                                     |
+| `rounded-xl`   | Logging tiles, Settings groups, panels inside a dialog sheet      | 85·A-Day-saved, 85·A-Settings, 85·A-Dialog-delete |
+| `rounded-lg`   | Protection method tiles, the track of a segmented control         | 85·A-Encounter                                    |
+| `rounded-md`   | The icon square on a logging tile                                 | 85·A-Today-3-window                               |
+| `rounded-sm`   | The icon square in a Settings row                                 | 85·A-Settings                                     |
+
+### Shadow
+
+| Token             | Use it for                                                                    | Source                               |
+| ----------------- | ----------------------------------------------------------------------------- | ------------------------------------ |
+| `shadow-card`     | Cards and unchosen tiles on the ground                                        | 85·A-Insights, 85·A-Day-saved        |
+| `shadow-control`  | Round header buttons                                                          | 85·A-Calendar                        |
+| `shadow-action`   | The primary action only                                                       | 85·A-Today-3-window                  |
+| `shadow-floating` | What floats over scrolling content: the tab bar, the undo toast, a save alert | 85·A-Today-3-window, 85·A-Day-failed |
+
+Panels inside a sheet, the blush areas and the secondary action have no shadow.
+(85·A-Dialog-delete, 85·A-Insights, 85·A-Today-4-passed)
+
+## Components
+
+### Button
+
+Use [Button](apps/web/src/ui/button.tsx) at its own size and weight on screens and in sheets. (#278)
+
+| Variant     | Use it for                                                                      | Source                                                  |
+| ----------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `default`   | The one primary action                                                          | 85·A-Today-3-window                                     |
+| `secondary` | The other answer or a safer alternative, and **Done** on a full-height sheet    | 85·A-Today-4-passed, 85·A-Dialog-delete, 85·A-Day-saved |
+| `outline`   | Adding one more entry to a list                                                 | 85·A-Day-failed                                         |
+| `ghost`     | **Cancel** below other actions. When Cancel is the only button, use `secondary` | 85·A-Dialog-delete, 85·A-Dialog-conflict                |
+| `link`      | A small text action beside a heading or in a row, such as **Edit**              | 85·A-Day-saved, 85·A-Dialog-conflict                    |
+
+- An action that erases data is a solid `destructive` button that names what it erases.
+  (85·A-Dialog-delete)
+- A plus sign leads an action that records or adds something. (85·A-Today-1-no-history,
+  85·A-Day-failed)
+- Going to another screen is a link, not a Button. Underline text links and **Edit**. The back link
+  and a row that is a link as a whole have no underline. (85·A-Today-1-no-history,
+  85·A-Dialog-conflict, 85·A-Settings)
+
+### Cards and rows
+
+- Group related rows in one `card` with `border` lines between them, not one card per row.
+  (85·A-Settings, 85·A-Today-7-secondary)
+- A row reads icon square, name, value, then a chevron if it opens something or a switch if it
+  toggles. (85·A-Settings)
+- A note that explains a group sits below its card, outside it. (85·A-Settings)
+- Never put a shadowed card inside another. Inside a sheet, use a flat `card-muted` panel.
+  (85·A-Dialog-delete)
+
+### Tiles
+
+- Logging choices are tiles in a row of four: icon square above, one short label below.
+  (85·A-Today-3-window, 85·A-Day-saved)
+- Protection methods are wider tiles, two to a row, with the icon before the label, under their
+  group's heading. (85·A-Encounter, U1)
+- A choice between two or three words is a segmented control, not tiles. (85·A-Encounter,
+  85·A-Dialog-gap-resolution)
+
+### Sheets
+
+- Edit in a sheet over a dimmed screen, with a grabber at the top. (85·A-Day-saved)
+- Day detail and the encounter form fill the height below the status bar on `background`, with
+  the title and **Done** in the header. (85·A-Day-saved, 85·A-Encounter)
+- A question or a warning is only as tall as its content, on `card`, with full-width actions
+  stacked at the bottom and **Cancel** last. (85·A-Dialog-delete, 253·C-Dialog-sign-out-offline)
+
+### Icons
+
+- Take interface icons from [icons.tsx](apps/web/src/ui/icons.tsx): rounded strokes in the
+  current text color. (85·A-Settings, [#269](https://github.com/BraveHeart-tex/Bloom/issues/269))
+- Logging and method icons are duotone, a tinted fill with a rounded stroke. Each is literal and
+  has one meaning. (U1, 85·A-Encounter)
+- An icon has a text label beside it. Only the round header buttons and the info button stand
+  alone, with an accessible name. (85·A-Today-3-window, 85·A-Calendar, spec)
+
+### Tab bar
+
+- Today, Calendar and Insights keep the floating tab bar. Settings and sheets have none.
+  (85·A-Calendar, 85·A-Settings, 85·A-Day-saved)
+- Use the bar in [shell.tsx](apps/web/src/app/shell.tsx). A screen never draws its own.
+  ([#269](https://github.com/BraveHeart-tex/Bloom/issues/269))
+
+### Companion
+
+- The companion is one drawn character. It appears on Today, on Insights while history is short,
+  and on the sign-in and access screens. (85·A-Today-1-no-history, 85·A-Insights-min,
+  253·C-Sign-in-1-default)
+- Its pose follows the screen's state and never reacts to logged data. (U1)
+
+## Screens
+
+- **Header:** Today shows the date and the round Settings button. Calendar and Insights show a
+  large title. Settings shows a small centered title and a link back to Today.
+  (85·A-Today-3-window, 85·A-Calendar, 85·A-Insights, 85·A-Settings)
+- **Focal point:** each screen has one, and it comes first: Today's headline, the month, the
+  average cycle. Everything below it is quieter. (85·A-Today-3-window, 85·A-Calendar,
+  85·A-Insights, [Q52](docs/discovery/period-tracker.md#q52-approved-visual-principles-not-a-finalized-design-system))
+- **One primary action:** a screen or sheet has at most one `default` Button. On Today it comes
+  right after the focal area, above logging. Calendar, Insights and Settings have none.
+  (85·A-Today-3-window, 85·A-Calendar, 85·A-Insights, 85·A-Settings)
+- **Secondary estimates** come below the primary action, in one card, and never as the focal
+  point. (85·A-Today-7-secondary, spec)
+- **Spacing:** use the shared classes in `class-names.ts` for the page, header and content.
+  Leave more space between sections than between a heading and its content.
+  (85·A-Day-saved, 85·A-Settings)
+- **Safe areas:** use the inset and gap properties in `app.css`, never a fixed offset. The app
+  does not draw the status bar that the frames show. (85·A-Today-3-window,
+  [approval entry](https://github.com/BraveHeart-tex/Bloom/issues/85#issuecomment-7947049957))
+- **iOS Safari** has the same content in the same order, closer together, with the tab bar above
+  the browser's toolbar. (85·A-Today-3-window-safari)
+- **Scrolling** content passes under the tab bar, and the last item can scroll clear of it.
+  (85·A-Insights, spec)
+
+## States
+
+Every state carries a cue besides color: a shape, an icon or words. (spec)
+
+| State                                       | Cue besides color                                                                            | Source                                                              |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Chosen tile                                 | `ring` outline, check badge and heavier label                                                | 85·A-Day-saved                                                      |
+| Chosen segment                              | Raised segment, check and heavier label                                                      | 85·A-Encounter                                                      |
+| Current tab                                 | Filled pill behind the icon and label                                                        | 85·A-Calendar                                                       |
+| Switch                                      | Position of the knob                                                                         | 85·A-Settings                                                       |
+| Disabled action                             | Flat fill, and a line below that says what is missing                                        | 85·A-Dialog-gap-resolution                                          |
+| Saving                                      | Three dots and "Saving…"                                                                     | 85·A-Day-saving                                                     |
+| Saved                                       | Check and "Saved"; a toast names the change and offers **Undo**                              | 85·A-Day-saved                                                      |
+| Not saved                                   | "!" and "Not saved"; the failed tile has a "!" badge; an alert names it and offers **Retry** | 85·A-Day-failed                                                     |
+| Sign-in refused or failed over open history | Outlined alert with "!", a headline and one action                                           | 253·C-Today-sign-in-again-refused, 253·C-Today-sign-in-again-failed |
+| No connection                               | Crossed-out signal icon and words                                                            | 253·C-Settings-sign-in-again-offline, 85·A-Dialog-delete            |
+| Erased, kept                                | A cross or a check before each line, under a heading in words                                | 85·A-Dialog-delete                                                  |
+| Today's date                                | Solid disc                                                                                   | 85·A-Calendar                                                       |
+
+### Records and estimates
+
+A record is solid. An estimate is hatched inside a dashed outline. Nothing else in Bloom is
+hatched or dashed. (85·A-Calendar, U1)
+
+| Days                                 | Look                                                            | Source                             |
+| ------------------------------------ | --------------------------------------------------------------- | ---------------------------------- |
+| Recorded period                      | Solid `primary` band                                            | 85·A-Calendar                      |
+| Period may start                     | Hatched `secondary` band, dashed `primary` outline              | 85·A-Calendar, 85·A-Today-3-window |
+| Past estimate                        | Hatched, dashed `past-estimate` outline, numbers struck through | 85·A-Calendar                      |
+| History gap                          | Dotted `muted-foreground` outline and a "?"                     | 85·A-Calendar                      |
+| Spotting, symptoms or mood, intimacy | A drop, a dot or a heart below the number                       | 85·A-Calendar                      |
+
+- Consecutive days join into one band, rounded only where it starts and ends. (85·A-Calendar)
+- Calendar has a key that names every marker in words. (85·A-Calendar)
+- Words separate them too: "may start" and "Your estimate was" for estimates. There is no
+  Estimate badge. (U1)
+- An average of recorded cycles is a record. Show it solid. (85·A-Insights, spec)
+
+## Don'ts
+
+- Don't add a second accent color or a second typeface. (U1)
+- Don't put two `default` Buttons on one screen. (85·A-Today-4-passed)
+- Don't use hatching, dashes or an "Estimate" badge as decoration or on recorded data. (U1)
+- Don't show a state by color alone. (spec)
+- Don't make a control's touch area smaller than the spec allows, even where a frame draws the
+  control smaller, as with switches and **Edit**. (spec, 85·A-Settings, 85·A-Day-saved)
+- Don't use middle dots or dashes to separate text. (spec)
+- Don't add sparkles or other decoration to icons. (U1)
+- Don't make the companion react to what someone logged. (U1)
+- Don't build a dark look. The frames are light only.
+  ([#269](https://github.com/BraveHeart-tex/Bloom/issues/269))
+- Don't keep a shadcn component's default look. It is starting code, not the design. (spec)
+- Don't let motion delay saving or ignore reduced motion. (spec)

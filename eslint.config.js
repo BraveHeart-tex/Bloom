@@ -4,11 +4,16 @@ import vitest from "@vitest/eslint-plugin";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 import { boundedTests } from "./scripts/eslint/bounded-tests.ts";
+import { designTokens } from "./scripts/eslint/design-tokens.ts";
 import { jsxA11yRecommended } from "./scripts/eslint/jsx-a11y.ts";
 import { noComments } from "./scripts/eslint/no-comments.ts";
 
 const bloom = {
-  rules: { "bounded-tests": boundedTests, "no-comments": noComments },
+  rules: {
+    "bounded-tests": boundedTests,
+    "design-tokens": designTokens,
+    "no-comments": noComments,
+  },
 };
 
 /** @param {string[]} allowed */
@@ -597,6 +602,12 @@ export default defineConfig(
     ...jsxA11yRecommended,
     name: "bloom/jsx-a11y",
     files: ["apps/web/**/*.tsx"],
+  },
+  {
+    name: "bloom/design-tokens",
+    files: ["apps/web/src/**/*.tsx"],
+    plugins: { bloom },
+    rules: { "bloom/design-tokens": "error" },
   },
   {
     name: "bloom/bounded-tests",

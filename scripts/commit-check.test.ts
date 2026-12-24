@@ -728,6 +728,7 @@ test.each([
   "scripts/commitlint.test.ts",
   "scripts/dependency-policy.test.ts",
   "scripts/eslint-boundaries.test.ts",
+  "scripts/eslint-design-tokens.test.ts",
   "scripts/eslint-no-comments.test.ts",
   "scripts/test-budget.test.ts",
 ])("requires a declaration for an edit to %s", (path) => {
