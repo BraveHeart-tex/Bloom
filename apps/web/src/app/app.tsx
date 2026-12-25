@@ -42,7 +42,7 @@ export function App({ access }: { readonly access: AccessState }) {
 
 function ShellRoutes({ access, view }: OpenedProps) {
   return (
-    <BrowserRouter>
+    <BrowserRouter useTransitions={false}>
       <Routes>
         <Route element={<Shell access={access} view={view} />}>
           <Route

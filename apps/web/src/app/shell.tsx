@@ -1,5 +1,8 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
-import { Link, NavLink, Outlet, useMatch } from "react-router";
+import { useRef } from "react";
+import type { MouseEvent } from "react";
+import { flushSync } from "react-dom";
+import { Link, NavLink, Outlet, useMatch, useNavigate } from "react-router";
 import { CalendarIcon, InsightsIcon, SettingsIcon, TodayIcon } from "#ui/icons";
 import type { OpenedProps } from "./access-state.ts";
 import {
@@ -16,9 +19,44 @@ const tabs = [
   { name: "Insights", path: webRoutes.insights, Icon: InsightsIcon },
 ];
 
+function canSlide() {
+  return (
+    "startViewTransition" in document &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
+function opensHere(event: MouseEvent) {
+  return (
+    event.button === 0 &&
+    !(event.metaKey || event.altKey || event.ctrlKey || event.shiftKey)
+  );
+}
+
+function ignoreSkippedSlide() {
+  return undefined;
+}
+
 export function Shell({ access, view }: OpenedProps) {
   const isToday = useMatch(webRoutes.today) !== null;
   const today = useToday(view.account);
+  const navigate = useNavigate();
+  const waitingSlides = useRef(0);
+  const slideTo = (path: string) => (event: MouseEvent) => {
+    const isCurrent = event.currentTarget.hasAttribute("aria-current");
+    if (!opensHere(event) || !canSlide()) return;
+    const anotherTabWillOpen = waitingSlides.current > 0;
+    if (isCurrent && !anotherTabWillOpen) return;
+    event.preventDefault();
+    waitingSlides.current += 1;
+    const { ready } = document.startViewTransition(() => {
+      waitingSlides.current -= 1;
+      flushSync(() => {
+        void navigate(path, { replace: path === location.pathname });
+      });
+    });
+    ready.catch(ignoreSkippedSlide);
+  };
   return (
     <div className={pageClassName}>
       {isToday && (
@@ -49,11 +87,18 @@ export function Shell({ access, view }: OpenedProps) {
           {tabs.map(({ name, path, Icon }) => (
             <li className="flex-1" key={path}>
               <NavLink
-                className="flex h-full flex-col items-center justify-center gap-0.5 rounded-full text-3xs font-extrabold text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
+                className="group relative flex h-full rounded-full text-3xs font-extrabold text-muted-foreground aria-[current=page]:text-accent-foreground"
                 to={path}
+                onClick={slideTo(path)}
               >
-                <Icon />
-                {name}
+                <span className="absolute inset-0 hidden rounded-full bg-accent [view-transition-name:tab-pill] group-aria-[current=page]:block" />
+                <span
+                  className="relative m-auto flex flex-col items-center gap-0.5"
+                  style={{ viewTransitionName: `tab-${name.toLowerCase()}` }}
+                >
+                  <Icon />
+                  {name}
+                </span>
               </NavLink>
             </li>
           ))}

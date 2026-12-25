@@ -35,6 +35,7 @@ test("the shell opens every view by touch, and Calendar survives a reload", asyn
   }
 
   await link("Calendar").tap();
+  await expect(heading("June 2026")).toBeVisible();
   await page.reload();
 
   await expect(heading("June 2026")).toBeVisible();
