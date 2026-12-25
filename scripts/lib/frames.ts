@@ -25,6 +25,7 @@ interface Data {
   readonly today?: string;
   readonly recordedElsewhere?: string;
   readonly failsSave: boolean;
+  readonly failsDelete?: boolean;
 }
 
 export interface Frame {
@@ -109,6 +110,10 @@ function parseData(text: string): Data | undefined {
   for (const part of text.split("; ")) {
     if (part === "the save fails") {
       data.failsSave = true;
+      continue;
+    }
+    if (part === "the delete fails") {
+      data.failsDelete = true;
       continue;
     }
     const [, later] = elsewhere.exec(part) ?? [];

@@ -3,6 +3,7 @@ import { screen, within } from "@testing-library/react";
 import { expect, onTestFinished, test } from "vitest";
 import { quotaExceeded } from "../local/test-support/account-stores";
 import {
+  commitForTest,
   openTestAccount,
   type PeriodDates,
   recordPeriodForTest,
@@ -32,7 +33,7 @@ async function renderCalendar(...periods: PeriodDates[]) {
       ? read.value.map(({ start, end }) => [start, end])
       : read.kind;
   };
-  return { ...rendered, device, recorded, tap };
+  return { ...rendered, account, device, recorded, tap };
 }
 
 const month = () => screen.getByRole("heading", { level: 1 }).textContent;
@@ -217,21 +218,21 @@ test.each<{
     periods: [["2026-12-04", "2026-12-08"]],
     opens: "Saturday, December 5, period",
     title: "Saturday, Dec 5",
-    shows: "PeriodDec 4 to 8",
+    shows: "PeriodDec 4 to 8Edit",
   },
   {
     of: "in a period across two months names both",
     periods: [["2026-11-29", "2026-12-02"]],
     opens: "Tuesday, December 1, period",
     title: "Tuesday, Dec 1",
-    shows: "PeriodNov 29 to Dec 2",
+    shows: "PeriodNov 29 to Dec 2Edit",
   },
   {
     of: "that starts a period whose last day is unknown says so",
     periods: [["2026-12-19"]],
     opens: "Saturday, December 19, period",
     title: "Saturday, Dec 19",
-    shows: "PeriodStarted Dec 19Last day not recorded yet.",
+    shows: "PeriodStarted Dec 19EditLast day not recorded yet.",
   },
   {
     of: "after a period whose last day is unknown belongs to none",
@@ -439,3 +440,215 @@ test("a failed save keeps both dates, and Retry saves them", async () => {
   expect(await screen.findByText("Nov 6 to 10")).toBeDefined();
   expect(await view.recorded()).toEqual([["2026-11-06", "2026-11-10"]]);
 });
+
+async function openEditPeriod(
+  view: Awaited<ReturnType<typeof renderCalendar>>,
+) {
+  await view.tap("Saturday, December 5, period");
+  await view.tap("Edit");
+  return (name: string | RegExp) => {
+    const sheets = screen.getAllByRole("dialog");
+    return view.user.click(
+      within(sheets.at(-1) ?? document.body).getByRole("button", { name }),
+    );
+  };
+}
+const question = () =>
+  screen.queryByRole("dialog", { name: "Delete this period?" });
+
+test("removing a recorded last day leaves it unknown, and Calendar marks only the first day", async () => {
+  const view = await renderCalendar(december);
+  const choose = await openEditPeriod(view);
+  expect(dates()).toEqual(["First dayDecember 4", "Last dayDecember 8"]);
+  await view.expectAccessible();
+  await choose("Remove last day");
+  expect(dates()).toEqual(["First dayDecember 4", "Last dayNot recorded"]);
+  await choose("Save period");
+
+  expect(await screen.findByText("Saved")).toBeDefined();
+  expect(document.activeElement?.textContent).toBe("Done");
+  expect(
+    await within(day("Saturday, Dec 5")).findByText("None recorded"),
+  ).toBeDefined();
+  expect(await view.recorded()).toEqual([["2026-12-04", undefined]]);
+  await view.tap("Done");
+  expect(periodDays()).toEqual(["Friday, December 4, period"]);
+});
+
+test("Remove last day is offered only while the last day is being chosen", async () => {
+  const choose = await openEditPeriod(await renderCalendar(december));
+  await choose(/^First day/);
+  expect(screen.queryByRole("button", { name: "Remove last day" })).toBeNull();
+  await choose(/^Last day/);
+  expect(screen.getByRole("button", { name: "Remove last day" })).toBeDefined();
+});
+
+test("Delete period asks first, and confirming removes the period and announces it", async () => {
+  const view = await renderCalendar(december);
+  const choose = await openEditPeriod(view);
+  await choose("Delete period");
+  expect(question()?.textContent).toBe(
+    "Delete this period?December 4 to 8 will be removed from your history. This can’t be undone.Delete periodCancel",
+  );
+  expect(document.activeElement).toBe(question());
+  expect(await view.recorded()).toEqual([december]);
+  await view.expectAccessible();
+  await choose("Delete period");
+
+  expect(await screen.findByText("Period deleted")).toBeDefined();
+  expect(
+    await within(day("Saturday, Dec 5")).findByText("None recorded"),
+  ).toBeDefined();
+  expect(question()).toBeNull();
+  expect(document.activeElement?.textContent).toBe("Done");
+  expect(await view.recorded()).toEqual([]);
+  await view.tap("Done");
+  expect(periodDays()).toEqual([]);
+});
+
+test("cancelling the delete question changes nothing and returns to Edit", async () => {
+  const view = await renderCalendar(december);
+  const choose = await openEditPeriod(view);
+  await choose("Delete period");
+  await choose("Cancel");
+
+  expect(question()).toBeNull();
+  expect(document.activeElement?.textContent).toBe("Edit");
+  expect(screen.getByRole("status").textContent).toBe("");
+  expect(await view.recorded()).toEqual([december]);
+});
+
+test.each<{
+  refused: string;
+  taps: readonly (string | RegExp)[];
+  marked: string;
+  title: string;
+  detail: string;
+}>([
+  {
+    refused: "a last day moved before the first",
+    taps: ["Wednesday, December 2"],
+    marked: "Last dayDecember 2!",
+    title: "December 2 is before the first day",
+    detail: "Nothing was saved. Choose December 4 or later.",
+  },
+  {
+    refused: "a first day moved after the last",
+    taps: [/^First day/, "Thursday, December 10"],
+    marked: "Last dayDecember 8!",
+    title: "December 8 is before the first day",
+    detail: "Nothing was saved. Choose December 10 or later.",
+  },
+  {
+    refused: "a last day moved after today",
+    taps: ["Thursday, December 24"],
+    marked: "Last dayDecember 24!",
+    title: "December 24 is in the future",
+    detail: "Nothing was saved. Choose today or an earlier day.",
+  },
+  {
+    refused: "a first day moved after today",
+    taps: [/^First day/, "Thursday, December 24"],
+    marked: "First dayDecember 24!",
+    title: "December 24 is in the future",
+    detail: "Nothing was saved. Choose today or an earlier day.",
+  },
+  {
+    refused: "a last day moved into a later period",
+    taps: ["Wednesday, December 16"],
+    marked: "Last dayDecember 16!",
+    title: "This overlaps your period that started December 15",
+    detail: "Nothing was saved. Choose a day before December 15.",
+  },
+])(
+  "a correction with $refused is refused and changes nothing",
+  async ({ taps, marked, title, detail }) => {
+    const later: PeriodDates = ["2026-12-15", "2026-12-17"];
+    const view = await renderCalendar(december, later);
+    const choose = await openEditPeriod(view);
+    for (const name of taps) await choose(name);
+    await choose("Save period");
+
+    expect(await problem()).toEqual([title, detail]);
+    expect(dates()).toContain(marked);
+    expect(screen.getByRole("status").textContent).toBe("");
+    expect(await view.recorded()).toEqual([december, later]);
+  },
+);
+
+test.each([
+  {
+    refused: "save",
+    taps: [],
+    action: "Save period",
+    detail: "Nothing was saved. Cancel to see its dates.",
+  },
+  {
+    refused: "delete",
+    taps: ["Delete period"],
+    action: "Delete period",
+    detail: "Nothing was deleted. Cancel to see its dates.",
+  },
+])(
+  "a period changed in another tab refuses the $refused without Retry",
+  async ({ taps, action, detail }) => {
+    const view = await renderCalendar(december);
+    const choose = await openEditPeriod(view);
+    for (const name of taps) await choose(name);
+    const read = await view.account.readPeriods();
+    if (read.kind !== "read") throw new Error(read.kind);
+    for (const { id, revision } of read.value)
+      await commitForTest(
+        view.account.setPeriodEnd({
+          id,
+          expectedRevision: revision,
+          end: "2026-12-07",
+        }),
+      );
+    await screen.findByText("Dec 4 to 7");
+    await choose(action);
+
+    expect(await problem()).toEqual([
+      "Your period changed in another tab",
+      detail,
+    ]);
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
+    expect(await view.recorded()).toEqual([["2026-12-04", "2026-12-07"]]);
+  },
+);
+
+test.each([
+  {
+    failed: "save",
+    taps: ["Monday, December 7", "Save period"],
+    shows: ["Not saved", "December 4 to 7 are still chosen. Try again."],
+    announced: "Saved",
+    after: [["2026-12-04", "2026-12-07"]],
+  },
+  {
+    failed: "delete",
+    taps: ["Delete period", "Delete period"],
+    shows: ["Not deleted", "December 4 to 8 is still recorded. Try again."],
+    announced: "Period deleted",
+    after: [],
+  },
+])(
+  "a failed $failed of a recorded period says so, and Retry repeats it",
+  async ({ taps, shows, announced, after }) => {
+    const view = await renderCalendar(december);
+    const choose = await openEditPeriod(view);
+    view.device.failing = true;
+    for (const name of taps) await choose(name);
+
+    expect(await problem()).toEqual(shows);
+    expect(screen.getByRole("status").textContent).toBe("");
+    expect(await view.recorded()).toEqual([december]);
+    await view.expectAccessible();
+
+    view.device.failing = false;
+    await choose("Retry");
+    expect(await screen.findByText(announced)).toBeDefined();
+    expect(await view.recorded()).toEqual(after);
+  },
+);

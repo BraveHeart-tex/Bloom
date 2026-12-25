@@ -152,20 +152,22 @@ async function settle(page: Page) {
     }
 }
 
-const refusePeriods = () => {
-  for (const method of ["add", "put"] as const) {
+const refusePeriods = (methods: readonly string[]) => {
+  for (const method of methods) {
     const native = Object.getOwnPropertyDescriptor(
       IDBObjectStore.prototype,
       method,
-    )?.value as IDBObjectStore["put"];
-    IDBObjectStore.prototype[method] = function (...args) {
-      if (this.name === "periods")
-        throw new DOMException(
-          "refused by the frame check",
-          "QuotaExceededError",
-        );
-      return native.apply(this, args);
-    };
+    )?.value as (...args: unknown[]) => unknown;
+    Object.defineProperty(IDBObjectStore.prototype, method, {
+      value(this: IDBObjectStore, ...args: unknown[]) {
+        if (this.name === "periods")
+          throw new DOMException(
+            "refused by the frame check",
+            "QuotaExceededError",
+          );
+        return native.apply(this, args);
+      },
+    });
   }
 };
 
@@ -205,11 +207,12 @@ export async function showApp<T>(
     baseURL,
   });
   try {
-    const { today, failsSave, recordedElsewhere } = frame.data;
+    const { today, failsSave, failsDelete, recordedElsewhere } = frame.data;
     if (today) await context.clock.setFixedTime(`${today}T12:00:00`);
     const accountId = await seedAccount(context, frame);
     const setOnline = await connect(context, frame.session, accountId);
-    if (failsSave) await context.addInitScript(refusePeriods);
+    if (failsSave) await context.addInitScript(refusePeriods, ["add", "put"]);
+    if (failsDelete) await context.addInitScript(refusePeriods, ["delete"]);
     if (!isSafari)
       await context.addInitScript(({ top, bottom }) => {
         document.addEventListener("DOMContentLoaded", () => {
