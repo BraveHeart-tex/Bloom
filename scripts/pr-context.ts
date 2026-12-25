@@ -16,7 +16,7 @@ import {
 import { repo } from "./lib/project.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 
-const usage = `Usage: pnpm pr:context <pr number|url|branch>
+export const usage = `Usage: pnpm pr:context <pr number|url|branch>
        pnpm pr:context <pr number|url|branch> --diff [path...]
        pnpm pr:context <pr number|url|branch> --show <path>[:from-to]
 

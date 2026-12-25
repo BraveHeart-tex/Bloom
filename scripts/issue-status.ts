@@ -9,7 +9,7 @@ import {
 } from "./lib/project.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 
-const usage = `Usage: pnpm issue:status <issue number> <Status or triage label>
+export const usage = `Usage: pnpm issue:status <issue number> <Status or triage label>
 
 Given a triage label, makes it the issue's only triage label (removing any other) and sets the
 Project Status that matches it: ready-for-agent and ready-for-human set To Do, wontfix sets

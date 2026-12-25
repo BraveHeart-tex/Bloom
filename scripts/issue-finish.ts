@@ -5,7 +5,7 @@ import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { MAINTENANCE, repo } from "./lib/project.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 
-const usage = `Usage: pnpm issue:finish <issue> --evidence <file> [--commit <sha>]
+export const usage = `Usage: pnpm issue:finish <issue> --evidence <file> [--commit <sha>]
        pnpm issue:finish <issue> --existing-evidence <comment URL>
 
 Closes a Bloom issue whose work has no PR to close it on merge (closeout:pr closes PR work), once

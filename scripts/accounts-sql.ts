@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { canonicalEmail } from "../packages/contracts/src/email.ts";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
 
-const usage = `Usage: pnpm --silent accounts:sql <allowlist file> <dev|prod>
+export const usage = `Usage: pnpm --silent accounts:sql <allowlist file> <dev|prod>
 
 Prints the SQL that makes one environment's D1 accounts match the reviewed allowlist, a JSON file
 kept outside the repository: {"dev":["<address>"],"prod":["<address>"]}. It enables each listed

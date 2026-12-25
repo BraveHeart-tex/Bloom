@@ -2,7 +2,7 @@ import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { repo } from "./lib/project.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 
-const usage = `Usage: pnpm -s issue:context <issue number or URL>
+export const usage = `Usage: pnpm -s issue:context <issue number or URL>
 
 Prints what triage reads about a Bloom issue and changes nothing. JSON:
 { issue, parent, siblings, subIssues, blockedBy, blocking }. issue carries its body, labels,

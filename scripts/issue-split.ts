@@ -14,7 +14,7 @@ import { createIssue } from "./issue-create.ts";
 import { applyEdit } from "./issue-edit.ts";
 import { lintParent, lintTicket } from "./ticket-lint.ts";
 
-const usage = `Usage: pnpm issue:split <manifest.json>
+export const usage = `Usage: pnpm issue:split <manifest.json>
 
 Publishes an approved split from one manifest: a tracking parent (new, or an existing issue given
 by "number") and its slices. Bodies are Markdown files beside the manifest that name each other

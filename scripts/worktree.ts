@@ -4,7 +4,7 @@ import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { repo } from "./lib/project.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 
-const usage = `Usage: pnpm worktree <issue number>
+export const usage = `Usage: pnpm worktree <issue number>
        pnpm worktree --prune-closed
 
 <issue number> fetches origin, creates .claude/worktrees/issue-<n> inside the main checkout on a

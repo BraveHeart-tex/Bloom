@@ -3,7 +3,7 @@ import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { evidenceRange } from "./lib/evidence.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 
-const usage = `Usage: pnpm pr:evidence-head <pr number|url|branch> [--head <sha>]
+export const usage = `Usage: pnpm pr:evidence-head <pr number|url|branch> [--head <sha>]
 
 Rewrites the \`Head commit:\` line of an open PR's \`## Evidence\` section to the full commit SHA
 given as --head: run it just before pushing that commit, so the push's commit-metadata run reads

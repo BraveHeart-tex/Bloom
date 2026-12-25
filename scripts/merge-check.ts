@@ -12,7 +12,7 @@ export const MODE_JOBS = {
 } as const satisfies Record<string, readonly string[]>;
 const minutes = (ms: number) => String(ms / 60_000);
 
-const usage = `Usage: pnpm merge:check
+export const usage = `Usage: pnpm merge:check
 
 The pull request's Merge check, run by the commit-metadata workflow after its ${METADATA_JOB} job
 whatever that job's outcome, because GitHub counts a skipped required check as passing. Passes only

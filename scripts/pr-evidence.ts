@@ -10,7 +10,7 @@ import {
 import { MAINTENANCE, setStatus } from "./lib/project.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 
-const usage = `Usage: pnpm pr:evidence --title <PR title> --body-file <path>
+export const usage = `Usage: pnpm pr:evidence --title <PR title> --body-file <path>
          [--base <branch>] [--maintenance]
        pnpm pr:evidence --size [--base <branch>]
 

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { failed, runCli, type Outcome } from "./lib/cli.ts";
 
-const usage = `Usage: pnpm ticket:lint [--parent] <body file>
+export const usage = `Usage: pnpm ticket:lint [--parent] <body file>
 
 Checks a Bloom ticket body against the ticket template and prints each problem as a sentence.
 Exits 0 when it finds none. --parent checks a tracking parent instead: the same header, exactly

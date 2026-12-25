@@ -4,7 +4,7 @@ import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
 
-const usage = `Usage: pnpm types:check [--worker <dir>]
+export const usage = `Usage: pnpm types:check [--worker <dir>]
 
 Checks that <dir>/worker-configuration.d.ts is exactly what \`wrangler types --include-runtime=false\`
 generates from the Worker's wrangler.jsonc now: it fails, naming the first differing line, when a

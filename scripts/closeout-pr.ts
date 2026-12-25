@@ -14,7 +14,7 @@ import { type Runner, systemRunner } from "./lib/runner.ts";
 import { exactHeadRun, verifyRunsPath, type VerifyRun } from "./merge-check.ts";
 import { declaredIssue } from "./pr-evidence.ts";
 
-const usage = `Usage: pnpm closeout:pr <pr>
+export const usage = `Usage: pnpm closeout:pr <pr>
        pnpm closeout:pr --commit <sha>
 
 Closeout on merge (docs/agents/tickets.md "Closing"), run by .github/workflows/closeout.yml on

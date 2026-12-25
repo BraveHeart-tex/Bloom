@@ -9,7 +9,7 @@ import { runTool } from "./lib/tool.ts";
 
 const TITLE_LIMIT = 92;
 
-const usage = `Usage: pnpm commit:check <base> <head> [--body-file <path>] [--title <title>] [--event-file <path>]
+export const usage = `Usage: pnpm commit:check <base> <head> [--body-file <path>] [--title <title>] [--event-file <path>]
 
 Runs commitlint over every commit in <base>..<head> (merge commits excluded: their parents are
 checked) and names each commit that breaks the commit convention in docs/agents/commits.md. CI

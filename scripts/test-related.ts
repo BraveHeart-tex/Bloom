@@ -2,7 +2,7 @@ import { relative, resolve } from "node:path";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { runTool, type ToolOptions } from "./lib/tool.ts";
 
-const usage = `Usage: pnpm test:related <files...>
+export const usage = `Usage: pnpm test:related <files...>
 
 Runs the tests that import the given source files, directly or through other modules, in every
 Vitest project except tooling (pnpm verify runs the tooling tests in full). Adds cross-layer tests

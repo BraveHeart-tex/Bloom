@@ -16,7 +16,7 @@ import {
 import { type Runner, systemRunner } from "./lib/runner.ts";
 import { lintParent, lintTicket } from "./ticket-lint.ts";
 
-const usage = `Usage: pnpm issue:edit <n> [--body-file <path>] [--parent-ticket] [--title <title>]
+export const usage = `Usage: pnpm issue:edit <n> [--body-file <path>] [--parent-ticket] [--title <title>]
          [--parent <n>] [--state <triage label>] [--comment-file <path>]
 
 Changes an existing Bloom issue and reads every change back. --body-file replaces the body after

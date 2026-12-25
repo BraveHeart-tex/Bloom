@@ -13,7 +13,7 @@ import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { commandRunner } from "./lib/runner.ts";
 import { selectMode } from "./verify-mode.ts";
 
-const usage = `Usage: node scripts/verify-tree.ts push
+export const usage = `Usage: node scripts/verify-tree.ts push
 
 Ties a push to a passing pnpm verify or pnpm verify:markdown on the same files. Both record the
 tree they checked. The pre-push hook runs push, which reads the ref lines on stdin and exits 1 for
