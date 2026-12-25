@@ -1,6 +1,7 @@
 import {
   checkPeriodOverlap,
   compareCalendarDates,
+  parseCalendarDate,
   today,
   validatePeriod,
 } from "@bloom/domain";
@@ -12,6 +13,7 @@ import type { CommandContext, Outcome } from "./runner";
 
 interface RecordPeriodStart {
   readonly start?: string;
+  readonly end?: string;
 }
 
 interface PeriodEdit {
@@ -46,25 +48,30 @@ export interface PeriodCommands {
   ) => Promise<CommandResult<{ readonly id: string }>>;
 }
 
+function reasonsAfterToday(
+  dates: { readonly start: string; readonly end?: string | undefined },
+  now: CalendarDate,
+  stored?: Period,
+): Invalid["reasons"] {
+  return (["start", "end"] as const)
+    .filter((field) => {
+      const date = parseCalendarDate(dates[field]);
+      return (
+        date !== undefined &&
+        date !== stored?.[field] &&
+        compareCalendarDates(date, now) > 0
+      );
+    })
+    .map((field) => ({ field, code: "after-today" }));
+}
+
 function refuseAfterToday(
   dates: Period,
   now: CalendarDate,
-  stored?: Period,
+  stored: Period,
 ): Period | Invalid {
-  const fields = (["start", "end"] as const).filter((field) => {
-    const date = dates[field];
-    return (
-      date !== undefined &&
-      date !== stored?.[field] &&
-      compareCalendarDates(date, now) > 0
-    );
-  });
-  return fields.length === 0
-    ? dates
-    : {
-        kind: "invalid",
-        reasons: fields.map((field) => ({ field, code: "after-today" })),
-      };
+  const reasons = reasonsAfterToday(dates, now, stored);
+  return reasons.length === 0 ? dates : { kind: "invalid", reasons };
 }
 
 export function periodCommands(
@@ -129,12 +136,19 @@ export function periodCommands(
   return {
     recordPeriodStart(input = {}) {
       const now = today(clock);
-      const dates = validated({ start: input.start ?? now });
-      const accepted = "kind" in dates ? dates : refuseAfterToday(dates, now);
-      if ("kind" in accepted) {
-        return Promise.resolve(accepted);
+      const dates = { start: input.start ?? now, end: input.end };
+      const period = validated(dates);
+      const refused = "kind" in period ? period.reasons : [];
+      const late = reasonsAfterToday(dates, now).filter(
+        ({ field }) => !refused.some((reason) => reason.field === field),
+      );
+      if ("kind" in period || late.length > 0) {
+        return Promise.resolve({
+          kind: "invalid",
+          reasons: [...late, ...refused],
+        });
       }
-      return runCommand(context, () => place(newId(), 1, accepted, true));
+      return runCommand(context, () => place(newId(), 1, period, true));
     },
     setPeriodEnd(input) {
       return edit(input, (period) =>
