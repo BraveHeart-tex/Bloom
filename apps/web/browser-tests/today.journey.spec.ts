@@ -189,6 +189,21 @@ test("swiping a date sheet down discards the chosen day and returns focus to its
   );
 });
 
+test("tapping the dimmed area closes a date sheet and returns focus to its button", async ({
+  page,
+  seed,
+}) => {
+  await seed();
+  await page.goto("/");
+  const sheet = page.getByRole("dialog", { name: "When was the first day?" });
+  const record = button(page, "Record period");
+  await record.tap();
+  await expect(sheet).toBeVisible();
+  await page.touchscreen.tap(200, 20);
+  await expect(sheet).toBeHidden();
+  await expect(record).toBeFocused();
+});
+
 test("a sheet slides, but opens and closes without a transition under reduced motion", async ({
   page,
   seed,

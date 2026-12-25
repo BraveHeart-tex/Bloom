@@ -343,6 +343,26 @@ test.each<{
   await expectAccessible();
 });
 
+test("a press outside closes only the sheet on top and records nothing, and a press inside closes none", async () => {
+  const { user, tap } = await renderCalendar();
+  const pressOutside = (popup: HTMLElement) =>
+    user.click(popup.parentElement ?? popup);
+  await tap("Friday, December 11");
+  const detail = day("Friday, Dec 11");
+  await tap("Record period");
+  const record = screen.getByRole("dialog", { name: "Record period" });
+  await user.click(record);
+  expect(sheet()).toBe(record);
+
+  await pressOutside(record);
+  expect(sheet()).toBeNull();
+  expect(day("Friday, Dec 11")).toBe(detail);
+
+  await pressOutside(detail);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(periodDays()).toEqual([]);
+});
+
 test("a period is recorded from its day with both days, announced and shown", async () => {
   const view = await renderCalendar();
   const choose = await openRecordPeriod(view);

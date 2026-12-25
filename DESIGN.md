@@ -235,8 +235,8 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
   (85·A-Dialog-conflict, 343·A-Overlap-1-two-periods)
 - Build it on the shared [Drawer](apps/web/src/ui/drawer.tsx), as in
   [settings.tsx](apps/web/src/app/settings.tsx): `size="full"` fills the height, the default is as
-  tall as its content. It draws the grabber, the dimming and the motion, and a swipe down closes it
-  like **Cancel**. `pnpm lint` rejects a native `<dialog>`. (spec)
+  tall as its content. It draws the grabber, the dimming and the motion, and a swipe down or a press
+  outside closes it like **Cancel**. `pnpm lint` rejects a native `<dialog>`. (spec)
 
 ### Alerts
 
