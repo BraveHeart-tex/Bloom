@@ -96,7 +96,7 @@ function ContinueScreen({
   readonly onContinue: () => void;
 }) {
   return (
-    <main className="min-h-dvh pb-[max(1.5rem,var(--inset-bottom))]">
+    <main className="mx-auto min-h-dvh w-full max-w-2xl pb-[max(1.5rem,var(--inset-bottom))]">
       <div className="relative flex min-h-[calc(31.125rem+var(--inset-top))] flex-col items-center gap-8.5 overflow-hidden rounded-b-5xl bg-blush px-6 pt-[calc(3.125rem+var(--inset-top))] pb-6 text-center">
         <div className="absolute -top-22.5 -left-15 size-65 rounded-full bg-card/40" />
         <div className="relative">
