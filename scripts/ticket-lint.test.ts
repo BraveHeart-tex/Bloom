@@ -199,6 +199,173 @@ test("rejects a Frames entry that no acceptance criterion cites", () => {
   ).toEqual(["The section ## Frames names no frame ID."]);
 });
 
+const stateColumns = [
+  "Frame",
+  "Proof",
+  "Account",
+  "Session",
+  "Connection",
+  "URL",
+  "Data",
+  "Action",
+  "Known differences",
+];
+const refusedRow = [
+  "253·C-Today-sign-in-again-refused",
+  "Visual review",
+  "open",
+  "signed-out",
+  "online",
+  "`/?sign-in=refused`",
+  "two eligible cycles",
+  "none",
+  "content sits 62 px higher in a Safari tab",
+];
+const tableRow = (cells: readonly string[]) => `| ${cells.join(" | ")} |`;
+const stateTable = (columns: readonly string[], row: readonly string[]) =>
+  [columns, columns.map(() => "---"), row].map(tableRow).join("\n");
+const refusedCriterion =
+  "- [ ] Today shows the refusal (253·C-Today-sign-in-again-refused).";
+
+test("accepts a Frames table with the state setup columns", () => {
+  expect(
+    lintTicket(
+      buildTicket(stateTable(stateColumns, refusedRow), refusedCriterion),
+    ),
+  ).toEqual([]);
+});
+
+test("accepts a Frames table in the old format whatever its State setup says", () => {
+  const table = stateTable(
+    ["Frame", "Proof", "State setup"],
+    ["253·C-Today-sign-in-again-refused", "Visual review", ""],
+  );
+
+  expect(lintTicket(buildTicket(table, refusedCriterion))).toEqual([]);
+});
+
+test.each([
+  ["Account", "", "has no Account; write none, open or revoked."],
+  [
+    "Account",
+    "closed",
+    'has the unknown Account "closed"; write none, open or revoked.',
+  ],
+  [
+    "Session",
+    "expired",
+    'has the unknown Session "expired"; write signed-in, signed-out or revoked.',
+  ],
+  [
+    "Connection",
+    "Offline",
+    'has the unknown Connection "Offline"; write online or offline.',
+  ],
+  [
+    "URL",
+    "?sign-in=failed",
+    'has the unknown URL "?sign-in=failed"; write a path starting with /, such as /?sign-in=failed.',
+  ],
+  [
+    "URL",
+    "//example.com",
+    'has the unknown URL "//example.com"; write a path starting with /, such as /?sign-in=failed.',
+  ],
+  [
+    "Data",
+    "-",
+    "has no Data; write none, or the synthetic history, reference date and settings.",
+  ],
+  [
+    "Action",
+    "",
+    "has no Action; write none, or the steps that reach the state.",
+  ],
+  [
+    "Known differences",
+    "",
+    "has no Known differences; write none, or each accepted difference from the app.",
+  ],
+])("rejects a frame row whose %s is %j", (column, value, problem) => {
+  const row = refusedRow.map((cell, index) =>
+    stateColumns[index] === column ? value : cell,
+  );
+
+  expect(
+    lintTicket(buildTicket(stateTable(stateColumns, row), refusedCriterion)),
+  ).toEqual([`The frame 253·C-Today-sign-in-again-refused ${problem}`]);
+});
+
+test("rejects a frame row that ends before the last column", () => {
+  expect(
+    lintTicket(
+      buildTicket(
+        stateTable(stateColumns, refusedRow.slice(0, -1)),
+        refusedCriterion,
+      ),
+    ),
+  ).toEqual([
+    "The frame 253·C-Today-sign-in-again-refused has no Known differences; write none, or each accepted difference from the app.",
+  ]);
+});
+
+test("rejects a Frames table in neither the old nor the new format", () => {
+  const misspelled = stateColumns.map((column) =>
+    column === "Session" ? "Sesion" : column,
+  );
+  const lacks = (columns: string) =>
+    `A table under ## Frames lacks the columns ${columns}; use the Frames template in .agents/skills/design-ticket/templates/frames.md.`;
+
+  expect(
+    lintTicket(
+      buildTicket(stateTable(misspelled, refusedRow), refusedCriterion),
+    ),
+  ).toEqual([lacks("Session")]);
+  expect(
+    lintTicket(
+      buildTicket(
+        `${framesTable}\n\n${stateTable(["Frame", "Proof"], refusedRow.slice(0, 2))}`,
+        `${refusedCriterion}\n- [ ] Today (15·A-Today-1-no-history, 15·A-Today-3-window).`,
+      ),
+    ),
+  ).toEqual([
+    lacks("Account, Session, Connection, URL, Data, Action, Known differences"),
+  ]);
+  expect(
+    lintTicket(
+      buildTicket("- 253·C-Today-sign-in-again-refused", refusedCriterion),
+    ),
+  ).toEqual(["The section ## Frames has no table."]);
+});
+
+test("rejects a frame listed outside the rows of a new-format table", () => {
+  const unlisted =
+    "The frame 253·C-Access-removed under ## Frames is in no table row; give it a row with its state setup.";
+  const criterion = `${refusedCriterion}\n- [ ] Access has ended (253·C-Access-removed).`;
+  const filled = stateTable(stateColumns, refusedRow);
+  const headerOnly = filled.split("\n").slice(0, 2).join("\n");
+
+  expect(
+    lintTicket(buildTicket(`${filled}\n\n- 253·C-Access-removed`, criterion)),
+  ).toEqual([unlisted]);
+  expect(
+    lintTicket(
+      buildTicket(
+        `${headerOnly}\n\n- 253·C-Access-removed`,
+        "- [ ] Access has ended (253·C-Access-removed).",
+      ),
+    ),
+  ).toEqual([unlisted]);
+  expect(
+    lintTicket(
+      buildTicket(
+        `${framesTable}\n\n- 253·C-Access-removed`,
+        "- [ ] Today and access (15·A-Today-1-no-history, 15·A-Today-3-window, 253·C-Access-removed).",
+      ),
+    ),
+  ).toEqual([]);
+});
+
 test("rejects unfilled placeholders outside code fences", () => {
   const body = ticket20
     .replace("Persistence and commands (#25)", "Persistence (#A) and {{store}}")

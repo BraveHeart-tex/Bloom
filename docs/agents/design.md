@@ -77,8 +77,9 @@ the new one in the same rescope.
   ticket closes ([verification](verification.md#validation-order)).
 - **Frame table.** The design ticket's description gains an `## Approved design` section from
   the [frame table template](../../.agents/skills/design-ticket/templates/approved-design.md):
-  every approved frame by ID with what it shows
-  ([changing scope](tickets.md#changing-scope)).
+  every approved frame by ID with what it shows and the SHA-256 of its file
+  ([changing scope](tickets.md#changing-scope)). The hashes and the canvas version come from one
+  `list_files` reply at approval, so a later save of the canvas cannot pass for what was approved.
 - **Closing.** With no commit, `pnpm issue:finish <n> --existing-evidence <approval URL>`. With
   a decisions commit, its PR declares the ticket and its `## Evidence` links the approval
   entry, and closeout closes it on merge ([closing](tickets.md#closing)).
@@ -96,7 +97,31 @@ design ticket.
 
 A ticket that builds approved frames has a `## Frames` section from the
 [Frames template](../../.agents/skills/design-ticket/templates/frames.md): one row per frame it
-owns, with the test or visual review that proves it and the setup that reaches a non-default
-state. Every approved frame has exactly one owning ticket. Its criteria cite the frames they
+owns, with the test or visual review that proves it, its [state setup](#state-setup) and its known
+differences. Every approved frame has exactly one owning ticket. Its criteria cite the frames they
 prove by ID. `pnpm ticket:lint` rejects a frame under `## Frames` that no criterion cites, and
 any mention of approved frames or concepts that names no frame ID.
+
+### State setup
+
+These columns of a `## Frames` table say how to reach each frame's state, and which differences
+from the frame are accepted:
+
+| Column | Value |
+| --- | --- |
+| Account | `none`, `open` or `revoked`: the account on the device |
+| Session | `signed-in`, `signed-out` or `revoked`: what the session status request answers |
+| Connection | `online` or `offline`: the connection when the app loads |
+| URL | a path starting with `/`, such as `/?sign-in=failed` |
+| Data | `none`, or the synthetic history, reference date and settings, such as "two eligible cycles" |
+| Action | `none`, or the steps that reach the state, such as "tap Sign out" |
+| Known differences | `none`, or each accepted difference between the frame and the app, such as "content sits 62 px higher in a Safari tab, which has no safe-area insets" |
+
+An expired session is Account `open` with Session `signed-out`. The app learns it only from an
+answer, so a state that loses the connection afterwards, such as
+253·C-Settings-sign-in-again-offline, is Connection `online` with "go offline" as a step in Action.
+
+The `-safari` suffix of a frame ID already says that the frame shows Safari, so no column repeats
+it. `pnpm ticket:lint` rejects a missing or unknown value, a table that lacks one of these columns
+and a frame that is in no table row. A table with a `State setup` column is the old format, which
+existing tickets keep; its setup is not checked.

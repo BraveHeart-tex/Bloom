@@ -71,9 +71,11 @@ Write `<n>` for the design ticket's number; examples show `15`.
 states`, and copy the winner's frames to it under their `<L>-` stems, adding every listed
    state still missing and the Safari variants. Run step 4 on the page. Send the page link
    and ask for approval of the whole page and of each open spec choice; repeat on requested
-   changes. Then record the canvas version with `get_artifact`.
+   changes. On approval, before any other canvas write, call `list_files` once: its reply has
+   the canvas version and the `sha256` of each `project/<stem>.dc.html`.
    _Done when_ the product owner has approved the page, the frames on it match the step 2
-   list, and the version is saved to `/tmp/bloom-issue-<n>/canvas-version`.
+   list, and that one reply's version is saved to `/tmp/bloom-issue-<n>/canvas-version` and its
+   hash of every approved frame to `/tmp/bloom-issue-<n>/frame-hashes`.
 
 7. **Record the decisions.** For each decision that settles a spec choice or refines copy,
    rewrite its rule in place in the spec or discovery docs
@@ -94,7 +96,10 @@ states`, and copy the winner's frames to it under their `<L>-` stems, adding eve
    [changing scope](../../../docs/agents/tickets.md#changing-scope): `pnpm ticket:lint`, edit,
    read back, comment what changed. A criterion the frames do not meet moves to a follow-up
    ticket first.
-   _Done when_ the read-back description lists every approved frame by ID with what it shows.
+   Write the hashes from `/tmp/bloom-issue-<n>/frame-hashes`, never newly listed ones: the
+   canvas may have been saved since approval.
+   _Done when_ the read-back description lists every approved frame by ID with what it shows
+   and its saved SHA-256.
 
 10. **List data needs.** Match every frame rule to what supplies it
     ([data needs](../../../docs/agents/design.md#data-needs)): a domain function, local
@@ -104,7 +109,8 @@ states`, and copy the winner's frames to it under their `<L>-` stems, adding eve
     names what meets it or the product owner's drop.
 
 11. **Write the build tickets.** Give each ticket that builds approved frames a `## Frames`
-    section from [templates/frames.md](templates/frames.md), and cite frame IDs in its
+    section from [templates/frames.md](templates/frames.md), fill its
+    [state setup columns](../../../docs/agents/design.md#state-setup), and cite frame IDs in its
     criteria ([citations](../../../docs/agents/design.md#citations)). Split by screen when a
     ticket would pass eight criteria ([shape](../../../docs/agents/tickets.md#shape)). Rewrite
     an existing ticket per changing scope; create a new one with `pnpm issue:create`, blocked
