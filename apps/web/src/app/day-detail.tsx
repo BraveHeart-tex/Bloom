@@ -10,11 +10,17 @@ import { dateRange, monthDay, useToday, weekdayDate } from "./dates.ts";
 import { DeletePeriod } from "./delete-period.tsx";
 import { isInPeriod } from "./month.tsx";
 import type { RecordedPeriod } from "./period-date-form.tsx";
-import { RecordPeriodForm } from "./record-period-form.tsx";
+import { OverlapQuestion } from "./overlap-question.tsx";
+import { type PeriodEntry, RecordPeriodForm } from "./record-period-form.tsx";
 
 type PeriodSheet =
-  | { readonly kind: "record" }
-  | { readonly kind: "edit" | "delete"; readonly period: RecordedPeriod };
+  | { readonly kind: "dates"; readonly entry: PeriodEntry }
+  | { readonly kind: "delete"; readonly period: RecordedPeriod }
+  | {
+      readonly kind: "overlap";
+      readonly entry: PeriodEntry;
+      readonly recorded: readonly RecordedPeriod[];
+    };
 
 type Outcome = "Saved" | "Period deleted";
 
@@ -34,24 +40,53 @@ export function DayDetail({
   const returnTo = useRef<HTMLButtonElement>(null);
   const popup = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const [sheet, setSheet] = useState<PeriodSheet>({ kind: "record" });
+  const [sheet, setSheet] = useState<PeriodSheet>({
+    kind: "dates",
+    entry: { dates: { start: day } },
+  });
+  const [unsaved, setUnsaved] = useState<readonly PeriodEntry[]>([]);
   const [opening, setOpening] = useState(0);
-  const [announced, setAnnounced] = useState<Outcome>();
-  const open = (next: PeriodSheet, opener: HTMLButtonElement) => {
+  const [announced, setAnnounced] = useState<{
+    readonly outcome: Outcome;
+    readonly opening: number;
+  }>();
+  const open = (entry: PeriodEntry, opener: HTMLButtonElement) => {
     returnTo.current = opener;
     setAnnounced(undefined);
     setOpening(opening + 1);
-    setSheet(next);
+    setSheet({ kind: "dates", entry });
+    setUnsaved([]);
     setIsOpen(true);
+  };
+  const show = (next: PeriodSheet, waiting = unsaved) => {
+    flushSync(() => {
+      setOpening(opening + 1);
+      setSheet(next);
+      setUnsaved(waiting);
+    });
+    popup.current?.focus();
+  };
+  const editRecorded = (period: RecordedPeriod, entry: PeriodEntry) => {
+    const waiting = unsaved.find((other) => other.period?.id === period.id);
+    show({ kind: "dates", entry: waiting ?? { period, dates: period } }, [
+      entry,
+      ...unsaved.filter((other) => other !== waiting),
+    ]);
   };
   const close = () => {
     setIsOpen(false);
   };
   const finish = (outcome: Outcome) => {
+    setAnnounced({ outcome, opening });
+    const [entry, ...waiting] = unsaved;
+    if (entry) {
+      show({ kind: "dates", entry }, waiting);
+      return;
+    }
     returnTo.current = done.current;
     close();
-    setAnnounced(outcome);
   };
+  const editing = sheet.kind === "dates" ? sheet.entry.period : undefined;
   const period = periods.find((recorded) => isInPeriod(day, recorded));
   return (
     <>
@@ -85,7 +120,7 @@ export function DayDetail({
                 size="compact"
                 className="min-w-11 justify-end px-0 font-black underline"
                 onClick={({ currentTarget }) => {
-                  open({ kind: "edit", period }, currentTarget);
+                  open({ period, dates: period }, currentTarget);
                 }}
               >
                 Edit
@@ -107,7 +142,7 @@ export function DayDetail({
           <Button
             variant="outline"
             onClick={({ currentTarget }) => {
-              open({ kind: "record" }, currentTarget);
+              open({ dates: { start: day } }, currentTarget);
             }}
           >
             <PlusIcon />
@@ -116,14 +151,14 @@ export function DayDetail({
         )}
       </section>
       <p role="status" aria-live="polite" className="sr-only">
-        {announced}
+        {announced && <span key={announced.opening}>{announced.outcome}</span>}
       </p>
       <Drawer open={isOpen} onOpenChange={setIsOpen}>
         <DrawerContent
           popupRef={popup}
           className={cn(
             "px-6",
-            sheet.kind === "delete"
+            sheet.kind !== "dates"
               ? "gap-5 pt-5 pb-[max(1.25rem,var(--inset-bottom))]"
               : "gap-3.5 pt-3.5 pb-[max(0.625rem,var(--inset-bottom))] short:gap-3 short:pt-3 short:[&>:last-child]:gap-1",
           )}
@@ -134,20 +169,17 @@ export function DayDetail({
           <div
             className={cn(
               "flex items-center justify-between gap-3",
-              sheet.kind === "delete" && "-mb-4",
+              sheet.kind !== "dates" && "-mb-4",
             )}
           >
-            <DrawerTitle>{titles[sheet.kind]}</DrawerTitle>
-            {sheet.kind === "edit" && (
+            <DrawerTitle>{titleOf(sheet)}</DrawerTitle>
+            {editing && (
               <Button
                 variant="link"
                 size="compact"
                 className="-my-1.75 px-0 font-black text-destructive underline"
                 onClick={() => {
-                  flushSync(() => {
-                    setSheet({ kind: "delete", period: sheet.period });
-                  });
-                  popup.current?.focus();
+                  show({ kind: "delete", period: editing });
                 }}
               >
                 Delete period
@@ -164,13 +196,32 @@ export function DayDetail({
                 finish("Period deleted");
               }}
             />
+          ) : sheet.kind === "overlap" ? (
+            <OverlapQuestion
+              entered={sheet.entry.dates}
+              enteredName={sheet.entry.period ? "Changed dates" : "New entry"}
+              recorded={sheet.recorded}
+              onEditEntered={() => {
+                show({ kind: "dates", entry: sheet.entry });
+              }}
+              onEditRecorded={(recorded) => {
+                editRecorded(recorded, sheet.entry);
+              }}
+              onCancel={close}
+            />
           ) : (
             <RecordPeriodForm
               key={opening}
               account={account}
-              firstDay={day}
-              editing={sheet.kind === "edit" ? sheet.period : undefined}
+              entry={sheet.entry}
               onCancel={close}
+              onOverlap={(dates, recorded) => {
+                show({
+                  kind: "overlap",
+                  entry: { ...sheet.entry, dates },
+                  recorded,
+                });
+              }}
               onSaved={() => {
                 finish("Saved");
               }}
@@ -182,11 +233,16 @@ export function DayDetail({
   );
 }
 
-const titles = {
-  record: "Record period",
-  edit: "Edit period",
-  delete: "Delete this period?",
-};
+function titleOf(sheet: PeriodSheet) {
+  switch (sheet.kind) {
+    case "dates":
+      return sheet.entry.period ? "Edit period" : "Record period";
+    case "delete":
+      return "Delete this period?";
+    case "overlap":
+      return "These dates overlap";
+  }
+}
 
 const recordedDates = ({ start, end }: Period) =>
   end ? dateRange(start, end, "short") : `Started ${monthDay(start, "short")}`;

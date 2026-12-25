@@ -16,31 +16,39 @@ import {
 
 const fieldNames = { start: "First day", end: "Last day" };
 
+export interface PeriodEntry {
+  readonly dates: Period;
+  readonly period?: RecordedPeriod;
+}
+
 export function RecordPeriodForm({
   account,
-  firstDay,
-  editing,
+  entry: { dates: entered, period },
   onSaved,
+  onOverlap,
   onCancel,
 }: {
   readonly account: AccountSession;
-  readonly firstDay: CalendarDate;
-  readonly editing?: RecordedPeriod | undefined;
+  readonly entry: PeriodEntry;
   readonly onSaved: () => void;
+  readonly onOverlap: (
+    dates: Period,
+    recorded: readonly RecordedPeriod[],
+  ) => void;
   readonly onCancel: () => void;
 }) {
   const today = useToday(account);
-  const [dates, setDates] = useState<Period>(editing ?? { start: firstDay });
+  const [dates, setDates] = useState(entered);
   const [field, setField] = useState<DateField>("end");
   const lastDay = useRef<HTMLButtonElement>(null);
   const { start, end } = dates;
   const saving = usePeriodSave({
     command: () =>
-      editing
+      period
         ? account.correctPeriodDates({
             ...dates,
-            id: editing.id,
-            expectedRevision: editing.revision,
+            id: period.id,
+            expectedRevision: period.revision,
           })
         : account.recordPeriodStart(dates),
     explain: (refusal) =>
@@ -52,6 +60,9 @@ export function RecordPeriodForm({
       ),
     onRefused: (refused) => {
       if (refused.field) setField(refused.field);
+    },
+    onOverlap: (recorded) => {
+      onOverlap(dates, recorded);
     },
     onSaved,
   });
