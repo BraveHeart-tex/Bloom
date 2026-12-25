@@ -28,9 +28,11 @@ open every sheet, because the command does not judge the difference.
 Reads the state from the ticket's ## Frames table (docs/agents/design.md, State setup) and refuses
 to start when a file is not the approved one or a row holds a state it cannot set up. Waits for its
 turn in the local test queue, then builds the app and serves it as pnpm test:browser does. Google
-and the session status are faked, and the insets are those of the installed app.`;
+and the session status are faked. The insets are those of the installed app; a -safari frame gets
+no insets and only the height between Safari's status bar and toolbar.`;
 
 const insets = { top: "62px", bottom: "34px" };
+const safari = { statusBar: 54, toolbar: 96 };
 const mostNavigations = 5;
 const tapTimeout = 1_500;
 const googlePage = "<title>Google</title><h1>Choose an account</h1>";
@@ -52,18 +54,34 @@ interface App {
   baseURL: string;
 }
 
-async function seedAccount(context: BrowserContext, state: Frame["account"]) {
+async function seedAccount(
+  context: BrowserContext,
+  { account: state, data: { periods } }: Pick<Frame, "account" | "data">,
+) {
   if (state === "none") return "account-test-1";
   const harness = await openHarness(context);
-  const accountId = await harness.evaluate(async (wanted) => {
-    const account = await window.localHarness.openMarkedTestAccount();
-    account.close();
-    if (wanted === "revoked") {
-      const ended = await window.localHarness.revoke();
-      if (ended !== "ended") throw new Error(`revoke failed: ${ended}`);
-    }
-    return account.accountId;
-  }, state);
+  const accountId = await harness.evaluate(
+    async ({ wanted, periods }) => {
+      const account = await window.localHarness.openMarkedTestAccount();
+      for (const { start, end } of periods) {
+        const added = await account.recordPeriodStart({ start });
+        if (added.kind !== "committed")
+          throw new Error(`the period from ${start}: ${added.kind}`);
+        if (end === undefined) continue;
+        const { id, revision: expectedRevision } = added.value;
+        const ended = await account.setPeriodEnd({ id, expectedRevision, end });
+        if (ended.kind !== "committed")
+          throw new Error(`the period to ${end}: ${ended.kind}`);
+      }
+      account.close();
+      if (wanted === "revoked") {
+        const ended = await window.localHarness.revoke();
+        if (ended !== "ended") throw new Error(`revoke failed: ${ended}`);
+      }
+      return account.accountId;
+    },
+    { wanted: state, periods },
+  );
   await harness.close();
   return accountId;
 }
@@ -141,25 +159,32 @@ const control = (page: Page, name: string) =>
 
 export async function showApp<T>(
   { browser, baseURL }: App,
-  frame: Pick<Frame, "account" | "session" | "connection" | "url" | "steps">,
+  frame: Omit<Frame, "id" | "html">,
   use: (page: Page) => Promise<T>,
 ): Promise<T> {
+  const isSafari = frame.stem.endsWith("-safari");
+  const { statusBar, toolbar } = safari;
   const context = await browser.newContext({
     ...devices["iPhone 17"],
-    viewport,
+    viewport: isSafari
+      ? { ...viewport, height: viewport.height - statusBar - toolbar }
+      : viewport,
     deviceScaleFactor: 1,
     baseURL,
   });
   try {
-    const accountId = await seedAccount(context, frame.account);
+    const { today } = frame.data;
+    if (today) await context.clock.setFixedTime(`${today}T12:00:00`);
+    const accountId = await seedAccount(context, frame);
     const setOnline = await connect(context, frame.session, accountId);
-    await context.addInitScript(({ top, bottom }) => {
-      document.addEventListener("DOMContentLoaded", () => {
-        const { style } = document.documentElement;
-        style.setProperty("--inset-top", top);
-        style.setProperty("--inset-bottom", bottom);
-      });
-    }, insets);
+    if (!isSafari)
+      await context.addInitScript(({ top, bottom }) => {
+        document.addEventListener("DOMContentLoaded", () => {
+          const { style } = document.documentElement;
+          style.setProperty("--inset-top", top);
+          style.setProperty("--inset-bottom", bottom);
+        });
+      }, insets);
     await setOnline(frame.connection === "online");
     const page = await context.newPage();
     await page.goto(frame.url, { waitUntil: "networkidle" });
@@ -185,7 +210,7 @@ async function saveSheet(
   const page = await browser.newPage();
   try {
     const sheet = await page.evaluate(
-      async ({ figures, width, height }) => {
+      async ({ figures, width, height, statusBar }) => {
         const canvas = document.createElement("canvas");
         canvas.width = 2 * width + 72;
         canvas.height = height + 88;
@@ -201,12 +226,14 @@ async function saveSheet(
           await image.decode();
           const left = 24 + index * (width + 24);
           context.fillText(caption, left, 38);
-          context.drawImage(image, left, 64, width, height);
+          const top = image.height < height ? statusBar : 0;
+          context.drawImage(image, left, 64 + top);
         }
         return canvas.toDataURL("image/png").replace(/^.*,/, "");
       },
       {
         ...viewport,
+        statusBar: safari.statusBar,
         figures: Object.entries(images).map(([name, png]) => ({
           caption: `${name} · ${id}`,
           png: png.toString("base64"),

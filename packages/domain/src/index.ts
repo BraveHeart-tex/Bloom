@@ -1,6 +1,7 @@
 export {
   addDays,
   compareCalendarDates,
+  formatCalendarDate,
   inclusiveSpan,
   isCalendarDate,
   parseCalendarDate,

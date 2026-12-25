@@ -17,6 +17,14 @@ type Step =
   | { readonly kind: "go offline" | "go online" }
   | { readonly kind: "tap"; readonly name: string };
 
+interface Data {
+  readonly periods: readonly {
+    readonly start: string;
+    readonly end?: string;
+  }[];
+  readonly today?: string;
+}
+
 export interface Frame {
   readonly id: string;
   readonly stem: string;
@@ -25,6 +33,7 @@ export interface Frame {
   readonly session: "signed-in" | "signed-out" | "revoked";
   readonly connection: "online" | "offline";
   readonly url: string;
+  readonly data: Data;
   readonly steps: readonly Step[];
 }
 
@@ -69,6 +78,39 @@ function parseStep(text: string): Step | undefined {
   return name === undefined ? undefined : { kind: "tap", name };
 }
 
+const isoDate = (monthDay: string, year: string) =>
+  new Date(`${monthDay}, ${year} UTC`).toISOString().slice(0, 10);
+
+const month =
+  "(?:January|February|March|April|May|June|July|August|September|October|November|December)";
+const today = new RegExp(String.raw`^today is (${month} \d+), (\d{4})$`);
+const openPeriod = new RegExp(
+  String.raw`^one period from (${month} \d+), (\d{4}), last day unknown$`,
+);
+const period = new RegExp(
+  String.raw`^one period ((${month}) \d+) to (?:(${month}) )?(\d+), (\d{4})$`,
+);
+
+function parseData(text: string): Data | undefined {
+  const data: { -readonly [Key in keyof Data]: Data[Key] } = {
+    periods: [],
+  };
+  if (text === "none") return data;
+  for (const part of text.split("; ")) {
+    const [, day, year = ""] = today.exec(part) ?? openPeriod.exec(part) ?? [];
+    const [, from, first = "", last = first, to = "", ended = ""] =
+      period.exec(part) ?? [];
+    if (from) {
+      const end = isoDate(`${last} ${to}`, ended);
+      data.periods = [...data.periods, { start: isoDate(from, ended), end }];
+    } else if (day && part.startsWith("today")) data.today = isoDate(day, year);
+    else if (day)
+      data.periods = [...data.periods, { start: isoDate(day, year) }];
+    else return undefined;
+  }
+  return data;
+}
+
 function rowProblems(row: Row): string[] {
   const { id, header, cells } = row;
   if (!id)
@@ -87,13 +129,9 @@ function rowProblems(row: Row): string[] {
         `The frame ${id} has the Action step "${step}", which this command cannot run; it runs go offline, go online and tap "<accessible name>".`,
     );
   const data = valueOf(row, "Data");
-  if (data !== "none")
+  if (!parseData(data))
     problems.push(
-      `The frame ${id} has the Data "${data}", which this command cannot set up; it runs only none.`,
-    );
-  if (id.endsWith("-safari"))
-    problems.push(
-      `The frame ${id} shows Safari, which this command cannot imitate; it runs only frames of the installed app.`,
+      `The frame ${id} has the Data "${data}", which this command cannot set up; docs/agents/design.md, Frame check, lists what it can.`,
     );
   return problems;
 }
@@ -142,6 +180,9 @@ export function readFrames(
       session: valueOf(row, "Session") as Frame["session"],
       connection: valueOf(row, "Connection") as Frame["connection"],
       url: valueOf(row, "URL"),
+      data: parseData(valueOf(row, "Data")) ?? {
+        periods: [],
+      },
       steps: splitSteps(valueOf(row, "Action")).flatMap(
         (step) => parseStep(step) ?? [],
       ),

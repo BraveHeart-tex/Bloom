@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import {
   addDays,
   compareCalendarDates,
+  formatCalendarDate,
   inclusiveSpan,
   isCalendarDate,
   parseCalendarDate,
@@ -172,6 +173,18 @@ describe("addDays", () => {
     expect(() => addDays(day("2026-01-01"), 0.5)).toThrow(RangeError);
     expect(() => addDays(day("2026-01-01"), Number.NaN)).toThrow(RangeError);
   });
+});
+
+test("writes the parts asked for in English", () => {
+  const date = day("2026-12-21");
+  expect(
+    formatCalendarDate(date, {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+    }),
+  ).toBe("Monday, December 21");
+  expect(formatCalendarDate(date, { month: "long" })).toBe("December");
 });
 
 describe("inclusiveSpan", () => {

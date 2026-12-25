@@ -1,3 +1,4 @@
+import { today } from "@bloom/domain";
 import type { CalendarDate, DeviceClock } from "@bloom/domain";
 import { Dexie } from "dexie";
 import { accessCommands, syncAccountAccess } from "./access-commands";
@@ -59,6 +60,7 @@ interface PeriodStartRange {
 
 export interface AccountSession extends PeriodCommands {
   readonly accountId: string;
+  readonly today: () => CalendarDate;
   readonly readPeriods: () => Promise<QueryResult<readonly StoredPeriod[]>>;
   readonly observePeriods: (
     listener: ProjectionListener<PeriodHistory>,
@@ -191,6 +193,7 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
 
     return {
       accountId,
+      today: () => today(clock),
       ...periodCommands(
         { accountId, accessVersion, db, isActive, probes },
         clock,

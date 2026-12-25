@@ -66,6 +66,7 @@ test("reads each row's state, its Action steps and its approved frame", () => {
       session: "signed-out",
       connection: "online",
       url: "/",
+      data: { periods: [] },
       steps: [
         { kind: "go offline" },
         { kind: "tap", name: "Continue with Google" },
@@ -120,7 +121,7 @@ test.each([
   [
     "Data",
     "two eligible cycles",
-    'has the Data "two eligible cycles", which this command cannot set up; it runs only none.',
+    'has the Data "two eligible cycles", which this command cannot set up; docs/agents/design.md, Frame check, lists what it can.',
   ],
   [
     "Action",
@@ -139,16 +140,41 @@ test.each([
   expect(calls).toHaveLength(1);
 });
 
-test("a -safari frame is refused, with every other refused row", () => {
-  const safari = `${id}-safari`;
+test.each([
+  [
+    "one period from December 19, 2026, last day unknown; today is December 22, 2026",
+    {
+      periods: [{ start: "2026-12-19" }],
+      today: "2026-12-22",
+    },
+  ],
+  [
+    "one period November 28 to December 2, 2026; today is December 19, 2026",
+    {
+      periods: [{ start: "2026-11-28", end: "2026-12-02" }],
+      today: "2026-12-19",
+    },
+  ],
+  [
+    "one period November 20 to 24, 2026",
+    { periods: [{ start: "2026-11-20", end: "2026-11-24" }] },
+  ],
+])("reads the Data %j", (data, expected) => {
+  expect(read([{ ...setup, Data: data }]).frames()).toMatchObject([
+    { data: expected },
+  ]);
+});
 
+test("every refused row is named", () => {
   expect(
     read([
-      { ...setup, Frame: safari },
+      { ...setup, Data: "a year" },
       { ...setup, Account: "" },
     ]).frames,
   ).toThrow(
-    `The frame ${safari} shows Safari, which this command cannot imitate; it runs only frames of the installed app.\nThe frame ${id} has no Account`,
+    new RegExp(
+      `The frame ${id} has the Data "a year".*\\nThe frame ${id} has no Account`,
+    ),
   );
 });
 

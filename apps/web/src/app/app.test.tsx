@@ -1,4 +1,5 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
+import { localClock } from "@bloom/domain/test-support/calendar-dates";
 import { act, cleanup, screen, within } from "@testing-library/react";
 import { expect, onTestFinished, test } from "vitest";
 import { apiClient } from "../api/client";
@@ -16,10 +17,27 @@ import { takeSignInFailure } from "./sign-in-failure.ts";
 
 const routes = Object.values(webRoutes);
 
+const emptyToday = "Hi, I’m Bloom";
+
 const destinations = [
-  { name: "Today", from: webRoutes.calendar, path: webRoutes.today },
-  { name: "Calendar", from: webRoutes.today, path: webRoutes.calendar },
-  { name: "Insights", from: webRoutes.today, path: webRoutes.insights },
+  {
+    name: "Today",
+    title: emptyToday,
+    from: webRoutes.calendar,
+    path: webRoutes.today,
+  },
+  {
+    name: "Calendar",
+    title: "Calendar",
+    from: webRoutes.today,
+    path: webRoutes.calendar,
+  },
+  {
+    name: "Insights",
+    title: "Insights",
+    from: webRoutes.today,
+    path: webRoutes.insights,
+  },
 ];
 
 async function grantedStorage() {
@@ -28,8 +46,12 @@ async function grantedStorage() {
   return storage;
 }
 
-function renderApp(path: string, storeOptions: LocalStoreOptions) {
-  window.history.replaceState(null, "", path);
+function renderApp(
+  path: string,
+  storeOptions: LocalStoreOptions,
+  historyState: unknown = null,
+) {
+  window.history.replaceState(historyState, "", path);
   const device = {
     online: true,
     status: "signed-out",
@@ -77,9 +99,13 @@ function renderApp(path: string, storeOptions: LocalStoreOptions) {
   };
 }
 
-async function renderOpened(path: string) {
-  const rendered = renderApp(path, { storage: await grantedStorage() });
-  await screen.findAllByRole("link");
+async function renderOpened(path: string, historyState?: unknown) {
+  const rendered = renderApp(
+    path,
+    { storage: await grantedStorage() },
+    historyState,
+  );
+  await screen.findByRole("heading", { level: 1 });
   return rendered;
 }
 
@@ -93,12 +119,12 @@ const currentLinks = () =>
 
 test.each(destinations)(
   "a click opens $name and marks it current",
-  async ({ name, from, path }) => {
+  async ({ name, title, from, path }) => {
     const { user } = await renderOpened(from);
 
     await user.click(screen.getByRole("link", { name }));
 
-    expect(await heading(name)).toBeDefined();
+    expect(await heading(title)).toBeDefined();
     expect(currentLinks()).toEqual([name]);
     expect(window.location.pathname).toBe(path);
   },
@@ -106,11 +132,11 @@ test.each(destinations)(
 
 test.each(destinations)(
   "the keyboard reaches $name by Tab and opens it with Enter",
-  async ({ name, from }) => {
+  async ({ name, title, from }) => {
     const { user } = await renderOpened(from);
     const link = screen.getByRole("link", { name });
 
-    const stops = screen.getAllByRole("link").length;
+    const stops = document.querySelectorAll("a, button").length;
     for (let stop = 0; stop < stops; stop += 1) {
       if (document.activeElement === link) break;
       await user.tab();
@@ -118,7 +144,7 @@ test.each(destinations)(
     expect(document.activeElement).toBe(link);
     await user.keyboard("{Enter}");
 
-    expect(await heading(name)).toBeDefined();
+    expect(await heading(title)).toBeDefined();
     expect(currentLinks()).toEqual([name]);
   },
 );
@@ -132,7 +158,7 @@ test("Settings opens from Today and its back link returns there", async () => {
   expect(screen.queryByRole("navigation")).toBeNull();
 
   await user.click(screen.getByRole("link", { name: "Today" }));
-  expect(await heading("Today")).toBeDefined();
+  expect(await heading(emptyToday)).toBeDefined();
   expect(window.location.pathname).toBe(webRoutes.today);
 });
 
@@ -157,16 +183,38 @@ test.each([
       window.history.back();
     },
   },
-])("logging opens from Today and $way returns to Today", async ({ goBack }) => {
-  const rendered = await renderOpened(webRoutes.today);
+])(
+  "logging opened from Today and reloaded returns to Today with $way",
+  async ({ goBack }) => {
+    window.history.replaceState(null, "", webRoutes.today);
+    window.history.pushState({ idx: 1, key: "log" }, "", webRoutes.log);
+    const rendered = await renderOpened(webRoutes.log, { idx: 1, key: "log" });
+    expect(await heading("Log")).toBeDefined();
 
-  await rendered.user.click(screen.getByRole("link", { name: "Log" }));
-  expect(await heading("Log")).toBeDefined();
-  expect(window.location.pathname).toBe(webRoutes.log);
+    await goBack(rendered);
 
-  await goBack(rendered);
-  expect(await heading("Today")).toBeDefined();
-  expect(window.location.pathname).toBe(webRoutes.today);
+    expect(await heading(emptyToday)).toBeDefined();
+    expect(window.location.pathname).toBe(webRoutes.today);
+  },
+);
+
+test("the date on Today is the device's date again when Bloom is reopened another day", async () => {
+  const device = { clock: localClock("2026-12-19", "12:00", "UTC") };
+  renderApp(webRoutes.today, {
+    storage: await grantedStorage(),
+    clock: {
+      epochMilliseconds: () => device.clock.epochMilliseconds(),
+      timeZone: () => "UTC",
+    },
+  });
+  expect(await screen.findByText("Saturday, December 19")).toBeDefined();
+
+  device.clock = localClock("2026-12-20", "08:00", "UTC");
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+
+  expect(screen.getByText("Sunday, December 20")).toBeDefined();
 });
 
 test("Back returns to Today when logging is the first page opened", async () => {
@@ -174,7 +222,7 @@ test("Back returns to Today when logging is the first page opened", async () => 
 
   await user.click(screen.getByRole("button", { name: "Back" }));
 
-  expect(await heading("Today")).toBeDefined();
+  expect(await heading(emptyToday)).toBeDefined();
   expect(window.location.pathname).toBe(webRoutes.today);
 });
 
@@ -355,7 +403,7 @@ test("a second offline try announces its message again and keeps focus on the ac
 test("Access removed replaces the history on a revoked status, stays after a restart and offers sign-in", async () => {
   const storage = await grantedStorage();
   const { access, device } = renderApp(webRoutes.today, { storage });
-  expect(await heading("Today")).toBeDefined();
+  expect(await heading(emptyToday)).toBeDefined();
   device.status = "revoked";
 
   await access.refresh();
@@ -377,7 +425,7 @@ test("Access removed replaces the history on a revoked status, stays after a res
 test("a revoked status that cannot be saved closes the history and asks to reload", async () => {
   const storage = await grantedStorage();
   const { access, device } = renderApp(webRoutes.today, { storage });
-  expect(await heading("Today")).toBeDefined();
+  expect(await heading(emptyToday)).toBeDefined();
   device.status = "revoked";
   device.whileAsked = () => upgradeControlDatabaseForTest(storage, {});
 
@@ -510,7 +558,7 @@ test.each([
   async ({ problem, text, control, settled, alertsAfter, pages }) => {
     const rendered = await renderExpired(`/?sign-in=${problem}`);
 
-    expect(await heading("Today")).toBeDefined();
+    expect(await heading(emptyToday)).toBeDefined();
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toContain(text);
     expect(within(alert).getAllByRole("button")).toHaveLength(1);
@@ -521,7 +569,7 @@ test.each([
     await settled(rendered);
     expect(screen.queryAllByRole("alert")).toHaveLength(alertsAfter);
     expect(rendered.openedPages).toEqual(pages);
-    expect(await heading("Today")).toBeDefined();
+    expect(await heading(emptyToday)).toBeDefined();
   },
 );
 

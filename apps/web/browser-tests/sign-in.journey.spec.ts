@@ -36,6 +36,6 @@ test("a sign-in interrupted at Google reopens on Sign in, and a finished one rea
   await focusByKeyboard(signIn);
   await page.keyboard.press("Enter");
 
-  await expect(heading("Today")).toBeVisible();
+  await expect(heading("Hi, I’m Bloom")).toBeVisible();
   await expect(page).toHaveURL("/");
 });

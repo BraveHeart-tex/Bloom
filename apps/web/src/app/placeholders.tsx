@@ -1,18 +1,6 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
-import { Link, useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { Button } from "#ui/button";
-import { linkClassName } from "./class-names.ts";
-
-export function Today() {
-  return (
-    <>
-      <h1>Today</h1>
-      <Link className={linkClassName} to={webRoutes.log}>
-        Log
-      </Link>
-    </>
-  );
-}
 
 export function Log() {
   const navigate = useNavigate();
