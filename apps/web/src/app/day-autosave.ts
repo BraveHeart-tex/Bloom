@@ -108,7 +108,11 @@ export function dayAutosave(account: AccountSession, date: CalendarDate) {
       }
       if (drafts.get(key) === draft) {
         drafts.delete(key);
-        if (!isCommitted) drafts.set(key, { ...draft, hasFailed: true });
+        const isWithdrawn =
+          result.kind === "storage-failed" &&
+          draft.value === answersOf(stored?.observation)[key];
+        if (isWithdrawn) hasSaved = false;
+        else if (!isCommitted) drafts.set(key, { ...draft, hasFailed: true });
       }
       publish();
     }

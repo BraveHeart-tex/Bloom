@@ -1,6 +1,6 @@
 import { parseCalendarDate } from "@bloom/domain";
 import { localClock } from "@bloom/domain/test-support/calendar-dates";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { expect, onTestFinished, test } from "vitest";
 import { Drawer, DrawerContent } from "#ui/drawer";
 import { quotaExceeded } from "../local/test-support/account-stores";
@@ -157,6 +157,21 @@ test("a failed clear marks the answer that is still recorded", async () => {
     pressed: false,
   });
   expect(await stored()).toEqual({ symptoms: { headache: "severe" } });
+});
+
+test("a refused choice that is tapped away again leaves nothing to retry", async () => {
+  const { device, stored, tap } = await renderDay();
+  device.failing = true;
+  await tap("Light");
+  await status("Not saved");
+
+  await tap("Light, not saved");
+  await waitFor(() => {
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(chosen("Flow")).toEqual([]);
+  expect(await stored()).toEqual({});
 });
 
 test("quick changes end on the last choice of each field, on screen and in storage", async () => {
