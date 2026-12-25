@@ -31,6 +31,8 @@ interface Data {
   }[];
   readonly recordedElsewhere?: string;
   readonly failsSave: boolean;
+  readonly failsSaveAfter?: string;
+  readonly stallsSave?: boolean;
   readonly failsDelete?: boolean;
 }
 
@@ -103,6 +105,7 @@ const openPeriod = new RegExp(
 const elsewhere = new RegExp(
   String.raw`^a period from (${month} \d+) is recorded in another tab once the sheet is open$`,
 );
+const failsAfter = /^the save fails once (.+) is saved$/;
 const period = new RegExp(
   String.raw`^one period ((${month}) \d+) to (?:(${month}) )?(\d+), (\d{4})$`,
 );
@@ -132,6 +135,15 @@ function parseData(text: string): Data | undefined {
   for (const part of text.split("; ")) {
     if (part === "the save fails") {
       data.failsSave = true;
+      continue;
+    }
+    if (part === "the save does not finish") {
+      data.stallsSave = true;
+      continue;
+    }
+    const [, saved] = failsAfter.exec(part) ?? [];
+    if (saved) {
+      data.failsSaveAfter = saved;
       continue;
     }
     if (part === "the delete fails") {

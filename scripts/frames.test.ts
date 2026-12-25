@@ -158,6 +158,19 @@ test.each([
     },
   ],
   [
+    "today is December 22, 2026; the save fails once Light is saved",
+    {
+      periods: [],
+      today: "2026-12-22",
+      failsSave: false,
+      failsSaveAfter: "Light",
+    },
+  ],
+  [
+    "the save does not finish",
+    { periods: [], failsSave: false, stallsSave: true },
+  ],
+  [
     "one period from December 4, 2026, last day unknown; today is December 23, 2026; a period from December 19 is recorded in another tab once the sheet is open",
     {
       periods: [{ start: "2026-12-04" }],

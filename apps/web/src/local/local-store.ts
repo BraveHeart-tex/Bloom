@@ -56,6 +56,11 @@ export interface PeriodHistory {
   readonly periods: readonly StoredPeriod[];
 }
 
+export interface DayObservation {
+  readonly dataRevision: number;
+  readonly observation: StoredObservation | undefined;
+}
+
 export interface LoggedDay {
   readonly date: CalendarDate;
   readonly hasSpotting: boolean;
@@ -87,6 +92,10 @@ export interface AccountSession extends PeriodCommands, ObservationCommands {
   readonly observeLoggedDays: (
     listener: ProjectionListener<LoggedDays>,
     range: Required<DateRange>,
+  ) => () => void;
+  readonly observeObservation: (
+    date: CalendarDate,
+    listener: ProjectionListener<DayObservation>,
   ) => () => void;
   readonly readStatus: () => Promise<QueryResult<AccountStatus>>;
   readonly close: () => void;
@@ -221,6 +230,15 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
       ...periodCommands(context, clock, newId),
       ...observationCommands(context, clock),
       readObservation: (date) => read(() => db.dailyObservations.get(date)),
+      observeObservation: (date, listener) =>
+        live.observe(
+          () =>
+            read(async ({ dataRevision }) => ({
+              dataRevision,
+              observation: await db.dailyObservations.get(date),
+            })),
+          listener,
+        ),
       readPeriods: () => read(() => db.periods.orderBy("start").toArray()),
       observePeriods: (listener, range = {}) =>
         live.observe(

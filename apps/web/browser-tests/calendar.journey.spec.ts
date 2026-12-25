@@ -219,3 +219,75 @@ test("an overlap keeps the keyboard inside its dialog, and the unsaved dates com
     / 9,/,
   ]);
 });
+
+test("a logged day is still there after day detail closes and after a reload", async ({
+  page,
+  seed,
+  checkPage,
+  focusByKeyboard,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed();
+  await page.goto("/calendar");
+  const opened = page.getByRole("button", { name: "Saturday, December 5" });
+  const detail = page.getByRole("dialog", { name: "Saturday, Dec 5" });
+  const chosen = detail.getByRole("button", { pressed: true });
+  const logged = ["Medium", "Noticed", "Cramps or pain", "Moderate"];
+
+  await opened.tap();
+  await focusByKeyboard(detail.getByRole("button", { name: "None" }));
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  for (const name of logged.slice(1))
+    await detail.getByRole("button", { name, exact: true }).tap();
+  await expect(detail.getByRole("status")).toHaveText("Saved");
+  await expect(chosen).toHaveText(logged);
+  await checkPage();
+  await detail.getByRole("button", { name: "Done" }).tap();
+  await expect(detail).toBeHidden();
+  await opened.tap();
+  await expect(chosen).toHaveText(logged);
+
+  await page.reload();
+  await opened.tap();
+  await expect(chosen).toHaveText(logged);
+});
+
+test("a choice that storage refuses stays as not saved, and Retry saves it", async ({
+  page,
+  seed,
+  checkPage,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed();
+  await page.goto("/calendar");
+  const opened = page.getByRole("button", { name: "Saturday, December 5" });
+  const detail = page.getByRole("dialog", { name: "Saturday, Dec 5" });
+  const light = detail.getByRole("button", { name: "Light", pressed: true });
+  await opened.tap();
+  await page.evaluate(() => {
+    const { prototype } = IDBObjectStore;
+    const native = Object.getOwnPropertyDescriptor(prototype, "put")
+      ?.value as IDBObjectStore["put"];
+    prototype.put = () => {
+      prototype.put = native;
+      throw new DOMException("refused by the test", "QuotaExceededError");
+    };
+  });
+
+  await detail.getByRole("button", { name: "Light" }).tap();
+  await expect(detail.getByRole("alert")).toContainText("Flow wasn’t saved");
+  await expect(detail.getByRole("status")).toContainText("Not saved");
+  await expect(light).toHaveText("!Light, not saved");
+  await checkPage();
+  await detail.getByRole("button", { name: "Retry" }).tap();
+  await expect(detail.getByRole("status")).toHaveText("Saved");
+  await expect(detail.getByRole("alert")).toBeHidden();
+
+  await page.reload();
+  await opened.tap();
+  await expect(light).toHaveText("Light");
+});

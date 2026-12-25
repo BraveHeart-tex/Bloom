@@ -247,6 +247,42 @@ test("the Data can refuse a changed period, and record one in another tab", asyn
   ]);
 });
 
+test("the Data can stall a save, or fail those after one that is saved", async ({
+  browser,
+}) => {
+  const statuses = await Promise.all(
+    [{ stallsSave: true }, { failsSaveAfter: "Light" }].map((extra) =>
+      showApp(
+        app(browser),
+        {
+          ...signIn,
+          account: "open",
+          url: "/calendar",
+          data: {
+            periods: [],
+            today: "2026-12-22",
+            failsSave: false,
+            ...extra,
+          },
+          steps: ["Saturday, December 5", "Light", "Noticed"].map((name) => ({
+            kind: "tap",
+            name,
+          })),
+        },
+        async (page) => [
+          await page.getByRole("status").textContent(),
+          await page.getByRole("alert").allTextContents(),
+        ],
+      ),
+    ),
+  );
+
+  expect(statuses).toEqual([
+    ["Saving…", []],
+    ["!Not saved", ["!Spotting wasn’t savedRetry"]],
+  ]);
+});
+
 test("the Data can make every delete fail", async ({ browser }) => {
   const refusal = await showApp(
     app(browser),

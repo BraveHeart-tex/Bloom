@@ -77,9 +77,9 @@ export function PlusIcon() {
   );
 }
 
-export function CheckIcon() {
+export function CheckIcon(props: SVGProps<SVGSVGElement>) {
   return (
-    <Icon className="size-2.75" strokeWidth="4">
+    <Icon className="size-2.75" strokeWidth="4" {...props}>
       <path d="m5 12.5 4.5 4.5L19 7.5" />
     </Icon>
   );
@@ -179,6 +179,111 @@ export function LoggedIcon() {
       stroke="none"
     >
       <circle cx="6" cy="6" r="4" />
+    </Icon>
+  );
+}
+
+const drop =
+  "M12 3.5C9.5 7.6 6.5 10.6 6.5 14a5.5 5.5 0 0 0 11 0c0-3.4-3-6.4-5.5-10.5Z";
+
+export function NoFlowIcon() {
+  return (
+    <Icon className="size-7">
+      <path d={drop} />
+      <path d="M5 19 19 5" />
+    </Icon>
+  );
+}
+
+export function LightFlowIcon() {
+  return (
+    <Icon className="size-7">
+      <path d={drop} />
+      <path
+        d="M7.2 15.4h9.6a5 5 0 0 1-9.6 0Z"
+        fill="currentColor"
+        stroke="none"
+      />
+    </Icon>
+  );
+}
+
+export function MediumFlowIcon() {
+  return (
+    <Icon className="size-7">
+      <path d={drop} />
+      <path
+        d="M6.6 12.6h10.8a5.4 5.4 0 0 1-10.8 0Z"
+        fill="currentColor"
+        stroke="none"
+      />
+    </Icon>
+  );
+}
+
+export function HeavyFlowIcon() {
+  return (
+    <Icon className="size-7">
+      <path d={drop} fill="currentColor" />
+    </Icon>
+  );
+}
+
+export function CrampsIcon() {
+  return (
+    <Icon className="size-7">
+      <path
+        d="M8 8.6C8 7.4 9.4 7 12 7s4 .4 4 1.6c0 3.2-1.8 4.4-2.8 5.8V18a1.2 1.2 0 0 1-2.4 0v-3.6C9.8 13 8 11.8 8 8.6Z"
+        fill="currentColor"
+        fillOpacity=".22"
+      />
+      <path d="M8.1 8.3C6.4 7.7 5.2 6.7 4.8 5.4M15.9 8.3c1.7-.6 2.9-1.6 3.3-2.9" />
+      <circle cx="4.6" cy="8.6" r="1.5" fill="currentColor" fillOpacity=".22" />
+      <circle
+        cx="19.4"
+        cy="8.6"
+        r="1.5"
+        fill="currentColor"
+        fillOpacity=".22"
+      />
+      <path d="M7.2 15.6 5.4 16.6M16.8 15.6l1.8 1M7.6 18.6l-2 .3M16.4 18.6l2 .3" />
+    </Icon>
+  );
+}
+
+export function HeadacheIcon() {
+  return (
+    <Icon className="size-7">
+      <circle cx="11" cy="13.2" r="7" fill="currentColor" fillOpacity=".22" />
+      <path d="M7.6 12.3l1.8 1-1.8 1M14.4 12.3l-1.8 1 1.8 1" />
+      <path d="M10 16.8h2" />
+      <path d="M18.6 2.6 16.4 6h2.6l-1.8 3.2" />
+    </Icon>
+  );
+}
+
+export function BloatingIcon() {
+  return (
+    <Icon className="size-7">
+      <path
+        d="M9 3.5v3.8c-2.7 1.3-4.2 3.6-4.2 6.4 0 3.8 3.1 6.8 7.2 6.8s7.2-3 7.2-6.8c0-2.8-1.5-5.1-4.2-6.4V3.5"
+        fill="currentColor"
+        fillOpacity=".22"
+      />
+      <path d="M12 13.6v1.6" />
+    </Icon>
+  );
+}
+
+export function BreastTendernessIcon() {
+  return (
+    <Icon className="size-7">
+      <path d="M6.5 4v5.5M17.5 4v5.5" />
+      <path
+        d="M3.5 11.5c2-.2 3-2 3-2 2 .4 4.3 1.4 5.5 3 1.2-1.6 3.5-2.6 5.5-3 0 0 1 1.8 3 2 0 4-2 6.7-4.6 6.7-2 0-3.2-1-3.9-2.4-.7 1.4-1.9 2.4-3.9 2.4-2.6 0-4.6-2.7-4.6-6.7Z"
+        fill="currentColor"
+        fillOpacity=".22"
+      />
     </Icon>
   );
 }

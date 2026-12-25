@@ -170,7 +170,7 @@ async function settle(page: Page) {
     }
 }
 
-const refusePeriods = (methods: readonly string[]) => {
+const refuseRecords = (methods: readonly string[]) => {
   for (const method of methods) {
     const native = Object.getOwnPropertyDescriptor(
       IDBObjectStore.prototype,
@@ -178,7 +178,7 @@ const refusePeriods = (methods: readonly string[]) => {
     )?.value as (...args: unknown[]) => unknown;
     Object.defineProperty(IDBObjectStore.prototype, method, {
       value(this: IDBObjectStore, ...args: unknown[]) {
-        if (this.name === "periods")
+        if (["periods", "dailyObservations"].includes(this.name))
           throw new DOMException(
             "refused by the frame check",
             "QuotaExceededError",
@@ -187,6 +187,20 @@ const refusePeriods = (methods: readonly string[]) => {
       },
     });
   }
+};
+
+const stallSaves = () => {
+  const native = Object.getOwnPropertyDescriptor(
+    IDBObjectStore.prototype,
+    "put",
+  )?.value as IDBObjectStore["put"];
+  IDBObjectStore.prototype.put = function (...args) {
+    const request = native.apply(this, args);
+    request.addEventListener("success", (event) => {
+      event.stopImmediatePropagation();
+    });
+    return request;
+  };
 };
 
 async function recordElsewhere(context: BrowserContext, start: string) {
@@ -225,12 +239,14 @@ export async function showApp<T>(
     baseURL,
   });
   try {
-    const { today, failsSave, failsDelete, recordedElsewhere } = frame.data;
+    const { today, failsSave, failsSaveAfter, stallsSave } = frame.data;
+    const { failsDelete, recordedElsewhere } = frame.data;
     if (today) await context.clock.setFixedTime(`${today}T12:00:00`);
     const accountId = await seedAccount(context, frame);
     const setOnline = await connect(context, frame.session, accountId);
-    if (failsSave) await context.addInitScript(refusePeriods, ["add", "put"]);
-    if (failsDelete) await context.addInitScript(refusePeriods, ["delete"]);
+    if (failsSave) await context.addInitScript(refuseRecords, ["add", "put"]);
+    if (stallsSave) await context.addInitScript(stallSaves);
+    if (failsDelete) await context.addInitScript(refuseRecords, ["delete"]);
     if (!isSafari)
       await context.addInitScript(({ top, bottom }) => {
         document.addEventListener("DOMContentLoaded", () => {
@@ -249,6 +265,8 @@ export async function showApp<T>(
         await control(page, step.name).tap({ timeout: tapTimeout });
       } else await setOnline(step.kind === "go online");
       await settle(page);
+      if (step.kind === "tap" && step.name === failsSaveAfter)
+        await page.evaluate(refuseRecords, ["add", "put"]);
       if (waiting && (await page.getByRole("dialog").isVisible())) {
         await recordElsewhere(context, waiting);
         waiting = undefined;
