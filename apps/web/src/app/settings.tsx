@@ -1,8 +1,14 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { cn } from "cn";
-import { type ReactNode, type Ref, useRef } from "react";
+import { type ReactNode, type Ref, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "#ui/button";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+} from "#ui/drawer";
 import {
   BackIcon,
   ChevronIcon,
@@ -16,12 +22,11 @@ import {
   linkClassName,
   mainClassName,
   pageClassName,
-  sheetClassName,
 } from "./class-names.ts";
 import { SignInAlert } from "./sign-in-alert.tsx";
 
 export function Settings({ access, view }: OpenedProps) {
-  const question = useRef<HTMLDialogElement>(null);
+  const [isAsking, setIsAsking] = useState(false);
   const signOutRow = useRef<HTMLButtonElement>(null);
   const signOut = () => {
     void access.signOut();
@@ -82,8 +87,7 @@ export function Settings({ access, view }: OpenedProps) {
                 if (access.isOnline()) {
                   signOut();
                 } else {
-                  question.current?.showModal();
-                  question.current?.focus();
+                  setIsAsking(true);
                 }
               }}
             >
@@ -92,42 +96,36 @@ export function Settings({ access, view }: OpenedProps) {
           </div>
         </section>
       </main>
-      <dialog
-        ref={question}
-        tabIndex={-1}
-        className={sheetClassName}
-        aria-labelledby="sign-out-title"
-        aria-describedby="sign-out-detail"
-        onClose={() => signOutRow.current?.focus()}
-      >
-        <span className="mx-auto h-1.25 w-9.5 shrink-0 rounded-full bg-border" />
-        <span className="flex size-13 shrink-0 items-center justify-center rounded-lg bg-butter text-butter-foreground [&_svg]:size-7">
-          <OfflineIcon />
-        </span>
-        <div className="flex flex-col gap-2">
-          <h2
-            className="text-4xl leading-[1.15] font-black"
-            id="sign-out-title"
-          >
-            Sign out?
-          </h2>
-          <p
-            className="text-lg leading-[1.45] text-muted-foreground"
-            id="sign-out-detail"
-          >
-            Your history stays on this device. You need internet to sign in
-            again.
-          </p>
-        </div>
-        <div className="flex flex-col gap-2 pt-1">
-          <Button className="shadow-none" onClick={signOut}>
-            Sign out
-          </Button>
-          <Button variant="ghost" onClick={() => question.current?.close()}>
-            Cancel
-          </Button>
-        </div>
-      </dialog>
+      <Drawer open={isAsking} onOpenChange={setIsAsking}>
+        <DrawerContent
+          className="gap-5 px-6 pt-5 pb-[max(1.25rem,var(--inset-bottom))]"
+          finalFocus={signOutRow}
+        >
+          <span className="flex size-13 shrink-0 items-center justify-center rounded-lg bg-butter text-butter-foreground [&_svg]:size-7">
+            <OfflineIcon />
+          </span>
+          <div className="flex flex-col gap-2">
+            <DrawerTitle>Sign out?</DrawerTitle>
+            <DrawerDescription className="text-lg leading-[1.45] text-muted-foreground">
+              Your history stays on this device. You need internet to sign in
+              again.
+            </DrawerDescription>
+          </div>
+          <div className="flex flex-col gap-2 pt-1">
+            <Button className="shadow-none" onClick={signOut}>
+              Sign out
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setIsAsking(false);
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 }

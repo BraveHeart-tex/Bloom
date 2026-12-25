@@ -1,12 +1,13 @@
 import { expect } from "@playwright/test";
 import { test } from "./journey.ts";
 
-test("offline in Settings, Sign in again and Sign out explain why, and Cancel returns focus", async ({
+test("offline in Settings, Sign in again and Sign out explain why, and Cancel or a swipe returns focus", async ({
   page,
   context,
   seed,
   checkPage,
   focusByKeyboard,
+  swipeDown,
 }) => {
   await seed();
   await page.goto("/settings");
@@ -24,6 +25,11 @@ test("offline in Settings, Sign in again and Sign out explain why, and Cancel re
   await checkPage();
   await focusByKeyboard(page.getByRole("button", { name: "Cancel" }));
   await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(signOut).toBeFocused();
+
+  await signOut.tap();
+  await swipeDown(page.getByRole("dialog"));
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(signOut).toBeFocused();
 });

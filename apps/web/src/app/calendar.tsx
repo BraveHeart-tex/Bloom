@@ -2,7 +2,7 @@ import { calendarMonth } from "@bloom/domain";
 import type { CalendarDate, Period } from "@bloom/domain";
 import { cn } from "cn";
 import { useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { Drawer, DrawerContent } from "#ui/drawer";
 import type { AccountSession } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { useToday } from "./dates.ts";
@@ -49,8 +49,8 @@ function PeriodCalendar({
   periods,
 }: PeriodCalendarProps & { readonly account: AccountSession }) {
   const [shown, setShown] = useState(today);
-  const [opened, setOpened] = useState<CalendarDate>();
-  const detail = useRef<HTMLDialogElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [{ day, opening }, setOpened] = useState({ day: today, opening: 0 });
   const returnTo = useRef<HTMLButtonElement>(null);
   return (
     <>
@@ -77,35 +77,29 @@ function PeriodCalendar({
           periods={periods}
           onOpen={(date, opener) => {
             returnTo.current = opener;
-            flushSync(() => {
-              setOpened(date);
-            });
-            detail.current?.showModal();
-            detail.current?.focus();
+            setOpened({ day: date, opening: opening + 1 });
+            setIsOpen(true);
           }}
         />
       </div>
       <Key />
-      <dialog
-        ref={detail}
-        tabIndex={-1}
-        className="top-auto bottom-0 h-[calc(100dvh-var(--header-gap))] max-h-none w-full max-w-none flex-col overflow-y-auto overscroll-contain rounded-t-3xl bg-background pt-2 pb-[max(1.25rem,var(--inset-bottom))] text-foreground outline-none backdrop:bg-foreground/28 open:flex"
-        aria-labelledby="day-detail-title"
-        onClose={({ target, currentTarget }) => {
-          if (target !== currentTarget) return;
-          setOpened(undefined);
-          returnTo.current?.focus();
-        }}
-      >
-        {opened && (
+      <Drawer open={isOpen} onOpenChange={setIsOpen}>
+        <DrawerContent
+          size="full"
+          className="pb-[max(1.25rem,var(--inset-bottom))]"
+          finalFocus={returnTo}
+        >
           <DayDetail
+            key={opening}
             account={account}
             periods={periods}
-            day={opened}
-            onDone={() => detail.current?.close()}
+            day={day}
+            onDone={() => {
+              setIsOpen(false);
+            }}
           />
-        )}
-      </dialog>
+        </DrawerContent>
+      </Drawer>
     </>
   );
 }

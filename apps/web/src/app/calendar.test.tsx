@@ -288,6 +288,7 @@ test("a period is recorded from its day with both days, announced and shown", as
   expect(within(detail).getByRole("status").textContent).toBe("Saved");
   expect(document.activeElement?.textContent).toBe("Done");
   expect(await view.recorded()).toEqual([["2026-11-06", "2026-11-10"]]);
+  await view.tap("Done");
   expect(periodDays()).toHaveLength(5);
 });
 

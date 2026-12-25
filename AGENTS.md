@@ -14,6 +14,6 @@ Commit messages and PR titles follow `type(#n): subject`; see `docs/agents/commi
 - **Select, shape, rescope or close a ticket:** `docs/agents/tickets.md`.
 - **Create, edit or label an issue:** `docs/agents/issue-tracker.md` and `docs/agents/triage-labels.md`.
 - **Record evidence:** `docs/agents/evidence.md`. Evidence is an issue comment with synthetic data only, never a repository file.
-- **Change anything in the UI:** `DESIGN.md`, for which token, component and layout to use.
+- **Change anything in the UI:** `DESIGN.md`, for which token, component and layout to use. Take a component [from `#ui`, shadcn or Base UI](DESIGN.md#where-a-component-comes-from) before you hand-build one.
 - **Design or build a look no approved frame covers:** `docs/agents/design.md`. It needs a `Design:` ticket first.
 - **Add or change a dependency:** `docs/agents/dependencies.md`.

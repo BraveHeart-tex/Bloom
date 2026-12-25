@@ -2,14 +2,14 @@ import { webRoutes } from "@bloom/contracts/web-routes";
 import { periodDuration } from "@bloom/domain";
 import { cn } from "cn";
 import { type ReactNode, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { Link } from "react-router";
 import { Button } from "#ui/button";
 import { Companion, type CompanionPose } from "#ui/companion";
+import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
 import { PlusIcon } from "#ui/icons";
 import type { AccountSession, PeriodHistory } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
-import { linkClassName, sheetClassName } from "./class-names.ts";
+import { linkClassName } from "./class-names.ts";
 import { dateRange, monthDay } from "./dates.ts";
 import { PeriodDateForm, type RecordedPeriod } from "./period-date-form.tsx";
 import { useProjection } from "./use-projection.ts";
@@ -34,24 +34,22 @@ function PeriodToday({
   readonly account: AccountSession;
   readonly periods: PeriodHistory["periods"];
 }) {
-  const sheet = useRef<HTMLDialogElement>(null);
   const record = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<HTMLButtonElement>(null);
-  const [asked, setAsked] = useState<{ readonly ending?: RecordedPeriod }>();
+  const [isOpen, setIsOpen] = useState(false);
+  const [{ ending, opening }, setAsked] = useState<{
+    readonly ending?: RecordedPeriod | undefined;
+    readonly opening: number;
+  }>({ opening: 0 });
   const [isSaved, setIsSaved] = useState(false);
-  const close = () => sheet.current?.close();
   const ask = (opener: HTMLButtonElement, ending?: RecordedPeriod) => {
     returnTo.current = opener;
-    flushSync(() => {
-      setIsSaved(false);
-      setAsked(ending ? { ending } : {});
-    });
-    sheet.current?.showModal();
-    sheet.current?.focus();
+    setIsSaved(false);
+    setAsked({ ending, opening: opening + 1 });
+    setIsOpen(true);
   };
   const latest = periods.at(-1);
   const isEndUnknown = latest !== undefined && latest.end === undefined;
-  const ending = asked?.ending;
   return (
     <>
       {latest ? (
@@ -105,51 +103,42 @@ function PeriodToday({
           </Link>
         )}
       </div>
-      <p role="status" className="sr-only">
+      <p role="status" aria-live="polite" className="sr-only">
         {isSaved && "Saved"}
       </p>
-      <dialog
-        ref={sheet}
-        tabIndex={-1}
-        className={cn(
-          sheetClassName,
-          "gap-4.5 pb-[max(0.5rem,var(--inset-bottom))]",
-        )}
-        aria-labelledby="period-date-title"
-        onClose={() => {
-          setAsked(undefined);
-          const opener = returnTo.current;
-          (opener?.isConnected ? opener : record.current)?.focus();
-        }}
-      >
-        <span className="mx-auto h-1.25 w-9.5 shrink-0 rounded-full bg-border" />
-        <div className="flex flex-col gap-1">
-          <h2
-            className="text-4xl leading-[1.15] font-black"
-            id="period-date-title"
-          >
-            {ending ? "When was the last day?" : "When was the first day?"}
-          </h2>
-          {ending && (
-            <p className="leading-[1.45] text-muted-foreground">
-              Your period started {monthDay(ending.start)}.
-            </p>
-          )}
-        </div>
-        {asked && (
+      <Drawer open={isOpen} onOpenChange={setIsOpen}>
+        <DrawerContent
+          className="gap-4.5 px-6 pt-4.5 pb-[max(0.5rem,var(--inset-bottom))]"
+          finalFocus={() =>
+            returnTo.current?.isConnected ? returnTo.current : record.current
+          }
+        >
+          <div className="flex flex-col gap-1">
+            <DrawerTitle>
+              {ending ? "When was the last day?" : "When was the first day?"}
+            </DrawerTitle>
+            {ending && (
+              <p className="leading-[1.45] text-muted-foreground">
+                Your period started {monthDay(ending.start)}.
+              </p>
+            )}
+          </div>
           <PeriodDateForm
+            key={opening}
             account={account}
             periods={periods}
             ending={ending}
-            onCancel={close}
+            onCancel={() => {
+              setIsOpen(false);
+            }}
             onSaved={() => {
               returnTo.current = record.current;
-              close();
+              setIsOpen(false);
               setIsSaved(true);
             }}
           />
-        )}
-      </dialog>
+        </DrawerContent>
+      </Drawer>
     </>
   );
 }

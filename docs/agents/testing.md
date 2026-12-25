@@ -69,9 +69,9 @@ test("Space turns the pause on", async () => {
 Query by role and name, as a person using assistive technology would. `expectAccessible` runs axe
 on the document and names each rule that fails. It skips the rules jsdom cannot judge because it
 computes no layout (`color-contrast`, `scrollable-region-focusable`) and `region`, which judges a
-whole page rather than one component; prove those in a browser test. jsdom has no
-`dialog.showModal()`, so the component environment only opens and closes the element: prove the focus
-trap and the inert page behind it in a journey.
+whole page rather than one component; prove those in a browser test. Both axe checks exclude only
+Base UI's focus guards (`outsideFocusGuards`), which have no name in Safari. jsdom runs no transition
+and no touch: prove a sheet's focus trap, swipe and motion in a journey.
 
 ## Journeys
 
@@ -103,6 +103,8 @@ test("Calendar opens by keyboard", async ({ page, seed, focusByKeyboard }) => {
   device without a marker.
 - **`storage()`** returns the records of every database, by database and store name.
 - **`focusByKeyboard(target)`** tabs to the control and fails unless its focus is visible.
+- **`expectKeyboardInside(sheet)`** fails unless Tab wraps inside the sheet that just opened.
+- **`swipeDown(sheet)`** swipes an open sheet down from its grabber with synthetic touch events.
 - **`checkPage()`** runs axe, the touch-target check and the reduced-motion check on the current
   state. Call it on each state the journey leaves, such as an open dialog; the final page is
   checked for you. A problem does not stop the journey: the test fails at the end, with a

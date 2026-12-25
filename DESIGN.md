@@ -122,6 +122,16 @@ Panels inside a sheet, the blush areas and the secondary action have no shadow.
 
 ## Components
 
+### Where a component comes from
+
+Take the first that fits:
+
+1. A component in [apps/web/src/ui](apps/web/src/ui), imported as `#ui/<name>`.
+2. shadcn's Base UI version, [added and trimmed](docs/agents/dependencies.md#adding-a-shadcn-component).
+3. A [Base UI](https://base-ui.com/react/overview/quick-start) primitive, styled here.
+
+Hand-build a control only when none of them fits, and state the reason in the pull request.
+
 ### Button
 
 Use [Button](apps/web/src/ui/button.tsx). Its default size is for the main actions of a screen and
@@ -193,9 +203,10 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
   **Retry**. (343·A-Delete-2-not-deleted)
 - In the overlap dialog every recorded period shares one lane of the timeline and has its own row.
   (85·A-Dialog-conflict, 343·A-Overlap-1-two-periods)
-- Build it on the browser's `<dialog>` and `showModal()`, as in
-  [settings.tsx](apps/web/src/app/settings.tsx). In Safari, Base UI's dialog adds unnamed buttons
-  that fail the accessibility check. (spec)
+- Build it on the shared [Drawer](apps/web/src/ui/drawer.tsx), as in
+  [settings.tsx](apps/web/src/app/settings.tsx): `size="full"` fills the height, the default is as
+  tall as its content. It draws the grabber, the dimming and the motion, and a swipe down closes it
+  like **Cancel**. `pnpm lint` rejects a native `<dialog>`. (spec)
 
 ### Alerts
 

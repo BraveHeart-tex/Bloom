@@ -6,7 +6,9 @@ test("a period added from its day in Calendar keeps the keyboard inside and stay
   seed,
   focusByKeyboard,
   checkPage,
+  expectKeyboardInside,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.setFixedTime("2026-12-22T12:00:00");
   await seed();
   await page.goto("/calendar");
@@ -22,10 +24,7 @@ test("a period added from its day in Calendar keeps the keyboard inside and stay
   await focusByKeyboard(opened);
   await page.keyboard.press("Enter");
   await expect(detail).toBeVisible();
-  await opened.evaluate((behind) => {
-    behind.focus();
-  });
-  await expect(opened, "Calendar behind is inert").not.toBeFocused();
+  await expectKeyboardInside(detail);
   await checkPage();
   await page.keyboard.press("Escape");
   await expect(detail).toBeHidden();
@@ -35,10 +34,7 @@ test("a period added from its day in Calendar keeps the keyboard inside and stay
   await focusByKeyboard(record);
   await page.keyboard.press("Enter");
   await expect(sheet).toBeVisible();
-  await record.evaluate((behind) => {
-    behind.focus();
-  });
-  await expect(record, "day detail behind is inert").not.toBeFocused();
+  await expectKeyboardInside(sheet);
   await checkPage();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
@@ -61,4 +57,33 @@ test("a period added from its day in Calendar keeps the keyboard inside and stay
   await page.reload();
   await page.getByRole("button", { name: "Previous month" }).tap();
   await expect(recorded).toHaveCount(5);
+});
+
+test("a swipe closes only the sheet on top, records nothing and returns focus", async ({
+  page,
+  seed,
+  storage,
+  swipeDown,
+}) => {
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed();
+  await page.goto("/calendar");
+  const before = await storage();
+  const opened = page.getByRole("button", { name: "Friday, December 11" });
+  const detail = page.getByRole("dialog", { name: "Friday, Dec 11" });
+  const sheet = page.getByRole("dialog", { name: "Record period" });
+  const record = detail.getByRole("button", { name: "Record period" });
+
+  await opened.tap();
+  await record.tap();
+  await sheet.getByRole("button", { name: "Tuesday, December 15" }).tap();
+  await swipeDown(sheet);
+  await expect(sheet).toBeHidden();
+  await expect(detail).toBeVisible();
+  await expect(record).toBeFocused();
+
+  await swipeDown(detail);
+  await expect(detail).toBeHidden();
+  await expect(opened).toBeFocused();
+  expect(await storage()).toEqual(before);
 });

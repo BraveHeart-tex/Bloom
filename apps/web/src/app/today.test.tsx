@@ -81,8 +81,7 @@ test("60 days after a start whose last day is unknown, Today still shows only th
   expect(
     screen
       .getByRole("main")
-      .innerHTML.replace(/<dialog.*<\/dialog>/s, "")
-      .replace(/<[^>]*>/g, "")
+      .innerHTML.replace(/<[^>]*>/g, "")
       .trim(),
   ).toBe(
     "Your period started June 19Last day not recorded yet.Add last dayRecord a new period",
@@ -366,7 +365,11 @@ test("a period ended in another tab refuses the last day without Retry, and Canc
         end: "2026-12-21",
       }),
     );
-  await headline("Your last period December 19 to 21");
+  await screen.findByRole("heading", {
+    level: 1,
+    name: "Your last period December 19 to 21",
+    hidden: true,
+  });
   await tap("Save last day");
 
   const alert = await screen.findByRole("alert");
