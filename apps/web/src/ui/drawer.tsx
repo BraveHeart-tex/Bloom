@@ -26,9 +26,7 @@ const popupVariants = cva(
   },
 );
 
-export function Drawer(props: DrawerPrimitive.Root.Props) {
-  return <DrawerPrimitive.Root disablePointerDismissal {...props} />;
-}
+export const Drawer = DrawerPrimitive.Root;
 
 export function DrawerContent({
   className,
