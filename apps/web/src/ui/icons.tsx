@@ -158,3 +158,27 @@ export function LockIcon() {
     </StateIcon>
   );
 }
+
+export function SpottingIcon() {
+  return (
+    <Icon
+      className="h-3.25 w-2.75 fill-primary"
+      viewBox="0 0 10 12"
+      stroke="none"
+    >
+      <path d="M5 1C3.6 3.4 2 5 2 7a3 3 0 0 0 6 0c0-2-1.6-3.6-3-6Z" />
+    </Icon>
+  );
+}
+
+export function LoggedIcon() {
+  return (
+    <Icon
+      className="size-3 fill-butter-foreground"
+      viewBox="0 0 12 12"
+      stroke="none"
+    >
+      <circle cx="6" cy="6" r="4" />
+    </Icon>
+  );
+}

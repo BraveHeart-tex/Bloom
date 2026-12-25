@@ -1,4 +1,4 @@
-import { today } from "@bloom/domain";
+import { loggedMarkers, today } from "@bloom/domain";
 import type { CalendarDate, DeviceClock } from "@bloom/domain";
 import { Dexie } from "dexie";
 import { accessCommands, syncAccountAccess } from "./access-commands";
@@ -56,7 +56,19 @@ export interface PeriodHistory {
   readonly periods: readonly StoredPeriod[];
 }
 
-interface PeriodStartRange {
+export interface LoggedDay {
+  readonly date: CalendarDate;
+  readonly hasSpotting: boolean;
+  readonly hasOther: boolean;
+}
+
+export interface LoggedDays {
+  readonly accountId: string;
+  readonly dataRevision: number;
+  readonly days: readonly LoggedDay[];
+}
+
+interface DateRange {
   readonly from?: CalendarDate;
   readonly to?: CalendarDate;
 }
@@ -67,11 +79,15 @@ export interface AccountSession extends PeriodCommands, ObservationCommands {
   readonly readPeriods: () => Promise<QueryResult<readonly StoredPeriod[]>>;
   readonly observePeriods: (
     listener: ProjectionListener<PeriodHistory>,
-    range?: PeriodStartRange,
+    range?: DateRange,
   ) => () => void;
   readonly readObservation: (
     date: CalendarDate,
   ) => Promise<QueryResult<StoredObservation | undefined>>;
+  readonly observeLoggedDays: (
+    listener: ProjectionListener<LoggedDays>,
+    range: Required<DateRange>,
+  ) => () => void;
   readonly readStatus: () => Promise<QueryResult<AccountStatus>>;
   readonly close: () => void;
 }
@@ -222,6 +238,25 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
                 )
                 .toArray(),
             })),
+          listener,
+        ),
+      observeLoggedDays: (listener, { from, to }) =>
+        live.observe(
+          () =>
+            read(async (meta) => {
+              const observations = await db.dailyObservations
+                .where("date")
+                .between(from, to, true, true)
+                .toArray();
+              return {
+                accountId,
+                dataRevision: meta.dataRevision,
+                days: observations.map((observation) => ({
+                  date: observation.date,
+                  ...loggedMarkers(observation),
+                })),
+              };
+            }),
           listener,
         ),
       readStatus: () =>

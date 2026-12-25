@@ -156,6 +156,9 @@ sheet: the command does not judge the difference.
   - `one period November 20 to 24, 2026`, or `one period November 28 to December 2, 2026`
   - `one period from December 19, 2026, last day unknown`
   - `today is December 22, 2026`: noon on the device's clock
+  - `December 5, 6, 11 and 15 have Calm logged`, or `December 10 has Spotting noticed and Calm logged`,
+    after the `today is` part, which gives its year. `Calm` and `Spotting noticed` are the answers it
+    can log
   - `a period from December 19 is recorded in another tab once the sheet is open`, after the
     `today is` part, which gives its year
   - `the save fails`: storage refuses every new or changed period

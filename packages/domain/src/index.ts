@@ -27,6 +27,7 @@ export {
   dischargeDescriptors,
   energyValues,
   flowValues,
+  loggedMarkers,
   moodValues,
   spottingValues,
   symptomIntensities,

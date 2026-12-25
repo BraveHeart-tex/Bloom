@@ -56,12 +56,15 @@ interface App {
 
 async function seedAccount(
   context: BrowserContext,
-  { account: state, data: { periods } }: Pick<Frame, "account" | "data">,
+  {
+    account: state,
+    data: { periods, logged = [] },
+  }: Pick<Frame, "account" | "data">,
 ) {
   if (state === "none") return "account-test-1";
   const harness = await openHarness(context);
   const accountId = await harness.evaluate(
-    async ({ wanted, periods }) => {
+    async ({ wanted, periods, logged }) => {
       const account = await window.localHarness.openMarkedTestAccount();
       for (const { start, end } of periods) {
         const added = await account.recordPeriodStart({ start });
@@ -73,6 +76,21 @@ async function seedAccount(
         if (ended.kind !== "committed")
           throw new Error(`the period to ${end}: ${ended.kind}`);
       }
+      for (const { date, answers } of logged) {
+        let expectedRevision: number | undefined;
+        for (const answer of answers) {
+          const saved = await account.setObservationField({
+            date,
+            expectedRevision,
+            ...(answer === "Calm"
+              ? { field: "mood", value: ["calm"] }
+              : { field: "spotting", value: "spotting-noticed" }),
+          });
+          if (saved.kind !== "committed")
+            throw new Error(`${answer} on ${date}: ${saved.kind}`);
+          expectedRevision = saved.value.observation?.revision;
+        }
+      }
       account.close();
       if (wanted === "revoked") {
         const ended = await window.localHarness.revoke();
@@ -80,7 +98,7 @@ async function seedAccount(
       }
       return account.accountId;
     },
-    { wanted: state, periods },
+    { wanted: state, periods, logged },
   );
   await harness.close();
   return accountId;

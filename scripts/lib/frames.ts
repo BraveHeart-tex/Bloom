@@ -17,12 +17,18 @@ type Step =
   | { readonly kind: "go offline" | "go online" }
   | { readonly kind: "tap"; readonly name: string };
 
+type LoggedAnswer = "Calm" | "Spotting noticed";
+
 interface Data {
   readonly periods: readonly {
     readonly start: string;
     readonly end?: string;
   }[];
   readonly today?: string;
+  readonly logged?: readonly {
+    readonly date: string;
+    readonly answers: readonly LoggedAnswer[];
+  }[];
   readonly recordedElsewhere?: string;
   readonly failsSave: boolean;
   readonly failsDelete?: boolean;
@@ -101,6 +107,22 @@ const period = new RegExp(
   String.raw`^one period ((${month}) \d+) to (?:(${month}) )?(\d+), (\d{4})$`,
 );
 
+const loggedDays = new RegExp(
+  String.raw`^(${month}) (\d+(?:(?:, \d+)* and \d+)?) ha(?:s|ve) ((?:Spotting noticed and )?Calm|Spotting noticed) logged$`,
+);
+
+function parseLogged(part: string, year: string | undefined) {
+  const [, name = "", days = "", answers = ""] = loggedDays.exec(part) ?? [];
+  if (!name || !year) return undefined;
+  const logged = days.split(/, | and /).flatMap((day) => {
+    const date = isoDate(`${name} ${day}`, year);
+    return date
+      ? [{ date, answers: answers.split(" and ") as LoggedAnswer[] }]
+      : [];
+  });
+  return logged.length === days.split(/, | and /).length ? logged : undefined;
+}
+
 function parseData(text: string): Data | undefined {
   const data: { -readonly [Key in keyof Data]: Data[Key] } = {
     periods: [],
@@ -114,6 +136,12 @@ function parseData(text: string): Data | undefined {
     }
     if (part === "the delete fails") {
       data.failsDelete = true;
+      continue;
+    }
+    if (part.endsWith(" logged")) {
+      const logged = parseLogged(part, data.today?.slice(0, 4));
+      if (!logged) return undefined;
+      data.logged = [...(data.logged ?? []), ...logged];
       continue;
     }
     const [, later] = elsewhere.exec(part) ?? [];
