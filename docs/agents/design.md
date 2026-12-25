@@ -47,7 +47,8 @@ product owner. Canvas content uses synthetic data only
   text and indicator colors at WCAG 2.2 AA (4.5:1 text, 3:1 large text and non-text),
   computed for every new color pair. Buttons and links are at least 44x44 CSS px.
 - **Rendered before review.** `pnpm design:check <dir>` renders each frame in WebKit and fails on
-  cut-off text, small targets and low contrast. The agent opens every screenshot before the
+  cut-off text, small targets and low contrast. It notes each color, shadow and corner radius
+  without a token, for the [token decisions](#approval). The agent opens every screenshot before the
   product owner sees a round or the approved page. Frames and screenshots stay outside the
   repository.
 
@@ -68,10 +69,15 @@ the new one in the same rescope.
   `pnpm evidence:post <n> --from <file>` from the
   [approval template](../../.agents/skills/design-ticket/templates/approval-entry.md): the
   direction picked and the ones compared, the canvas URL and version, every approved frame
-  with its non-color cue, contrast values, the decisions made in review and what was not
-  verified. Its commit is the `origin/main` head the design was drawn against. A design that
-  counts toward U1 also posts the gate link with `--gate U1 --item <i>`
+  with its non-color cue, contrast values, the token decisions, the decisions made in review and
+  what was not verified. Its commit is the `origin/main` head the design was drawn against. A
+  design that counts toward U1 also posts the gate link with `--gate U1 --item <i>`
   ([where to post](evidence.md#where-to-post)).
+- **Token decisions.** Before asking for approval, each value `pnpm design:check` reports without
+  a token moves to an existing token, gets a named new token, or is recorded as an accepted
+  difference with its reason, such as the device's own black camera cutout. The entry lists each
+  decision. The build ticket adds a new token to `app.css` and lists an accepted difference under
+  [Known differences](#state-setup).
 - **Decisions.** A decision that settles a spec choice or refines copy is rewritten in place
   at its rule in the spec or discovery docs, as `docs(#<n>): …`, pushed and green before the
   ticket closes ([verification](verification.md#validation-order)).

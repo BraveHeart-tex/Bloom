@@ -12,6 +12,10 @@ link under 44x44 CSS px, text below WCAG 2.2 AA contrast, and a {{ }} template. 
 content below the fold and for text whose contrast axe cannot compute: judge those on the
 screenshot. Open every screenshot: overlaps, icons and poses are not checked.
 
+Also prints a note for each distinct color, shadow and corner radius of a visible element that
+matches no token in apps/web/src/app/app.css: decide those before approval. An svg in more than one
+color is artwork and gets none. ::before, ::after and CSS filters are not read.
+
 Frames are untrusted: their scripts never run, and only Google Fonts load from the network. A
 canvas upload (/_blob/...) shows as a labelled box.`;
 
@@ -37,12 +41,44 @@ const answer = (html: string) => (route: Route) => {
   return isGoogleFont(url) ? route.continue() : route.abort();
 };
 
+type Kind = "color" | "radius" | "shadow";
+type Tokens = Record<Kind, string[]>;
+
+const appCss = new URL("../src/app/app.css", import.meta.url);
+const declarations = [
+  ...readFileSync(appCss, "utf8").matchAll(/^ +(--[\w-]+):\s*([^;]+);/gm),
+].map(([, name = "", value = ""]) => ({ name, value }));
+
+function resolveTokens(declared: typeof declarations): Tokens {
+  const { style } = document.documentElement;
+  for (const { name, value } of declared) style.setProperty(name, value);
+  const probe = document.body.appendChild(document.createElement("div"));
+  const resolve = (
+    kind: Kind,
+    property: "color" | "borderTopLeftRadius" | "boxShadow",
+  ) => {
+    const names = declared
+      .map(({ name }) => name)
+      .filter((name) => name.startsWith(`--${kind}-`));
+    if (!names.length) throw new Error(`app.css defines no --${kind}-* token`);
+    return names.map((name) => {
+      probe.style[property] = `var(${name})`;
+      return getComputedStyle(probe)[property];
+    });
+  };
+  return {
+    color: resolve("color", "color"),
+    radius: resolve("radius", "borderTopLeftRadius"),
+    shadow: resolve("shadow", "boxShadow"),
+  };
+}
+
 interface Findings {
   problems: string[];
   notes: string[];
 }
 
-async function inspectFrame(): Promise<Findings> {
+async function inspectFrame(tokens: Tokens): Promise<Findings> {
   const problems = new Set<string>();
   const belowFold = new Set<string>();
   const uncomputed = new Set<string>();
@@ -182,11 +218,125 @@ async function inspectFrame(): Promise<Findings> {
     );
   for (const { text } of contrastOf(incomplete)) uncomputed.add(text);
 
+  const untokened = new Map<string, string>();
+  const place = (element: Element) => {
+    if (element.textContent.trim() || element.ariaLabel) return name(element);
+    const { x, y, width, height } = element.getBoundingClientRect();
+    const [left, top, wide, high] = [x, y, width, height].map(Math.round);
+    return `${tag(element)} ${String(wide)}x${String(high)} at ${String(left)},${String(top)}`;
+  };
+  const report = (kind: Kind, value: string, element: Element) => {
+    const key = `${kind} ${value}`;
+    if (!untokened.has(key)) untokened.set(key, place(element));
+  };
+
+  const canvas = document.createElement("canvas").getContext("2d", {
+    willReadFrequently: true,
+  });
+  const opaque = (color: string) => {
+    if (!canvas) throw new Error("No canvas to compare colors with");
+    canvas.fillStyle = `rgb(from ${color} r g b / 1)`;
+    canvas.fillRect(0, 0, 1, 1);
+    return canvas.getImageData(0, 0, 1, 1).data.join();
+  };
+  const tokenColors = new Set(tokens.color.map(opaque));
+  const isPainted = (color: string) =>
+    color !== "none" && !/^rgba\(.*, 0\)$|\/ 0\)$/.test(color);
+  const checkColors = (colors: string[], element: Element) => {
+    for (const color of colors.filter(isPainted))
+      if (!tokenColors.has(opaque(color))) report("color", color, element);
+  };
+
+  const sides = ["Top", "Right", "Bottom", "Left"] as const;
+  const boxColors = (element: Element, style: CSSStyleDeclaration) => {
+    const hasText = [...element.childNodes].some(
+      (node) => node instanceof Text && node.data.trim(),
+    );
+    const colors = [
+      style.backgroundColor,
+      ...(style.backgroundImage
+        .replace(/url\("[^"]*"\)/g, "")
+        .match(/(?:rgba?|color|(?:ok)?l(?:ab|ch))\([^)]*\)/g) ?? []),
+    ];
+    if (hasText || element.matches("input, select, textarea"))
+      colors.push(style.color);
+    if (hasText && style.textDecorationLine !== "none")
+      colors.push(style.textDecorationColor);
+    for (const side of sides)
+      if (parseFloat(style[`border${side}Width`]))
+        colors.push(style[`border${side}Color`]);
+    if (style.outlineStyle !== "none" && parseFloat(style.outlineWidth))
+      colors.push(style.outlineColor);
+    return colors;
+  };
+
+  const checkRadii = (element: Element, style: CSSStyleDeclaration) => {
+    const { width, height } = element.getBoundingClientRect();
+    const corners = [
+      style.borderTopLeftRadius,
+      style.borderTopRightRadius,
+      style.borderBottomRightRadius,
+      style.borderBottomLeftRadius,
+    ].map((value) => {
+      const [x = "0", y = x] = value.split(" ");
+      const px = (radius: string, side: number) =>
+        parseFloat(radius) * (radius.endsWith("%") ? side / 100 : 1);
+      return { value, x: px(x, width), y: px(y, height) };
+    });
+    const [topLeft, topRight, bottomRight, bottomLeft] = corners.map(({ x }) =>
+      x > 0 ? 1 : 0,
+    ) as [number, number, number, number];
+    const fullyRounded = Math.min(
+      width / Math.max(topLeft + topRight, bottomLeft + bottomRight, 1),
+      height / Math.max(topLeft + bottomLeft, topRight + bottomRight, 1),
+    );
+    for (const { value, x, y } of corners)
+      if (
+        x > 0 &&
+        !tokens.radius.includes(value) &&
+        Math.min(x, y) < fullyRounded - slack
+      )
+        report("radius", value, element);
+  };
+
+  const checkSvg = (svg: Element) => {
+    const colors = [...svg.querySelectorAll("*")]
+      .filter(isVisible)
+      .flatMap((shape) => {
+        const style = getComputedStyle(shape);
+        if (shape instanceof SVGStopElement) return [style.stopColor];
+        if (!(
+          shape instanceof SVGGeometryElement ||
+          shape instanceof SVGTextContentElement
+        ))
+          return [];
+        const fill = shape instanceof SVGLineElement ? "none" : style.fill;
+        const stroke = parseFloat(style.strokeWidth) ? style.stroke : "none";
+        return [fill, stroke].filter((paint) => !paint.startsWith("url("));
+      })
+      .filter(isPainted);
+    if (new Set(colors.map(opaque)).size === 1) checkColors(colors, svg);
+  };
+
+  for (const element of document.querySelectorAll("html, body, body *")) {
+    if (element.parentElement?.closest("svg") || !isVisible(element)) continue;
+    const style = getComputedStyle(element);
+    if (style.boxShadow !== "none" && !tokens.shadow.includes(style.boxShadow))
+      report("shadow", style.boxShadow, element);
+    if (style.textShadow !== "none")
+      report("shadow", style.textShadow, element);
+    checkColors(boxColors(element, style), element);
+    checkRadii(element, style);
+    if (element.localName === "svg") checkSvg(element);
+  }
+
   const notes: string[] = [];
   if (belowFold.size)
     notes.push(`below the fold or scrolled out: ${[...belowFold].join(", ")}`);
   if (uncomputed.size)
     notes.push(`contrast not computed: ${[...uncomputed].join(", ")}`);
+  for (const [value, element] of untokened)
+    notes.push(`no token for ${value}: ${element}`);
   return { problems: [...problems], notes };
 }
 
@@ -214,11 +364,12 @@ async function checkFrame(
       );
     await context.route("**/*", answer(html));
     const page = await context.newPage();
+    const tokens = await page.evaluate(resolveTokens, declarations);
     await page.goto(origin);
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     await page.screenshot({ path: screenshot });
     await page.evaluate(axe.source);
-    const found = await page.evaluate(inspectFrame);
+    const found = await page.evaluate(inspectFrame, tokens);
     return {
       problems: [...problems, ...found.problems],
       notes: [...notes, ...found.notes],

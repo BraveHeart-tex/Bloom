@@ -54,11 +54,12 @@ Write `<n>` for the design ticket's number; examples show `15`.
    `.dc.html` files in one folder outside the repository, run `pnpm design:check <dir>` and open
    every screenshot it prints. This replaces the Design type's reading-only check: a frame
    nobody has seen rendered never goes to the product owner. On the screenshots look for what
-   the command cannot judge: overlaps, icons, the companion's pose and each `note:` line. Then
-   check against the rules: 402x874 portrait, safe-area bands for the installed app and for
-   Safari where they differ, a non-color cue per state, spec copy, and WCAG 2.2 contrast
-   computed (sRGB relative luminance) for every new text and indicator color pair. Fix in one
-   pass, then run the command again and open the screenshots of the changed frames.
+   the command cannot judge: overlaps, icons, the companion's pose and each `note:` line, except
+   the `no token for` notes, which step 6 decides on the approved page. Then check against the
+   rules: 402x874 portrait, safe-area bands for the installed app and for Safari where they
+   differ, a non-color cue per state, spec copy, and WCAG 2.2 contrast computed (sRGB relative
+   luminance) for every new text and indicator color pair. Fix in one pass, then run the command
+   again and open the screenshots of the changed frames.
    _Done when_ `pnpm design:check` exits 0 on the frames as they are on the canvas, you have
    opened every screenshot, and you have a contrast table for the new pairs.
 
@@ -69,13 +70,19 @@ Write `<n>` for the design ticket's number; examples show `15`.
 
 6. **Complete the approved page.** Add the page `approved`, named `Direction <L> · all
 states`, and copy the winner's frames to it under their `<L>-` stems, adding every listed
-   state still missing and the Safari variants. Run step 4 on the page. Send the page link
-   and ask for approval of the whole page and of each open spec choice; repeat on requested
-   changes. On approval, before any other canvas write, call `list_files` once: its reply has
-   the canvas version and the `sha256` of each `project/<stem>.dc.html`.
-   _Done when_ the product owner has approved the page, the frames on it match the step 2
-   list, and that one reply's version is saved to `/tmp/bloom-issue-<n>/canvas-version` and its
-   hash of every approved frame to `/tmp/bloom-issue-<n>/frame-hashes`.
+   state still missing and the Safari variants. Run step 4 on the page. Then decide every value
+   its `no token for` notes report
+   ([token decisions](../../../docs/agents/design.md#approval)): move it to an existing token on
+   the canvas, name a new token for it, or record it as an accepted difference with the reason.
+   Run step 4 again after a move. Send the page link and the token decisions, and ask for
+   approval of the whole page, of those decisions and of each open spec choice; repeat on
+   requested changes. Ask only when every value the last run reported has a decision. On
+   approval, before any other canvas write, call `list_files` once: its reply has the canvas
+   version and the `sha256` of each `project/<stem>.dc.html`.
+   _Done when_ the product owner has approved the page and its token decisions, every value
+   `pnpm design:check` reports on the page has one, the frames on it match the step 2 list, and
+   that one reply's version is saved to `/tmp/bloom-issue-<n>/canvas-version` and its hash of
+   every approved frame to `/tmp/bloom-issue-<n>/frame-hashes`.
 
 7. **Record the decisions.** For each decision that settles a spec choice or refines copy,
    rewrite its rule in place in the spec or discovery docs
@@ -88,8 +95,8 @@ states`, and copy the winner's frames to it under their `<L>-` stems, adding eve
 8. **Post the approval entry** from [templates/approval-entry.md](templates/approval-entry.md)
    with `pnpm evidence:post <n> --from <file>`; add `--gate U1 --item <i>` when it counts
    toward U1. Save the printed URL to `/tmp/bloom-issue-<n>/approval-url`.
-   _Done when_ the read-back entry names the canvas version and every approved frame with its
-   non-color cue.
+   _Done when_ the read-back entry names the canvas version, every approved frame with its
+   non-color cue and every token decision.
 
 9. **Add the frame table** to the design ticket's description as `## Approved design`, from
    [templates/approved-design.md](templates/approved-design.md), per
@@ -111,7 +118,9 @@ states`, and copy the winner's frames to it under their `<L>-` stems, adding eve
 11. **Write the build tickets.** Give each ticket that builds approved frames a `## Frames`
     section from [templates/frames.md](templates/frames.md), fill its
     [state setup columns](../../../docs/agents/design.md#state-setup), and cite frame IDs in its
-    criteria ([citations](../../../docs/agents/design.md#citations)). Split by screen when a
+    criteria ([citations](../../../docs/agents/design.md#citations)). Carry over the approval
+    entry's token decisions: a criterion adds each new token to `app.css` with its value, and each
+    accepted difference goes under Known differences of its frames. Split by screen when a
     ticket would pass eight criteria ([shape](../../../docs/agents/tickets.md#shape)). Rewrite
     an existing ticket per changing scope; create a new one with `pnpm issue:create`, blocked
     by what it needs.
