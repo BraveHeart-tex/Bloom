@@ -95,7 +95,7 @@ function PeriodCalendar({
         />
       </div>
       <Key />
-      <Drawer open={isOpen} onOpenChange={setIsOpen}>
+      <Drawer open={isOpen} onOpenChange={setIsOpen} disablePointerDismissal>
         <DrawerContent
           size="full"
           className="scroll-pt-21 scroll-pb-27.5 pb-[max(1.25rem,var(--inset-bottom))]"
