@@ -195,4 +195,39 @@ describe("JSON operations", () => {
     expect(response.status).toBe(429);
     expect(await response.json()).toEqual({ error: "rate-limited" });
   });
+
+  test("limit each client and operation on its own", async () => {
+    const used = new Set<string>();
+    const oncePerKey: RateLimit = {
+      limit: ({ key }) => {
+        const success = !used.has(key);
+        used.add(key);
+        return Promise.resolve({ success });
+      },
+    };
+    const statusCode = async (address: string, path: string) => {
+      const request = new Request<unknown, IncomingRequestCfProperties>(
+        `${origin}${path}`,
+        {
+          method: "POST",
+          body: "{}",
+          headers: {
+            origin,
+            "content-type": "application/json",
+            "cf-connecting-ip": address,
+          },
+        },
+      );
+      const response = await worker.fetch(request, {
+        ...env,
+        RATE_LIMITER: oncePerKey,
+      });
+      return response.status;
+    };
+
+    expect(await statusCode("192.0.2.1", "/api/session/status")).toBe(200);
+    expect(await statusCode("192.0.2.1", "/api/session/status")).toBe(429);
+    expect(await statusCode("192.0.2.2", "/api/session/status")).toBe(200);
+    expect(await statusCode("192.0.2.1", "/api/session/sign-out")).toBe(200);
+  });
 });
