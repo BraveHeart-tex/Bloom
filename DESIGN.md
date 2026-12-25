@@ -120,6 +120,24 @@ The larger the surface, the rounder its corners.
 Panels inside a sheet, the blush areas and the secondary action have no shadow.
 (85·A-Dialog-delete, 85·A-Insights, 85·A-Today-4-passed)
 
+### Motion
+
+Motion is soft, bouncy and quick: it answers the finger and is over before the next tap.
+([#360](https://github.com/BraveHeart-tex/Bloom/issues/360))
+
+| Token         | Use it for                                                                                      |
+| ------------- | ----------------------------------------------------------------------------------------------- |
+| `ease-squish` | What follows a press, changes color or slides. It lands with no bounce                          |
+| `ease-bounce` | What springs back to rest, on `scale` only. It passes its end by a third of the way and returns |
+
+- **Press:** a [Button](apps/web/src/ui/button.tsx) squishes to 95% in 90 ms and takes its
+  `*-pressed` fill, one step darker. Released, it pops back in 300 ms on `ease-bounce`, while the
+  fill fades in 140 ms on `ease-squish`. ([#360](https://github.com/BraveHeart-tex/Bloom/issues/360))
+- With reduced motion only the fill changes, at once. A disabled button does not respond. (spec)
+- A pressed fill needs room around its label. Line up a `link` Button with the text beside it
+  through a negative margin, never by removing its padding.
+  ([#360](https://github.com/BraveHeart-tex/Bloom/issues/360))
+
 ## Components
 
 ### Where a component comes from
