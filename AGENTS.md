@@ -9,7 +9,8 @@ Commit messages and PR titles follow `type(#n): subject`; see `docs/agents/commi
 - **Add or change a test:** `docs/agents/testing.md`, for the cheapest proof, tiers, bans and time budgets.
 - **Add code at a boundary** (validation, storage, network, clock, randomness, diagnostics, Worker requests): `docs/adr/0011-one-way-at-each-boundary.md`.
 - **Name a domain concept or change behavior:** `docs/agents/domain.md`, for `GLOSSARY.md` and the ADRs.
-- **Verify, push or open a PR:** `docs/agents/verification.md`, by section.
+- **Verify, push or open a PR:** `docs/agents/verification.md`, by section. Finished work that
+  changed files goes to a draft PR without asking (Handoff).
 - **Select, shape, rescope or close a ticket:** `docs/agents/tickets.md`.
 - **Create, edit or label an issue:** `docs/agents/issue-tracker.md` and `docs/agents/triage-labels.md`.
 - **Record evidence:** `docs/agents/evidence.md`. Evidence is an issue comment with synthetic data only, never a repository file.

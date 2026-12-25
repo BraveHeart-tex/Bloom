@@ -14,7 +14,7 @@ import { evidenceRange } from "./lib/evidence.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 import { withHeadCommit } from "./pr-evidence-head.ts";
 
-export const usage = `Usage: pnpm pr:rebase <pr number|url|branch> [--guardrails-approved <sha>]
+export const usage = `Usage: pnpm pr:rebase <pr number|url|branch>
 
 Rebases an open PR's branch on origin/main and updates the PR. It works in the worktree that has the
 branch checked out or is rebasing it, or checks the branch out into .claude/worktrees/pr-<n>. It
@@ -30,15 +30,13 @@ conflict. It cuts hunks, never the rest, to print at most 7,000 characters, and 
 Resolve the files, \`git add\` them, run \`git -c core.editor=true rebase --continue\` in the
 worktree, and run pnpm pr:rebase again; until then a rerun prints the stop again. Once the branch is
 on origin/main it runs pnpm verify and pnpm commit:check origin/main HEAD with the PR's title and
-its description, whose \`## Evidence\` \`Head commit:\` it sets to the rebased commit. When both
-pass it compares the patch of each guardrail file (docs/agents/guardrails.md)
-with the one on the PR's last head, each from its own merge base with origin/main, ignoring
-line numbers and the heading git prints after them. A changed or new patch stops it: it prints the
-patch and the rebased commit, and pushes nothing. Once the maintainer approves, rerun with
-\`--guardrails-approved <sha>\` naming that commit, which compares with its patches instead.
+its description, whose \`## Evidence\` \`Head commit:\` it sets to the rebased commit.
 
-It then updates the description and pushes with a lease on the PR's last head; a failed push
-restores the old description. A PR already on origin/main is left untouched. Wait for the checks
+When both pass it updates the description and pushes with a lease on the PR's last head; a failed
+push restores the old description. The report names each guardrail file (docs/agents/guardrails.md)
+whose patch is new or differs from the one on the PR's last head, each measured from its own merge
+base with origin/main, ignoring line numbers and the heading git prints after them. The new head
+needs a new pnpm pr:approve. A PR already on origin/main is left untouched. Wait for the checks
 afterwards with pnpm pr:wait <n>.`;
 
 interface PullRequest {
@@ -322,33 +320,19 @@ const withoutPositions = (patch: string) =>
 function compareGuardrails(
   runner: Runner,
   path: string,
-  [reference, rebased]: readonly [string, string],
+  [head, rebased]: readonly [string, string],
 ) {
-  const before = guardrailPatches(runner, path, reference);
+  const before = guardrailPatches(runner, path, head);
   const after = guardrailPatches(runner, path, rebased);
   const changed = [...after].flatMap(([file, patch]) => {
     const old = before.get(file);
-    if (old === undefined) return [{ file, patch, kind: "new" }];
+    if (old === undefined) return [`${file} (new)`];
     return withoutPositions(old) === withoutPositions(patch)
       ? []
-      : [{ file, patch, kind: "changed" }];
+      : [`${file} (changed)`];
   });
   const gone = [...before.keys()].filter((file) => !after.has(file));
   return { changed, gone, count: after.size };
-}
-
-function approvedCommit(runner: Runner, path: string, sha: string) {
-  if (!/^[0-9a-f]{7,40}$/.test(sha))
-    throw new Error(
-      `--guardrails-approved needs the SHA of the commit the maintainer approved, not "${sha}".`,
-    );
-  try {
-    return runner
-      .text("git", ["-C", path, "rev-parse", "--verify", `${sha}^{commit}`])
-      .trim();
-  } catch {
-    throw new Error(`--guardrails-approved ${sha} is not a commit here.`);
-  }
 }
 
 function editBody(runner: Runner, pr: PullRequest, body: string) {
@@ -373,11 +357,7 @@ function pushFailure(
   }
 }
 
-export async function prRebase(
-  selector: string,
-  deps: Deps,
-  approvedSha?: string,
-): Promise<Outcome> {
+export async function prRebase(selector: string, deps: Deps): Promise<Outcome> {
   const { runner } = deps;
   try {
     const pr = JSON.parse(
@@ -404,10 +384,6 @@ export async function prRebase(
     const root = dirname(resolve(common));
     runner.text("git", ["-C", root, "fetch", "origin"]);
     const path = await openWorktree(pr, root, deps);
-    const approved =
-      approvedSha === undefined
-        ? undefined
-        : approvedCommit(runner, path, approvedSha);
 
     if (rebaseStates.some((state) => deps.exists(gitPath(runner, path, state))))
       return conflictStop(runner, path, pr);
@@ -468,19 +444,10 @@ export async function prRebase(
       (await checkMetadata(runner, path, pr.title, evidence ?? pr.body));
     if (problem) return { status: 1, stderr: problem };
 
-    const reference = approved ?? pr.headRefOid;
-    const guardrails = compareGuardrails(runner, path, [reference, rebased]);
-    if (guardrails.changed.length)
-      return {
-        status: 1,
-        stderr: [
-          `${pr.url}: rebased ${pr.headRefName} to ${rebased} in ${path} and pnpm verify passed, but nothing was pushed: guardrail approval needed.`,
-          `Guardrail patches that differ from ${approved ? "the approved commit" : "the PR's head"} ${reference}:\n${guardrails.changed.map(({ file, kind }) => `- ${file} (${kind})`).join("\n")}`,
-          ...guardrails.changed.map(({ patch }) => patch),
-          `Once the maintainer approves these patches: pnpm pr:rebase ${String(pr.number)} --guardrails-approved ${rebased}`,
-        ].join("\n\n"),
-      };
-
+    const guardrails = compareGuardrails(runner, path, [
+      pr.headRefOid,
+      rebased,
+    ]);
     if (evidence) editBody(runner, pr, evidence);
     const push = await runner.run("git", [
       ...["-C", path, "push"],
@@ -493,11 +460,16 @@ export async function prRebase(
     const report = [
       `${pr.url}: rebased ${pr.headRefName} from ${pr.headRefOid} to ${rebased} in ${path}; pnpm verify passed and the push succeeded.`,
     ];
-    report.push(
-      guardrails.count
-        ? `guardrail patch unchanged${approved ? ` since approval of ${approved}` : ""}.`
-        : "The PR changes no guardrail file.",
-    );
+    if (guardrails.changed.length)
+      report.push(
+        `Guardrail files whose patch changed in the rebase:\n${guardrails.changed.map((file) => `- ${file}`).join("\n")}`,
+      );
+    else
+      report.push(
+        guardrails.count
+          ? "guardrail patch unchanged."
+          : "The PR changes no guardrail file.",
+      );
     if (guardrails.gone.length)
       report.push(
         `Guardrail files the PR no longer changes:\n${guardrails.gone.map((file) => `- ${file}`).join("\n")}`,
@@ -522,25 +494,20 @@ export async function prRebase(
   }
 }
 
-if (import.meta.main) {
-  await runCli(usage, (args) => {
-    const { values, positionals } = parseArgs({
-      args,
-      allowPositionals: true,
-      options: { "guardrails-approved": { type: "string" } },
-    });
-    const [selector, ...rest] = positionals;
-    return !selector || rest.length
-      ? failed(new Error(usage))
-      : prRebase(
-          selector,
-          {
-            runner: systemRunner,
-            exists: existsSync,
-            read: (path) => readFileSync(path, "utf8"),
-            cwd: process.cwd(),
-          },
-          values["guardrails-approved"],
-        );
-  });
+export async function runPrRebase(args: string[], deps: Deps) {
+  const { positionals } = parseArgs({ args, allowPositionals: true });
+  const [selector, ...rest] = positionals;
+  return !selector || rest.length
+    ? failed(new Error(usage))
+    : prRebase(selector, deps);
 }
+
+if (import.meta.main)
+  await runCli(usage, (args) =>
+    runPrRebase(args, {
+      runner: systemRunner,
+      exists: existsSync,
+      read: (path) => readFileSync(path, "utf8"),
+      cwd: process.cwd(),
+    }),
+  );

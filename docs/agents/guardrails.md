@@ -1,7 +1,7 @@
 # Guardrail changes
 
 A guardrail is a file or setting that decides whether a change passes. `Merge check` cannot
-judge an edit to the check itself, so the maintainer reviews it in the session too:
+judge an edit to the check itself, so it also needs the maintainer's approval:
 
 - `eslint.config.js` and the rules it loads from `scripts/eslint/`
 - `vitest.config.ts`, `playwright.config.ts` and `tsconfig*.json` in every workspace, and
@@ -24,23 +24,20 @@ judge an edit to the check itself, so the maintainer reviews it in the session t
 - the `main` ruleset (id 30151075), which requires a pull request and `Merge check`, rejects
   deletion and non-fast-forward pushes and requires linear history
 
-Before pushing a commit that touches any of these, show the maintainer its exact diff
-(`git show --stat HEAD` and `git show HEAD -- <guardrail paths>`) and push only after they
-approve that diff in the session. A ruleset change is shown as the `gh api` call and payload
-and made only after the same approval. A later edit to the commit needs a fresh approval, except
-that a rebase keeps the approval when it leaves every guardrail file's patch identical, each
-measured from its own merge base with `origin/main`. Line numbers and the heading git prints after
-them do not count; context lines do. A patch that is gone because its commit landed needs none.
-`pnpm pr:rebase` makes this comparison and pushes nothing when a patch changed or is new, until it
-is rerun with `--guardrails-approved <sha>` naming the rebased commit whose patches the maintainer
-approved. The commit's message and evidence say why the guardrail changed. No local hook stands in for this
-review or for the ruleset.
+Push a commit that touches one of these files like any other. The maintainer reviews its diff on
+GitHub and approves the PR's exact head commit with `pnpm pr:approve`
+([handoff](verification.md#handoff)), which refuses `--no-review` for a PR that changes a guardrail
+file. A new head commit needs a new approval, a rebase included; `pnpm pr:rebase` names each
+guardrail file whose patch changed. The commit's message and evidence say why the guardrail changed.
+
+Only a ruleset change is approved in the session, because no PR contains it. Show the maintainer the
+`gh api` call and its payload, and make the call only after they approve exactly that. A later edit
+to either needs a fresh approval.
 
 The PR also names each such file under `Guardrail changes:` ([handoff](verification.md#handoff)),
 and `commit:check` fails it otherwise. The declaration makes the edit visible; it does not replace
 the review, because the check runs the PR's own code. `scripts/commit-check.ts` keeps its own
-copy of this list, so change both together. The ruleset is not a file, so only the review covers
-it.
+copy of this list, so change both together.
 
 Run `pnpm verify:seeds --step <step>` after changing that step's command, config, check script or
 seed, and a full `pnpm verify:seeds` for O1 evidence before release.

@@ -70,7 +70,7 @@ Every ticket is an item in the [Bloom Project](https://github.com/users/BraveHea
 | Backlog     | `needs-triage` or `needs-info` (`pnpm issue:status`)                  |
 | To Do       | `ready-for-agent` or `ready-for-human` (`pnpm issue:status`)          |
 | In Progress | `pnpm issue:start`                                                    |
-| In Review   | `pnpm pr:evidence`, only while a PR the maintainer asked for waits    |
+| In Review   | `pnpm pr:evidence`, while the ticket's PR waits                       |
 | Done        | closing (closeout or `pnpm issue:finish`), through Item closed        |
 | Canceled    | `wontfix` (`pnpm issue:status`)                                       |
 

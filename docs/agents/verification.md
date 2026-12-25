@@ -60,6 +60,16 @@ Read these only when their condition holds:
 
 ## Handoff
 
+**Push finished work without asking.** When a task changed files and the work is finished, commit
+it, push its branch and open a draft PR by the steps below, guardrail changes included. The
+maintainer's approval comes after, on the PR (step 6). An agent never marks a PR ready, and runs
+`pnpm pr:approve` only when the maintainer asks. Exceptions:
+
+- A request only to discuss, plan or review opens no PR. Where a skill has the maintainer approve a
+  plan before the edits, such as `triage-issue`, the work starts at that approval.
+- A change to the `main` ruleset is in no PR and is approved in the session
+  ([guardrail changes](guardrails.md)).
+
 1. **Branch** from current `origin/main`, or from an open PR's branch for a
    [stacked PR](stacked-prs.md); never work on `main`. Commit per [commits](commits.md).
 2. **Describe the PR.** Its title is the squash commit header, `type(#n): subject` in at most
