@@ -14,6 +14,7 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-secondary-foreground",
         ghost: "text-accent-foreground hover:bg-accent aria-expanded:bg-accent",
         link: "text-accent-foreground underline-offset-4 hover:underline",
+        google: "border-google-border bg-google text-google-foreground",
       },
       size: {
         default: "min-h-14 min-w-11 gap-2 px-6 text-xl",
@@ -21,6 +22,9 @@ const buttonVariants = cva(
         icon: "size-11",
       },
     },
+    compoundVariants: [
+      { variant: "google", size: "default", className: "gap-3.75 px-5" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

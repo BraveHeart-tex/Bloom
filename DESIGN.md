@@ -148,15 +148,17 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
 | `outline`   | Adding one more entry to a list, or the first one in day detail                                                                   | 85·A-Day-failed, 343·A-Day-1-no-period                              |
 | `ghost`     | **Cancel** below other actions, and the quieter action below Today's primary one. When Cancel is the only button, use `secondary` | 85·A-Dialog-delete, 85·A-Dialog-conflict, 325·B-Today-2-end-unknown |
 | `link`      | A small text action beside a heading or in a row, such as **Edit**                                                                | 85·A-Day-saved, 85·A-Dialog-conflict                                |
+| `google`    | **Continue with Google**, and nothing else                                                                                        | 253·C-Sign-in-1-default                                             |
 
 - An action that erases data is a solid `destructive` button that names what it erases.
   (85·A-Dialog-delete)
 - A plus sign leads an action that records or adds something. (85·A-Today-1-no-history,
   85·A-Day-failed)
-- **Continue with Google** is not a Button variant. It keeps Google's logo, white fill and grey
-  outline, with a Nunito label, and never takes Bloom's nearest color: use the `google` fill,
-  `google-border` outline and `google-foreground` label, as in
-  [access-screens.tsx](apps/web/src/app/access-screens.tsx). (U1, 253·C-Sign-in-1-default)
+- **Continue with Google** is the `google` variant, which is used for nothing else. It keeps
+  Google's logo, white fill and grey outline, with a Nunito label, and never takes Bloom's nearest
+  color: the variant sets the `google` fill, `google-border` outline and `google-foreground` label,
+  and [access-screens.tsx](apps/web/src/app/access-screens.tsx) adds the logo. (U1,
+  253·C-Sign-in-1-default)
 - Going to another screen is a link, not a Button. Underline text links and **Edit**. The back link
   and a row that is a link as a whole have no underline. (85·A-Today-1-no-history,
   85·A-Dialog-conflict, 85·A-Settings)
