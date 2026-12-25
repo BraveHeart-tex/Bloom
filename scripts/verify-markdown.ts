@@ -2,7 +2,7 @@ import { failed, runCli } from "./lib/cli.ts";
 import { recordVerify } from "./verify-tree.ts";
 import { runSteps, stepsUsage } from "./verify.ts";
 
-const usage = `Usage: pnpm verify:markdown
+export const usage = `Usage: pnpm verify:markdown
 
 Runs the steps of CI's \`Markdown checks\` job in order, stops at the first one that fails and
 exits with its code. Takes no arguments. When every step passes and no file changed meanwhile, it

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
 
-const usage = `Usage: pnpm outbound:check [--inventory]
+export const usage = `Usage: pnpm outbound:check [--inventory]
 
 Checks the outbound inventory in outbound.json, one allowlist per runtime (browser, service
 worker, Worker, CI), and fails naming each problem:

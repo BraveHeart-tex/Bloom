@@ -3,7 +3,7 @@ import { extname, join, relative, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
 
-const usage = `Usage: pnpm artifact:check [--dir <dir>]...
+export const usage = `Usage: pnpm artifact:check [--dir <dir>]...
 
 Checks the built deploy artifact, every file under apps/web/dist and apps/api/dist, and fails
 naming each file and finding:

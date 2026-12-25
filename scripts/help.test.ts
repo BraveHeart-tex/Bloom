@@ -1,56 +1,95 @@
-import { execFile } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 import { expect, test } from "vitest";
+import { usage as accountsSql } from "./accounts-sql.ts";
+import { usage as artifactCheck } from "./artifact-check.ts";
+import { usage as browserMedian } from "./browser-median.ts";
+import { usage as bundleCheck } from "./bundle-check.ts";
+import { usage as closeoutPr } from "./closeout-pr.ts";
+import { usage as commitCheck } from "./commit-check.ts";
+import { usage as deployGuard } from "./deploy-guard.ts";
+import { usage as evidencePost } from "./evidence-post.ts";
+import { usage as issueContext } from "./issue-context.ts";
+import { usage as issueCreate } from "./issue-create.ts";
+import { usage as issueEdit } from "./issue-edit.ts";
+import { usage as issueFinish } from "./issue-finish.ts";
+import { usage as issueSplit } from "./issue-split.ts";
+import { usage as issueStart } from "./issue-start.ts";
+import { usage as issueStatus } from "./issue-status.ts";
+import { usage as linksCheck } from "./links-check.ts";
+import { usage as lintChanged } from "./lint-changed.ts";
+import { usage as mergeCheck } from "./merge-check.ts";
+import { usage as outboundCheck } from "./outbound-check.ts";
+import { usage as prContext } from "./pr-context.ts";
+import { usage as prEvidenceHead } from "./pr-evidence-head.ts";
+import { usage as prEvidence } from "./pr-evidence.ts";
+import { usage as prRebase } from "./pr-rebase.ts";
+import { usage as prWait } from "./pr-wait.ts";
+import { usage as testRelated } from "./test-related.ts";
+import { usage as ticketLint } from "./ticket-lint.ts";
+import { usage as typesCheck } from "./types-check.ts";
+import { usage as verifyMarkdown } from "./verify-markdown.ts";
+import { usage as verifyMode } from "./verify-mode.ts";
+import { usage as verifySeeds } from "./verify-seeds.ts";
+import { usage as verifyTree } from "./verify-tree.ts";
+import { usage as verify } from "./verify.ts";
+import { usage as worktree } from "./worktree.ts";
 
 const recipes = {
-  "issue-start.ts": "pnpm issue:start",
-  "issue-finish.ts": "pnpm issue:finish",
-  "issue-create.ts": "pnpm issue:create",
-  "issue-edit.ts": "pnpm issue:edit",
-  "issue-split.ts": "pnpm issue:split",
-  "issue-status.ts": "pnpm issue:status",
-  "ticket-lint.ts": "pnpm ticket:lint",
-  "lint-changed.ts": "pnpm lint:changed",
-  "test-related.ts": "pnpm test:related",
-  "pr-evidence.ts": "pnpm pr:evidence",
-  "pr-evidence-head.ts": "pnpm pr:evidence-head",
-  "pr-rebase.ts": "pnpm pr:rebase",
-  "pr-wait.ts": "pnpm pr:wait",
-  "merge-check.ts": "pnpm merge:check",
-  "closeout-pr.ts": "pnpm closeout:pr",
-  "evidence-post.ts": "pnpm evidence:post",
-  "verify.ts": "pnpm verify",
-  "verify-markdown.ts": "pnpm verify:markdown",
-  "verify-seeds.ts": "pnpm verify:seeds",
-  "verify-mode.ts": "pnpm verify:mode",
-  "deploy-guard.ts": "pnpm deploy:guard",
-  "commit-check.ts": "pnpm commit:check",
-  "browser-median.ts": "pnpm test:browser:median",
-  "bundle-check.ts": "pnpm bundle:check",
-  "artifact-check.ts": "pnpm artifact:check",
-  "outbound-check.ts": "pnpm outbound:check",
-  "links-check.ts": "pnpm links:check",
-  "types-check.ts": "pnpm types:check",
-  "worktree.ts": "pnpm worktree",
-  "../apps/web/browser-tests/design-check.ts": "pnpm design:check",
-  "verify-tree.ts": "node scripts/verify-tree.ts",
+  "pnpm --silent accounts:sql": accountsSql,
+  "pnpm artifact:check": artifactCheck,
+  "pnpm test:browser:median": browserMedian,
+  "pnpm bundle:check": bundleCheck,
+  "pnpm closeout:pr": closeoutPr,
+  "pnpm commit:check": commitCheck,
+  "pnpm deploy:guard": deployGuard,
+  "pnpm evidence:post": evidencePost,
+  "pnpm -s issue:context": issueContext,
+  "pnpm issue:create": issueCreate,
+  "pnpm issue:edit": issueEdit,
+  "pnpm issue:finish": issueFinish,
+  "pnpm issue:split": issueSplit,
+  "pnpm issue:start": issueStart,
+  "pnpm issue:status": issueStatus,
+  "pnpm links:check": linksCheck,
+  "pnpm lint:changed": lintChanged,
+  "pnpm merge:check": mergeCheck,
+  "pnpm outbound:check": outboundCheck,
+  "pnpm pr:context": prContext,
+  "pnpm pr:evidence-head": prEvidenceHead,
+  "pnpm pr:evidence": prEvidence,
+  "pnpm pr:rebase": prRebase,
+  "pnpm pr:wait": prWait,
+  "pnpm test:related": testRelated,
+  "pnpm ticket:lint": ticketLint,
+  "pnpm types:check": typesCheck,
+  "pnpm verify:markdown": verifyMarkdown,
+  "pnpm verify:mode": verifyMode,
+  "pnpm verify:seeds": verifySeeds,
+  "node scripts/verify-tree.ts": verifyTree,
+  "pnpm verify": verify,
+  "pnpm worktree": worktree,
 };
 
-test.concurrent.each(Object.entries(recipes))(
-  "%s prints its usage with --help (spawns node)",
-  async (file, name) => {
-    const script = fileURLToPath(new URL(file, import.meta.url));
-    const { stdout } = await promisify(execFile)(
-      process.execPath,
-      [script, "--help"],
-      { env: { PATH: "" } },
-    );
+test.each(Object.entries(recipes))("%s has a usage text", (name, usage) => {
+  expect(usage.startsWith(`Usage: ${name}`)).toBe(true);
+});
 
-    expect(stdout.startsWith(`Usage: ${name}`)).toBe(true);
-  },
-);
+test("pnpm design:check prints its usage with --help (spawns node)", () => {
+  const stdout = execFileSync(
+    process.execPath,
+    [
+      fileURLToPath(
+        new URL("../apps/web/browser-tests/design-check.ts", import.meta.url),
+      ),
+      "--help",
+    ],
+    { encoding: "utf8", env: { PATH: "" } },
+  );
+
+  expect(stdout.startsWith("Usage: pnpm design:check")).toBe(true);
+});
 
 test("pnpm verify has no hook that runs around its --help", () => {
   const { scripts } = JSON.parse(

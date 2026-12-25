@@ -5,7 +5,7 @@ import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { repo, setStatus } from "./lib/project.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 
-const usage = `Usage: pnpm issue:start <issue number or URL>
+export const usage = `Usage: pnpm issue:start <issue number or URL>
 
 Starts work on a Bloom issue. Refuses a closed issue or one with an open blocker. Otherwise sets
 the issue's Bloom Project Status to In Progress, adding it to the Project first, saves the body's

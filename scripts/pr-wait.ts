@@ -3,7 +3,7 @@ import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { failedJobLog, logExcerpt } from "./lib/job-log.ts";
 import { type Process, type Runner, systemRunner } from "./lib/runner.ts";
 
-const usage = `Usage: pnpm pr:wait [pr number|url|branch] [--timeout <seconds>]
+export const usage = `Usage: pnpm pr:wait [pr number|url|branch] [--timeout <seconds>]
 
 Waits for every check on the local HEAD of a pull request, then prints one JSON line:
 { result, url, head, mergeState, ... } where result is passed, failed (with each failing check and

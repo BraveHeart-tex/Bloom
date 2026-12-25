@@ -18,7 +18,7 @@ import { databaseId, issueNumber, normalized } from "./lib/issue.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 import { lintParent, lintTicket } from "./ticket-lint.ts";
 
-const usage = `Usage: pnpm issue:create --title <title> --body-file <path> --priority <Urgent|High|Medium|Low>
+export const usage = `Usage: pnpm issue:create --title <title> --body-file <path> --priority <Urgent|High|Medium|Low>
          [--state <triage label>] [--category <bug|enhancement>]
          [--parent <n>] [--blocked-by <n,n>] [--resume <n>] [--parent-ticket]
 

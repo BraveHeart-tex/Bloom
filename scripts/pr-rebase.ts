@@ -14,7 +14,7 @@ import { evidenceRange } from "./lib/evidence.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 import { withHeadCommit } from "./pr-evidence-head.ts";
 
-const usage = `Usage: pnpm pr:rebase <pr number|url|branch> [--guardrails-approved <sha>]
+export const usage = `Usage: pnpm pr:rebase <pr number|url|branch> [--guardrails-approved <sha>]
 
 Rebases an open PR's branch on origin/main and updates the PR. It works in the worktree that has the
 branch checked out or is rebasing it, or checks the branch out into .claude/worktrees/pr-<n>. It

@@ -3,7 +3,7 @@ import { parseArgs } from "node:util";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 
-const usage = `Usage: pnpm evidence:post <issue> [--from <file>] [fields] [--gate <G> --item <n>]
+export const usage = `Usage: pnpm evidence:post <issue> [--from <file>] [fields] [--gate <G> --item <n>]
 
 Posts an evidence entry on <issue> in the docs/agents/evidence.md format and prints its URL.
 

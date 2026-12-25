@@ -7,7 +7,7 @@ import type { Seed, StepSeeds } from "./lib/seeds.ts";
 import { registry } from "./seeds/index.ts";
 import { fullSteps } from "./verify.ts";
 
-const usage = `Usage: pnpm verify:seeds [--step <step>]
+export const usage = `Usage: pnpm verify:seeds [--step <step>]
 
 Proves that each \`pnpm verify\` step fails on a seeded violation. Refuses a dirty working tree.
 For each registered seed it applies the change, runs \`pnpm verify\`, checks that the seed's step

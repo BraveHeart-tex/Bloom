@@ -14,7 +14,7 @@ import {
 import { repo } from "./lib/project.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 
-const usage = `Usage: pnpm pr:context <pr number|url|branch>
+export const usage = `Usage: pnpm pr:context <pr number|url|branch>
        pnpm pr:context <pr number|url|branch> --diff [path...]
 
 Prints what a pull request review reads first: the PR's title, state, head commit and check

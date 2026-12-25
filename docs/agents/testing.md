@@ -23,7 +23,8 @@ installed-iPhone behavior. The seams and the test quality bar are in the
 | browser | `apps/web/browser-tests/*.spec.ts` | Playwright WebKit | `pnpm test:browser` |
 
 Integration tests read `apps/web/dist`, and `scripts/artifact-hash.test.ts` hashes both built
-apps, so run `pnpm build` first. `pnpm verify` runs every tier.
+apps, so run `pnpm build` first. `pnpm verify` runs every tier. Only the artifact hash test is left
+out of pull request runs in CI ([the artifact](../deployment.md#the-artifact)).
 
 ## Component tests
 

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { browserLimits } from "./lib/test-budget.ts";
 
-const usage = `Usage: pnpm test:browser:median
+export const usage = `Usage: pnpm test:browser:median
 
 Runs \`pnpm test:browser\` five times and fails when a test's median time is over the browser test
 limit (docs/agents/testing.md), naming the test, its median and the limit. Stops at the first run
