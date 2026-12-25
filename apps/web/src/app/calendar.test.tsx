@@ -377,25 +377,6 @@ test.each<{
     title: "December 23 is in the future",
     detail: "Nothing was saved. Choose today or an earlier day.",
   },
-  {
-    refused: "a first day in a recorded period",
-    taps: [/^First day/, "Monday, December 7"],
-    marked: "First dayDecember 7!",
-    title: "December 7 is in your period from December 4 to 8",
-    detail: "Nothing was saved. Choose another day.",
-  },
-  {
-    refused: "a last day past a later period",
-    taps: [
-      /^First day/,
-      "Tuesday, December 1",
-      /^Last day/,
-      "Thursday, December 10",
-    ],
-    marked: "Last dayDecember 10!",
-    title: "This overlaps your period that started December 4",
-    detail: "Nothing was saved. Choose a day before December 4.",
-  },
 ])(
   "$refused is refused with its reason and changes nothing",
   async ({ taps, marked, title, detail }) => {
@@ -553,13 +534,6 @@ test.each<{
     title: "December 24 is in the future",
     detail: "Nothing was saved. Choose today or an earlier day.",
   },
-  {
-    refused: "a last day moved into a later period",
-    taps: ["Wednesday, December 16"],
-    marked: "Last dayDecember 16!",
-    title: "This overlaps your period that started December 15",
-    detail: "Nothing was saved. Choose a day before December 15.",
-  },
 ])(
   "a correction with $refused is refused and changes nothing",
   async ({ taps, marked, title, detail }) => {
@@ -652,3 +626,148 @@ test.each([
     expect(await view.recorded()).toEqual(after);
   },
 );
+
+const overlap = () =>
+  screen.getByRole("dialog", { name: "These dates overlap" });
+const overlapRows = () =>
+  within(overlap())
+    .getAllByRole("listitem")
+    .map(({ textContent }) => textContent);
+const onTop =
+  (view: Awaited<ReturnType<typeof renderCalendar>>) =>
+  async (...names: (string | RegExp)[]) => {
+    for (const name of names) {
+      const sheets = screen.getAllByRole("dialog");
+      await view.user.click(
+        within(sheets.at(-1) ?? document.body).getByRole("button", { name }),
+      );
+    }
+  };
+const enterDecember6To9 = [
+  "Record period",
+  /^First day/,
+  "Sunday, December 6",
+  /^Last day/,
+  "Wednesday, December 9",
+  "Save period",
+];
+
+async function openOverlap() {
+  const view = await renderCalendar(december);
+  await view.tap("Wednesday, December 9");
+  const choose = onTop(view);
+  await choose(...enterDecember6To9);
+  await screen.findByRole("dialog", { name: "These dates overlap" });
+  return { ...view, choose };
+}
+
+test("entered dates that overlap a recorded period open a dialog with both and change nothing", async () => {
+  const view = await openOverlap();
+
+  expect(overlapRows()).toEqual([
+    "New entryDecember 6 to 9Edit",
+    "Already recordedDecember 4 to 8Edit",
+  ]);
+  expect(overlap().textContent).toContain(
+    "Nothing was saved. Edit one of these periods to fix it.",
+  );
+  expect(document.activeElement).toBe(overlap());
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(await view.recorded()).toEqual([december]);
+  await view.expectAccessible();
+});
+
+test("a correction that overlaps two recorded periods is named Changed dates and lists each", async () => {
+  const later: PeriodDates = ["2026-12-12", "2026-12-14"];
+  const open: PeriodDates = ["2026-12-19"];
+  const view = await renderCalendar(december, later, open);
+  await view.tap("Saturday, December 5, period");
+  await onTop(view)("Edit", "Sunday, December 20", "Save period");
+  await screen.findByRole("dialog", { name: "These dates overlap" });
+
+  expect(overlapRows()).toEqual([
+    "Changed datesDecember 4 to 20Edit",
+    "Already recordedDecember 12 to 14Edit",
+    "Already recordedStarted December 19Edit",
+  ]);
+  expect(await view.recorded()).toEqual([
+    december,
+    later,
+    ["2026-12-19", undefined],
+  ]);
+});
+
+test("Edit on the entered dates returns to the sheet with them", async () => {
+  const view = await openOverlap();
+  await view.choose("Edit December 6 to 9");
+
+  expect(sheet()).not.toBeNull();
+  expect(document.activeElement).toBe(sheet());
+  expect(dates()).toEqual(["First dayDecember 6", "Last dayDecember 9"]);
+  expect(await view.recorded()).toEqual([december]);
+});
+
+test("Cancel in the overlap dialog saves nothing and returns to Record period", async () => {
+  const view = await openOverlap();
+  await view.choose("Cancel");
+
+  expect(
+    screen.queryByRole("dialog", { name: "These dates overlap" }),
+  ).toBeNull();
+  expect(document.activeElement?.textContent).toBe("Record period");
+  expect(screen.getByRole("status").textContent).toBe("");
+  expect(await view.recorded()).toEqual([december]);
+});
+
+test("deleting the overlapped period brings the unsaved dates back, ready to save", async () => {
+  const view = await openOverlap();
+  await view.choose("Edit December 4 to 8", "Delete period", "Delete period");
+  await screen.findByRole("dialog", { name: "Record period" });
+
+  expect(screen.getByRole("status").textContent).toBe("Period deleted");
+  expect(dates()).toEqual(["First dayDecember 6", "Last dayDecember 9"]);
+  expect(await view.recorded()).toEqual([]);
+  await view.choose("Save period");
+  expect(await screen.findByText("Dec 6 to 9")).toBeDefined();
+  expect(await view.recorded()).toEqual([["2026-12-06", "2026-12-09"]]);
+});
+
+test("a correction left for the period it overlaps comes back when that one overlaps it in turn", async () => {
+  const view = await renderCalendar(december, ["2026-12-12", "2026-12-14"]);
+  await view.tap("Saturday, December 5, period");
+  const choose = onTop(view);
+  await choose("Edit", "Sunday, December 13", "Save period");
+  await screen.findByRole("dialog", { name: "These dates overlap" });
+  await choose(
+    "Edit December 12 to 14",
+    /^First day/,
+    "Tuesday, December 8",
+    "Save period",
+  );
+  await screen.findByRole("dialog", { name: "These dates overlap" });
+  await choose("Edit December 4 to 8");
+  expect(dates()).toEqual(["First dayDecember 4", "Last dayDecember 13"]);
+
+  await choose("Monday, December 7", "Save period");
+  await screen.findByRole("button", { name: /^Last day ?December 14$/ });
+  await choose("Save period");
+  await screen.findByRole("button", { name: "Done" });
+  expect(await view.recorded()).toEqual([
+    ["2026-12-04", "2026-12-07"],
+    ["2026-12-08", "2026-12-14"],
+  ]);
+});
+
+test.each([
+  { last: "Tuesday, December 15", labels: "345678910111213141516" },
+  { last: "Wednesday, December 16", labels: "317" },
+])("a timeline up to $last labels $labels", async ({ last, labels }) => {
+  const view = await renderCalendar(december);
+  await view.tap("Wednesday, December 9");
+  const choose = onTop(view);
+  await choose("Record period", /^First day/, "Sunday, December 6");
+  await choose(/^Last day/, last, "Save period");
+  await screen.findByRole("dialog", { name: "These dates overlap" });
+
+  expect(overlap().textContent).toContain(`fix it.${labels}New entry`);
+});

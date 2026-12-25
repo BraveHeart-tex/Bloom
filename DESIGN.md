@@ -106,7 +106,7 @@ The larger the surface, the rounder its corners.
 | `rounded-xl`   | Logging tiles, Settings groups, panels inside a dialog sheet      | 85·A-Day-saved, 85·A-Settings, 85·A-Dialog-delete |
 | `rounded-lg`   | Protection method tiles, the track of a segmented control         | 85·A-Encounter                                    |
 | `rounded-md`   | The icon square on a logging tile                                 | 85·A-Today-3-window                               |
-| `rounded-sm`   | The icon square in a Settings row                                 | 85·A-Settings                                     |
+| `rounded-sm`   | The icon square in a Settings row, the box around an overlap      | 85·A-Settings, 343·A-Overlap-1-two-periods        |
 
 ### Shadow
 

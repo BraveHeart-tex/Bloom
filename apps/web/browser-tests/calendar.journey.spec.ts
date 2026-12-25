@@ -154,3 +154,68 @@ test("a period corrected and then deleted from its day keeps the keyboard focus 
   await done.tap();
   await expect(recorded).toHaveCount(0);
 });
+
+test("an overlap keeps the keyboard inside its dialog, and the unsaved dates come back once the recorded period is edited", async ({
+  page,
+  seed,
+  focusByKeyboard,
+  checkPage,
+  expectKeyboardInside,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed(async (account) => [
+    await account.recordPeriodStart({ start: "2026-12-04", end: "2026-12-08" }),
+  ]);
+  await page.goto("/calendar");
+  const detail = page.getByRole("dialog", { name: "Wednesday, Dec 9" });
+  const sheet = page.getByRole("dialog", { name: "Record period" });
+  const overlap = page.getByRole("dialog", { name: "These dates overlap" });
+  const recorded = page.getByRole("dialog", { name: "Edit period" });
+  const record = detail.getByRole("button", { name: "Record period" });
+  const save = sheet.getByRole("button", { name: "Save period" });
+  const enterDates = async () => {
+    await sheet.getByRole("button", { name: /^First day/ }).tap();
+    await sheet.getByRole("button", { name: "Sunday, December 6" }).tap();
+    await sheet.getByRole("button", { name: /^Last day/ }).tap();
+    await sheet.getByRole("button", { name: "Wednesday, December 9" }).tap();
+  };
+
+  await page.getByRole("button", { name: "Wednesday, December 9" }).tap();
+  await record.tap();
+  await enterDates();
+  await focusByKeyboard(save);
+  await page.keyboard.press("Enter");
+  await expect(overlap).toBeFocused();
+  await expectKeyboardInside(overlap);
+  await checkPage();
+  await page.keyboard.press("Escape");
+  await expect(overlap).toBeHidden();
+  await expect(record).toBeFocused();
+
+  await record.tap();
+  await enterDates();
+  await save.tap();
+  await overlap.getByRole("button", { name: "Edit December 4 to 8" }).tap();
+  await expect(recorded).toBeFocused();
+  await recorded.getByRole("button", { name: "Saturday, December 5" }).tap();
+  await recorded.getByRole("button", { name: "Save period" }).tap();
+  await expect(sheet).toBeFocused();
+  await expect(detail.locator("[role=status]")).toHaveText("Saved");
+  await expect(
+    sheet.getByRole("group", { name: "Period dates" }).getByRole("button"),
+  ).toHaveText([/December 6$/, /December 9$/]);
+  await save.tap();
+  await expect(detail.getByText("Dec 6 to 9", { exact: true })).toBeVisible();
+  await expect(detail.getByRole("button", { name: "Done" })).toBeFocused();
+
+  await page.reload();
+  await expect(page.getByRole("button", { name: /, period$/ })).toHaveText([
+    / 4,/,
+    / 5,/,
+    / 6,/,
+    / 7,/,
+    / 8,/,
+    / 9,/,
+  ]);
+});

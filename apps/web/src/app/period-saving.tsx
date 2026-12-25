@@ -7,6 +7,7 @@ import type { CommandResult } from "../local";
 import { dateRange, monthDay } from "./dates.ts";
 
 type Refusal = Exclude<CommandResult<unknown>, { kind: "committed" }>;
+type Overlap = Extract<Refusal, { reason: "overlap" }>;
 
 export type DateField = "start" | "end";
 
@@ -54,7 +55,6 @@ export function problemWith(
       const { start: from, end: to = from } = period;
       const isLater = start < from;
       return {
-        field: isLater ? "end" : "start",
         title:
           isLater || from === to
             ? `This overlaps your period that started ${monthDay(from)}`
@@ -94,11 +94,13 @@ export function usePeriodSave({
   explain,
   onSaved,
   onRefused,
+  onOverlap,
 }: {
   readonly command: () => Promise<CommandResult<unknown>>;
   readonly explain: (refusal: Refusal) => Problem;
   readonly onSaved: () => void;
   readonly onRefused?: (problem: Problem) => void;
+  readonly onOverlap?: (periods: Overlap["periods"]) => void;
 }) {
   const [problem, setProblem] = useState<Problem>();
   const [attempt, setAttempt] = useState(0);
@@ -116,6 +118,12 @@ export function usePeriodSave({
       isSaving.current = false;
       if (result.kind === "committed") {
         onSaved();
+      } else if (
+        onOverlap &&
+        result.kind === "conflict" &&
+        result.reason === "overlap"
+      ) {
+        onOverlap(result.periods);
       } else {
         const refused = explain(result);
         setProblem(refused);
