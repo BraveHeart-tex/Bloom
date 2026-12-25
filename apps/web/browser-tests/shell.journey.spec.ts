@@ -137,6 +137,22 @@ test("the shell keeps clear of the installed app's insets and sits at the Safari
   expect(await spacing()).toEqual({ aboveSettings: 66, belowTabBar: 24 });
 });
 
+test("on a desktop window, the page and its sheet share one centered column", async ({
+  page,
+  seed,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await seed();
+  await page.goto("/");
+  await page.getByRole("button", { name: "Record period" }).tap();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toBeVisible();
+
+  const column = { x: 384, width: 672 };
+  expect(await page.locator("#root > div").boundingBox()).toMatchObject(column);
+  expect(await sheet.boundingBox()).toMatchObject(column);
+});
+
 test("the current tab differs from the same tab when not current in grayscale", async ({
   page,
   seed,
