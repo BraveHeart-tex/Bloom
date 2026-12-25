@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import {
@@ -182,20 +182,38 @@ async function saveSheet(
   images: Readonly<Record<"Frame" | "App", Buffer>>,
   path: string,
 ) {
-  const page = await browser.newPage({
-    viewport: { width: 2 * viewport.width + 72, height: viewport.height + 88 },
-    deviceScaleFactor: 1,
-    isMobile: false,
-  });
+  const page = await browser.newPage();
   try {
-    const figures = Object.entries(images).map(
-      ([name, png]) =>
-        `<figure><figcaption>${name} · ${id}</figcaption><img alt="" width="${String(viewport.width)}" height="${String(viewport.height)}" src="data:image/png;base64,${png.toString("base64")}"></figure>`,
+    const sheet = await page.evaluate(
+      async ({ figures, width, height }) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 2 * width + 72;
+        canvas.height = height + 88;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("no canvas to draw the sheet on");
+        context.fillStyle = "#888";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.fillStyle = "#fff";
+        context.font = "14px sans-serif";
+        for (const [index, { caption, png }] of figures.entries()) {
+          const image = new Image();
+          image.src = `data:image/png;base64,${png}`;
+          await image.decode();
+          const left = 24 + index * (width + 24);
+          context.fillText(caption, left, 38);
+          context.drawImage(image, left, 64, width, height);
+        }
+        return canvas.toDataURL("image/png").replace(/^.*,/, "");
+      },
+      {
+        ...viewport,
+        figures: Object.entries(images).map(([name, png]) => ({
+          caption: `${name} · ${id}`,
+          png: png.toString("base64"),
+        })),
+      },
     );
-    await page.setContent(
-      `<!doctype html><style>body{margin:24px;display:flex;gap:24px;background:#888}figure{margin:0}figcaption{height:40px;font:14px/20px sans-serif;color:#fff}img{display:block}</style>${figures.join("")}`,
-    );
-    await page.screenshot({ path });
+    writeFileSync(path, Buffer.from(sheet, "base64"));
   } finally {
     await page.close();
   }
