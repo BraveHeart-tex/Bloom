@@ -259,6 +259,8 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
 - **Spacing:** use the shared classes in `class-names.ts` for the page, header and content.
   Leave more space between sections than between a heading and its content.
   (85·A-Day-saved, 85·A-Settings)
+- **Wide windows:** pages, access screens and sheets stay in one centered `max-w-2xl` column on
+  `background`. There is no separate desktop layout. (product owner, 2026-12-25)
 - **Safe areas:** use the inset and gap properties in `app.css`, never a fixed offset. The app
   does not draw the status bar that the frames show. (85·A-Today-3-window,
   [approval entry](https://github.com/BraveHeart-tex/Bloom/issues/85#issuecomment-7947049957))
