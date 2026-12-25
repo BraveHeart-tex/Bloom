@@ -547,6 +547,13 @@ test.each<{
     detail: "Nothing was saved. Choose today or an earlier day.",
   },
   {
+    refused: "a first day moved after today",
+    taps: [/^First day/, "Thursday, December 24"],
+    marked: "First dayDecember 24!",
+    title: "December 24 is in the future",
+    detail: "Nothing was saved. Choose today or an earlier day.",
+  },
+  {
     refused: "a last day moved into a later period",
     taps: ["Wednesday, December 16"],
     marked: "Last dayDecember 16!",
