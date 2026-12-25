@@ -43,11 +43,14 @@ Read these only when their condition holds:
 4. **Wait for the PR's checks** with one background `pnpm pr:wait <n>` from the PR's branch
    and act on its `result` ([handoff](#handoff) step 4).
 
-5. **After the merge**, the queue's squash commit runs `verify` and `commit-metadata` on
-   `main`. Find them with
-   `gh run list --workflow verify --commit "$sha" --json databaseId,conclusion`. A newer merge
-   cancels an older commit's in-progress `verify` run; rerun a cancelled run with
-   `gh run rerun <run>` before finishing its issue. A red run on `main` is fixed forward first,
+5. **After the merge**, the queue's squash commit runs `deploy` and `commit-metadata` on
+   `main`. The commit's one full verify is the `verify / Full verify` job inside `deploy`
+   ([pipeline](../deployment.md#pipeline)). Find the run with
+   `gh run list --workflow deploy.yml --commit "$sha" --json databaseId` and read the job with
+   `gh run view <run> --json jobs`: a failed deploy after it is not a failed verify. A newer merge
+   that deploys cancels an older commit's in-progress verify; rerun a cancelled run with
+   `gh run rerun <run>` before finishing its issue. The rerun's deploy is refused as superseded,
+   and its verify still counts. A red verify on `main` is fixed forward first,
    with a new PR. History on `main` is never rewritten, and no push skips hooks with
    `--no-verify`. A PR branch is the exception that a rebase rewrites: `pnpm pr:rebase` pushes it
    with a lease on the PR's last head, after a green `pnpm verify` on the rebased tree.
@@ -117,7 +120,8 @@ the description and the title, and its `Merge check` job passes only when that c
 `verify` run for the PR's exact head both succeeded, with exactly one successful
 `Verify mode: <mode>` job, every job of that mode succeeded and the other mode's job skipped
 (`pnpm merge:check`). A missing, failed or contradictory mode fails it, so skipped jobs alone
-never pass. Editing the title or description reruns only `commit-metadata`, never `verify`.
+never pass. Editing the title or description reruns only `commit-metadata`, never `verify`, and
+an edit after the PR is merged or closed skips both `commit-metadata` jobs.
 `Merge check` reads the runs and their jobs with the default token's `actions: read` and fails
 when no `verify` run appears within 10 minutes or one has not finished after 40.
 
@@ -132,7 +136,7 @@ the queue's gate nor publishes a skipped `Merge check`.
 
 Evidence is an issue comment, never a file in the repository: format, gate links and the
 content rule are in [evidence](evidence.md). Closeout records the merged commit and the PR's
-exact-head `verify` run, and `pnpm issue:finish` records a commit's `verify` run on `main` for
+exact-head `verify` run, and `pnpm issue:finish` records a commit's verify job on `main` for
 work with no PR; post further entries with `pnpm evidence:post`, adding `--gate <G> --item <n>`
 when a check counts toward a validation gate. Record a failed or blocked check explicitly: it
 keeps the work open.

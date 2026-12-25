@@ -13,8 +13,8 @@ job publishes it:
   covers the Markdown under `docs/` and `.agents/` and at the root.
 - **Full mode** runs `pnpm verify` unchanged, in the `Full verify` job, for everything else: a
   rename, copy, delete, type or mode change, any other path, an empty or unreadable diff, a git
-  failure, and every run that is not a `pull_request`, so every push to `main` verifies in
-  full, and so does the `deploy` workflow's call of `verify.yml`
+  failure, and every run that is not a `pull_request`. Every push to `main` therefore verifies in
+  full, once, through the `deploy` workflow's call of `verify.yml`
   ([deployment](../deployment.md#pipeline)).
 
 `pnpm verify:markdown` runs the `Markdown checks` steps locally and records a Markdown pass for the

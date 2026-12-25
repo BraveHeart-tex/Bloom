@@ -2,12 +2,10 @@ name: verify
 
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_call:
     inputs:
       artifact:
-        description: Upload the built Worker and static assets as the deploy artifact
+        description: Upload the built Worker and static assets as the deploy artifact, for a push that deploys
         type: boolean
         required: true
     outputs:
@@ -18,10 +16,10 @@ on:
 permissions:
   contents: read
 
-# A deploy's call (`inputs.artifact`) runs in its own group, so it never cancels or is cancelled
-# by the push run on the same ref; the deploy workflow owns cancellation of its call.
+# A newer push to a pull request cancels the older head's run. deploy.yml calls this workflow for
+# every push to main, each in its own group here, because deploy.yml owns cancellation of its call.
 concurrency:
-  group: verify-${{ inputs.artifact && format('call-{0}', github.run_id) || github.ref }}
+  group: verify-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 # Markdown mode (docs/agents/verify-modes.md): `pnpm verify:mode` selects

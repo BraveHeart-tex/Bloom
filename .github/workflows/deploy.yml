@@ -7,8 +7,9 @@ on:
 permissions:
   contents: read
 
-# docs/deployment.md: a merge to main verifies in full through a call to verify.yml, which uploads
-# the built artifact, then deploys that artifact to bloom-dev. Production is promote.yml.
+# docs/deployment.md: every push to main verifies in full, once, through this call to verify.yml.
+# A push that deploys also uploads the built artifact and deploys it to bloom-dev. Production is
+# promote.yml. scripts/lib/project.ts names the `verify / Full verify` job; change both together.
 jobs:
   select:
     name: Select deploy
@@ -30,22 +31,26 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: node scripts/deploy-guard.ts push "$BEFORE" "$GITHUB_SHA"
 
-  # A newer push cancels this call; the lock is on this job, so it never reaches a running deploy.
+  # Runs even when `select` fails, so no push goes unverified. A newer push that deploys cancels an
+  # older one's call, because it carries the older changes. A push that does not deploy, or a rerun,
+  # has its own group: cancelling a deploying push would leave its changes off bloom-dev. The lock is
+  # on this job, so it never reaches a running deploy.
   verify:
     needs: select
-    if: needs.select.outputs.deploy == 'true'
+    if: ${{ !cancelled() }}
     concurrency:
-      group: deploy-verify-${{ github.ref }}
+      group: deploy-verify-${{ needs.select.outputs.deploy == 'true' && github.run_attempt == 1 && github.ref || github.run_id }}
       cancel-in-progress: true
     uses: $/.github/workflows/verify.yml
     with:
-      artifact: true
+      artifact: ${{ needs.select.outputs.deploy == 'true' }}
 
   # One lock per environment: GitHub may replace a pending deploy but never cancels the running
   # one, and the guard rejects a superseded commit before any change.
   development:
     name: Deploy to bloom-dev
-    needs: verify
+    needs: [select, verify]
+    if: needs.select.outputs.deploy == 'true'
     concurrency:
       group: deploy-development
       cancel-in-progress: false

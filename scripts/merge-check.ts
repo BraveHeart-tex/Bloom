@@ -1,9 +1,10 @@
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
+import { type Clock, systemClock } from "./lib/clock.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 
 export const MISSING_AFTER = 10 * 60_000;
 export const TIMEOUT = 40 * 60_000;
-const POLL = 15_000;
+export const POLL = 15_000;
 const METADATA_JOB = "commit-metadata";
 export const MODE_PROOF = "Verify mode: ";
 export const MODE_JOBS = {
@@ -194,7 +195,7 @@ export function judgeMergeCheck({
 
 interface Deps {
   runner: Runner;
-  clock: { now(): number; sleep(ms: number): Promise<void> };
+  clock: Clock;
   progress: (line: string) => void;
 }
 
@@ -262,13 +263,7 @@ if (import.meta.main) {
   await runCli(usage, () =>
     runMergeCheck(process.env, {
       runner: systemRunner,
-      clock: {
-        now: () => Date.now(),
-        sleep: (ms) =>
-          new Promise((resolve) => {
-            setTimeout(resolve, ms);
-          }),
-      },
+      clock: systemClock,
       progress: (line) => {
         console.log(line);
       },

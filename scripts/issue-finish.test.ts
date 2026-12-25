@@ -1,9 +1,12 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { finishIssue } from "./issue-finish.ts";
+import { MAIN_VERIFY } from "./lib/project.ts";
 import { fakeRunner } from "./test-support/fake-runner.ts";
 
 const sha = "0123456789abcdef0123456789abcdef01234567";
 const runUrl = "https://github.com/BraveHeart-tex/Bloom/actions/runs/9001";
+const jobUrl = `${runUrl}/job/7`;
 const issueUrl = "https://github.com/BraveHeart-tex/Bloom/issues/76";
 const today = new Date(2026, 11, 21);
 
@@ -33,6 +36,24 @@ interface Comment {
   body: string;
 }
 
+const deployRun = (status: string) => ({
+  databaseId: 9001,
+  status,
+  url: runUrl,
+});
+const verifyJob = (status: string, conclusion: string) => ({
+  name: "verify / Full verify",
+  status,
+  conclusion,
+  url: jobUrl,
+});
+const deployJob = (conclusion: string) => ({
+  name: "Deploy to bloom-dev",
+  status: "completed",
+  conclusion,
+  url: `${runUrl}/job/8`,
+});
+
 function github(
   overrides: {
     number?: number;
@@ -41,6 +62,7 @@ function github(
     comments?: Comment[];
     onMain?: boolean;
     runs?: object[];
+    jobs?: object[];
     fail?: string;
   } = {},
 ) {
@@ -53,14 +75,8 @@ function github(
     body: overrides.body ?? body,
     comments: overrides.comments ?? [],
   };
-  const runs = overrides.runs ?? [
-    {
-      databaseId: 9001,
-      status: "completed",
-      conclusion: "success",
-      url: runUrl,
-    },
-  ];
+  const runs = overrides.runs ?? [deployRun("completed")];
+  const jobs = overrides.jobs ?? [verifyJob("completed", "success")];
   const failing = (step: string) =>
     overrides.fail === step
       ? new Error(`gh ${step} failed: HTTP 502`)
@@ -76,6 +92,7 @@ function github(
         : "",
     ],
     ["gh run list", JSON.stringify(runs)],
+    ["gh run view 9001", JSON.stringify({ jobs })],
     [
       "gh issue edit",
       (call) => {
@@ -139,32 +156,27 @@ test.each([
     `No verify run on main for ${sha}: wait for CI to start, then re-run.`,
   ],
   [
-    "a failed verify run",
-    {
-      runs: [
-        {
-          databaseId: 9001,
-          status: "completed",
-          conclusion: "failure",
-          url: runUrl,
-        },
-      ],
-    },
-    `The verify run for ${sha} ended failure: ${runUrl}. Fix main first.`,
+    "a failed verify job",
+    { jobs: [verifyJob("completed", "failure"), deployJob("skipped")] },
+    `The verify run for ${sha} ended failure: ${jobUrl}. Fix main first.`,
   ],
   [
-    "a verify run still in progress",
+    "a verify job still in progress",
     {
-      runs: [
-        {
-          databaseId: 9001,
-          status: "in_progress",
-          conclusion: "",
-          url: runUrl,
-        },
-      ],
+      runs: [deployRun("in_progress")],
+      jobs: [verifyJob("in_progress", "")],
     },
-    `The verify run for ${sha} is still in_progress: ${runUrl}. Re-run when it is green.`,
+    `The verify run for ${sha} is still in_progress: ${jobUrl}. Re-run when it is green.`,
+  ],
+  [
+    "a run that has not reached its verify job",
+    { runs: [deployRun("queued")], jobs: [] },
+    `The verify run for ${sha} is still queued: ${runUrl}. Re-run when it is green.`,
+  ],
+  [
+    "a finished run with no verify job",
+    { jobs: [deployJob("success")] },
+    `The verify run for ${sha} ended without a verify job: ${runUrl}. Fix main first.`,
   ],
 ])("refuses %s and writes nothing", (_, overrides, message) => {
   const fake = github(overrides);
@@ -209,7 +221,7 @@ test("ticks the criteria, posts one entry naming the commit and CI run, and clos
   expect(JSON.parse(outcome.stdout ?? "")).toEqual({
     issue: issueUrl,
     commit: sha,
-    ci: runUrl,
+    ci: jobUrl,
     criteria: 2,
     comment: `${issueUrl}#issuecomment-1`,
     state: "CLOSED",
@@ -231,7 +243,7 @@ test("ticks the criteria, posts one entry naming the commit and CI run, and clos
       "- Expected: verify passes",
       "- Observed: verify passed",
       "- Result: pass",
-      `- Artifacts: verify run ${runUrl}`,
+      `- Artifacts: verify run ${jobUrl}`,
       "",
       `<!-- issue:finish ${sha} -->`,
       "",
@@ -240,7 +252,45 @@ test("ticks the criteria, posts one entry naming the commit and CI run, and clos
   expect(fake.issue.state).toBe("CLOSED");
   expect(
     fake.calls.find((call) => call.line.startsWith("gh run list"))?.line,
-  ).toContain(`--workflow verify --branch main --commit ${sha}`);
+  ).toContain(
+    `--workflow deploy.yml --branch main --event push --commit ${sha}`,
+  );
+});
+
+test.each([
+  ["failed", [deployRun("completed")], [deployJob("failure")]],
+  ["is still running", [deployRun("in_progress")], []],
+])(
+  "finishes on a green verify job when the deploy %s",
+  (_, runs, otherJobs) => {
+    const fake = github({
+      runs,
+      jobs: [verifyJob("completed", "success"), ...otherJobs],
+    });
+
+    const outcome = run(["76", "--evidence", "entry.md"], fake);
+
+    expect(outcome.status).toBe(0);
+    expect(JSON.parse(outcome.stdout ?? "")).toMatchObject({ ci: jobUrl });
+  },
+);
+
+test("reads the job that deploy.yml's call of verify.yml creates on every push", () => {
+  const workflow = (name: string) =>
+    readFileSync(
+      new URL(`../.github/workflows/${name}`, import.meta.url),
+      "utf8",
+    );
+  const [caller, job = ""] = MAIN_VERIFY.job.split(" / ");
+  const call = workflow(MAIN_VERIFY.workflow)
+    .split(/^ {2}(?=\w+:$)/m)
+    .find((block) => block.startsWith(`${caller ?? ""}:`));
+
+  expect(call).toContain("uses: $/.github/workflows/verify.yml");
+  expect(/^ {4}if: (.+)$/m.exec(call ?? "")?.[1]).toBe("${{ !cancelled() }}");
+  expect(call).not.toMatch(/^ {4}name:/m);
+  expect(workflow("verify.yml")).toContain(`    name: ${job}\n`);
+  expect(workflow("verify.yml")).not.toMatch(/^ {2}push:/m);
 });
 
 test("checks an explicit --commit instead of HEAD", () => {

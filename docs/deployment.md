@@ -11,7 +11,7 @@ Bloom has two remote environments, development and production ([ADR 0009](adr/00
 
 ## The artifact
 
-The deploy artifact is the Worker bundle (`apps/api/dist`) and the static assets (`apps/web/dist`) that `pnpm build`, inside `pnpm verify`, produced. Its hash is `scripts/artifact-hash.sh`: SHA-256 over the sorted list of each file's SHA-256. When `deploy.yml` calls `verify.yml` with `artifact: true`, the `Full verify` job records the hash in its step summary and in `apps/artifact.sha256`, and uploads all three as the artifact `bloom-<sha>`, kept 90 days.
+The deploy artifact is the Worker bundle (`apps/api/dist`) and the static assets (`apps/web/dist`) that `pnpm build`, inside `pnpm verify`, produced. Its hash is `scripts/artifact-hash.sh`: SHA-256 over the sorted list of each file's SHA-256. When a push deploys, `deploy.yml` calls `verify.yml` with `artifact: true`, and the `Full verify` job records the hash in its step summary and in `apps/artifact.sha256`, and uploads all three as the artifact `bloom-<sha>`, kept 90 days.
 
 The hash is reproducible from the commit: every file in the artifact depends only on the source. Wrangler's dry run also writes `apps/api/dist/README.md` stamped with the build time, so the `apps/api` build deletes it. That file was never deployed. To check a recorded hash, check out its commit, run `pnpm install --frozen-lockfile && pnpm build && bash scripts/artifact-hash.sh` and compare the output with the run's step summary. `scripts/artifact-hash.test.ts` builds the Worker twice and the static assets twice, and fails if either pair differs. It runs in every local `pnpm verify` and on `main`, including the `verify` call that a deploy waits for. `vitest.config.ts` leaves it out of pull request runs, which deploy nothing.
 
@@ -19,7 +19,11 @@ A deploy downloads that artifact (GitHub checks its digest), recomputes the hash
 
 ## Pipeline
 
-**Development.** Each push to `main` runs two workflows. `verify` runs as before, and `pnpm issue:finish`, closeout and `Merge check` read only that workflow's runs. `deploy` first runs `pnpm deploy:guard push <before> <sha>`. A push whose every commit adds or edits only the Markdown that `pnpm verify:mode` allowlists ([verify modes](agents/verify-modes.md)) skips the deploy. Otherwise `deploy` calls `verify.yml` in full. That call runs in its own concurrency group, so it never cancels the push's own `verify` run, and a newer push cancels it. When the call passes, the `Deploy to bloom-dev` job deploys that run's artifact through the `development` environment.
+**Development.** Each push to `main` runs `deploy`, which owns the push's one full verify. It first runs `pnpm deploy:guard push <before> <sha>` to decide whether the push deploys: a push whose every commit adds or edits only the Markdown that `pnpm verify:mode` allowlists ([verify modes](agents/verify-modes.md)) does not. Either way, and even when that decision fails, `deploy` then calls `verify.yml` in full, as the job `verify / Full verify`. When the push deploys and the call passes, the `Deploy to bloom-dev` job deploys that run's artifact through the `development` environment.
+
+`pnpm issue:finish` and `pnpm pr:context` judge `main` by the `verify / Full verify` job alone, so a failed deploy turns the run red without counting as a failed verify. `Merge check` and closeout read only the pull request's own `verify` run.
+
+A newer push that deploys cancels an older one's verify, because it carries the older changes. A push that does not deploy neither cancels nor is cancelled, so it never keeps an earlier runtime change off `bloom-dev`. Neither does a rerun, so rerunning an older commit never stops a newer one.
 
 **Production.** A maintainer runs `promote` (Actions, Run workflow, on `main`) with the full SHA of a `main` commit that a `deploy` run already deployed to `bloom-dev`. Its `Find the bloom-dev artifact` job needs no environment. It finds the latest successful `deploy` run for that SHA whose `Deploy to bloom-dev` job succeeded, then reads the artifact's hash into its summary. The `Deploy to bloom-prod` job then waits for the `production` environment's required reviewer. After approval it downloads the same artifact from that run and deploys it. Nothing is rebuilt, so the hash in both runs' summaries and in both Worker versions' messages is the same.
 
@@ -74,7 +78,7 @@ scripts/gh.sh run list --workflow promote.yml --limit 5
 scripts/gh.sh run view <run-id> --log-failed
 ```
 
-- **verify failed** (inside `deploy`): a code failure on that commit. Diagnose it as for a `verify` run on `main`.
+- **verify failed** (`verify / Full verify`): a code failure on that commit. Nothing was deployed. Fix `main` forward.
 - **guard:** a newer runtime commit is on `main`, or history could not be read. Nothing changed. The newer commit's own `deploy` run carries its changes.
 - **preflight:** missing configuration, `DEPLOY_SETUP_CONFIRMED` not `true`, or an artifact whose hash does not match. Nothing changed.
 - **bookmark:** the token cannot read the database, or Cloudflare returned no valid bookmark. Nothing changed.

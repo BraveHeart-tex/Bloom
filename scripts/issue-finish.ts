@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { buildEntry, type EntryFields, readTemplate } from "./evidence-post.ts";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
-import { MAINTENANCE, repo } from "./lib/project.ts";
+import { MAIN_VERIFY, MAINTENANCE, repo } from "./lib/project.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 
 export const usage = `Usage: pnpm issue:finish <issue> --evidence <file> [--commit <sha>]
@@ -13,8 +13,9 @@ its commit is on main and CI is green, or with an existing evidence comment.
 
 A read-only preflight writes nothing on any refusal. It refuses a closed issue, the pinned
 maintenance issue (#84) and an issue with no Acceptance criteria boxes. With --evidence it also
-refuses a commit (default: HEAD; pass the merged squash commit) that is not on a freshly fetched origin/main, or whose verify run
-on main is missing, failed or still running.
+refuses a commit (default: HEAD; pass the merged squash commit) that is not on a freshly fetched
+origin/main, or whose verify run on main is missing, failed or still running. That run is the
+\`${MAIN_VERIFY.job}\` job of ${MAIN_VERIFY.workflow}; the deploy after it does not count.
 
 Then it ticks the Acceptance criteria, posts one evidence entry naming the commit and its verify
 run (or reuses the --existing-evidence comment) and closes the issue as completed, reading each
@@ -51,6 +52,13 @@ export interface Issue {
 }
 
 interface Run {
+  databaseId: number;
+  status: string;
+  url: string;
+}
+
+interface Job {
+  name: string;
   status: string;
   conclusion: string;
   url: string;
@@ -105,9 +113,9 @@ function pushedCommit(runner: Runner, ref: string) {
 function greenRun(runner: Runner, sha: string) {
   const runs = JSON.parse(
     runner.text("gh", [
-      ...["run", "list", "--repo", repo, "--workflow", "verify"],
-      ...["--branch", "main", "--commit", sha, "--limit", "1"],
-      ...["--json", "status,conclusion,url"],
+      ...["run", "list", "--repo", repo, "--workflow", MAIN_VERIFY.workflow],
+      ...["--branch", "main", "--event", "push", "--commit", sha],
+      ...["--limit", "1", "--json", "databaseId,status,url"],
     ]),
   ) as Run[];
   const run = runs[0];
@@ -115,17 +123,26 @@ function greenRun(runner: Runner, sha: string) {
     refuse(
       `No verify run on main for ${sha}: wait for CI to start, then re-run.`,
     );
-  if (run.status !== "completed") {
+  const { jobs } = JSON.parse(
+    runner.text("gh", [
+      ...["run", "view", String(run.databaseId), "--repo", repo],
+      ...["--json", "jobs"],
+    ]),
+  ) as { jobs: Job[] };
+  const { status, conclusion, url } = jobs.find(
+    ({ name }) => name === MAIN_VERIFY.job,
+  ) ?? { ...run, conclusion: "without a verify job" };
+  if (status !== "completed") {
     refuse(
-      `The verify run for ${sha} is still ${run.status}: ${run.url}. Re-run when it is green.`,
+      `The verify run for ${sha} is still ${status}: ${url}. Re-run when it is green.`,
     );
   }
-  if (run.conclusion !== "success") {
+  if (conclusion !== "success") {
     refuse(
-      `The verify run for ${sha} ended ${run.conclusion}: ${run.url}. Fix main first.`,
+      `The verify run for ${sha} ended ${conclusion}: ${url}. Fix main first.`,
     );
   }
-  return run.url;
+  return url;
 }
 
 function entry(fields: EntryFields, sha: string, ci: string, today: Date) {

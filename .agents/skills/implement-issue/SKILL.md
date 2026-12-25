@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Implement the GitHub issue the user passed with the invocation (a URL or `#n`). No issue
 given: ask for one. Done means the merge queue has squash-merged the work's PR into `main`, the
-merged commit's `verify` run is green, and the `closeout` workflow has closed the issue with its
+merged commit's verify on `main` is green, and the `closeout` workflow has closed the issue with its
 evidence ([ADR 0010](../../../docs/adr/0010-pr-only-integration-through-a-merge-queue.md)).
 Nothing is pushed to `main`: the ruleset rejects it.
 
@@ -126,9 +126,10 @@ Work **lean** throughout:
    Then hand off: report the PR link and each criterion's evidence. The maintainer marks it
    ready and the queue merges it.
    _Done when_ the PR is merged and its squash commit's SHA is saved to
-   `/tmp/bloom-issue-<n>/sha`, and that commit's `verify` and `commit-metadata` runs on `main`
-   are green; rerun a `verify` run a newer merge cancelled with `gh run rerun <run>`. A red run
-   on `main` is fixed forward first, with a new PR.
+   `/tmp/bloom-issue-<n>/sha`, and on `main` that commit's `verify / Full verify` job, inside its
+   `deploy` run, and its `commit-metadata` run are green; rerun a `deploy` run whose verify a newer
+   merge cancelled with `gh run rerun <run>`. A red verify on `main` is fixed forward first, with a
+   new PR.
 
 10. **Finish.** The `closeout` workflow closes the issue on merge
     ([closing](../../../docs/agents/tickets.md#closing)): check its run with

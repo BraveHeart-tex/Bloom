@@ -6,7 +6,7 @@ import {
   logExcerpt,
   namedFailures,
 } from "./job-log.ts";
-import { repo } from "./project.ts";
+import { MAIN_VERIFY, repo } from "./project.ts";
 import type { Runner } from "./runner.ts";
 
 export interface VerifyCheck {
@@ -46,12 +46,16 @@ function failedRun(checks: readonly VerifyCheck[]) {
     : undefined;
 }
 
-function failedJobs(run: number, runner: Runner) {
+function readJobs(run: number, runner: Runner) {
   const { jobs } = JSON.parse(
     runner.text("gh", [
       ...["run", "view", String(run), "--repo", repo, "--json", "jobs"],
     ]),
   ) as { jobs: Job[] };
+  return jobs;
+}
+
+function failuresOf(jobs: readonly Job[], runner: Runner) {
   return jobs.filter(hasFailed).map(({ name, databaseId, steps = [] }) => {
     const log = failedJobLog(runner, repo, databaseId);
     return {
@@ -63,22 +67,34 @@ function failedJobs(run: number, runner: Runner) {
   });
 }
 
+function latestOnMain(runner: Runner) {
+  const runs = JSON.parse(
+    runner.text("gh", [
+      ...["run", "list", "--workflow", MAIN_VERIFY.workflow, "--repo", repo],
+      ...["--branch", "main", "--event", "push", "--status", "completed"],
+      ...["--limit", "20", "--json", "databaseId,conclusion,url"],
+    ]),
+  ) as MainRun[];
+  for (const { databaseId, conclusion, url } of runs) {
+    if (conclusion === "cancelled") continue;
+    const verify = readJobs(databaseId, runner).find(
+      ({ name }) => name === MAIN_VERIFY.job,
+    );
+    if (verify && (verify.conclusion === "success" || hasFailed(verify)))
+      return { verify, url };
+  }
+  return undefined;
+}
+
 type OnMain = (failure: Failure) => string;
 
 function compareWithMain(runner: Runner): OnMain {
   try {
-    const run = (
-      JSON.parse(
-        runner.text("gh", [
-          ...["run", "list", "--workflow", "verify.yml", "--repo", repo],
-          ...["--branch", "main", "--event", "push", "--status", "completed"],
-          ...["--limit", "20", "--json", "databaseId,conclusion,url"],
-        ]),
-      ) as MainRun[]
-    ).find(({ conclusion }) => conclusion !== "cancelled");
+    const run = latestOnMain(runner);
     if (!run) return () => "unknown on main: no finished run found";
-    const { conclusion, databaseId, url } = run;
-    const jobs = conclusion === "success" ? [] : failedJobs(databaseId, runner);
+    const { verify, url } = run;
+    const { conclusion } = verify;
+    const jobs = failuresOf([verify], runner);
     const names = new Set(
       jobs.flatMap(({ failures }) => failures.map(({ name }) => name)),
     );
@@ -107,9 +123,9 @@ export function failedVerifySection(
   const run = failedRun(checks);
   if (run === undefined) return [];
   const header = `## Failed verify run\nhttps://github.com/${repo}/actions/runs/${String(run)}`;
-  let jobs: ReturnType<typeof failedJobs>;
+  let jobs: ReturnType<typeof failuresOf>;
   try {
-    jobs = failedJobs(run, runner);
+    jobs = failuresOf(readJobs(run, runner), runner);
   } catch {
     jobs = [];
   }
