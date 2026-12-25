@@ -140,7 +140,9 @@ export function readContentInPage(tokens: Tokens): FrameContent {
 
   const matching = (selector: string) => {
     try {
-      return [...document.querySelectorAll(selector)];
+      return [...document.querySelectorAll(selector)].filter(
+        (element) => element !== probe,
+      );
     } catch {
       return [];
     }

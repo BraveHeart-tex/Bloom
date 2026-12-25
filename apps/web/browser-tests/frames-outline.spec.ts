@@ -106,16 +106,18 @@ test("a color, radius or shadow is followed by the tokens it equals", async ({
   const lines = await outline(
     browser,
     {
-      "A-Today": `${cases.map(([name, [style]]) => `<p title="${name}" style="${style}"></p>`).join("")}<i class="dot"></i>`,
+      "A-Today": `${cases.map(([name, [style]]) => `<p title="${name}" style="${style}"></p>`).join("")}<i class="dot"></i><div style="${box}"></div>`,
     },
-    `.dot{display:block;${box}border-radius:22px;color:#C92F60}\n.gone{border-radius:22px}`,
+    `.dot{display:block;${box}border-radius:22px;color:#C92F60}\n.gone{border-radius:22px}\ndiv{border-radius:16px}`,
   );
 
   expect(lines.slice(1)).toEqual([
     `style .dot{display:block;${box}border-radius:22px (full);color:#C92F60 (primary)}`,
     "style .gone{border-radius:22px (radius-xl)}",
+    "style div{border-radius:16px (radius-md)}",
     ...cases.map(([name, [, printed]]) => `p {${printed}} name: "${name}"`),
     'i class="dot"',
+    `div {${box}}`,
   ]);
 });
 
