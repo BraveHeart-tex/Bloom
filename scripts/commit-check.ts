@@ -251,6 +251,7 @@ const GUARDRAIL_CHECKS = [
   "links-check",
   "merge-check",
   "outbound-check",
+  "test-queue",
   "types-check",
   "verify",
   "verify-markdown",
