@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
+import { failedJobLog, logExcerpt } from "./lib/job-log.ts";
 import { type Process, type Runner, systemRunner } from "./lib/runner.ts";
 
 const usage = `Usage: pnpm pr:wait [pr number|url|branch] [--timeout <seconds>]
@@ -36,7 +37,6 @@ const PUSH_LAG = 60_000;
 const EXPIRED_LISTENER_AGE = 60_000;
 const EXIT: Partial<Record<string, number>> = { passed: 0, timeout: 8 };
 const HEARTBEAT = 75_000;
-const LOG_LINES = 30;
 
 const query = `query($owner:String!,$name:String!,$number:Int!){
   repository(owner:$owner,name:$name){pullRequest(number:$number){
@@ -184,31 +184,11 @@ function judge(pr: PullRequest, commit: Commit): Judgement {
   };
 }
 
-function logExcerpt(runner: Runner, url: string, job: number | null) {
+function failedLog(runner: Runner, url: string, job: number | null) {
   if (job === null) return null;
   const { owner, name } = parts(url);
-  try {
-    const log = runner.text("gh", [
-      "run",
-      "view",
-      "--job",
-      String(job),
-      "--log-failed",
-      "--repo",
-      `${owner}/${name}`,
-    ]);
-    const lines = log
-      .split(/\r?\n/)
-      .map((line) =>
-        line
-          .replace(/^[^\t]*\t[^\t]*\t/, "")
-          .replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z ?/, ""),
-      )
-      .filter((line) => line.trim());
-    return lines.length ? lines.slice(-LOG_LINES).join("\n") : null;
-  } catch {
-    return null;
-  }
+  const log = failedJobLog(runner, `${owner}/${name}`, job);
+  return log && logExcerpt(log);
 }
 
 function checkProgress(write: (line: string) => void) {
@@ -366,7 +346,7 @@ export async function waitPr(
                 name,
                 conclusion,
                 url: checkUrl,
-                log: logExcerpt(runner, url, job),
+                log: failedLog(runner, url, job),
               }),
             ),
           };
