@@ -86,7 +86,7 @@ export function readContentInPage(tokens: Tokens): FrameContent {
     const parts = value.match(/(?:[^\s(]|\([^)]*\))+/g) ?? [];
     const { length } = parts.filter((part) => part !== "!important");
     const partAt = (at: number) =>
-      at < length ? at : at === 3 ? length - 2 : 0;
+      at < length ? at : at === 3 && length > 1 ? 1 : 0;
     return parts
       .map((part, index) => {
         const radius = computed("borderTopLeftRadius", part);

@@ -85,6 +85,10 @@ const tokenCases = {
     `${box}border-radius:16px 7px 0 0`,
     `${box}border-radius:16px (radius-md) 7px 0 0`,
   ],
+  "opposite corners that share a radius": [
+    "width:100px;height:100px;border-radius:10px 22px",
+    "width:100px;height:100px;border-radius:10px (radius-sm) 22px (radius-xl)",
+  ],
   "a shadow with a token": [
     "box-shadow:0 2px 8px rgba(150,50,90,.12)",
     "box-shadow:0 2px 8px rgba(150,50,90,.12) (shadow-control)",
