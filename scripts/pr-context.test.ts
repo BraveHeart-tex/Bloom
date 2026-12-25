@@ -364,6 +364,16 @@ describe("--diff of a Markdown file", () => {
     ]);
   });
 
+  test("prints short unchanged text without spaces, such as a link target", () => {
+    const lines = [
+      " https://example.com/a/long/enough/path",
+      "-[old](../../docs/agents/testing.md#tiers)",
+      "+[new](../../docs/agents/testing.md#tiers)",
+    ];
+
+    expect(linesOf(lines)).toEqual(lines);
+  });
+
   test("prints every added and removed word, and whole new and removed lines in full", () => {
     const words = (name: string, count = 40) =>
       Array.from({ length: count }, (_, i) => `${name}${String(i)}`).join(" ");

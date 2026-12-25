@@ -3,11 +3,12 @@ import { diff } from "node:util";
 const MAX_COMPARED_WORDS = 6_000;
 
 const cutLine = (text: string) => {
-  const head = /^.{1,60}(?=\s)|^.{60}/su.exec(text)?.[0] ?? "";
+  const head = /^.{1,60}(?=\s)|^.{60}/su.exec(text)?.[0];
   const tail = (/(?<=\s).{1,60}$/su.exec(text) ?? /.{60}$/su.exec(text))?.[0];
-  const cut = text.length - head.length - (tail?.length ?? 0);
+  if (head === undefined && tail === undefined) return text;
+  const cut = text.length - (head?.length ?? 0) - (tail?.length ?? 0);
   const marker = `[... ${String(cut)} cut ...]`;
-  return cut > marker.length ? `${head}${marker}${tail ?? ""}` : text;
+  return cut > marker.length ? `${head ?? ""}${marker}${tail ?? ""}` : text;
 };
 
 const cutLines = (text: string) => text.split("\n").map(cutLine).join("\n");
