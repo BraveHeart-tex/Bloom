@@ -31,6 +31,21 @@ function pr(
   body: string,
   commits = { headRefOid: head, baseRefOid: base },
   files = listed,
+  checks: readonly object[] = [
+    { name: "Full verify", conclusion: "SUCCESS", status: "COMPLETED" },
+    {
+      name: "Merge check",
+      conclusion: "SUCCESS",
+      startedAt: "2026-12-23T15:09:27Z",
+    },
+    {
+      name: "Merge check",
+      conclusion: "FAILURE",
+      startedAt: "2026-12-23T15:06:31Z",
+    },
+    { name: "Deploy", conclusion: "", status: "IN_PROGRESS" },
+    { context: "GitGuardian", state: "SUCCESS" },
+  ],
 ) {
   return JSON.stringify({
     number: 7,
@@ -40,21 +55,7 @@ function pr(
     ...commits,
     body,
     files,
-    statusCheckRollup: [
-      { name: "Full verify", conclusion: "SUCCESS", status: "COMPLETED" },
-      {
-        name: "Merge check",
-        conclusion: "SUCCESS",
-        startedAt: "2026-12-23T15:09:27Z",
-      },
-      {
-        name: "Merge check",
-        conclusion: "FAILURE",
-        startedAt: "2026-12-23T15:06:31Z",
-      },
-      { name: "Deploy", conclusion: "", status: "IN_PROGRESS" },
-      { context: "GitGuardian", state: "SUCCESS" },
-    ],
+    statusCheckRollup: checks,
   });
 }
 
@@ -316,6 +317,294 @@ describe("marks in ## Files", () => {
       ].join("\n"),
     );
   });
+});
+
+describe("a failed verify run", () => {
+  const runs = "https://github.com/BraveHeart-tex/Bloom/actions/runs";
+  const verifyJob = (run: number, name: string, conclusion: string) => ({
+    name,
+    conclusion,
+    status: conclusion ? "COMPLETED" : "IN_PROGRESS",
+    startedAt: "2026-12-24T21:00:00Z",
+    workflowName: "verify",
+    detailsUrl: `${runs}/${String(run)}/job/${String(run)}1`,
+  });
+  const redChecks = [
+    verifyJob(4, "Full verify", "SUCCESS"),
+    verifyJob(5, "Select verify mode", "SUCCESS"),
+    verifyJob(5, "Full verify", "FAILURE"),
+  ];
+  const jobs = (run: number) =>
+    JSON.stringify({
+      jobs: [
+        { name: "Select verify mode", databaseId: 1, conclusion: "success" },
+        {
+          name: "Full verify",
+          databaseId: run * 10 + 1,
+          conclusion: "failure",
+          steps: [
+            { name: "Set up job", conclusion: "success" },
+            { name: "Run pnpm verify", conclusion: "failure" },
+            { name: "Upload", conclusion: "skipped" },
+          ],
+        },
+      ],
+    });
+  const log = (...lines: string[]) =>
+    ["$ node scripts/verify.ts", ...lines, "[ELIFECYCLE] Command failed."]
+      .map(
+        (line) =>
+          `Full verify\tRun pnpm verify\t2026-12-24T21:44:49.1200991Z ${line}`,
+      )
+      .join("\n");
+  const overBudget = (seconds: string) =>
+    log(
+      "$ playwright test",
+      "  ✓  21 [webkit] › browser-tests/shell.spec.ts:7:1 › opens: every view (5.7s)",
+      "Tests over their time budget (docs/agents/testing.md):",
+      `  shell.spec.ts > opens: every view: ${seconds}s, over the browser test limit of 5.0s`,
+    );
+  const budgetName = "shell.spec.ts > opens: every view (over its time budget)";
+  const mainRun = (databaseId: number, conclusion: string) => ({
+    databaseId,
+    conclusion,
+    url: `${runs}/${String(databaseId)}`,
+  });
+
+  const contextOf = (checks: object[], routes: Routes = []) => {
+    const { runner, calls } = fakeRunner([
+      ["gh pr view 7", pr("", undefined, listed, checks)],
+      ...commitRoutes(),
+      ...routes,
+    ]);
+    const outcome = prContext("7", runner);
+    expect(outcome.stderr).toBeUndefined();
+    return {
+      stdout: outcome.stdout ?? "",
+      lines: calls.map(({ line }) => line),
+    };
+  };
+  const redContext = (
+    prLog: string | Error,
+    main: object[] = [mainRun(3, "success")],
+    mainLog: string | Error = new Error("main's log is not needed"),
+  ) =>
+    contextOf(redChecks, [
+      ["gh run view 5 ", jobs(5)],
+      ["--job 51 --log-failed", prLog],
+      ["gh run list --workflow verify.yml", JSON.stringify(main)],
+      ["gh run view 3 ", jobs(3)],
+      ["--job 31 --log-failed", mainLog],
+    ]);
+  const failuresIn = (stdout: string) =>
+    stdout.split("\n").filter((line) => line.startsWith("- `"));
+
+  test("prints the failing step, each named failure and the last log lines", () => {
+    const { stdout } = redContext(overBudget("5.4"));
+
+    expect(stdout).toContain(
+      [
+        `## Failed verify run\n${runs}/5`,
+        [
+          'Full verify, step "Run pnpm verify":',
+          `- \`${budgetName}\`: not failing on main (${runs}/3)`,
+        ].join("\n"),
+        [
+          "Last log lines:",
+          "    $ node scripts/verify.ts",
+          "    $ playwright test",
+        ].join("\n"),
+      ].join("\n\n"),
+    );
+    expect(stdout).toContain("\n    [ELIFECYCLE] Command failed.\n\n## Files");
+  });
+
+  test.each([
+    {
+      name: "Vitest tests and suites, with and without colour",
+      lines: [
+        "$ vitest run",
+        " FAIL  |tooling| scripts/a.test.ts > outer > inner",
+        "\u001b[41m FAIL \u001b[49m \u001b[30m\u001b[46m app \u001b[49m\u001b[39m apps/web/src/b.test.tsx > renders",
+        " FAIL  |app| tests/c.test.ts [ tests/c.test.ts ]",
+      ],
+      expected: [
+        "scripts/a.test.ts > outer > inner",
+        "apps/web/src/b.test.tsx > renders",
+        "tests/c.test.ts",
+      ],
+    },
+    {
+      name: "Playwright tests once, without line numbers",
+      lines: [
+        "$ playwright test",
+        "  ✘  2 [webkit] › browser-tests/a.spec.ts:2:32 › outer › inner (5ms)",
+        "  1) [webkit] › browser-tests/a.spec.ts:2:32 › outer › inner ─────",
+        "    [webkit] › browser-tests/a.spec.ts:2:32 › outer › inner ─────",
+      ],
+      expected: ["browser-tests/a.spec.ts > outer > inner"],
+    },
+    {
+      name: "a failing test beside the run and each test over a limit",
+      lines: [
+        "$ vitest run",
+        " FAIL  |tooling| scripts/a.test.ts > one",
+        "Tests over their time budget (docs/agents/testing.md):",
+        "  scripts/a.test.ts > two: 9.1s, over the tooling budget of 8.0s for a test that declares its cost",
+        "  the browser tests took 31.0s of wall time, over the run limit of 30.0s",
+      ],
+      expected: [
+        "scripts/a.test.ts > one",
+        "scripts/a.test.ts > two (over its time budget)",
+        "the browser tests (over its time budget)",
+      ],
+    },
+    {
+      name: "the check that failed when no test is named",
+      lines: ["$ tsc --build", "$ eslint --max-warnings=0 .", "1 problem"],
+      expected: ["eslint --max-warnings=0 ."],
+    },
+    {
+      name: "the install, which runs before any check prints its command",
+      lines: ["Error: ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION"],
+      expected: ["pnpm install --frozen-lockfile"],
+    },
+  ])("names $name", ({ lines, expected }) => {
+    const { stdout } = redContext(log(...lines));
+
+    expect(failuresIn(stdout)).toEqual(
+      expected.map((name) => `- \`${name}\`: not failing on main (${runs}/3)`),
+    );
+  });
+
+  test("marks each failure by the latest main push run that was not cancelled, ignoring measured times", () => {
+    const both = `${overBudget("5.4")}\n${log(" FAIL  |app| tests/a.test.ts > x")}`;
+    const { stdout, lines } = redContext(
+      both,
+      [mainRun(6, "cancelled"), mainRun(3, "failure"), mainRun(2, "success")],
+      overBudget("5.7"),
+    );
+
+    expect(failuresIn(stdout)).toEqual([
+      `- \`tests/a.test.ts > x\`: not failing on main (${runs}/3)`,
+      `- \`${budgetName}\`: also failing on main (${runs}/3)`,
+    ]);
+    const list = lines.find((line) => line.includes("run list")) ?? "";
+    expect(list).toContain("--branch main --event push --status completed");
+  });
+
+  test.each([
+    {
+      name: "unknown when main stopped before the step that failed",
+      prLog: overBudget("5.4"),
+      expected: `- \`${budgetName}\`: unknown on main: its red run did not run the step that failed here, ${runs}/3`,
+    },
+    {
+      name: "not failing when main got past the step that failed",
+      prLog: log("Error: ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION"),
+      expected: `- \`pnpm install --frozen-lockfile\`: not failing on main (${runs}/3)`,
+    },
+  ])("marks a failure $name", ({ prLog, expected }) => {
+    const { stdout } = redContext(
+      prLog,
+      [mainRun(3, "failure")],
+      log("$ tsc --build", "$ eslint .", "1 problem"),
+    );
+
+    expect(failuresIn(stdout)).toEqual([expected]);
+  });
+
+  test("says a check that also fails on main may fail there for another reason", () => {
+    const lint = (file: string) => log("$ eslint .", file);
+    const { stdout } = redContext(
+      lint("a.ts"),
+      [mainRun(3, "failure")],
+      lint("b.ts"),
+    );
+
+    expect(failuresIn(stdout)).toEqual([
+      `- \`eslint .\`: also failing on main (${runs}/3), a whole check: compare the errors in both logs`,
+    ]);
+  });
+
+  test.each([
+    { name: "cannot be read", prLog: new Error("log not found") },
+    {
+      name: "names no failure",
+      prLog:
+        "Full verify\tRun pnpm verify\t2026-12-24T21:44:49.1Z ##[error]The runner has received a shutdown signal.",
+    },
+  ])("says the cause is unknown when the log $name", ({ prLog }) => {
+    const { stdout } = redContext(
+      prLog,
+      [mainRun(3, "failure")],
+      overBudget("5.7"),
+    );
+
+    expect(stdout).toContain(
+      'Full verify, step "Run pnpm verify":\nCause unknown',
+    );
+    expect(stdout).not.toContain("on main (");
+  });
+
+  test.each([
+    {
+      name: "its log cannot be read",
+      main: [mainRun(3, "failure")],
+      mainLog: new Error("log not found"),
+    },
+    {
+      name: "its log names no failure",
+      main: [mainRun(3, "failure")],
+      mainLog: "Full verify\tRun pnpm verify\t2026-12-24T21:44:49.1Z stopped",
+    },
+    { name: "every run was cancelled", main: [mainRun(6, "cancelled")] },
+  ])("claims no match with main when $name", ({ main, mainLog }) => {
+    const { stdout } = redContext(overBudget("5.4"), main, mainLog);
+
+    expect(failuresIn(stdout)).toHaveLength(1);
+    expect(stdout).toContain(`- \`${budgetName}\`: unknown on main`);
+    expect(stdout).not.toMatch(/(?:also|not) failing on main/);
+  });
+
+  test.each([
+    {
+      name: "green after a red run",
+      checks: [
+        verifyJob(5, "Full verify", "FAILURE"),
+        verifyJob(10, "Full verify", "SUCCESS"),
+      ],
+    },
+    {
+      name: "pending",
+      checks: [
+        verifyJob(5, "Verify mode: full", "FAILURE"),
+        verifyJob(5, "Full verify", ""),
+      ],
+    },
+    {
+      name: "cancelled",
+      checks: [verifyJob(5, "Full verify", "CANCELLED")],
+    },
+    {
+      name: "green beside another workflow's failure",
+      checks: [
+        verifyJob(5, "Full verify", "SUCCESS"),
+        {
+          ...verifyJob(6, "Merge check", "FAILURE"),
+          workflowName: "commit-metadata",
+        },
+      ],
+    },
+  ])(
+    "is absent and requests no run or log when verify is $name",
+    ({ checks }) => {
+      const { stdout, lines } = contextOf(checks);
+
+      expect(stdout).not.toContain("## Failed verify run");
+      expect(lines.filter((line) => line.startsWith("gh run"))).toEqual([]);
+    },
+  );
 });
 
 test("reports a failed gh call", () => {
