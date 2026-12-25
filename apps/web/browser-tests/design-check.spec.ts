@@ -121,6 +121,7 @@ test("values the app can draw with tokens get no note", async ({ browser }) => {
 <div style="width:52px;height:52px;border-radius:26px;box-shadow:0 2px 8px rgba(150,50,90,.12)"></div>
 <div style="width:52px;height:52px;border-radius:50%;box-shadow:0 10px 30px rgba(120,40,70,.16),0 1px 3px rgba(120,40,70,.08)"></div>
 <div style="width:90px;height:40px;border-radius:50%"></div>
+<div style="width:52px;height:52px;border-radius:26px;transform:rotate(45deg)"></div>
 <div style="width:90px;height:34px;border-radius:17px 0 0 17px"></div>
 <div style="height:90px;border-radius:28px 28px 0 0"></div>
 <div style="display:none;color:#123456;border-radius:7px">Hidden</div>`,

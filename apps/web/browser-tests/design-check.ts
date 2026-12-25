@@ -271,7 +271,11 @@ async function inspectFrame(tokens: Tokens): Promise<Findings> {
   };
 
   const checkRadii = (element: Element, style: CSSStyleDeclaration) => {
-    const { width, height } = element.getBoundingClientRect();
+    const rect = element.getBoundingClientRect();
+    const [width, height] =
+      element instanceof HTMLElement
+        ? [element.offsetWidth, element.offsetHeight]
+        : [rect.width, rect.height];
     const corners = [
       style.borderTopLeftRadius,
       style.borderTopRightRadius,
