@@ -26,6 +26,23 @@ Integration tests read `apps/web/dist`, and `scripts/artifact-hash.test.ts` hash
 apps, so run `pnpm build` first. `pnpm verify` runs every tier. Only the artifact hash test is left
 out of pull request runs in CI ([the artifact](../deployment.md#the-artifact)).
 
+## Test queue
+
+Local sessions, one per worktree, take turns to run the heavy tests, because tests that run at the
+same time push each other past their timeouts. `pnpm test` and `pnpm test:browser` queue with any
+arguments, and `pnpm verify` takes one turn for both. The queue (`scripts/test-queue.ts`) is a
+SQLite file in the shared git folder. Turns go in arrival order, and a session whose process is
+gone loses its place. CI does not queue.
+
+- **Start a queued command once, in the background, and act on its exit.** It blocks until its tests
+  finish. Never stop and restart it while it waits: that loses its place.
+- **While it waits**, stderr has a `[test-queue]` line when it joins, when the sessions ahead change
+  and when it takes the turn, and a heartbeat every 75 s. Every waiting line names the worktree and
+  process ID of each session ahead, so a stuck one can be found.
+- **For quick feedback**, `pnpm test:related <files>` and `pnpm exec vitest run <file>` run at once.
+
+Local Vitest runs use at most 4 workers, which leaves room for other sessions' linting.
+
 ## Component tests
 
 A component test proves what a view shows and does: its states, names, keyboard actions and
@@ -177,7 +194,7 @@ Timeouts sit above the budgets and only stop hangs: 15 s per `tooling` or `app` 
 ## Report new tests
 
 A pull request that adds tests lists them in its description, one line per file, with the
-[tier](#tiers) and the time from a run of that file alone (`pnpm test <file>`):
+[tier](#tiers) and the time from a run of that file alone (`pnpm exec vitest run <file>`):
 
 ```markdown
 Added tests:

@@ -26,6 +26,7 @@ import { usage as prEvidenceHead } from "./pr-evidence-head.ts";
 import { usage as prEvidence } from "./pr-evidence.ts";
 import { usage as prRebase } from "./pr-rebase.ts";
 import { usage as prWait } from "./pr-wait.ts";
+import { usage as testQueue } from "./test-queue.ts";
 import { usage as testRelated } from "./test-related.ts";
 import { usage as ticketLint } from "./ticket-lint.ts";
 import { usage as typesCheck } from "./types-check.ts";
@@ -61,6 +62,7 @@ const recipes = {
   "pnpm pr:evidence": prEvidence,
   "pnpm pr:rebase": prRebase,
   "pnpm pr:wait": prWait,
+  "node scripts/test-queue.ts": testQueue,
   "pnpm test:related": testRelated,
   "pnpm ticket:lint": ticketLint,
   "pnpm types:check": typesCheck,

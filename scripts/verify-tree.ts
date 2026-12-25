@@ -61,21 +61,25 @@ function workingTree(cwd: string) {
   }
 }
 
-export function recordVerify(
+export async function recordVerify(
   cwd: string,
   mode: Mode,
-  check: () => number,
-): Outcome {
-  const tree = workingTree(cwd);
-  const status = check();
-  if (status !== 0) return { status };
+  check: (assertUnchanged: () => void) => number | Promise<number>,
+): Promise<Outcome> {
   const recipe = recipes[mode];
-  if (workingTree(cwd) !== tree) {
-    return failed(
-      new Error(
+  const tree = workingTree(cwd);
+  const assertUnchanged = () => {
+    if (workingTree(cwd) !== tree)
+      throw new Error(
         `Files changed while ${recipe} ran, so this pass does not count. Run ${recipe} again with no edits in progress.`,
-      ),
-    );
+      );
+  };
+  try {
+    const status = await check(assertUnchanged);
+    if (status !== 0) return { status };
+    assertUnchanged();
+  } catch (error) {
+    return failed(error);
   }
   appendFileSync(passedFile(cwd, mode), `${tree}\n`);
   return { status: 0, stdout: `${recipe} passed for tree ${tree}.` };

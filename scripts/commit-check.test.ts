@@ -715,6 +715,8 @@ test.each([
   "scripts/merge-check.test.ts",
   "scripts/outbound-check.ts",
   "scripts/outbound-check.test.ts",
+  "scripts/test-queue.ts",
+  "scripts/test-queue.test.ts",
   "scripts/types-check.ts",
   "scripts/types-check.test.ts",
   "scripts/verify.ts",

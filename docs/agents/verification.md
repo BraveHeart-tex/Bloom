@@ -37,6 +37,10 @@ Read these only when their condition holds:
    enough. An environment blocker is not a pass: report the blocked check and do
    not push. Check the branch's commit messages with `pnpm commit:check origin/main HEAD`.
 
+   Locally, its Vitest and browser steps wait for one turn in the
+   [test queue](testing.md#test-queue), so start it once in the background and act on its exit.
+   It stops when files changed during that wait.
+
 3. **Push the branch** and open or update its pull request ([handoff](#handoff)). Never push
    to `main`: the ruleset rejects it.
 
