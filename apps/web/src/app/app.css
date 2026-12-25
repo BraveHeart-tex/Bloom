@@ -146,3 +146,24 @@
     @apply outline-2 outline-offset-2 outline-ring;
   }
 }
+
+:root {
+  view-transition-name: none;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(tab-pill) {
+  animation-duration: 250ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+::view-transition-old(tab-pill) {
+  display: none;
+}
+
+::view-transition-new(tab-pill) {
+  animation: none;
+}
