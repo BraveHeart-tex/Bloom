@@ -1,6 +1,6 @@
 import { Dexie } from "dexie";
 import type { EntityTable } from "dexie";
-import type { CalendarDate } from "@bloom/domain";
+import type { CalendarDate, DailyObservation } from "@bloom/domain";
 import { accountMigrations } from "./migrations";
 import type { Migration } from "./migrations";
 
@@ -31,14 +31,19 @@ interface ReminderIntent {
   readonly dataRevision: number;
 }
 
+export interface StoredObservation extends DailyObservation {
+  readonly revision: number;
+}
+
 export type AccountDatabase = Dexie & {
   readonly periods: EntityTable<StoredPeriod, "id">;
+  readonly dailyObservations: EntityTable<StoredObservation, "date">;
   readonly meta: EntityTable<AccountMeta, "key">;
   readonly reminderIntent: EntityTable<ReminderIntent, "key">;
 };
 
 export function accountTables(db: AccountDatabase) {
-  return [db.periods, db.meta, db.reminderIntent];
+  return [db.periods, db.dailyObservations, db.meta, db.reminderIntent];
 }
 
 export interface AccountAccess {

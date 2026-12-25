@@ -46,7 +46,7 @@ class Refused extends Error {
 
 export async function runCommand<T>(
   context: CommandContext,
-  write: () => Promise<Outcome<T>>,
+  write: (dataRevision: number) => Promise<Outcome<T>>,
 ): Promise<CommandResult<T>> {
   const { db, probes } = context;
   await probes.afterValidation?.();
@@ -56,11 +56,11 @@ export async function runCommand<T>(
       if (!context.isActive() || !isOpenFor(meta, context)) {
         throw new Refused({ kind: "fenced" });
       }
-      const outcome = await write();
+      const dataRevision = meta.dataRevision + 1;
+      const outcome = await write(dataRevision);
       if (outcome.kind !== "write") {
         throw new Refused(outcome);
       }
-      const dataRevision = meta.dataRevision + 1;
       await db.meta.put({ ...meta, dataRevision });
       await db.reminderIntent.put({
         key: "reminders",

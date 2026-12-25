@@ -19,13 +19,13 @@ All health mutations go through commands. Each command: validates input with a b
 | Set/clear period end | Inclusive; end ≥ start; overlap check |
 | Correct period dates | Expected revision; gap re-anchoring |
 | Delete period | Gap re-anchoring; invalidates forecasts |
-| Set/clear daily observation field | Per-field set/clear on a date; deletes empty records |
+| Set/clear daily observation field | Per-field set/clear on a date; expected revision, absent when the day has no observation; deletes empty records |
 | Add/edit/delete encounter | Only when section enabled; delete is explicit |
 | Mark/remove incomplete gap | Anchor validation |
 | Set contraception context / prediction pause | Invalidates forecasts and reminder intent |
 | Set sexual-activity visibility | Presentation only; explains retention |
 | Set reminder preferences | Marks reminder intent pending |
-| Undo last change | Validated inverse command with expected revision |
+| Undo last change | Validated inverse command; expects the data revision its change committed |
 | Answer check-in | [Not a health observation](prediction.md#prediction-contract) |
 | Replace dataset from backup | Restore contract |
 | Delete tracking data | Deletion contract |
@@ -33,7 +33,7 @@ All health mutations go through commands. Each command: validates input with a b
 Autosave and undo:
 - The UI shows pending until `committed`, then saved. On failure it keeps the draft visible as unsaved with retry; it never shows saved for an uncommitted change.
 - Writes to the same entity are serialized; a late completion cannot overwrite a newer choice (revision check).
-- **(approved spec choice)** Undo covers the most recent committed change in the current logging view, remains available until the next change, leaving the view, sign-out or account switch, and fails with `conflict` if the entity changed since. No indefinite undo history.
+- **(approved spec choice)** Undo covers the most recent committed change in the current logging view, remains available until the next change, leaving the view, sign-out or account switch, and fails with `conflict` if any change committed since, in any tab, also when the record was deleted and recorded again. No indefinite undo history.
 
 Forecast publication: forecasts are computed from a consistent snapshot read and published only if the data revision still matches; otherwise recompute.
 

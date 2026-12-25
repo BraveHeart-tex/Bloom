@@ -14,8 +14,11 @@ import type {
   AccountDatabase,
   AccountMeta,
   IndexedDbAccess,
+  StoredObservation,
   StoredPeriod,
 } from "./databases";
+import { observationCommands } from "./observation-commands";
+import type { ObservationCommands } from "./observation-commands";
 import { periodCommands } from "./period-commands";
 import type { PeriodCommands } from "./period-commands";
 import { projections } from "./projections";
@@ -58,7 +61,7 @@ interface PeriodStartRange {
   readonly to?: CalendarDate;
 }
 
-export interface AccountSession extends PeriodCommands {
+export interface AccountSession extends PeriodCommands, ObservationCommands {
   readonly accountId: string;
   readonly today: () => CalendarDate;
   readonly readPeriods: () => Promise<QueryResult<readonly StoredPeriod[]>>;
@@ -66,6 +69,9 @@ export interface AccountSession extends PeriodCommands {
     listener: ProjectionListener<PeriodHistory>,
     range?: PeriodStartRange,
   ) => () => void;
+  readonly readObservation: (
+    date: CalendarDate,
+  ) => Promise<QueryResult<StoredObservation | undefined>>;
   readonly readStatus: () => Promise<QueryResult<AccountStatus>>;
   readonly close: () => void;
 }
@@ -191,14 +197,14 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
       }
     }
 
+    const context = { accountId, accessVersion, db, isActive, probes };
+
     return {
       accountId,
       today: () => today(clock),
-      ...periodCommands(
-        { accountId, accessVersion, db, isActive, probes },
-        clock,
-        newId,
-      ),
+      ...periodCommands(context, clock, newId),
+      ...observationCommands(context, clock),
+      readObservation: (date) => read(() => db.dailyObservations.get(date)),
       readPeriods: () => read(() => db.periods.orderBy("start").toArray()),
       observePeriods: (listener, range = {}) =>
         live.observe(
