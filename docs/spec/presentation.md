@@ -5,13 +5,14 @@
 Navigation: bottom navigation Today, Calendar, Insights; Settings via a separate button on Today only, with a link back to Today and no bottom navigation on Settings; nested logging views. No sensitive data in route parameters, query strings, notification URLs or document titles; selected calendar date is local UI state.
 
 Today states (each must be demonstrable in U1 review):
-1. No history: empty state with Record period action.
-2. Period recorded, end unknown: start date and Add last day action; no ongoing-bleeding assertion and no "day N of your period" wording.
+1. No history: empty state with Record period action. This is the onboarding: there is no separate question screen or skip action **(product-owner decision, 2026-12-25)**.
+2. Period recorded, end unknown: start date and Add last day action; no ongoing-bleeding assertion and no "day N of your period" wording. A quieter action records a new period and leaves this one's end unknown **(product-owner decision, 2026-12-25)**.
 3. Possible-start window available: headline in the form "Your period may start December 24 to 28" (illustrative copy).
 4. Window passed: past estimate retained and labeled, plus check-in.
 5. Paused: estimates paused (manual or contraception), logging available, how to resume.
 6. Unavailable: concise reason.
 7. Secondary: ovulation/fertile/phase result in its own state; never the focal point; no encounter details.
+8. Period ended, possible-start output not enabled: the last period's dates and duration, with Record period action. Once that output is enabled, states 3 to 6 take its place **(product-owner decision, 2026-12-25)**.
 
 Calendar: month view; day cells distinguish recorded period days (by period span), Spotting noticed (No spotting noticed shows no spotting marker but counts as observation presence), observation presence, estimates, passed estimates, incomplete gaps, and (if enabled) a discreet encounter-presence marker with no detail. Each distinction uses shape/pattern/text as well as color. A day opens day detail with all entries and edit actions. Do not declare an ARIA grid unless its keyboard and screen-reader behavior is implemented.
 

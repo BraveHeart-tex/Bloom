@@ -14,7 +14,7 @@ Each record has an opaque random ID and an integer revision unless stated.
 
 **Period**
 - Fields: start date (required), end date (optional; the period end date, the last bleeding day, inclusive).
-- Invariants: end ≥ start. Unknown end is unknown: not ongoing, not a typical end. Period duration = inclusive calendar span when both are known. Flow and spotting entries never move boundaries. No automatic splitting, merging or inferred missing periods. A later period never establishes an earlier period's end.
+- Invariants: end ≥ start. A command refuses a new or changed start or end after the device-local today as `invalid`; a stored date is not checked again, so travel or a restore never invalidates a record **(product-owner decision, 2026-12-25)**. Unknown end is unknown: not ongoing, not a typical end. Period duration = inclusive calendar span when both are known. Flow and spotting entries never move boundaries. No automatic splitting, merging or inferred missing periods. A later period never establishes an earlier period's end.
 - Overlap **(approved spec choice)**: two periods overlap if their known date spans intersect, or if a period's start falls on or after another period's start and on or before that period's known end. A period with unknown end does not extend past its start for overlap purposes, but any period starting after it requires that, if its end is later recorded, the end precedes the next period's start. Two periods may not share a start date. A create/edit that would violate this returns a conflict result naming the conflicting period(s); the UI shows both and offers to edit either. Nothing is merged or adjusted automatically.
 
 **Daily observation** (one per calendar date, all fields optional; absent field = unknown)
