@@ -19,6 +19,7 @@ import {
   testAccountId,
 } from "./test-support/account-stores";
 import {
+  commitForTest,
   freshStorage,
   holdAccountStores,
   openTestAccount,
@@ -119,13 +120,15 @@ describe("period commands", () => {
 
   test("A2.2 end before start is invalid with field reasons and an overlap conflicts naming the other period, changing nothing", async () => {
     const { account, storage } = await testAccount();
-    await account.recordPeriodStart({ start: "2026-06-01" });
-    await account.setPeriodEnd({
-      id: "period-1",
-      expectedRevision: 1,
-      end: "2026-06-05",
-    });
-    await account.recordPeriodStart({ start: "2026-06-20" });
+    await commitForTest(account.recordPeriodStart({ start: "2026-06-01" }));
+    await commitForTest(
+      account.setPeriodEnd({
+        id: "period-1",
+        expectedRevision: 1,
+        end: "2026-06-05",
+      }),
+    );
+    await commitForTest(account.recordPeriodStart({ start: "2026-06-20" }));
     const before = await dumpAccountStores(storage, testAccountId);
     const first = {
       id: "period-1",
@@ -176,7 +179,7 @@ describe("period commands", () => {
 
   test("a stale expected revision conflicts, and of two concurrent corrections at one revision exactly one commits", async () => {
     const { account } = await testAccount();
-    await account.recordPeriodStart({ start: "2026-06-01" });
+    await commitForTest(account.recordPeriodStart({ start: "2026-06-01" }));
 
     expect(
       await account.setPeriodEnd({
@@ -274,7 +277,7 @@ describe("dates after today", () => {
     const { account, storage } = await testAccount({
       clock: localClock("2026-06-15", "12:00", "UTC"),
     });
-    await account.recordPeriodStart({ start: "2026-06-14" });
+    await commitForTest(account.recordPeriodStart({ start: "2026-06-14" }));
     const before = await dumpAccountStores(storage, testAccountId);
     const edit = { id: "period-1", expectedRevision: 1 };
 
@@ -344,12 +347,14 @@ describe("dates after today", () => {
       const { account: before, storage } = await testAccount({
         clock: departure,
       });
-      await before.recordPeriodStart();
-      await before.setPeriodEnd({
-        id: "period-1",
-        expectedRevision: 1,
-        end: "2026-06-15",
-      });
+      await commitForTest(before.recordPeriodStart());
+      await commitForTest(
+        before.setPeriodEnd({
+          id: "period-1",
+          expectedRevision: 1,
+          end: "2026-06-15",
+        }),
+      );
       const { account } = await testAccount({
         storage,
         clock: clockAt(departure.epochMilliseconds(), "Pacific/Honolulu"),

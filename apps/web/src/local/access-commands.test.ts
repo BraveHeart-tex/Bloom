@@ -4,6 +4,7 @@ import { openLocalStore } from "./index";
 import type { AccountSession, LocalStore, LocalStoreOptions } from "./index";
 import { dumpAccountStores } from "./test-support/account-stores";
 import {
+  commitForTest,
   freshStorage,
   nativeControlSnapshot,
   signInForTest,
@@ -289,7 +290,7 @@ describe("completing a sign-in", () => {
         heard.resolve(undefined);
       },
     });
-    await first.recordPeriodStart({ start: "2026-06-01" });
+    await commitForTest(first.recordPeriodStart({ start: "2026-06-01" }));
     const events: string[] = [];
     const { indexedDB } = storage;
     const open = indexedDB.open.bind(indexedDB);
@@ -349,7 +350,7 @@ describe("revoking access", () => {
   test("keeps the records and reopens as revoked until that account signs in", async () => {
     const storage = freshStorage();
     const { store, account } = await signIn(storage, accountA);
-    await account.recordPeriodStart({ start: "2026-06-01" });
+    await commitForTest(account.recordPeriodStart({ start: "2026-06-01" }));
     const before = await account.readPeriods();
 
     expect(await store.revoke(accountA)).toEqual({ kind: "ended" });

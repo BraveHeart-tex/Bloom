@@ -13,6 +13,7 @@ import {
   testAccountId,
 } from "./test-support/account-stores";
 import {
+  commitForTest,
   freshStorage,
   nativeAccountSnapshot,
   openNativeAccount,
@@ -306,7 +307,7 @@ describe("account upgrades over fake IndexedDB", () => {
       onReloadRequired: () => reloads.push("reload"),
     });
     onTestFinished(old.close);
-    await old.account.recordPeriodStart({ start: "2026-06-14" });
+    await commitForTest(old.account.recordPeriodStart({ start: "2026-06-14" }));
     const { storage } = old;
     const before = await dumpAccountStores(storage, testAccountId);
     const migrations = [...accountMigrations, schemaOnly];
@@ -416,7 +417,7 @@ describe("an account database newer than the running code", () => {
         onReloadRequired: () => reloads.push("reload"),
       });
       onTestFinished(close);
-      await account.recordPeriodStart({ start: "2026-06-14" });
+      await commitForTest(account.recordPeriodStart({ start: "2026-06-14" }));
       await closeLatestConnection();
       await dumpAccountStores(storage, testAccountId, [
         v1,
