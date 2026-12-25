@@ -69,6 +69,38 @@ export function BackIcon() {
   );
 }
 
+export function CloseIcon() {
+  return (
+    <Icon className="size-5" strokeWidth="2.6">
+      <path d="M7 7l10 10M17 7 7 17" />
+    </Icon>
+  );
+}
+
+export function ChevronIcon() {
+  return (
+    <Icon className="size-4.5" strokeWidth="2.4">
+      <path d="m9 6 6 6-6 6" />
+    </Icon>
+  );
+}
+
+export function SignInIcon() {
+  return (
+    <Icon className="size-4.5" strokeWidth="2">
+      <path d="M10 4.5H6A1.5 1.5 0 0 0 4.5 6v12A1.5 1.5 0 0 0 6 19.5h4M14 8l4 4-4 4M18 12H9" />
+    </Icon>
+  );
+}
+
+export function SignOutIcon() {
+  return (
+    <Icon className="size-4.5" strokeWidth="2">
+      <path d="M14 4.5h4A1.5 1.5 0 0 1 19.5 6v12a1.5 1.5 0 0 1-1.5 1.5h-4M10 8l-4 4 4 4M6 12h9" />
+    </Icon>
+  );
+}
+
 function StateIcon({ children }: { readonly children: ReactNode }) {
   return (
     <Icon className="size-6.5" strokeWidth="2.2">

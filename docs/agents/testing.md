@@ -50,7 +50,9 @@ test("Space turns the pause on", async () => {
 Query by role and name, as a person using assistive technology would. `expectAccessible` runs axe
 on the document and names each rule that fails. It skips the rules jsdom cannot judge because it
 computes no layout (`color-contrast`, `scrollable-region-focusable`) and `region`, which judges a
-whole page rather than one component; prove those in a browser test.
+whole page rather than one component; prove those in a browser test. jsdom has no
+`dialog.showModal()`, so the component environment only opens and closes the element: prove the focus
+trap and the inert page behind it in a journey.
 
 ## Journeys
 
