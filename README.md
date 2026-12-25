@@ -42,6 +42,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm test --project <tier>`           | Run one Vitest tier: `app`, `tooling` or `worker` (docs/agents/testing.md)                  |
 | `pnpm test:related <files>`            | Run the tests that reach the given files (iteration aid)                                    |
 | `pnpm test:browser`                    | Run the browser tests in Playwright WebKit, installing it if missing (verify)               |
+| `pnpm test:browser:median`             | Run the browser tests five times; fail on a median over 5 s (a scheduled workflow)          |
 | `pnpm design:check <dir>`              | Render design frames in WebKit; fail on cut text, small targets and low contrast            |
 | `pnpm lint:changed <base>`             | Format-check and lint files changed since a base (iteration aid)                            |
 | `pnpm commit:check <base> <head>`      | Check commit messages against the commit convention                                         |

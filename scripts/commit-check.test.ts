@@ -701,6 +701,8 @@ test.each([
   "scripts/seeds/index.ts",
   "scripts/artifact-check.ts",
   "scripts/artifact-check.test.ts",
+  "scripts/browser-median.ts",
+  "scripts/browser-median.test.ts",
   "scripts/bundle-check.ts",
   "scripts/bundle-check.test.ts",
   "scripts/commit-check.ts",

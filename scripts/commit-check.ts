@@ -244,6 +244,7 @@ function additionProblems({ added, raised }: ChangedTests, body: string) {
 
 const GUARDRAIL_CHECKS = [
   "artifact-check",
+  "browser-median",
   "bundle-check",
   "commit-check",
   "deploy-guard",
