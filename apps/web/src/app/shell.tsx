@@ -1,4 +1,5 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
+import { useRef } from "react";
 import type { MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { Link, NavLink, Outlet, useMatch, useNavigate } from "react-router";
@@ -40,13 +41,18 @@ export function Shell({ access, view }: OpenedProps) {
   const isToday = useMatch(webRoutes.today) !== null;
   const today = useToday(view.account);
   const navigate = useNavigate();
+  const waitingSlides = useRef(0);
   const slideTo = (path: string) => (event: MouseEvent) => {
     const isCurrent = event.currentTarget.hasAttribute("aria-current");
-    if (isCurrent || !opensHere(event) || !canSlide()) return;
+    if (!opensHere(event) || !canSlide()) return;
+    const anotherTabWillOpen = waitingSlides.current > 0;
+    if (isCurrent && !anotherTabWillOpen) return;
     event.preventDefault();
+    waitingSlides.current += 1;
     const { ready } = document.startViewTransition(() => {
+      waitingSlides.current -= 1;
       flushSync(() => {
-        void navigate(path);
+        void navigate(path, { replace: path === location.pathname });
       });
     });
     ready.catch(ignoreSkippedSlide);

@@ -75,22 +75,36 @@ test("the pill slides to the chosen tab, and a third tab opens during the slide"
   ).toBeVisible();
 });
 
-test("tabs chosen faster than a slide can start end on the last one", async ({
-  page,
-  seed,
-}) => {
-  await seed();
-  await page.goto("/");
-  await expect(tab(page, "Today")).toHaveAttribute("aria-current", "page");
+for (const { choices, path, added } of [
+  { choices: ["/calendar", "/insights"], path: "/insights", added: 2 },
+  { choices: ["/calendar", "/"], path: "/", added: 2 },
+  { choices: ["/calendar", "/calendar"], path: "/calendar", added: 1 },
+])
+  test(`choosing ${choices.join(" then ")} before a slide can start ends on ${path}`, async ({
+    page,
+    seed,
+  }) => {
+    await seed();
+    await page.goto("/");
+    await expect(tab(page, "Today")).toHaveAttribute("aria-current", "page");
 
-  await page.evaluate(() => {
-    for (const path of ["/calendar", "/insights"])
-      document.querySelector<HTMLElement>(`a[href="${path}"]`)?.click();
+    const result = await page.evaluate(async (paths) => {
+      const before = history.length;
+      for (const choice of paths)
+        document.querySelector<HTMLElement>(`nav a[href="${choice}"]`)?.click();
+      const lastInQueue = document.startViewTransition();
+      await lastInQueue.updateCallbackDone;
+      return {
+        path: location.pathname,
+        current: document
+          .querySelector("nav [aria-current=page]")
+          ?.getAttribute("href"),
+        added: history.length - before,
+      };
+    }, choices);
+
+    expect(result).toEqual({ path, current: path, added });
   });
-
-  await expect(tab(page, "Insights")).toHaveAttribute("aria-current", "page");
-  await expect(page).toHaveURL("/insights");
-});
 
 for (const { name, setUp } of [
   {
