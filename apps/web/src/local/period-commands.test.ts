@@ -277,7 +277,7 @@ describe("dates after today", () => {
     const { account, storage } = await testAccount({
       clock: localClock("2026-06-15", "12:00", "UTC"),
     });
-    await account.recordPeriodStart({ start: "2026-06-14" });
+    await commitForTest(account.recordPeriodStart({ start: "2026-06-14" }));
     const before = await dumpAccountStores(storage, testAccountId);
     const edit = { id: "period-1", expectedRevision: 1 };
 
@@ -347,12 +347,14 @@ describe("dates after today", () => {
       const { account: before, storage } = await testAccount({
         clock: departure,
       });
-      await before.recordPeriodStart();
-      await before.setPeriodEnd({
-        id: "period-1",
-        expectedRevision: 1,
-        end: "2026-06-15",
-      });
+      await commitForTest(before.recordPeriodStart());
+      await commitForTest(
+        before.setPeriodEnd({
+          id: "period-1",
+          expectedRevision: 1,
+          end: "2026-06-15",
+        }),
+      );
       const { account } = await testAccount({
         storage,
         clock: clockAt(departure.epochMilliseconds(), "Pacific/Honolulu"),
