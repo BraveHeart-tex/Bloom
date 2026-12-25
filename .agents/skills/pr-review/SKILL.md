@@ -70,6 +70,13 @@ scripts/gh.sh pr list --state open --limit 100 --json number,title,url,isDraft,h
    unit test mirroring the new code is not proof of a storage, rendering or device claim.
    Check a claim about an outside tool or service on the page the evidence cites, and open
    another page only when that one does not settle it.
+   When the linked issue's `## Frames` table has the state setup columns (Account, Session, …), save
+   its frames' `.dc.html` files from the canvas to a folder outside the repository. In a detached
+   worktree at the PR's head commit, added and removed as for a
+   [mutation](#judging-that-a-test-goes-red), run `pnpm --dir <worktree> frames:check <n> <folder>`
+   with the issue's number and an absolute folder, and open every sheet it prints
+   ([frame check](../../../docs/agents/design.md#frame-check)). A difference that is not under Known
+   differences is a finding. A sheet you could not make or open goes under `Not checked:`.
    Added tests are in the right [tier](../../../docs/agents/testing.md#tiers) and listed under
    `Added tests:`; a raised timeout or budget is a loosened test.
 

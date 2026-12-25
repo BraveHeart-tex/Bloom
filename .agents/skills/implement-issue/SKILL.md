@@ -89,8 +89,14 @@ Work **lean** throughout:
 6. **Review.** Run `git add -N .`, `git diff --stat "$base"`, then read
    `git diff "$base" -- <file>` per file against two axes: [AGENTS.md](../../../AGENTS.md), the docs from step 3 and
    the issue's Preserve list; and each acceptance criterion. Fix what you accept.
+   When the issue's `## Frames` table has the state setup columns (Account, Session, …), save its
+   frames' `.dc.html` files from the canvas to `/tmp/bloom-issue-<n>/frames`, run
+   `pnpm frames:check <n> /tmp/bloom-issue-<n>/frames` and open every sheet it prints
+   ([frame check](../../../docs/agents/design.md#frame-check)). Fix each difference that is not
+   under Known differences.
    _Done when_ every changed file is read in the diff, every criterion points to code plus its
-   evidence, and every finding is fixed or rejected with a one-line reason.
+   evidence, every sheet of the frame check is opened, and every finding is fixed or rejected with
+   a one-line reason.
 
 7. **Commit, preflight and verify.** The preflight finds in seconds what would otherwise cost
    a second full verify:

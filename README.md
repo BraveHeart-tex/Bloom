@@ -44,6 +44,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm test:browser`                    | Run the browser tests in Playwright WebKit, installing it if missing (verify)               |
 | `pnpm test:browser:median`             | Run the browser tests five times; fail on a median over 5 s (a scheduled workflow)          |
 | `pnpm design:check <dir>`              | Render design frames in WebKit; fail on cut text, small targets and low contrast            |
+| `pnpm frames:check <n> <dir>`          | Save each approved frame of build ticket `<n>` beside the built app in the same state       |
 | `pnpm lint:changed <base>`             | Format-check and lint files changed since a base (iteration aid)                            |
 | `pnpm commit:check <base> <head>`      | Check commit messages against the commit convention                                         |
 | `pnpm evidence:post <n>`               | Post an evidence entry, optionally linked from a gate record issue                          |

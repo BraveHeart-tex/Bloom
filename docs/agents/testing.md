@@ -30,7 +30,8 @@ out of pull request runs in CI ([the artifact](../deployment.md#the-artifact)).
 
 Local sessions, one per worktree, take turns to run the heavy tests, because tests that run at the
 same time push each other past their timeouts. `pnpm test` and `pnpm test:browser` queue with any
-arguments, and `pnpm verify` takes one turn for both. The queue (`scripts/test-queue.ts`) is a
+arguments, `pnpm verify` takes one turn for both, and
+[`pnpm frames:check`](design.md#frame-check) queues before it builds the app. The queue (`scripts/test-queue.ts`) is a
 SQLite file in the shared git folder. Turns go in arrival order, and a session whose process is
 gone loses its place. CI does not queue.
 

@@ -48,6 +48,11 @@ async function signOut(): Promise<string> {
   return kind;
 }
 
+async function revoke(): Promise<string> {
+  const { kind } = await openLocalStore().revoke(testAccountId);
+  return kind;
+}
+
 function dumpStores(migrations?: readonly Migration[]): Promise<StoreDump> {
   return dumpAccountStores(
     { indexedDB: globalThis.indexedDB, IDBKeyRange: globalThis.IDBKeyRange },
@@ -76,6 +81,7 @@ const localHarness = {
   openAccount,
   openMarkedTestAccount,
   signOut,
+  revoke,
   dumpStores,
   nextMigrations,
   abortTransactionOnSecondWrite,

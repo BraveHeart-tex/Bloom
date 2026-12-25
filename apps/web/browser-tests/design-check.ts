@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { type Browser, type Route, webkit } from "@playwright/test";
+import { type Browser, type Page, type Route, webkit } from "@playwright/test";
 import axe from "axe-core";
 import { failed, type Outcome, runCli } from "../../../scripts/lib/cli.ts";
 
@@ -19,7 +19,7 @@ color is artwork and gets none. ::before, ::after and CSS filters are not read.
 Frames are untrusted: their scripts never run, and only Google Fonts load from the network. A
 canvas upload (/_blob/...) shows as a labelled box.`;
 
-const viewport = { width: 402, height: 874 };
+export const viewport = { width: 402, height: 874 };
 const origin = "http://frame.invalid/";
 const noScripts = "script-src 'none'; frame-src 'none'; object-src 'none'";
 const framesAtOnce = 4;
@@ -344,11 +344,11 @@ async function inspectFrame(tokens: Tokens): Promise<Findings> {
   return { problems: [...problems], notes };
 }
 
-async function checkFrame(
+export async function renderFrame<T>(
   browser: Browser,
   html: string,
-  screenshot: string,
-): Promise<Findings> {
+  use: (page: Page, tokens: Tokens) => Promise<T>,
+): Promise<Findings & { result: T }> {
   const context = await browser.newContext({
     viewport,
     deviceScaleFactor: 1,
@@ -371,16 +371,44 @@ async function checkFrame(
     const tokens = await page.evaluate(resolveTokens, declarations);
     await page.goto(origin);
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    await page.screenshot({ path: screenshot });
-    await page.evaluate(axe.source);
-    const found = await page.evaluate(inspectFrame, tokens);
-    return {
-      problems: [...problems, ...found.problems],
-      notes: [...notes, ...found.notes],
-    };
+    return { result: await use(page, tokens), problems, notes };
   } finally {
     await context.close();
   }
+}
+
+async function checkFrame(
+  browser: Browser,
+  html: string,
+  screenshot: string,
+): Promise<Findings> {
+  const { result, problems, notes } = await renderFrame(
+    browser,
+    html,
+    async (page, tokens) => {
+      await page.screenshot({ path: screenshot });
+      await page.evaluate(axe.source);
+      return page.evaluate(inspectFrame, tokens);
+    },
+  );
+  return {
+    problems: [...problems, ...result.problems],
+    notes: [...notes, ...result.notes],
+  };
+}
+
+export async function inBatches<T, R>(
+  items: readonly T[],
+  work: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const done: R[] = [];
+  for (let start = 0; start < items.length; start += framesAtOnce)
+    done.push(
+      ...(await Promise.all(
+        items.slice(start, start + framesAtOnce).map(work),
+      )),
+    );
+  return done;
 }
 
 export async function checkDesign(
@@ -399,21 +427,15 @@ export async function checkDesign(
 
   const screenshots = join(dir, "screenshots");
   mkdirSync(screenshots, { recursive: true });
-  const checked: (Findings & { stem: string; screenshot: string })[] = [];
-  for (let start = 0; start < stems.length; start += framesAtOnce)
-    checked.push(
-      ...(await Promise.all(
-        stems.slice(start, start + framesAtOnce).map(async (stem) => {
-          const screenshot = join(screenshots, `${stem}.png`);
-          const html = readFileSync(join(dir, stem + extension), "utf8");
-          return {
-            stem,
-            screenshot,
-            ...(await checkFrame(browser, html, screenshot)),
-          };
-        }),
-      )),
-    );
+  const checked = await inBatches(stems, async (stem) => {
+    const screenshot = join(screenshots, `${stem}.png`);
+    const html = readFileSync(join(dir, stem + extension), "utf8");
+    return {
+      stem,
+      screenshot,
+      ...(await checkFrame(browser, html, screenshot)),
+    };
+  });
   const report = checked.flatMap(({ stem, screenshot, notes }) => [
     `${stem}: ${screenshot}`,
     ...notes.map((note) => `  note: ${note}`),
