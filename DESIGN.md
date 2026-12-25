@@ -239,6 +239,9 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
   screens have none. (85·A-Calendar, 85·A-Settings, 85·A-Day-saved, 253·C-Sign-in-1-default)
 - Use the bar in [shell.tsx](apps/web/src/app/shell.tsx). A screen never draws its own.
   ([#269](https://github.com/BraveHeart-tex/Bloom/issues/269))
+- Choosing a tab slides the pill to it in 250 ms, under the icons and labels, while the page
+  changes at once. With reduced motion, or in a browser without view transitions, the pill moves at
+  once. ([#358](https://github.com/BraveHeart-tex/Bloom/issues/358))
 
 ### Companion
 
