@@ -13,10 +13,11 @@ Each fact has one owner. This file holds the rules and names tokens; it holds no
 | The approved direction and why                              | [U1 record](docs/discovery/period-tracker.md#u1-visual-direction-and-remaining-spec-choices) |
 | How a new look is drawn and approved                        | [Design](docs/agents/design.md)                                                              |
 
-The parentheses after a rule name its source. `85·` and `253·` are
+The parentheses after a rule name its source. `85·`, `253·` and `325·` are
 [frame IDs](docs/agents/design.md#frame-ids) from the approved design tables of
-[#85](https://github.com/BraveHeart-tex/Bloom/issues/85) and
-[#253](https://github.com/BraveHeart-tex/Bloom/issues/253); "spec" is Presentation contracts; "U1"
+[#85](https://github.com/BraveHeart-tex/Bloom/issues/85),
+[#253](https://github.com/BraveHeart-tex/Bloom/issues/253) and
+[#325](https://github.com/BraveHeart-tex/Bloom/issues/325); "spec" is Presentation contracts; "U1"
 is the U1 record; "#278" is the product owner's review of this file. When a frame and this file
 seem to disagree, or neither covers your case, ask the product owner. A look no frame shows needs
 a [design ticket](docs/agents/design.md#design-tickets).
@@ -129,13 +130,13 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
 `text-base`, and still as tall as the spec's touch target. Use the `compact` size.
 (85·A-Day-saved, 85·A-Day-failed, 253·C-Today-sign-in-again-failed)
 
-| Variant     | Use it for                                                                      | Source                                                  |
-| ----------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `default`   | The one primary action, and the action in an alert                              | 85·A-Today-3-window, 85·A-Day-failed                    |
-| `secondary` | The other answer or a safer alternative, and **Done** on a full-height sheet    | 85·A-Today-4-passed, 85·A-Dialog-delete, 85·A-Day-saved |
-| `outline`   | Adding one more entry to a list                                                 | 85·A-Day-failed                                         |
-| `ghost`     | **Cancel** below other actions. When Cancel is the only button, use `secondary` | 85·A-Dialog-delete, 85·A-Dialog-conflict                |
-| `link`      | A small text action beside a heading or in a row, such as **Edit**              | 85·A-Day-saved, 85·A-Dialog-conflict                    |
+| Variant     | Use it for                                                                                                                        | Source                                                              |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `default`   | The one primary action, and the action in an alert                                                                                | 85·A-Today-3-window, 85·A-Day-failed                                |
+| `secondary` | The other answer or a safer alternative, and **Done** on a full-height sheet                                                      | 85·A-Today-4-passed, 85·A-Dialog-delete, 85·A-Day-saved             |
+| `outline`   | Adding one more entry to a list                                                                                                   | 85·A-Day-failed                                                     |
+| `ghost`     | **Cancel** below other actions, and the quieter action below Today's primary one. When Cancel is the only button, use `secondary` | 85·A-Dialog-delete, 85·A-Dialog-conflict, 325·B-Today-2-end-unknown |
+| `link`      | A small text action beside a heading or in a row, such as **Edit**                                                                | 85·A-Day-saved, 85·A-Dialog-conflict                                |
 
 - An action that erases data is a solid `destructive` button that names what it erases.
   (85·A-Dialog-delete)
@@ -161,8 +162,8 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
 
 ### Tiles
 
-- Logging choices are tiles in a row of four: icon square above, one short label below.
-  (85·A-Today-3-window, 85·A-Day-saved)
+- Logging choices are tiles in one row: icon square above, one short label below. Today has
+  three: Flow, Symptoms and Mood. (85·A-Day-saved, 325·B-Today-2-end-unknown)
 - Protection methods are wider tiles, two to a row, with the icon before the label, under their
   group's heading. (85·A-Encounter, U1)
 - A choice between two or three words is a segmented control, not tiles. (85·A-Encounter,
@@ -175,6 +176,12 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
   the title and **Done** in the header. (85·A-Day-saved, 85·A-Encounter)
 - A question or a warning is only as tall as its content, on `card`, with full-width actions
   stacked at the bottom and **Cancel** last. (85·A-Dialog-delete, 253·C-Dialog-sign-out-offline)
+- A sheet that asks for a date is such a question: it holds a month drawn like Calendar, one save
+  action and **Cancel**. The month always takes six rows, so its arrows stay in place.
+  (325·B-Record-period-1-default)
+- A refusal or a failed save shows inside that sheet, between the month and the save action: a
+  `card-muted` panel with a `destructive` outline, a "!", a headline and one supporting line. It
+  has no control of its own. (325·B-Record-period-2-future, 325·B-Record-period-4-not-saved)
 - Build it on the browser's `<dialog>` and `showModal()`, as in
   [settings.tsx](apps/web/src/app/settings.tsx). In Safari, Base UI's dialog adds unnamed buttons
   that fail the accessibility check. (spec)
@@ -257,6 +264,9 @@ Every state carries a cue besides color: a shape, an icon or words. (spec)
 | ------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Chosen tile                                 | `ring` outline, check badge and heavier label                                                | 85·A-Day-saved                                                                                 |
 | Chosen segment                              | Raised segment, check and heavier label                                                      | 85·A-Encounter                                                                                 |
+| Chosen day in a date sheet                  | `ring` outline, check badge and heavier number                                               | 325·B-Record-period-1-default                                                                  |
+| Refused or unsaved day in a date sheet      | `destructive` outline and a "!" badge; a panel says why                                      | 325·B-Record-period-2-future, 325·B-Add-last-day-5-not-saved                                   |
+| Future day in a date sheet                  | Lighter number in `muted-foreground`                                                         | 325·B-Record-period-1-default                                                                  |
 | Current tab                                 | Filled pill behind the icon and label                                                        | 85·A-Calendar                                                                                  |
 | Switch                                      | Position of the knob                                                                         | 85·A-Settings                                                                                  |
 | Disabled action                             | Flat fill, and a line below that says what is missing                                        | 85·A-Dialog-gap-resolution                                                                     |
@@ -285,6 +295,8 @@ hatching. Its words mark it as an estimate. (85·A-Today-3-window, 85·A-Today-7
 | History gap                          | Dotted `muted-foreground` outline and a "?"                     | 85·A-Calendar                      |
 | Spotting, symptoms or mood, intimacy | A drop, a dot or a heart below the number                       | 85·A-Calendar                      |
 
+- In the sheet that adds a last day, the recorded start is a solid `primary` disc and a plain
+  `secondary` band joins it to the chosen day. (325·B-Add-last-day-1-default)
 - Consecutive days join into one band, rounded only where it starts and ends. (85·A-Calendar)
 - Calendar has a key that names every marker in words. (85·A-Calendar)
 - The words are "may start", "Your estimate was" and "More estimates". There is no Estimate badge.
