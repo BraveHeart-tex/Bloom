@@ -305,7 +305,7 @@ async function inspectFrame(tokens: Tokens): Promise<Findings> {
 
   const checkSvg = (svg: Element) => {
     const colors = [...svg.querySelectorAll("*")]
-      .filter(isVisible)
+      .filter((shape) => isVisible(shape) && !shape.closest("clipPath, mask"))
       .flatMap((shape) => {
         const style = getComputedStyle(shape);
         if (shape instanceof SVGStopElement) return [style.stopColor];

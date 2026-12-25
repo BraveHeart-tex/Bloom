@@ -140,11 +140,15 @@ test("a one-color svg is checked and a multi-color svg is artwork", async ({
     browser,
     `${sound}<svg width="48" height="48" fill="none"><circle cx="24" cy="24" r="20" fill="#ff8800"/><path d="M9 9h9v9z" stroke="#0088ff"/></svg>
 <svg aria-label="Offline" width="24" height="24" fill="none" stroke="#123456"><path d="M9 9h9v9z"/><line x1="1" x2="9" y1="1" y2="9" fill="#000"/></svg>
-<svg width="24" height="24" fill="none" stroke="currentColor"><path d="M9 9h9v9z"/></svg>`,
+<svg width="24" height="24" fill="none" stroke="currentColor"><path d="M9 9h9v9z"/></svg>
+<svg aria-label="Clipped" width="24" height="24"><clipPath id="clip"><path d="M0 0h24v24z" fill="#fff"/></clipPath><path clip-path="url(#clip)" d="M9 9h9v9z" fill="#654321"/></svg>
+<svg aria-label="Masked" width="24" height="24"><mask id="mask"><path d="M0 0h24v24z" fill="#fff"/></mask><path mask="url(#mask)" d="M9 9h9v9z" fill="#563412"/></svg>`,
   );
 
   expect(stdout?.split("\n").slice(1)).toEqual([
     '  note: no token for color rgb(18, 52, 86): <svg> "Offline"',
+    '  note: no token for color rgb(101, 67, 33): <svg> "Clipped"',
+    '  note: no token for color rgb(86, 52, 18): <svg> "Masked"',
   ]);
 });
 
