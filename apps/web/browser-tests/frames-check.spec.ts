@@ -247,6 +247,34 @@ test("the Data can refuse a changed period, and record one in another tab", asyn
   ]);
 });
 
+test("the Data can make every delete fail", async ({ browser }) => {
+  const refusal = await showApp(
+    app(browser),
+    {
+      ...signIn,
+      account: "open",
+      url: "/calendar",
+      data: {
+        periods: [{ start: "2026-12-04", end: "2026-12-08" }],
+        today: "2026-12-22",
+        failsSave: false,
+        failsDelete: true,
+      },
+      steps: [
+        "Saturday, December 5, period",
+        "Edit",
+        "Delete period",
+        "Delete period",
+      ].map((name) => ({ kind: "tap", name })),
+    },
+    (page) => page.getByRole("alert").textContent(),
+  );
+
+  expect(refusal).toBe(
+    "!Not deletedDecember 4 to 8 is still recorded. Try again.",
+  );
+});
+
 test("a -safari frame shows the app between Safari's bars, without insets", async ({
   browser,
 }) => {

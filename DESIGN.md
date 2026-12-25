@@ -141,17 +141,16 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
 `text-base`, and still as tall as the spec's touch target. Use the `compact` size.
 (85·A-Day-saved, 85·A-Day-failed, 253·C-Today-sign-in-again-failed)
 
-| Variant     | Use it for                                                                                                                        | Source                                                              |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `default`   | The one primary action, and the action in an alert                                                                                | 85·A-Today-3-window, 85·A-Day-failed                                |
-| `secondary` | The other answer or a safer alternative, and **Done** on a full-height sheet                                                      | 85·A-Today-4-passed, 85·A-Dialog-delete, 85·A-Day-saved             |
-| `outline`   | Adding one more entry to a list, or the first one in day detail                                                                   | 85·A-Day-failed, 343·A-Day-1-no-period                              |
-| `ghost`     | **Cancel** below other actions, and the quieter action below Today's primary one. When Cancel is the only button, use `secondary` | 85·A-Dialog-delete, 85·A-Dialog-conflict, 325·B-Today-2-end-unknown |
-| `link`      | A small text action beside a heading or in a row, such as **Edit**                                                                | 85·A-Day-saved, 85·A-Dialog-conflict                                |
-| `google`    | **Continue with Google**, and nothing else                                                                                        | 253·C-Sign-in-1-default                                             |
+| Variant       | Use it for                                                                                                                        | Source                                                              |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `default`     | The one primary action, and the action in an alert                                                                                | 85·A-Today-3-window, 85·A-Day-failed                                |
+| `destructive` | An action that erases data, named for what it erases                                                                              | 85·A-Dialog-delete, 343·A-Delete-1-question                         |
+| `secondary`   | The other answer or a safer alternative, and **Done** on a full-height sheet                                                      | 85·A-Today-4-passed, 85·A-Dialog-delete, 85·A-Day-saved             |
+| `outline`     | Adding one more entry to a list, or the first one in day detail                                                                   | 85·A-Day-failed, 343·A-Day-1-no-period                              |
+| `ghost`       | **Cancel** below other actions, and the quieter action below Today's primary one. When Cancel is the only button, use `secondary` | 85·A-Dialog-delete, 85·A-Dialog-conflict, 325·B-Today-2-end-unknown |
+| `link`        | A small text action beside a heading or in a row, such as **Edit**                                                                | 85·A-Day-saved, 85·A-Dialog-conflict                                |
+| `google`      | **Continue with Google**, and nothing else                                                                                        | 253·C-Sign-in-1-default                                             |
 
-- An action that erases data is a solid `destructive` button that names what it erases.
-  (85·A-Dialog-delete)
 - A plus sign leads an action that records or adds something. (85·A-Today-1-no-history,
   85·A-Day-failed)
 - **Continue with Google** is the `google` variant, which is used for nothing else. It keeps

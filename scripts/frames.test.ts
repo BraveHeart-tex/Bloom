@@ -167,6 +167,15 @@ test.each([
     },
   ],
   [
+    "one period December 4 to 8, 2026; today is December 22, 2026; the delete fails",
+    {
+      periods: [{ start: "2026-12-04", end: "2026-12-08" }],
+      today: "2026-12-22",
+      failsSave: false,
+      failsDelete: true,
+    },
+  ],
+  [
     "one period November 20 to 24, 2026",
     { periods: [{ start: "2026-11-20", end: "2026-11-24" }], failsSave: false },
   ],

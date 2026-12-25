@@ -17,6 +17,8 @@ interface Problem {
   readonly canRetry?: boolean;
 }
 
+const changedElsewhere = "Your period changed in another tab";
+
 export function problemWith(
   refusal: Refusal,
   { start, end = start }: Period,
@@ -42,7 +44,7 @@ export function problemWith(
     case "conflict": {
       if (refusal.reason === "stale-revision")
         return {
-          title: "Your period changed in another tab",
+          title: changedElsewhere,
           detail: "Nothing was saved. Cancel to see its dates.",
         };
       const [period] = refusal.periods.toSorted((a, b) =>
@@ -72,6 +74,19 @@ export function problemWith(
     detail: `${chosen} still chosen. Try again.`,
     canRetry: true,
   };
+}
+
+export function deleteProblem(refusal: Refusal, dates: string): Problem {
+  return refusal.kind === "conflict"
+    ? {
+        title: changedElsewhere,
+        detail: "Nothing was deleted. Cancel to see its dates.",
+      }
+    : {
+        title: "Not deleted",
+        detail: `${dates} is still recorded. Try again.`,
+        canRetry: true,
+      };
 }
 
 export function usePeriodSave({
@@ -115,11 +130,13 @@ export function SaveActions({
   name,
   saving: { problem, attempt, save },
   onCancel,
+  variant,
   children,
 }: {
   readonly name: string;
   readonly saving: ReturnType<typeof usePeriodSave>;
   readonly onCancel: () => void;
+  readonly variant?: "destructive";
   readonly children?: ReactNode;
 }) {
   return (
@@ -143,6 +160,7 @@ export function SaveActions({
       )}
       <div className="flex flex-col gap-2">
         <Button
+          variant={variant}
           onClick={() => {
             void save();
           }}
