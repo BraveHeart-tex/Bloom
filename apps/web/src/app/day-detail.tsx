@@ -172,7 +172,15 @@ export function DayDetail({
             </Button>
           )}
         </section>
-        {log && <DayLogging log={log} autosave={autosave} />}
+        {log && (
+          <DayLogging
+            log={log}
+            choose={(key, value) => {
+              setAnnounced(undefined);
+              autosave.choose(key, value);
+            }}
+          />
+        )}
         {seen === "storage-failed" && (
           <FailureMessage failure="storage-failed" />
         )}
@@ -182,6 +190,7 @@ export function DayDetail({
           failed={log.failed}
           onRetry={() => {
             done.current?.focus();
+            setAnnounced(undefined);
             autosave.retry();
           }}
         />

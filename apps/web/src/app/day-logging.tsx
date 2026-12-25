@@ -74,10 +74,10 @@ const nameOf = (key: AnswerKey) =>
 
 export function DayLogging({
   log: { answers, recorded, failed },
-  autosave: { choose },
+  choose,
 }: {
   readonly log: Log;
-  readonly autosave: DayAutosave;
+  readonly choose: DayAutosave["choose"];
 }) {
   const unsaved = <Key extends AnswerKey>(key: Key): Answers[Key] =>
     failed.includes(key) ? (answers[key] ?? recorded[key]) : undefined;

@@ -174,6 +174,18 @@ test("a refused choice that is tapped away again leaves nothing to retry", async
   expect(await stored()).toEqual({});
 });
 
+test("a saved period is no longer called Saved once a choice is not saved", async () => {
+  const { device, tap } = await renderDay();
+  await tap("Record period");
+  await tap("Save period");
+  await status("Saved");
+
+  device.failing = true;
+  await tap("Light");
+  await status("Not saved");
+  expect(screen.getByRole("status").textContent).toBe("!Not saved");
+});
+
 test("quick changes end on the last choice of each field, on screen and in storage", async () => {
   const { hold, stored, tap } = await renderDay();
   const release = hold();
