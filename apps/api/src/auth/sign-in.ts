@@ -67,14 +67,12 @@ export function signInCallback(system: System) {
     if (accountId === undefined) throw new SignInRefused();
 
     const replaced = readCookie(request, sessionCookie);
-    if (replaced !== undefined) {
-      await store.revokeSession(await sha256(replaced));
-    }
     const sessionId = newSecret(system);
     await store.createSession({
       idHash: await sha256(sessionId),
       accountId,
       expiresAt: system.now().getTime() + sessionSeconds * 1000,
+      replacedIdHash: replaced === undefined ? null : await sha256(replaced),
     });
     return {
       redirect: "/",
