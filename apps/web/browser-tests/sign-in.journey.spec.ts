@@ -20,8 +20,10 @@ test("a sign-in interrupted at Google reopens on Sign in, and a finished one rea
   await signIn.tap();
   await expect(heading("Choose an account")).toBeVisible();
 
+  const sessionChecked = page.waitForResponse("**/api/session/status");
   await page.goto("/");
   await expect(heading("Welcome to Bloom")).toBeVisible();
+  await sessionChecked;
 
   google = '<meta http-equiv="refresh" content="0;url=/">';
   await page.route("**/api/session/status", (route) =>
