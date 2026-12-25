@@ -43,7 +43,7 @@ test("the shell opens every view by touch, and Calendar survives a reload", asyn
   });
 });
 
-test("the shell opens every view by keyboard", async ({
+test("the shell opens every view by keyboard, and Back leaves logging", async ({
   page,
   seed,
   focusByKeyboard,
@@ -58,6 +58,11 @@ test("the shell opens every view by keyboard", async ({
     await page.keyboard.press("Enter");
     await expect(heading(title)).toBeVisible();
   }
+
+  await page.goto("/log");
+  await focusByKeyboard(page.getByRole("button", { name: "Back" }));
+  await page.keyboard.press("Enter");
+  await expect(heading("Your period started June 14")).toBeVisible();
 });
 
 test("a device in dark mode gets the light look, in Nunito", async ({
