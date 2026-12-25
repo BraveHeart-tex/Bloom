@@ -104,10 +104,14 @@ Read these only when their condition holds:
    `pnpm pr:evidence-head <n>` without `--head` to name the PR's head again. `pnpm pr:rebase` does
    all of this itself. While checks run, edit the description only for evidence.
 5. **Hand off** once `Merge check` is green on the current head and the evidence names that
-   head: report the PR link, each criterion's evidence and anything unverified.
-6. **The maintainer marks the PR ready for review**; no approval is required. Mergify queues a
-   ready PR to `main` without the `do-not-merge` label, and squash-merges it once `Merge check`
-   is green. A push, a return to draft or that label takes the PR out of the queue.
+   head: report the PR link, each criterion's evidence and anything unverified, and end with
+   `/pr-review <PR URL>` alone in a `text` code block.
+6. **The maintainer approves the head commit** with `pnpm pr:approve <n> --head <sha>`, or with
+   `--no-review "<reason>"` to skip the review; no GitHub review is required. The command sets the
+   `Reviewed` status and marks a draft ready. Mergify queues a ready PR to `main` that has the
+   status on its head and no `do-not-merge` label, and squash-merges it once `Merge check` is
+   green. A push, a return to draft or that label takes the PR out of the queue, and a new head
+   needs a new approval, a rebase included. Marking a PR ready does not queue it by itself.
 7. **Closeout closes the issue** once the queue merges the PR: the `closeout` workflow ticks
    the declared issue's criteria, posts its evidence comment and closes it
    ([closing](tickets.md#closing)). Check its run; replay a failed one with

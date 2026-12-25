@@ -2,6 +2,8 @@
 # PR-only integration: docs/adr/0010-pr-only-integration-through-a-merge-queue.md. Mergify injects
 # the main ruleset's required `Merge check` into both queue and merge conditions, so CI gates entry
 # and merge. Queue mode, parallel checks and batching stay on Mergify's defaults.
+# `Reviewed` is the commit status `pnpm pr:approve` sets on the PR's head. It is a queue condition
+# and never a ruleset check: Mergify applies those to its own queue draft, which never gets it.
 
 merge_protections_settings:
   auto_merge_conditions: true
@@ -13,3 +15,4 @@ queue_rules:
       - base = main
       - -draft
       - label != do-not-merge
+      - check-success = Reviewed
