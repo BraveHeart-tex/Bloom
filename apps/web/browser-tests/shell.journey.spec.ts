@@ -153,6 +153,21 @@ test("on a desktop window, the page and its sheet share one centered column", as
   expect(await sheet.boundingBox()).toMatchObject(column);
 });
 
+test("on a desktop window, Sign in stays in the centered column", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Welcome to Bloom" }),
+  ).toBeVisible();
+
+  expect(await page.getByRole("main").boundingBox()).toMatchObject({
+    x: 384,
+    width: 672,
+  });
+});
+
 test("the current tab differs from the same tab when not current in grayscale", async ({
   page,
   seed,
