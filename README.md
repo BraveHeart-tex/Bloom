@@ -59,7 +59,9 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm accounts:sql <file> <env>`       | Print the SQL that makes an environment's accounts match the private allowlist              |
 | `pnpm deploy:guard`                    | Refuse a deploy superseded on `main` by more than allowlisted Markdown                      |
 | `pnpm pr:evidence`, `pr:evidence-head` | Validate a PR's title and evidence before `gh pr create`, refresh before a push             |
-| `pnpm pr:context <pr> [--diff [path]]` | Print what a PR review reads: checks, why `verify` is red, files, issue; or filtered diff   |
+| `pnpm pr:context <pr>`                 | Print what a PR review reads: checks, why `verify` is red, files, issue                     |
+| `pnpm pr:context <pr> --diff`/`--show` | Print a PR's filtered diff, or a file at its head commit, under 12,000 characters a page    |
+| `pnpm pr:approve <pr> --head <sha>`    | Set the `Reviewed` status on the reviewed commit, then mark the PR ready or queue it        |
 | `pnpm pr:rebase <pr>`                  | Rebase a PR on origin/main in its worktree, verify, refresh its evidence, push with a lease |
 | `pnpm pr:wait [pr]`                    | Wait for a PR's checks and print the result                                                 |
 | `pnpm merge:check`                     | The PR `Merge check` CI job: metadata and exact-head `verify` in one mode passed            |
