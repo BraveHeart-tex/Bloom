@@ -1,8 +1,17 @@
 import { expect } from "@playwright/test";
 import type { Page, Request } from "@playwright/test";
-import { test } from "./journey.ts";
+import { type Seed, test } from "./journey.ts";
 
-const views = ["Calendar", "Insights", "Today", "Settings", "Today"];
+const views = [
+  { name: "Calendar", title: "Calendar" },
+  { name: "Insights", title: "Insights" },
+  { name: "Today", title: "Your period started June 14" },
+  { name: "Settings", title: "Settings" },
+  { name: "Today", title: "Your period started June 14" },
+];
+const seedStart: Seed = async (account) => [
+  await account.recordPeriodStart({ start: "2026-06-14" }),
+];
 
 const linkOn = (page: Page) => (name: string) =>
   page.getByRole("link", { name, exact: true });
@@ -14,17 +23,14 @@ test("the shell opens every view by touch, and Calendar survives a reload", asyn
   seed,
   storage,
 }) => {
-  await seed(async (account) => [
-    await account.recordPeriodStart({ start: "2026-06-14" }),
-  ]);
+  await seed(seedStart);
   const link = linkOn(page);
   const heading = headingOn(page);
 
   await page.goto("/");
-  await expect(heading("Today")).toBeVisible();
-  for (const view of views) {
-    await link(view).tap();
-    await expect(heading(view)).toBeVisible();
+  for (const { name, title } of views) {
+    await link(name).tap();
+    await expect(heading(title)).toBeVisible();
   }
 
   await link("Calendar").tap();
@@ -42,22 +48,21 @@ test("the shell opens every view by keyboard, and Back leaves logging", async ({
   seed,
   focusByKeyboard,
 }) => {
-  await seed();
+  await seed(seedStart);
   const link = linkOn(page);
   const heading = headingOn(page);
 
   await page.goto("/");
-  await expect(heading("Today")).toBeVisible();
-  for (const view of views) {
-    await focusByKeyboard(link(view));
+  for (const { name, title } of views) {
+    await focusByKeyboard(link(name));
     await page.keyboard.press("Enter");
-    await expect(heading(view)).toBeVisible();
+    await expect(heading(title)).toBeVisible();
   }
 
-  await link("Log").tap();
+  await page.goto("/log");
   await focusByKeyboard(page.getByRole("button", { name: "Back" }));
   await page.keyboard.press("Enter");
-  await expect(heading("Today")).toBeVisible();
+  await expect(heading("Your period started June 14")).toBeVisible();
 });
 
 test("a device in dark mode gets the light look, in Nunito", async ({
@@ -69,7 +74,9 @@ test("a device in dark mode gets the light look, in Nunito", async ({
   await page.emulateMedia({ colorScheme: "dark" });
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Hi, I’m Bloom" }),
+  ).toBeVisible();
 
   const look = await page.evaluate(async () => {
     await document.fonts.ready;
@@ -114,7 +121,9 @@ test("the shell keeps clear of the installed app's insets and sits at the Safari
       belowTabBar: 874 - tabBar.y - tabBar.height,
     };
   };
-  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Hi, I’m Bloom" }),
+  ).toBeVisible();
 
   expect(await spacing()).toEqual({ aboveSettings: 12, belowTabBar: 12 });
 

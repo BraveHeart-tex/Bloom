@@ -71,7 +71,7 @@ test("signing out in one tab clears both, a reload stays signed out, and a secon
 
   await answerStatus("account-test-2");
   await page.getByRole("button", { name: "Continue with Google" }).tap();
-  await expect(heading("Today")).toBeVisible();
+  await expect(heading("Hi, I’m Bloom")).toBeVisible();
 
   const databases = Object.entries(await storage());
   const storeOf = (ending: string, store: string) =>

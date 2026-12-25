@@ -142,9 +142,15 @@ sheet: the command does not judge the difference.
 - **Action steps** are separated by `;`, as in `go offline; tap "Continue with Google"`:
   - `go offline` and `go online` change the connection of the open app.
   - `tap "<accessible name>"` taps the one control with exactly that name.
+- **Data** is `none` or these parts, separated by `; `:
+  - `one period November 20 to 24, 2026`, or `one period November 28 to December 2, 2026`
+  - `one period from December 19, 2026, last day unknown`
+  - `today is December 22, 2026`: noon on the device's clock
+- **A `-safari` frame** shows the app without insets, in the space between Safari's status bar and
+  toolbar.
 - **Refused before anything renders**, naming the frame and the value: a file whose SHA-256 is not
   the one under `## Approved design`, a table without the state setup columns, a missing or unknown
-  value, any other Action step, Data other than `none`, and a `-safari` frame. The first ticket that
-  builds a frame with such a state extends the command.
+  value, any other Action step and any other Data. The first ticket that builds a frame with such a
+  state extends the command.
 - **Never a difference in the app:** the frame draws the phone's status bar, and a canvas
   upload shows as a box labelled "upload".

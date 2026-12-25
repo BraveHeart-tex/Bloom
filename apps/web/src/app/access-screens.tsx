@@ -99,9 +99,8 @@ function ContinueScreen({
     <main className="min-h-dvh pb-[max(1.5rem,var(--inset-bottom))]">
       <div className="relative flex min-h-[calc(31.125rem+var(--inset-top))] flex-col items-center gap-8.5 overflow-hidden rounded-b-5xl bg-blush px-6 pt-[calc(3.125rem+var(--inset-top))] pb-6 text-center">
         <div className="absolute -top-22.5 -left-15 size-65 rounded-full bg-card/40" />
-        <div className="relative flex size-62.5 shrink-0 items-center justify-center">
-          <span className="absolute inset-x-5.5 top-9 bottom-2.75 rounded-full bg-card/75" />
-          <Companion pose={pose} />
+        <div className="relative">
+          <Companion pose={pose} className="size-62.5" />
           {Icon && (
             <span className="absolute right-2 bottom-4.5 flex size-13 items-center justify-center rounded-full bg-card text-accent-foreground shadow-control">
               <Icon />
@@ -162,14 +161,22 @@ export function AccessRemoved({
   return <ContinueScreen message={accessRemoved} onContinue={onContinue} />;
 }
 
-export function OpenFailed({
-  failure,
-}: {
+interface FailureProps {
   readonly failure: keyof typeof failures;
-}) {
-  const { title, message } = failures[failure];
+}
+
+export function OpenFailed({ failure }: FailureProps) {
   return (
     <AccessScreen>
+      <FailureMessage failure={failure} />
+    </AccessScreen>
+  );
+}
+
+export function FailureMessage({ failure }: FailureProps) {
+  const { title, message } = failures[failure];
+  return (
+    <>
       <h1>{title}</h1>
       <p role="alert">{message}</p>
       <Button
@@ -179,6 +186,6 @@ export function OpenFailed({
       >
         Reload
       </Button>
-    </AccessScreen>
+    </>
   );
 }

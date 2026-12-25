@@ -7,6 +7,7 @@ import {
   mainClassName,
   pageClassName,
 } from "./class-names.ts";
+import { useToday, weekdayDate } from "./dates.ts";
 import { SignInAlert } from "./sign-in-alert.tsx";
 
 const tabs = [
@@ -17,10 +18,12 @@ const tabs = [
 
 export function Shell({ access, view }: OpenedProps) {
   const isToday = useMatch(webRoutes.today) !== null;
+  const today = useToday(view.account);
   return (
     <div className={pageClassName}>
       {isToday && (
-        <header className={headerClassName}>
+        <header className={`${headerClassName} z-10`}>
+          <p className="pl-2 text-lg font-extrabold">{weekdayDate(today)}</p>
           <Link
             className="ml-auto flex size-11 items-center justify-center rounded-full bg-card text-card-foreground shadow-control"
             to={webRoutes.settings}

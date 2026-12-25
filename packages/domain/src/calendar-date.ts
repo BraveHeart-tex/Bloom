@@ -55,6 +55,13 @@ export function addDays(date: CalendarDate, days: number): CalendarDate {
   return fromPlainDate(toPlainDate(date).add({ days }));
 }
 
+export function formatCalendarDate(
+  date: CalendarDate,
+  parts: Intl.DateTimeFormatOptions,
+): string {
+  return toPlainDate(date).toLocaleString("en-US", parts);
+}
+
 export function compareCalendarDates(
   left: CalendarDate,
   right: CalendarDate,

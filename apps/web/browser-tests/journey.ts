@@ -6,7 +6,7 @@ import { findLookalikes } from "./grayscale.ts";
 import { openHarness } from "./harness-page.ts";
 import { type JourneyChecks, watchJourney } from "./journey-checks.ts";
 
-type Seed = (
+export type Seed = (
   account: AccountSession,
 ) => Promise<readonly { readonly kind: string }[]>;
 

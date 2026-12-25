@@ -9,9 +9,10 @@ import {
   SignIn,
 } from "./access-screens.tsx";
 import type { AccessState, OpenedProps } from "./access-state.ts";
-import { Calendar, Insights, Log, Today } from "./placeholders.tsx";
+import { Calendar, Insights, Log } from "./placeholders.tsx";
 import { Settings } from "./settings.tsx";
 import { Shell } from "./shell.tsx";
+import { Today } from "./today.tsx";
 
 export function App({ access }: { readonly access: AccessState }) {
   const view = useSyncExternalStore(access.subscribe, access.view);
@@ -43,7 +44,10 @@ function ShellRoutes({ access, view }: OpenedProps) {
     <BrowserRouter>
       <Routes>
         <Route element={<Shell access={access} view={view} />}>
-          <Route path={webRoutes.today} element={<Today />} />
+          <Route
+            path={webRoutes.today}
+            element={<Today account={view.account} />}
+          />
           <Route path={webRoutes.log} element={<Log />} />
           <Route path={webRoutes.calendar} element={<Calendar />} />
           <Route path={webRoutes.insights} element={<Insights />} />

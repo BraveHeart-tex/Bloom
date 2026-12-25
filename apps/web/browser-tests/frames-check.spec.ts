@@ -11,6 +11,7 @@ const signIn: Frame = {
   session: "signed-out",
   connection: "online",
   url: "/",
+  data: { periods: [] },
   steps: [],
 };
 
@@ -143,7 +144,7 @@ const states: [string, Partial<Frame>, string][] = [
   [
     "an account opened offline",
     { account: "open", connection: "offline" },
-    "Today",
+    "Hi, I’m Bloom",
   ],
 ];
 for (const [name, state, title] of states)
@@ -152,6 +153,41 @@ for (const [name, state, title] of states)
       title,
     );
   });
+
+test("the Data decides the recorded periods and the date", async ({
+  browser,
+}) => {
+  const data = { periods: [{ start: "2026-12-19" }], today: "2026-12-22" };
+  const seen = await showApp(
+    app(browser),
+    { ...signIn, account: "open", data },
+    async (page) => [
+      await heading(page),
+      await page.getByRole("banner").textContent(),
+    ],
+  );
+
+  expect(seen).toEqual([
+    "Your period started December 19",
+    "Tuesday, December 22",
+  ]);
+});
+
+test("a -safari frame shows the app between Safari's bars, without insets", async ({
+  browser,
+}) => {
+  const seen = await showApp(
+    app(browser),
+    { ...signIn, stem: "A-Sign-in-safari" },
+    (page) =>
+      page.evaluate(() => [
+        window.innerHeight,
+        document.documentElement.style.getPropertyValue("--inset-top"),
+      ]),
+  );
+
+  expect(seen).toEqual([724, ""]);
+});
 
 test("a frame whose control is missing fails, and the others keep their sheets", async ({
   browser,
