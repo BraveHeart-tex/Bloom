@@ -50,6 +50,7 @@
     "deploy:guard": "node scripts/deploy-guard.ts",
     "design:check": "pnpm --filter @bloom/web exec playwright install webkit && node apps/web/browser-tests/design-check.ts",
     "frames:check": "pnpm --filter @bloom/web exec playwright install webkit && node apps/web/browser-tests/frames-check.ts",
+    "frames:outline": "pnpm --filter @bloom/web exec playwright install webkit && node apps/web/browser-tests/frames-outline.ts",
     "worktree": "node scripts/worktree.ts",
     "prepare": "husky",
     "commit:check": "node scripts/commit-check.ts"

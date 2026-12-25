@@ -42,7 +42,14 @@ const answer = (html: string) => (route: Route) => {
 };
 
 type Kind = "color" | "radius" | "shadow";
-type Tokens = Record<Kind, string[]>;
+export type Tokens = Record<Kind, { name: string; value: string }[]>;
+
+export interface PageTools {
+  opaque: (color: string) => string;
+  corners: (
+    element: Element,
+  ) => { value: string; isRound: boolean; isFull: boolean }[];
+}
 
 const appCss = new URL("../src/app/app.css", import.meta.url);
 const declarations = [
@@ -63,7 +70,10 @@ function resolveTokens(declared: typeof declarations): Tokens {
     if (!names.length) throw new Error(`app.css defines no --${kind}-* token`);
     return names.map((name) => {
       probe.style[property] = `var(${name})`;
-      return getComputedStyle(probe)[property];
+      return {
+        name: name.replace("--color-", "").replace(/^--/, ""),
+        value: getComputedStyle(probe)[property],
+      };
     });
   };
   return {
@@ -71,6 +81,53 @@ function resolveTokens(declared: typeof declarations): Tokens {
     radius: resolve("radius", "borderTopLeftRadius"),
     shadow: resolve("shadow", "boxShadow"),
   };
+}
+
+function addPageTools() {
+  const canvas = document.createElement("canvas").getContext("2d", {
+    willReadFrequently: true,
+  });
+  const tools: PageTools = {
+    opaque(color) {
+      if (!canvas) throw new Error("No canvas to compare colors with");
+      canvas.fillStyle = `rgb(from ${color} r g b / 1)`;
+      canvas.fillRect(0, 0, 1, 1);
+      return canvas.getImageData(0, 0, 1, 1).data.join();
+    },
+    corners(element) {
+      const slack = 1;
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      const [width, height] =
+        element instanceof HTMLElement
+          ? [element.offsetWidth, element.offsetHeight]
+          : [rect.width, rect.height];
+      const corners = [
+        style.borderTopLeftRadius,
+        style.borderTopRightRadius,
+        style.borderBottomRightRadius,
+        style.borderBottomLeftRadius,
+      ].map((value) => {
+        const [x = "0", y = x] = value.split(" ");
+        const px = (radius: string, side: number) =>
+          parseFloat(radius) * (radius.endsWith("%") ? side / 100 : 1);
+        return { value, x: px(x, width), y: px(y, height) };
+      });
+      const [topLeft, topRight, bottomRight, bottomLeft] = corners.map(
+        ({ x }) => (x > 0 ? 1 : 0),
+      ) as [number, number, number, number];
+      const fullyRounded = Math.min(
+        width / Math.max(topLeft + topRight, bottomLeft + bottomRight, 1),
+        height / Math.max(topLeft + bottomLeft, topRight + bottomRight, 1),
+      );
+      return corners.map(({ value, x, y }) => ({
+        value,
+        isRound: x > 0,
+        isFull: x > 0 && Math.min(x, y) >= fullyRounded - slack,
+      }));
+    },
+  };
+  Object.assign(window, { frameTools: tools });
 }
 
 interface Findings {
@@ -230,16 +287,11 @@ async function inspectFrame(tokens: Tokens): Promise<Findings> {
     if (!untokened.has(key)) untokened.set(key, place(element));
   };
 
-  const canvas = document.createElement("canvas").getContext("2d", {
-    willReadFrequently: true,
-  });
-  const opaque = (color: string) => {
-    if (!canvas) throw new Error("No canvas to compare colors with");
-    canvas.fillStyle = `rgb(from ${color} r g b / 1)`;
-    canvas.fillRect(0, 0, 1, 1);
-    return canvas.getImageData(0, 0, 1, 1).data.join();
-  };
-  const tokenColors = new Set(tokens.color.map(opaque));
+  const { opaque, corners } = (window as unknown as { frameTools: PageTools })
+    .frameTools;
+  const tokenColors = new Set(tokens.color.map(({ value }) => opaque(value)));
+  const isToken = (kind: Kind, value: string) =>
+    tokens[kind].some((token) => token.value === value);
   const isPainted = (color: string) =>
     color !== "none" && !/^rgba\(.*, 0\)$|\/ 0\)$/.test(color);
   const checkColors = (colors: string[], element: Element) => {
@@ -270,36 +322,9 @@ async function inspectFrame(tokens: Tokens): Promise<Findings> {
     return colors;
   };
 
-  const checkRadii = (element: Element, style: CSSStyleDeclaration) => {
-    const rect = element.getBoundingClientRect();
-    const [width, height] =
-      element instanceof HTMLElement
-        ? [element.offsetWidth, element.offsetHeight]
-        : [rect.width, rect.height];
-    const corners = [
-      style.borderTopLeftRadius,
-      style.borderTopRightRadius,
-      style.borderBottomRightRadius,
-      style.borderBottomLeftRadius,
-    ].map((value) => {
-      const [x = "0", y = x] = value.split(" ");
-      const px = (radius: string, side: number) =>
-        parseFloat(radius) * (radius.endsWith("%") ? side / 100 : 1);
-      return { value, x: px(x, width), y: px(y, height) };
-    });
-    const [topLeft, topRight, bottomRight, bottomLeft] = corners.map(({ x }) =>
-      x > 0 ? 1 : 0,
-    ) as [number, number, number, number];
-    const fullyRounded = Math.min(
-      width / Math.max(topLeft + topRight, bottomLeft + bottomRight, 1),
-      height / Math.max(topLeft + bottomLeft, topRight + bottomRight, 1),
-    );
-    for (const { value, x, y } of corners)
-      if (
-        x > 0 &&
-        !tokens.radius.includes(value) &&
-        Math.min(x, y) < fullyRounded - slack
-      )
+  const checkRadii = (element: Element) => {
+    for (const { value, isRound, isFull } of corners(element))
+      if (isRound && !isFull && !isToken("radius", value))
         report("radius", value, element);
   };
 
@@ -325,12 +350,12 @@ async function inspectFrame(tokens: Tokens): Promise<Findings> {
   for (const element of document.querySelectorAll("html, body, body *")) {
     if (element.parentElement?.closest("svg") || !isVisible(element)) continue;
     const style = getComputedStyle(element);
-    if (style.boxShadow !== "none" && !tokens.shadow.includes(style.boxShadow))
+    if (style.boxShadow !== "none" && !isToken("shadow", style.boxShadow))
       report("shadow", style.boxShadow, element);
     if (style.textShadow !== "none")
       report("shadow", style.textShadow, element);
     checkColors(boxColors(element, style), element);
-    checkRadii(element, style);
+    checkRadii(element);
     if (element.localName === "svg") checkSvg(element);
   }
 
@@ -371,6 +396,7 @@ export async function renderFrame<T>(
     const tokens = await page.evaluate(resolveTokens, declarations);
     await page.goto(origin);
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await page.evaluate(addPageTools);
     return { result: await use(page, tokens), problems, notes };
   } finally {
     await context.close();
@@ -411,6 +437,20 @@ export async function inBatches<T, R>(
   return done;
 }
 
+const extension = ".dc.html";
+
+export const frameStems = (dir: string) =>
+  readdirSync(dir)
+    .filter((file) => file.endsWith(extension))
+    .map((file) => file.slice(0, -extension.length))
+    .sort();
+
+export const noFrames = (dir: string) =>
+  failed(new Error(`No .dc.html frame in ${dir}`));
+
+export const readFrame = (dir: string, stem: string) =>
+  readFileSync(join(dir, stem + extension), "utf8");
+
 export async function checkDesign(
   args: readonly string[],
   browser: Browser,
@@ -418,18 +458,14 @@ export async function checkDesign(
   const [folder, ...rest] = args;
   if (!folder || rest.length) return failed(new Error(usage));
   const dir = resolve(folder);
-  const extension = ".dc.html";
-  const stems = readdirSync(dir)
-    .filter((file) => file.endsWith(extension))
-    .map((file) => file.slice(0, -extension.length))
-    .sort();
-  if (!stems.length) return failed(new Error(`No .dc.html frame in ${dir}`));
+  const stems = frameStems(dir);
+  if (!stems.length) return noFrames(dir);
 
   const screenshots = join(dir, "screenshots");
   mkdirSync(screenshots, { recursive: true });
   const checked = await inBatches(stems, async (stem) => {
     const screenshot = join(screenshots, `${stem}.png`);
-    const html = readFileSync(join(dir, stem + extension), "utf8");
+    const html = readFrame(dir, stem);
     return {
       stem,
       screenshot,

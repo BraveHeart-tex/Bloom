@@ -54,7 +54,7 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 | `@testing-library/dom`             | `@bloom/web`                       | Required peer of `@testing-library/react` and `@testing-library/user-event`                                 |
 | `@testing-library/user-event`      | `@bloom/web`                       | Keyboard and pointer input in component tests                                                               |
 | `axe-core`                         | `@bloom/web`                       | Accessibility check in component tests, journeys and `pnpm design:check`                                    |
-| `@playwright/test`                 | `@bloom/web`                       | WebKit for journeys, `pnpm design:check`, `pnpm frames:check` and semantics fake IndexedDB cannot show      |
+| `@playwright/test`                 | `@bloom/web`                       | WebKit for journeys, `pnpm design:check`, `pnpm frames:*` and semantics fake IndexedDB cannot show          |
 
 ## Audit exceptions
 

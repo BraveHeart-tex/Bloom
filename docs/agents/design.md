@@ -132,6 +132,15 @@ it. `pnpm ticket:lint` rejects a missing or unknown value, a table that lacks on
 and a frame that is in no table row. A table with a `State setup` column is the old format, which
 existing tickets keep; its setup is not checked.
 
+### Frame outline
+
+`pnpm frames:outline <dir>` prints the `.dc.html` frames in a folder as short text, so read a screen
+with it before a build instead of opening the HTML. Copy, names and styles are complete, and each
+color, corner radius and shadow is followed by the tokens it equals. An svg is only its size and a
+fingerprint of its drawing: open the file for the paths of a new icon or pose. `--help` explains the
+format. The outline says how to build a screen, not whether the app matches it, which the
+[frame check](#frame-check) shows.
+
 ### Frame check
 
 `pnpm frames:check <n> <dir>` puts the built app in the state of each row of build ticket `<n>` and
