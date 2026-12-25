@@ -8,6 +8,54 @@
     format("woff2");
 }
 
+@font-face {
+  font-family: "Nunito Fallback";
+  font-weight: 600;
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("Liberation Sans");
+  size-adjust: 95.2%;
+  ascent-override: 106.2%;
+  descent-override: 37.1%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Nunito Fallback";
+  font-weight: 700;
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("Liberation Sans");
+  size-adjust: 97.2%;
+  ascent-override: 104%;
+  descent-override: 36.3%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Nunito Fallback";
+  font-weight: 800;
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("Liberation Sans");
+  size-adjust: 99.4%;
+  ascent-override: 101.7%;
+  descent-override: 35.5%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Nunito Fallback";
+  font-weight: 900;
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("Liberation Sans");
+  size-adjust: 101.7%;
+  ascent-override: 99.4%;
+  descent-override: 34.7%;
+  line-gap-override: 0%;
+}
+
 :root {
   --background: #fff7f8;
   --foreground: #2e1a22;
@@ -106,7 +154,8 @@
   --color-google-border: var(--google-border);
 
   --default-font-family:
-    Nunito, ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+    Nunito, "Nunito Fallback", ui-rounded, "SF Pro Rounded", system-ui,
+    sans-serif;
 
   --text-*: initial;
   --text-3xs: 0.6875rem;
