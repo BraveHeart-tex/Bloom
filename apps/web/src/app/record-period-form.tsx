@@ -113,7 +113,7 @@ export function RecordPeriodForm({
               <Button
                 variant="link"
                 size="compact"
-                className="px-0 font-black underline"
+                className="-mx-3.5 font-black underline"
                 onClick={() => {
                   setDates({ start });
                   lastDay.current?.focus();
