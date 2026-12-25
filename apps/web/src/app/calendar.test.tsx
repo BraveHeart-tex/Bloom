@@ -332,7 +332,8 @@ test.each<{
     periods: [],
     opens: "Thursday, December 24",
     title: "Thursday, Dec 24",
-    shows: "PeriodNone recordedYou can record a period here from December 24.",
+    shows:
+      "PeriodNone recordedYou can log this day or record a period from December 24.",
   },
 ])("a day $of", async ({ periods, opens, title, shows }) => {
   const { tap, expectAccessible } = await renderCalendar(...periods);

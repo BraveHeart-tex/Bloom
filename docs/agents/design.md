@@ -161,7 +161,9 @@ sheet: the command does not judge the difference.
     can log
   - `a period from December 19 is recorded in another tab once the sheet is open`, after the
     `today is` part, which gives its year
-  - `the save fails`: storage refuses every new or changed period
+  - `the save fails`: storage refuses every new or changed period or day
+  - `the save fails once Light is saved`: the same, from the end of the tap on that name
+  - `the save does not finish`: storage never answers a save
   - `the delete fails`: storage refuses to delete any period
 - **A `-safari` frame** shows the app without insets, in the space between Safari's status bar and
   toolbar.

@@ -1,12 +1,15 @@
 import type { CalendarDate, Period } from "@bloom/domain";
 import { cn } from "cn";
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "#ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
 import { PlusIcon } from "#ui/icons";
 import type { AccountSession } from "../local";
+import { FailureMessage } from "./access-screens.tsx";
 import { dateRange, monthDay, useToday, weekdayDate } from "./dates.ts";
+import { dayAutosave } from "./day-autosave.ts";
+import { DayLogging, NotSavedAlert, SaveStatus } from "./day-logging.tsx";
 import { DeletePeriod } from "./delete-period.tsx";
 import { isInPeriod } from "./month.tsx";
 import type { RecordedPeriod } from "./period-date-form.tsx";
@@ -36,6 +39,9 @@ export function DayDetail({
   readonly onDone: () => void;
 }) {
   const today = useToday(account);
+  const [autosave] = useState(() => dayAutosave(account, day));
+  const seen = useSyncExternalStore(autosave.subscribe, autosave.read);
+  const log = seen === "storage-failed" || day > today ? undefined : seen;
   const done = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<HTMLButtonElement>(null);
   const popup = useRef<HTMLDivElement>(null);
@@ -90,69 +96,105 @@ export function DayDetail({
   const period = periods.find((recorded) => isInPeriod(day, recorded));
   return (
     <>
-      <div className="flex items-center justify-between gap-3 pt-3.5 pr-4 pl-6">
-        <DrawerTitle>{weekdayDate(day, "short")}</DrawerTitle>
-        <Button
-          ref={done}
-          variant="secondary"
-          size="compact"
-          className="px-5 font-black"
-          onClick={onDone}
-        >
-          Done
-        </Button>
-      </div>
-      <section
-        aria-labelledby="day-detail-period"
-        className="flex flex-col gap-3 px-6 pt-6.5"
-      >
-        <div className="flex min-h-11 items-center justify-between">
-          <h3 id="day-detail-period" className="text-2xl font-black">
-            Period
-          </h3>
-          <div className="flex items-center gap-1.25">
-            <p className="text-md font-bold text-muted-foreground">
-              {period ? recordedDates(period) : "None recorded"}
-            </p>
-            {period && (
-              <Button
-                variant="link"
-                size="compact"
-                className="-mr-3.5 font-black underline"
-                onClick={({ currentTarget }) => {
-                  open({ period, dates: period }, currentTarget);
-                }}
-              >
-                Edit
-              </Button>
-            )}
-          </div>
-        </div>
-        {period ? (
-          !period.end && (
-            <p className="leading-[1.45] text-muted-foreground">
-              Last day not recorded yet.
-            </p>
-          )
-        ) : day > today ? (
-          <p className="leading-[1.45] text-muted-foreground">
-            You can record a period here from {monthDay(day)}.
-          </p>
-        ) : (
+      <div className="sticky top-0 z-10 shrink-0 rounded-t-3xl bg-background pt-3.5 pr-4 pb-1 pl-6">
+        <div className="flex items-center justify-between gap-3">
+          <DrawerTitle>{weekdayDate(day, "short")}</DrawerTitle>
           <Button
-            variant="outline"
-            onClick={({ currentTarget }) => {
-              open({ dates: { start: day } }, currentTarget);
-            }}
+            ref={done}
+            variant="secondary"
+            size="compact"
+            className="px-5 font-black"
+            onClick={onDone}
           >
-            <PlusIcon />
-            Record period
+            Done
           </Button>
+        </div>
+        <p
+          role="status"
+          aria-live="polite"
+          aria-atomic="false"
+          className="mt-0.5 h-5 text-sm font-extrabold"
+        >
+          <SaveStatus status={log?.status} />
+          {announced && (
+            <span key={announced.opening} className="sr-only">
+              {announced.outcome}
+            </span>
+          )}
+        </p>
+      </div>
+      <div className="flex flex-col gap-3 px-5 pb-19">
+        <section
+          aria-labelledby="day-detail-period"
+          className="flex flex-col gap-3 px-1"
+        >
+          <div className="flex min-h-11 items-center justify-between">
+            <h3 id="day-detail-period" className="text-2xl font-black">
+              Period
+            </h3>
+            <div className="flex items-center gap-1.25">
+              <p className="text-md font-bold text-muted-foreground">
+                {period ? recordedDates(period) : "None recorded"}
+              </p>
+              {period && (
+                <Button
+                  variant="link"
+                  size="compact"
+                  className="-mr-3.5 font-black underline"
+                  onClick={({ currentTarget }) => {
+                    open({ period, dates: period }, currentTarget);
+                  }}
+                >
+                  Edit
+                </Button>
+              )}
+            </div>
+          </div>
+          {period ? (
+            !period.end && (
+              <p className="leading-[1.45] text-muted-foreground">
+                Last day not recorded yet.
+              </p>
+            )
+          ) : day > today ? (
+            <p className="leading-[1.45] text-muted-foreground">
+              You can log this day or record a period from {monthDay(day)}.
+            </p>
+          ) : (
+            <Button
+              variant="outline"
+              onClick={({ currentTarget }) => {
+                open({ dates: { start: day } }, currentTarget);
+              }}
+            >
+              <PlusIcon />
+              Record period
+            </Button>
+          )}
+        </section>
+        {log && (
+          <DayLogging
+            log={log}
+            choose={(key, value) => {
+              setAnnounced(undefined);
+              autosave.choose(key, value);
+            }}
+          />
         )}
-      </section>
-      <p role="status" aria-live="polite" className="sr-only">
-        {announced && <span key={announced.opening}>{announced.outcome}</span>}
-      </p>
+        {seen === "storage-failed" && (
+          <FailureMessage failure="storage-failed" />
+        )}
+      </div>
+      {log && (
+        <NotSavedAlert
+          failed={log.failed}
+          onRetry={() => {
+            done.current?.focus();
+            setAnnounced(undefined);
+            autosave.retry();
+          }}
+        />
+      )}
       <Drawer open={isOpen} onOpenChange={setIsOpen}>
         <DrawerContent
           popupRef={popup}

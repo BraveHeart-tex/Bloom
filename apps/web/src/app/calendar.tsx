@@ -98,7 +98,7 @@ function PeriodCalendar({
       <Drawer open={isOpen} onOpenChange={setIsOpen}>
         <DrawerContent
           size="full"
-          className="pb-[max(1.25rem,var(--inset-bottom))]"
+          className="scroll-pt-21 scroll-pb-27.5 pb-[max(1.25rem,var(--inset-bottom))]"
           finalFocus={returnTo}
         >
           <DayDetail

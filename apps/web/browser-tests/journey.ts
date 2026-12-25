@@ -172,7 +172,7 @@ export const test = base.extend<JourneyFixtures>({
   },
   expectKeyboardInside: async ({ page }, use) => {
     await use(async (sheet) => {
-      const controls = sheet.locator("button:visible");
+      const controls = sheet.locator('button:not([tabindex="-1"]):visible');
       await expect(sheet).toBeFocused();
       await page.keyboard.press(`Shift+${tabToLinks}`);
       await expect(controls.last(), "Tab wraps to the last").toBeFocused();
