@@ -10,7 +10,7 @@ Each criterion is observable through the named seam. Stories map in parentheses.
 
 **Period history (2)**
 - A2.1 Recording a start without an end leaves end unknown indefinitely; Today and Insights never show an end, a duration or "ongoing". (16, 23)
-- A2.2 End before start returns `invalid`; an overlapping period returns `conflict` naming the other period; nothing changes in either case. (26, 27)
+- A2.2 End before start, or a new or changed start or end after the device-local today, returns `invalid`; an overlapping period returns `conflict` naming the other period; nothing changes in either case. (26, 27)
 - A2.3 Flow, No flow, Spotting noticed or No spotting noticed entries on any date never change period boundaries; spotting before a start does not move it. (34, 35)
 - A2.4 Marking a gap excludes its interval from start-to-start intervals in Insights and from prediction inputs; editing or deleting an anchor either re-anchors atomically or returns `resolution-required`. (30–32, 75)
 
