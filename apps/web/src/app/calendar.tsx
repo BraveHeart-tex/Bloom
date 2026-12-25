@@ -1,10 +1,12 @@
 import { calendarMonth } from "@bloom/domain";
 import type { CalendarDate, Period } from "@bloom/domain";
 import { cn } from "cn";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { AccountSession } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { useToday } from "./dates.ts";
+import { DayDetail } from "./day-detail.tsx";
 import {
   Band,
   dayText,
@@ -26,7 +28,13 @@ export function Calendar({ account }: { readonly account: AccountSession }) {
     case "storage-failed":
       return <FailureMessage failure="storage-failed" />;
     case "read":
-      return <PeriodCalendar today={today} periods={history.value.periods} />;
+      return (
+        <PeriodCalendar
+          account={account}
+          today={today}
+          periods={history.value.periods}
+        />
+      );
   }
 }
 
@@ -35,8 +43,15 @@ interface PeriodCalendarProps {
   readonly periods: readonly Period[];
 }
 
-function PeriodCalendar({ today, periods }: PeriodCalendarProps) {
+function PeriodCalendar({
+  account,
+  today,
+  periods,
+}: PeriodCalendarProps & { readonly account: AccountSession }) {
   const [shown, setShown] = useState(today);
+  const [opened, setOpened] = useState<CalendarDate>();
+  const detail = useRef<HTMLDialogElement>(null);
+  const returnTo = useRef<HTMLButtonElement>(null);
   return (
     <>
       <div className="-mr-2 -mb-1 flex h-14 items-center gap-2.5 self-stretch">
@@ -56,9 +71,41 @@ function PeriodCalendar({ today, periods }: PeriodCalendarProps) {
       </div>
       <div className="-mx-2.5 flex flex-col gap-2 self-stretch rounded-3xl bg-card px-2.5 pt-3.5 pb-2 text-card-foreground shadow-card">
         <WeekdayLetters />
-        <MonthDays shown={shown} today={today} periods={periods} />
+        <MonthDays
+          shown={shown}
+          today={today}
+          periods={periods}
+          onOpen={(date, opener) => {
+            returnTo.current = opener;
+            flushSync(() => {
+              setOpened(date);
+            });
+            detail.current?.showModal();
+            detail.current?.focus();
+          }}
+        />
       </div>
       <Key />
+      <dialog
+        ref={detail}
+        tabIndex={-1}
+        className="top-auto bottom-0 h-[calc(100dvh-var(--header-gap))] max-h-none w-full max-w-none flex-col overflow-y-auto overscroll-contain rounded-t-3xl bg-background pt-2 pb-[max(1.25rem,var(--inset-bottom))] text-foreground outline-none backdrop:bg-foreground/28 open:flex"
+        aria-labelledby="day-detail-title"
+        onClose={({ target, currentTarget }) => {
+          if (target !== currentTarget) return;
+          setOpened(undefined);
+          returnTo.current?.focus();
+        }}
+      >
+        {opened && (
+          <DayDetail
+            account={account}
+            periods={periods}
+            day={opened}
+            onDone={() => detail.current?.close()}
+          />
+        )}
+      </dialog>
     </>
   );
 }
@@ -67,7 +114,11 @@ function MonthDays({
   shown,
   today,
   periods,
-}: PeriodCalendarProps & { readonly shown: CalendarDate }) {
+  onOpen,
+}: PeriodCalendarProps & {
+  readonly shown: CalendarDate;
+  readonly onOpen: (date: CalendarDate, opener: HTMLButtonElement) => void;
+}) {
   const { days, blanks } = calendarMonth(shown);
   const recorded = recordedDays(days, periods);
   return (
@@ -81,25 +132,32 @@ function MonthDays({
         return (
           <li
             key={date}
-            className={cn(
-              "relative flex h-11 items-center justify-center text-lg font-extrabold",
-              (isRecorded || isToday) && "font-black text-primary-foreground",
-            )}
             style={index === 0 ? { gridColumnStart: blanks + 1 } : undefined}
           >
-            <Band
-              days={recorded}
-              index={index}
-              column={(blanks + index) % 7}
-              className="inset-y-0 bg-primary"
-            />
-            {isToday && <Disc className="top-1 size-9 bg-foreground" />}
-            <span aria-hidden="true" className="relative">
-              {index + 1}
-            </span>
-            <span className="sr-only">
-              {dayText(date, isToday, isRecorded)}
-            </span>
+            <button
+              type="button"
+              className={cn(
+                "relative flex h-11 w-full items-center justify-center text-lg font-extrabold focus-visible:z-10",
+                (isRecorded || isToday) && "font-black text-primary-foreground",
+              )}
+              onClick={({ currentTarget }) => {
+                onOpen(date, currentTarget);
+              }}
+            >
+              <Band
+                days={recorded}
+                index={index}
+                column={(blanks + index) % 7}
+                className="inset-y-0 bg-primary"
+              />
+              {isToday && <Disc className="top-1 size-9 bg-foreground" />}
+              <span aria-hidden="true" className="relative">
+                {index + 1}
+              </span>
+              <span className="sr-only">
+                {dayText(date, isToday, isRecorded)}
+              </span>
+            </button>
           </li>
         );
       })}

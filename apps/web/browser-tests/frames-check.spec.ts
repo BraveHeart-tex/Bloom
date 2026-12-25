@@ -195,6 +195,26 @@ test("the Data can make every save fail", async ({ browser }) => {
   expect(refusal).toBe("!Not savedDecember 19 is still chosen. Try again.");
 });
 
+test("a tap reaches the topmost sheet, not the same name behind it", async ({
+  browser,
+}) => {
+  const dates = await showApp(
+    app(browser),
+    {
+      ...signIn,
+      account: "open",
+      url: "/calendar",
+      data: { periods: [], today: "2026-12-22", failsSave: false },
+      steps: ["Friday, December 4", "Record period", "Monday, December 7"].map(
+        (name) => ({ kind: "tap", name }),
+      ),
+    },
+    (page) => page.getByRole("group", { name: "Period dates" }).textContent(),
+  );
+
+  expect(dates).toBe("First dayDecember 4Last dayDecember 7");
+});
+
 test("the Data can refuse a changed period, and record one in another tab", async ({
   browser,
 }) => {

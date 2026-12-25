@@ -182,10 +182,13 @@ async function recordElsewhere(context: BrowserContext, start: string) {
     throw new Error(`the period from ${start} in another tab: ${kind}`);
 }
 
-const control = (page: Page, name: string) =>
-  controlRoles
-    .map((role): Locator => page.getByRole(role, { name, exact: true }))
+async function control(page: Page, name: string) {
+  const sheets = page.locator("dialog:modal");
+  const top = (await sheets.count()) ? sheets.last() : page;
+  return controlRoles
+    .map((role): Locator => top.getByRole(role, { name, exact: true }))
     .reduce((all, one) => all.or(one));
+}
 
 export async function showApp<T>(
   { browser, baseURL }: App,
@@ -222,9 +225,10 @@ export async function showApp<T>(
     await settle(page);
     let waiting = recordedElsewhere;
     for (const step of frame.steps) {
-      if (step.kind === "tap")
-        await control(page, step.name).tap({ timeout: tapTimeout });
-      else await setOnline(step.kind === "go online");
+      if (step.kind === "tap") {
+        const named = await control(page, step.name);
+        await named.tap({ timeout: tapTimeout });
+      } else await setOnline(step.kind === "go online");
       await settle(page);
       if (waiting && (await page.getByRole("dialog").isVisible())) {
         await recordElsewhere(context, waiting);

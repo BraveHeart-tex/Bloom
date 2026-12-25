@@ -1,6 +1,7 @@
 import { localClock } from "@bloom/domain/test-support/calendar-dates";
 import { screen, within } from "@testing-library/react";
 import { expect, onTestFinished, test } from "vitest";
+import { quotaExceeded } from "../local/test-support/account-stores";
 import {
   openTestAccount,
   type PeriodDates,
@@ -10,8 +11,14 @@ import { renderComponent } from "../test-support/render-component.ts";
 import { Calendar } from "./calendar.tsx";
 
 async function renderCalendar(...periods: PeriodDates[]) {
+  const device = { failing: false };
   const { account, close } = await openTestAccount({
     clock: localClock("2026-12-22", "12:00", "UTC"),
+    probes: {
+      beforeCommit: () => {
+        if (device.failing) quotaExceeded();
+      },
+    },
   });
   onTestFinished(close);
   for (const period of periods) await recordPeriodForTest(account, period);
@@ -19,13 +26,19 @@ async function renderCalendar(...periods: PeriodDates[]) {
   await screen.findByRole("heading", { level: 1 });
   const tap = (name: string) =>
     rendered.user.click(screen.getByRole("button", { name }));
-  return { ...rendered, tap };
+  const recorded = async () => {
+    const read = await account.readPeriods();
+    return read.kind === "read"
+      ? read.value.map(({ start, end }) => [start, end])
+      : read.kind;
+  };
+  return { ...rendered, device, recorded, tap };
 }
 
 const month = () => screen.getByRole("heading", { level: 1 }).textContent;
 const days = () =>
   within(screen.getByRole("list", { name: month() }))
-    .getAllByRole("listitem")
+    .getAllByRole("button")
     .map(({ children }) =>
       Array.from(children, (part) =>
         part.getAttribute("aria-hidden") === "true" ? "" : part.textContent,
@@ -94,6 +107,7 @@ test("Calendar opens on today's month, and its buttons change the month and anno
   expect(
     screen
       .getAllByRole("button")
+      .slice(0, 2)
       .map((button) => button.getAttribute("aria-label")),
   ).toEqual(["Previous month", "Next month"]);
 
@@ -129,4 +143,298 @@ test("a failed read shows its message, never an empty month", async () => {
     screen.getAllByRole("button").map(({ textContent }) => textContent),
   ).toEqual(["Reload"]);
   await expectAccessible();
+});
+
+const day = (name: string) => screen.getByRole("dialog", { name });
+const sheet = () => screen.queryByRole("dialog", { name: "Record period" });
+
+async function openRecordPeriod(
+  { user, tap }: Awaited<ReturnType<typeof renderCalendar>>,
+  name = "Friday, November 6",
+  title = "Friday, Nov 6",
+) {
+  if (name.includes("November")) await tap("Previous month");
+  await tap(name);
+  await user.click(
+    within(day(title)).getByRole("button", { name: "Record period" }),
+  );
+  return (button: string | RegExp) =>
+    user.click(
+      within(screen.getByRole("dialog", { name: "Record period" })).getByRole(
+        "button",
+        { name: button },
+      ),
+    );
+}
+
+const dates = () =>
+  within(screen.getByRole("group", { name: "Period dates" }))
+    .getAllByRole("button")
+    .map(({ textContent }) => textContent);
+const problem = async () =>
+  Array.from(
+    (await screen.findByRole("alert")).querySelectorAll("p"),
+    ({ textContent }) => textContent,
+  );
+
+test("every day of the month opens its day detail, titled with its date", async () => {
+  const { user, expectAccessible } = await renderCalendar();
+  const buttons = within(
+    screen.getByRole("list", { name: "December 2026" }),
+  ).getAllByRole("button");
+  const titles: (string | null)[] = [];
+  for (const button of buttons) {
+    await user.click(button);
+    titles.push(
+      screen.getByRole("heading", { level: 2, name: /Dec/ }).textContent,
+    );
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(document.activeElement).toBe(button);
+  }
+
+  expect(titles).toHaveLength(31);
+  expect(new Set(titles).size).toBe(31);
+  expect([titles[0], titles[30]]).toEqual([
+    "Tuesday, Dec 1",
+    "Thursday, Dec 31",
+  ]);
+  expect(screen.queryByRole("dialog")).toBeNull();
+
+  await user.keyboard("{Enter}");
+  expect(day("Thursday, Dec 31")).toBeDefined();
+  await expectAccessible();
+});
+
+test.each<{
+  of: string;
+  periods: readonly PeriodDates[];
+  opens: string;
+  title: string;
+  shows: string;
+}>([
+  {
+    of: "in a period shows its dates",
+    periods: [["2026-12-04", "2026-12-08"]],
+    opens: "Saturday, December 5, period",
+    title: "Saturday, Dec 5",
+    shows: "PeriodDec 4 to 8",
+  },
+  {
+    of: "in a period across two months names both",
+    periods: [["2026-11-29", "2026-12-02"]],
+    opens: "Tuesday, December 1, period",
+    title: "Tuesday, Dec 1",
+    shows: "PeriodNov 29 to Dec 2",
+  },
+  {
+    of: "that starts a period whose last day is unknown says so",
+    periods: [["2026-12-19"]],
+    opens: "Saturday, December 19, period",
+    title: "Saturday, Dec 19",
+    shows: "PeriodStarted Dec 19Last day not recorded yet.",
+  },
+  {
+    of: "after a period whose last day is unknown belongs to none",
+    periods: [["2026-12-19"]],
+    opens: "Sunday, December 20",
+    title: "Sunday, Dec 20",
+    shows: "PeriodNone recordedRecord period",
+  },
+  {
+    of: "that is today can be recorded",
+    periods: [],
+    opens: "Tuesday, December 22, today",
+    title: "Tuesday, Dec 22",
+    shows: "PeriodNone recordedRecord period",
+  },
+  {
+    of: "after today says from when one can be recorded",
+    periods: [],
+    opens: "Thursday, December 24",
+    title: "Thursday, Dec 24",
+    shows: "PeriodNone recordedYou can record a period here from December 24.",
+  },
+])("a day $of", async ({ periods, opens, title, shows }) => {
+  const { tap, expectAccessible } = await renderCalendar(...periods);
+  await tap(opens);
+
+  expect(day(title).textContent).toBe(`${title}Done${shows}`);
+  await expectAccessible();
+});
+
+test("a period is recorded from its day with both days, announced and shown", async () => {
+  const view = await renderCalendar();
+  const choose = await openRecordPeriod(view);
+  expect(dates()).toEqual(["First dayNovember 6", "Last dayNot recorded"]);
+  expect(
+    within(day("Record period")).getByRole("button", { pressed: true })
+      .textContent,
+  ).toBe("Last dayNot recorded");
+  expect(
+    screen.getByText("Leave the last day empty if you don’t know it."),
+  ).toBeDefined();
+  await choose("Tuesday, November 10");
+  expect(dates()).toEqual(["First dayNovember 6", "Last dayNovember 10"]);
+  expect(
+    screen.getByRole("button", { name: "Friday, November 6, first day" }),
+  ).toBeDefined();
+  await view.expectAccessible();
+  expect(screen.getByRole("status").textContent).toBe("");
+  await choose("Save period");
+
+  const detail = day("Friday, Nov 6");
+  expect(await within(detail).findByText("Nov 6 to 10")).toBeDefined();
+  expect(sheet()).toBeNull();
+  expect(within(detail).getByRole("status").textContent).toBe("Saved");
+  expect(document.activeElement?.textContent).toBe("Done");
+  expect(await view.recorded()).toEqual([["2026-11-06", "2026-11-10"]]);
+  expect(periodDays()).toHaveLength(5);
+});
+
+test("the first day can be changed, and the opened day then has no period", async () => {
+  const view = await renderCalendar();
+  const choose = await openRecordPeriod(view);
+  await choose(/^First day/);
+  await choose("Tuesday, November 3");
+  await choose(/^Last day/);
+  await choose("Wednesday, November 4");
+  await choose("Save period");
+
+  expect(await screen.findByText("Saved")).toBeDefined();
+  expect(within(day("Friday, Nov 6")).getByText("None recorded")).toBeDefined();
+  expect(await view.recorded()).toEqual([["2026-11-03", "2026-11-04"]]);
+});
+
+test.each([
+  ["never chosen", []],
+  ["removed", ["Tuesday, November 10", "Remove last day"]],
+])("a last day that was %s stays unknown", async (_, taps) => {
+  const view = await renderCalendar();
+  const choose = await openRecordPeriod(view);
+  for (const name of taps) await choose(name);
+  expect(dates()).toEqual(["First dayNovember 6", "Last dayNot recorded"]);
+  await choose("Save period");
+
+  expect(await screen.findByText("Started Nov 6")).toBeDefined();
+  expect(await view.recorded()).toEqual([["2026-11-06", undefined]]);
+});
+
+test("Remove last day leaves the focus on the last day", async () => {
+  const choose = await openRecordPeriod(await renderCalendar());
+  await choose("Tuesday, November 10");
+  await choose("Remove last day");
+
+  expect(document.activeElement?.textContent).toBe("Last dayNot recorded");
+});
+
+test("Cancel saves nothing and returns to Record period", async () => {
+  const view = await renderCalendar();
+  const choose = await openRecordPeriod(view);
+  await choose("Tuesday, November 10");
+  await choose("Cancel");
+
+  expect(sheet()).toBeNull();
+  expect(document.activeElement?.textContent).toBe("Record period");
+  expect(await view.recorded()).toEqual([]);
+});
+
+const december: PeriodDates = ["2026-12-04", "2026-12-08"];
+
+test.each<{
+  refused: string;
+  taps: readonly (string | RegExp)[];
+  marked: string;
+  title: string;
+  detail: string;
+}>([
+  {
+    refused: "a last day before the first",
+    taps: ["Wednesday, December 9"],
+    marked: "Last dayDecember 9!",
+    title: "December 9 is before the first day",
+    detail: "Nothing was saved. Choose December 10 or later.",
+  },
+  {
+    refused: "a first day moved after the last",
+    taps: ["Friday, December 11", /^First day/, "Monday, December 14"],
+    marked: "Last dayDecember 11!",
+    title: "December 11 is before the first day",
+    detail: "Nothing was saved. Choose December 14 or later.",
+  },
+  {
+    refused: "a future last day",
+    taps: ["Thursday, December 24"],
+    marked: "Last dayDecember 24!",
+    title: "December 24 is in the future",
+    detail: "Nothing was saved. Choose today or an earlier day.",
+  },
+  {
+    refused: "a future first day",
+    taps: [/^First day/, "Wednesday, December 23"],
+    marked: "First dayDecember 23!",
+    title: "December 23 is in the future",
+    detail: "Nothing was saved. Choose today or an earlier day.",
+  },
+  {
+    refused: "a first day in a recorded period",
+    taps: [/^First day/, "Monday, December 7"],
+    marked: "First dayDecember 7!",
+    title: "December 7 is in your period from December 4 to 8",
+    detail: "Nothing was saved. Choose another day.",
+  },
+  {
+    refused: "a last day past a later period",
+    taps: [
+      /^First day/,
+      "Tuesday, December 1",
+      /^Last day/,
+      "Thursday, December 10",
+    ],
+    marked: "Last dayDecember 10!",
+    title: "This overlaps your period that started December 4",
+    detail: "Nothing was saved. Choose a day before December 4.",
+  },
+])(
+  "$refused is refused with its reason and changes nothing",
+  async ({ taps, marked, title, detail }) => {
+    const view = await renderCalendar(december);
+    const choose = await openRecordPeriod(
+      view,
+      "Thursday, December 10",
+      "Thursday, Dec 10",
+    );
+    for (const name of taps) await choose(name);
+    await choose("Save period");
+
+    expect(await problem()).toEqual([title, detail]);
+    expect(dates()).toContain(marked);
+    expect(sheet()).not.toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
+    expect(await view.recorded()).toEqual([december]);
+    await view.expectAccessible();
+
+    await choose("Saturday, December 12");
+    expect(screen.queryByRole("alert")).toBeNull();
+  },
+);
+
+test("a failed save keeps both dates, and Retry saves them", async () => {
+  const view = await renderCalendar();
+  const choose = await openRecordPeriod(view);
+  await choose("Tuesday, November 10");
+  view.device.failing = true;
+  await choose("Save period");
+
+  expect(await problem()).toEqual([
+    "Not saved",
+    "November 6 to 10 are still chosen. Try again.",
+  ]);
+  expect(dates()).toEqual(["First dayNovember 6", "Last dayNovember 10!"]);
+  expect(screen.getByRole("status").textContent).toBe("");
+  expect(await view.recorded()).toEqual([]);
+
+  view.device.failing = false;
+  await choose("Retry");
+  expect(await screen.findByText("Nov 6 to 10")).toBeDefined();
+  expect(await view.recorded()).toEqual([["2026-11-06", "2026-11-10"]]);
 });

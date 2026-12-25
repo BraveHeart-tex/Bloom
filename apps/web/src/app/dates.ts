@@ -13,17 +13,23 @@ function whenShown(listener: () => void) {
 export const useToday = ({ today }: AccountSession) =>
   useSyncExternalStore(whenShown, today);
 
-export const weekdayDate = (date: CalendarDate) =>
-  formatCalendarDate(date, { weekday: "long", month: "long", day: "numeric" });
+type MonthStyle = "long" | "short";
 
-export const monthDay = (date: CalendarDate) =>
-  formatCalendarDate(date, { month: "long", day: "numeric" });
+export const weekdayDate = (date: CalendarDate, month: MonthStyle = "long") =>
+  formatCalendarDate(date, { weekday: "long", month, day: "numeric" });
 
-export function dateRange(start: CalendarDate, end: CalendarDate): string {
-  if (start === end) return monthDay(start);
+export const monthDay = (date: CalendarDate, month: MonthStyle = "long") =>
+  formatCalendarDate(date, { month, day: "numeric" });
+
+export function dateRange(
+  start: CalendarDate,
+  end: CalendarDate,
+  month?: MonthStyle,
+): string {
+  if (start === end) return monthDay(start, month);
   const isOneMonth = start.slice(0, 7) === end.slice(0, 7);
   const last = isOneMonth
     ? formatCalendarDate(end, { day: "numeric" })
-    : monthDay(end);
-  return `${monthDay(start)} to ${last}`;
+    : monthDay(end, month);
+  return `${monthDay(start, month)} to ${last}`;
 }
