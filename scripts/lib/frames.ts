@@ -23,6 +23,7 @@ interface Data {
     readonly end?: string;
   }[];
   readonly today?: string;
+  readonly failsSave: boolean;
 }
 
 export interface Frame {
@@ -98,9 +99,14 @@ const period = new RegExp(
 function parseData(text: string): Data | undefined {
   const data: { -readonly [Key in keyof Data]: Data[Key] } = {
     periods: [],
+    failsSave: false,
   };
   if (text === "none") return data;
   for (const part of text.split("; ")) {
+    if (part === "the save fails") {
+      data.failsSave = true;
+      continue;
+    }
     const [, day = "", year = ""] =
       today.exec(part) ?? openPeriod.exec(part) ?? [];
     const [, from, first = "", last = first, to = "", ended = ""] =
@@ -188,6 +194,7 @@ export function readFrames(
       url: valueOf(row, "URL"),
       data: parseData(valueOf(row, "Data")) ?? {
         periods: [],
+        failsSave: false,
       },
       steps: splitSteps(valueOf(row, "Action")).flatMap(
         (step) => parseStep(step) ?? [],

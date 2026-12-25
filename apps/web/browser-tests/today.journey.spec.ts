@@ -1,0 +1,80 @@
+import { expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test } from "./journey.ts";
+
+const headline = (page: Page, name: string) =>
+  page.getByRole("heading", { level: 1, name, exact: true });
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+
+test("recording an earlier start and then today's shows each, also after a reload", async ({
+  page,
+  seed,
+  storage,
+}) => {
+  await page.clock.setFixedTime("2026-12-19T12:00:00");
+  await seed();
+  await page.goto("/");
+  await button(page, "Record period").tap();
+  await button(page, "Friday, December 18").tap();
+  await button(page, "Save period").tap();
+  await expect(headline(page, "Your period started December 18")).toBeVisible();
+  await page.reload();
+  await expect(headline(page, "Your period started December 18")).toBeVisible();
+
+  await page.clock.setFixedTime("2026-12-30T12:00:00");
+  await button(page, "Record a new period").tap();
+  await button(page, "Save period").tap();
+  await expect(headline(page, "Your period started December 30")).toBeVisible();
+  await page.reload();
+
+  await expect(headline(page, "Your period started December 30")).toBeVisible();
+  expect(await storage()).toMatchObject({
+    "bloom-account-account-test-1": {
+      periods: expect.arrayContaining([
+        expect.objectContaining({ start: "2026-12-18" }),
+        expect.objectContaining({ start: "2026-12-30" }),
+      ]) as unknown,
+    },
+  });
+});
+
+test("the sheet keeps the keyboard inside, returns focus on close and announces the save", async ({
+  page,
+  seed,
+  focusByKeyboard,
+  checkPage,
+}) => {
+  await page.clock.setFixedTime("2026-12-19T12:00:00");
+  await seed();
+  await page.goto("/");
+  const sheet = page.getByRole("dialog", { name: "When was the first day?" });
+  const record = button(page, "Record period");
+  await focusByKeyboard(record);
+  await page.keyboard.press("Enter");
+  await expect(sheet).toBeVisible();
+  await record.evaluate((behind) => {
+    behind.focus();
+  });
+  await expect(record, "the page behind is inert").not.toBeFocused();
+  await checkPage();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(record).toBeFocused();
+
+  await record.tap();
+  await button(page, "Monday, December 21").tap();
+  await button(page, "Save period").tap();
+  await expect(page.getByRole("alert")).toContainText(
+    "December 21 is in the future",
+  );
+  await checkPage();
+  await expect(page.getByRole("status")).toHaveText("");
+
+  await button(page, "Saturday, December 19, today").tap();
+  await focusByKeyboard(button(page, "Save period"));
+  await page.keyboard.press("Enter");
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await expect(button(page, "Record a new period")).toBeFocused();
+});

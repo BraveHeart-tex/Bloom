@@ -152,6 +152,12 @@ async function settle(page: Page) {
     }
 }
 
+const refuseNewRecords = () => {
+  IDBObjectStore.prototype.add = () => {
+    throw new DOMException("refused by the frame check", "QuotaExceededError");
+  };
+};
+
 const control = (page: Page, name: string) =>
   controlRoles
     .map((role): Locator => page.getByRole(role, { name, exact: true }))
@@ -173,10 +179,11 @@ export async function showApp<T>(
     baseURL,
   });
   try {
-    const { today } = frame.data;
+    const { today, failsSave } = frame.data;
     if (today) await context.clock.setFixedTime(`${today}T12:00:00`);
     const accountId = await seedAccount(context, frame);
     const setOnline = await connect(context, frame.session, accountId);
+    if (failsSave) await context.addInitScript(refuseNewRecords);
     if (!isSafari)
       await context.addInitScript(({ top, bottom }) => {
         document.addEventListener("DOMContentLoaded", () => {

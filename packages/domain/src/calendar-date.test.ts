@@ -2,6 +2,8 @@ import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
   addDays,
+  addMonths,
+  calendarMonth,
   compareCalendarDates,
   formatCalendarDate,
   inclusiveSpan,
@@ -172,6 +174,31 @@ describe("addDays", () => {
     expect(() => addDays(day("0001-01-01"), -1)).toThrow(RangeError);
     expect(() => addDays(day("2026-01-01"), 0.5)).toThrow(RangeError);
     expect(() => addDays(day("2026-01-01"), Number.NaN)).toThrow(RangeError);
+  });
+});
+
+describe("calendar months", () => {
+  test("lists every day of the month, whose first day follows its weekday's blanks", async () => {
+    await fc.assert(
+      fc.property(calendarDates(), (date) => {
+        const { days, blanks } = calendarMonth(date);
+        const [year = 0, month = 0] = date.split("-").map(Number);
+        expect(days).toEqual(
+          Array.from({ length: daysInMonth(year, month) }, (_, index) =>
+            dateText(year, month, index + 1),
+          ),
+        );
+        expect(blanks).toBe(
+          polyfillTemporal.PlainDate.from(dateText(year, month, 1)).dayOfWeek -
+            1,
+        );
+      }),
+    );
+  });
+
+  test("a month on from the last day of a longer month stays in the next month", () => {
+    expect(addMonths(day("2026-01-31"), 1)).toBe("2026-02-28");
+    expect(addMonths(day("2026-01-31"), -1)).toBe("2025-12-31");
   });
 });
 
