@@ -4,8 +4,8 @@ import { type Runner, systemRunner } from "./lib/runner.ts";
 
 const usage = `Usage: pnpm verify:mode
 
-Selects the verify workflow's mode for one run (docs/agents/verification.md, under Verify
-modes) and prints \`Verify mode: <mode> (<reason>)\`. Selects markdown only for a pull_request
+Selects the verify workflow's mode for one run (docs/agents/verify-modes.md)
+and prints \`Verify mode: <mode> (<reason>)\`. Selects markdown only for a pull_request
 whose whole diff, merge base to head, adds or edits regular, non-executable .md files under
 docs/ (except docs/dependencies.md, which a test reads), at .agents/skills/<skill>/SKILL.md, or
 at the root README.md, GLOSSARY.md or AGENTS.md. A rename, copy, delete, type or mode change,

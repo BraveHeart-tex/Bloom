@@ -24,7 +24,7 @@ concurrency:
   group: verify-${{ inputs.artifact && format('call-{0}', github.run_id) || github.ref }}
   cancel-in-progress: true
 
-# Markdown mode (docs/agents/verification.md, under Verify modes): `pnpm verify:mode` selects
+# Markdown mode (docs/agents/verify-modes.md): `pnpm verify:mode` selects
 # `markdown` only for a pull request whose whole diff is allowlisted Markdown; every other run,
 # each push to main included, selects `full`. scripts/merge-check.ts reads the selected mode
 # from the `Verify mode:` job's name and requires that mode's jobs by name; change both together.
