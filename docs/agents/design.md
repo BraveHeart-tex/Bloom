@@ -150,7 +150,8 @@ sheet: the command does not judge the difference.
 
 - **Action steps** are separated by `;`, as in `go offline; tap "Continue with Google"`:
   - `go offline` and `go online` change the connection of the open app.
-  - `tap "<accessible name>"` taps the one control with exactly that name.
+  - `tap "<accessible name>"` taps the one control with exactly that name, in the topmost sheet when
+    one is open.
 - **Data** is `none` or these parts, separated by `; `:
   - `one period November 20 to 24, 2026`, or `one period November 28 to December 2, 2026`
   - `one period from December 19, 2026, last day unknown`

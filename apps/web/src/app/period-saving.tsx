@@ -1,0 +1,172 @@
+import { compareCalendarDates } from "@bloom/domain";
+import type { Period } from "@bloom/domain";
+import { cn } from "cn";
+import { type ReactNode, useRef, useState } from "react";
+import { Button } from "#ui/button";
+import type { CommandResult } from "../local";
+import { dateRange, monthDay } from "./dates.ts";
+
+type Refusal = Exclude<CommandResult<unknown>, { kind: "committed" }>;
+
+export type DateField = "start" | "end";
+
+interface Problem {
+  readonly title: string;
+  readonly detail: string;
+  readonly field?: DateField;
+  readonly canRetry?: boolean;
+}
+
+export function problemWith(
+  refusal: Refusal,
+  { start, end = start }: Period,
+  chosen: string,
+  firstDay = "your period started",
+): Problem {
+  switch (refusal.kind) {
+    case "invalid": {
+      const [reason] = refusal.reasons;
+      const field = reason?.field === "start" ? "start" : "end";
+      if (reason?.code === "end-before-start")
+        return {
+          field,
+          title: `${monthDay(end)} is before ${firstDay}`,
+          detail: `Nothing was saved. Choose ${monthDay(start)} or later.`,
+        };
+      return {
+        field,
+        title: `${monthDay(field === "start" ? start : end)} is in the future`,
+        detail: "Nothing was saved. Choose today or an earlier day.",
+      };
+    }
+    case "conflict": {
+      if (refusal.reason === "stale-revision")
+        return {
+          title: "Your period changed in another tab",
+          detail: "Nothing was saved. Cancel to see its dates.",
+        };
+      const [period] = refusal.periods.toSorted((a, b) =>
+        compareCalendarDates(a.start, b.start),
+      );
+      if (period === undefined) break;
+      const { start: from, end: to = from } = period;
+      const isLater = start < from;
+      return {
+        field: isLater ? "end" : "start",
+        title:
+          isLater || from === to
+            ? `This overlaps your period that started ${monthDay(from)}`
+            : `${monthDay(start)} is in your period from ${dateRange(from, to)}`,
+        detail: isLater
+          ? `Nothing was saved. Choose a day before ${monthDay(from)}.`
+          : "Nothing was saved. Choose another day.",
+      };
+    }
+    case "resolution-required":
+    case "fenced":
+    case "storage-failed":
+      break;
+  }
+  return {
+    title: "Not saved",
+    detail: `${chosen} still chosen. Try again.`,
+    canRetry: true,
+  };
+}
+
+export function usePeriodSave({
+  command,
+  explain,
+  onSaved,
+  onRefused,
+}: {
+  readonly command: () => Promise<CommandResult<unknown>>;
+  readonly explain: (refusal: Refusal) => Problem;
+  readonly onSaved: () => void;
+  readonly onRefused?: (problem: Problem) => void;
+}) {
+  const [problem, setProblem] = useState<Problem>();
+  const [attempt, setAttempt] = useState(0);
+  const isSaving = useRef(false);
+  return {
+    problem,
+    attempt,
+    clearProblem: () => {
+      setProblem(undefined);
+    },
+    save: async () => {
+      if (isSaving.current) return;
+      isSaving.current = true;
+      const result = await command();
+      isSaving.current = false;
+      if (result.kind === "committed") {
+        onSaved();
+      } else {
+        const refused = explain(result);
+        setProblem(refused);
+        setAttempt(attempt + 1);
+        onRefused?.(refused);
+      }
+    },
+  };
+}
+
+export function SaveActions({
+  name,
+  saving: { problem, attempt, save },
+  onCancel,
+  children,
+}: {
+  readonly name: string;
+  readonly saving: ReturnType<typeof usePeriodSave>;
+  readonly onCancel: () => void;
+  readonly children?: ReactNode;
+}) {
+  return (
+    <>
+      {problem ? (
+        <div
+          key={attempt}
+          role="alert"
+          className="flex gap-3 rounded-xl border-2 border-destructive bg-card-muted px-3.5 py-3"
+        >
+          <RefusedBadge className="size-6 text-base" />
+          <div className="flex flex-col gap-0.75">
+            <p className="leading-[1.3] font-black">{problem.title}</p>
+            <p className="text-sm leading-[1.4] text-muted-foreground">
+              {problem.detail}
+            </p>
+          </div>
+        </div>
+      ) : (
+        children
+      )}
+      <div className="flex flex-col gap-2">
+        <Button
+          onClick={() => {
+            void save();
+          }}
+        >
+          {problem?.canRetry ? "Retry" : name}
+        </Button>
+        <Button variant="ghost" className="min-h-12" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </>
+  );
+}
+
+export function RefusedBadge({ className }: { readonly className: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-full bg-destructive font-black text-destructive-foreground",
+        className,
+      )}
+    >
+      !
+    </span>
+  );
+}

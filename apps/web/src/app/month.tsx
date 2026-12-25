@@ -11,8 +11,10 @@ const weekdays = ["M", "T", "W", "T", "F", "S", "S"];
 interface MonthProps {
   readonly today: CalendarDate;
   readonly periods: readonly Period[];
-  readonly chosen: CalendarDate;
-  readonly joinedFrom?: CalendarDate | undefined;
+  readonly chosen: CalendarDate | undefined;
+  readonly other?:
+    { readonly date: CalendarDate; readonly name: string } | undefined;
+  readonly joined?: Period | undefined;
   readonly isRefused: boolean;
   readonly onChoose: (date: CalendarDate) => void;
 }
@@ -21,15 +23,17 @@ export function Month({
   today,
   periods,
   chosen,
-  joinedFrom = chosen,
+  other,
+  joined,
   isRefused,
   onChoose,
 }: MonthProps) {
-  const [shown, setShown] = useState(chosen);
+  const [shown, setShown] = useState(chosen ?? other?.date ?? today);
   const { days, blanks } = calendarMonth(shown);
   const recorded = recordedDays(days, periods);
-  const joined = days.map(
-    (date) => joinedFrom < chosen && joinedFrom <= date && date <= chosen,
+  const joinedDays = recordedDays(
+    days,
+    joined?.end && joined.start < joined.end ? [joined] : [],
   );
   return (
     <div className="-mx-2 flex flex-col gap-1.5">
@@ -45,6 +49,7 @@ export function Month({
           const column = (blanks + index) % 7;
           const isToday = date === today;
           const isChosen = date === chosen;
+          const isOther = date === other?.date && !isChosen;
           const isRecorded = recorded[index] === true;
           return (
             <button
@@ -53,18 +58,18 @@ export function Month({
               className={cn(
                 "relative h-11 min-w-11 text-lg font-extrabold",
                 date > today && "font-semibold text-muted-foreground",
-                (isRecorded || isToday) && "text-primary-foreground",
+                (isRecorded || isToday || isOther) && "text-primary-foreground",
                 isChosen && "font-black text-card-foreground",
               )}
               style={index === 0 ? { gridColumnStart: blanks + 1 } : undefined}
-              aria-label={dayText(date, isToday, isRecorded)}
+              aria-label={`${dayText(date, isToday, isRecorded)}${isOther ? `, ${other.name}` : ""}`}
               aria-pressed={isChosen}
               onClick={() => {
                 onChoose(date);
               }}
             >
               <Band
-                days={joined}
+                days={joinedDays}
                 index={index}
                 column={column}
                 className="bg-secondary"
@@ -80,6 +85,7 @@ export function Month({
                 />
               )}
               {isToday && !isChosen && <Disc className="bg-foreground" />}
+              {isOther && <Disc className="bg-primary" />}
               {isChosen && <ChosenMark isRefused={isRefused} />}
               <span className="relative">{index + 1}</span>
             </button>
@@ -93,10 +99,12 @@ export function Month({
 export const recordedDays = (
   days: readonly CalendarDate[],
   periods: readonly Period[],
-) =>
-  days.map((date) =>
-    periods.some(({ start, end = start }) => start <= date && date <= end),
-  );
+) => days.map((date) => periods.some((period) => isInPeriod(date, period)));
+
+export const isInPeriod = (
+  date: CalendarDate,
+  { start, end = start }: Period,
+) => start <= date && date <= end;
 
 export const dayText = (
   date: CalendarDate,
