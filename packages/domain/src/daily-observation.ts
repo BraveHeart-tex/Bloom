@@ -88,6 +88,17 @@ const observationFields = [
   "discharge",
 ] as const;
 
+export function loggedMarkers(observation: DailyObservation) {
+  return {
+    hasSpotting: observation.spotting === "spotting-noticed",
+    hasOther: observationFields.some((field) =>
+      field === "spotting"
+        ? observation.spotting === "no-spotting-noticed"
+        : field !== "date" && observation[field] !== undefined,
+    ),
+  };
+}
+
 function validateSymptoms(
   input: unknown,
 ): Validated<DailyObservation["symptoms"]> {

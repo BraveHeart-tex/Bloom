@@ -1,4 +1,7 @@
-import { localClock } from "@bloom/domain/test-support/calendar-dates";
+import {
+  day as calendarDay,
+  localClock,
+} from "@bloom/domain/test-support/calendar-dates";
 import { screen, within } from "@testing-library/react";
 import { expect, onTestFinished, test } from "vitest";
 import { quotaExceeded } from "../local/test-support/account-stores";
@@ -70,7 +73,7 @@ test("a recorded period covers each of its days, and today is named", async () =
     within(key)
       .getAllByRole("listitem")
       .map(({ textContent }) => textContent),
-  ).toEqual(["Period", "Today"]);
+  ).toEqual(["Period", "Spotting", "Logged", "Today"]);
   await expectAccessible();
 });
 
@@ -144,6 +147,82 @@ test("a failed read shows its message, never an empty month", async () => {
     screen.getAllByRole("button").map(({ textContent }) => textContent),
   ).toEqual(["Reload"]);
   await expectAccessible();
+});
+
+const drawings = (element: HTMLElement) =>
+  Array.from(element.querySelectorAll("svg"), ({ outerHTML }) => outerHTML);
+
+function markers(name: string) {
+  const key = within(screen.getByRole("region", { name: "Key" }))
+    .getAllByRole("listitem")
+    .map((item) => ({ name: item.textContent, drawn: drawings(item)[0] }));
+  return drawings(screen.getByRole("button", { name })).map(
+    (drawing) => key.find(({ drawn }) => drawn === drawing)?.name,
+  );
+}
+
+test("a day with Spotting noticed shows the drop, and any other logged field the dot, each named", async () => {
+  const { account, expectAccessible, tap } = await renderCalendar([
+    "2026-12-04",
+    "2026-12-08",
+  ]);
+  for (const change of [
+    { date: "2026-11-30", field: "flow", value: "light" },
+    { date: "2026-12-05", field: "flow", value: "medium" },
+    { date: "2026-12-10", field: "spotting", value: "spotting-noticed" },
+    { date: "2026-12-11", field: "spotting", value: "no-spotting-noticed" },
+    { date: "2026-12-15", field: "spotting", value: "spotting-noticed" },
+    { date: "2026-12-22", field: "energy", value: "low" },
+  ] as const)
+    await commitForTest(account.setObservationField(change));
+  const status = await account.readObservation(calendarDay("2026-12-15"));
+  await commitForTest(
+    account.setObservationField({
+      date: "2026-12-15",
+      expectedRevision:
+        status.kind === "read" ? status.value?.revision : undefined,
+      field: "mood",
+      value: ["calm"],
+    }),
+  );
+
+  const both = "Tuesday, December 15, spotting, logged";
+  await screen.findByRole("button", { name: both });
+  expect(markers(both)).toEqual(["Spotting", "Logged"]);
+  expect(markers("Saturday, December 5, period, logged")).toEqual(["Logged"]);
+  expect(markers("Thursday, December 10, spotting")).toEqual(["Spotting"]);
+  expect(markers("Friday, December 11, logged")).toEqual(["Logged"]);
+  expect(markers("Tuesday, December 22, today, logged")).toEqual(["Logged"]);
+  expect(markers("Wednesday, December 9")).toEqual([]);
+  await expectAccessible();
+
+  await tap("Previous month");
+  expect(
+    await screen.findByRole("button", { name: "Monday, November 30, logged" }),
+  ).toBeDefined();
+});
+
+test("a failed read of the logged days shows its message, never a month without markers", async () => {
+  const { account, close } = await openTestAccount();
+  onTestFinished(close);
+  renderComponent(
+    <Calendar
+      account={{
+        ...account,
+        observeLoggedDays: (listener) => {
+          listener({ kind: "storage-failed", code: "unavailable" });
+          return () => undefined;
+        },
+      }}
+    />,
+  );
+
+  expect(
+    await screen.findByRole("heading", {
+      name: "Bloom could not open its storage",
+    }),
+  ).toBeDefined();
+  expect(screen.queryByRole("list")).toBeNull();
 });
 
 const day = (name: string) => screen.getByRole("dialog", { name });

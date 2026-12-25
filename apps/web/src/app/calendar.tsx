@@ -1,9 +1,16 @@
 import { calendarMonth } from "@bloom/domain";
 import type { CalendarDate } from "@bloom/domain";
 import { cn } from "cn";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Drawer, DrawerContent } from "#ui/drawer";
-import type { AccountSession, PeriodHistory } from "../local";
+import { LoggedIcon, SpottingIcon } from "#ui/icons";
+import type {
+  AccountSession,
+  LoggedDay,
+  LoggedDays,
+  PeriodHistory,
+  QueryResult,
+} from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { useToday } from "./dates.ts";
 import { DayDetail } from "./day-detail.tsx";
@@ -52,6 +59,10 @@ function PeriodCalendar({
   const [isOpen, setIsOpen] = useState(false);
   const [{ day, opening }, setOpened] = useState({ day: today, opening: 0 });
   const returnTo = useRef<HTMLButtonElement>(null);
+  const logged = useLoggedDays(account, shown);
+  if (logged.kind === "fenced") return null;
+  if (logged.kind === "storage-failed")
+    return <FailureMessage failure="storage-failed" />;
   return (
     <>
       <div className="-mr-2 -mb-1 flex h-14 items-center gap-2.5 self-stretch">
@@ -75,6 +86,7 @@ function PeriodCalendar({
           shown={shown}
           today={today}
           periods={periods}
+          logged={logged.kind === "read" ? logged.value.days : []}
           onOpen={(date, opener) => {
             returnTo.current = opener;
             setOpened({ day: date, opening: opening + 1 });
@@ -104,13 +116,27 @@ function PeriodCalendar({
   );
 }
 
+function useLoggedDays(account: AccountSession, shown: CalendarDate) {
+  const { days } = calendarMonth(shown);
+  const [from = shown] = days;
+  const to = days.at(-1) ?? shown;
+  const observe = useCallback(
+    (listener: (result: QueryResult<LoggedDays>) => void) =>
+      account.observeLoggedDays(listener, { from, to }),
+    [account, from, to],
+  );
+  return useProjection(observe);
+}
+
 function MonthDays({
   shown,
   today,
   periods,
+  logged,
   onOpen,
 }: PeriodCalendarProps & {
   readonly shown: CalendarDate;
+  readonly logged: readonly LoggedDay[];
   readonly onOpen: (date: CalendarDate, opener: HTMLButtonElement) => void;
 }) {
   const { days, blanks } = calendarMonth(shown);
@@ -123,6 +149,8 @@ function MonthDays({
       {days.map((date, index) => {
         const isToday = date === today;
         const isRecorded = recorded[index] === true;
+        const { hasSpotting = false, hasOther = false } =
+          logged.find((day) => day.date === date) ?? {};
         return (
           <li
             key={date}
@@ -150,6 +178,15 @@ function MonthDays({
               </span>
               <span className="sr-only">
                 {dayText(date, isToday, isRecorded)}
+                {hasSpotting && ", spotting"}
+                {hasOther && ", logged"}
+              </span>
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 top-full mt-0.75 flex h-4 items-center justify-center gap-0.75"
+              >
+                {hasSpotting && <SpottingIcon />}
+                {hasOther && <LoggedIcon />}
               </span>
             </button>
           </li>
@@ -160,9 +197,15 @@ function MonthDays({
 }
 
 const markers = [
-  { name: "Period", className: "w-7.5 bg-primary" },
-  { name: "Today", className: "w-5 bg-foreground" },
+  { name: "Period", drawing: <Swatch className="w-7.5 bg-primary" /> },
+  { name: "Spotting", drawing: <SpottingIcon /> },
+  { name: "Logged", drawing: <LoggedIcon /> },
+  { name: "Today", drawing: <Swatch className="w-5 bg-foreground" /> },
 ];
+
+function Swatch({ className }: { readonly className: string }) {
+  return <span className={cn("h-5 rounded-full", className)} />;
+}
 
 function Key() {
   return (
@@ -174,13 +217,13 @@ function Key() {
         Key
       </h2>
       <ul className="grid grid-cols-2 gap-x-2.5 gap-y-3">
-        {markers.map(({ name, className }) => (
+        {markers.map(({ name, drawing }) => (
           <li
             key={name}
             className="flex items-center gap-2.5 text-sm font-bold"
           >
             <span aria-hidden="true" className="flex w-7.5 justify-center">
-              <span className={cn("h-5 rounded-full", className)} />
+              {drawing}
             </span>
             {name}
           </li>

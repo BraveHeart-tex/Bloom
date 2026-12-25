@@ -1,5 +1,5 @@
 import { describe, expect, onTestFinished, test } from "vitest";
-import type { PeriodHistory, QueryResult } from "./index";
+import type { LoggedDays, PeriodHistory, QueryResult } from "./index";
 import { openLocalStore } from "./index";
 import { projections } from "./projections";
 import {
@@ -154,6 +154,86 @@ describe("period history projection", () => {
       kind: "storage-failed",
       code: "unexpected",
     });
+  });
+});
+
+describe("logged days projection", () => {
+  const december = { from: day("2026-12-01"), to: day("2026-12-31") };
+  const clock = localClock("2026-12-22", "12:00", "UTC");
+
+  test("returns only the two markers of each logged day in the range", async () => {
+    const { account, close } = await openTestAccount({ clock });
+    onTestFinished(close);
+    for (const change of [
+      { date: "2026-11-30", field: "flow", value: "light" },
+      { date: "2026-12-01", field: "spotting", value: "spotting-noticed" },
+      { date: "2026-12-02", field: "spotting", value: "no-spotting-noticed" },
+      { date: "2026-12-03", field: "flow", value: "no-flow" },
+      { date: "2026-12-04", field: "symptoms", value: { headache: "severe" } },
+      { date: "2026-12-05", field: "mood", value: ["calm"] },
+      { date: "2026-12-06", field: "energy", value: "low" },
+      { date: "2026-12-07", field: "discharge", value: ["not-sure"] },
+    ] as const)
+      await commitForTest(account.setObservationField(change));
+    await commitForTest(
+      account.setObservationField({
+        date: "2026-12-01",
+        expectedRevision: 2,
+        field: "mood",
+        value: ["sad"],
+      }),
+    );
+    const seen = emissions<QueryResult<LoggedDays>>();
+    account.observeLoggedDays(seen.listener, december);
+
+    const other = { hasSpotting: false, hasOther: true };
+    expect(await seen.next()).toEqual({
+      kind: "read",
+      value: {
+        accountId: "account-test-1",
+        dataRevision: 9,
+        days: [
+          { date: "2026-12-01", hasSpotting: true, hasOther: true },
+          { date: "2026-12-02", ...other },
+          { date: "2026-12-03", ...other },
+          { date: "2026-12-04", ...other },
+          { date: "2026-12-05", ...other },
+          { date: "2026-12-06", ...other },
+          { date: "2026-12-07", ...other },
+        ],
+      },
+    });
+  });
+
+  test("a day logged and cleared in another tab updates the open range", async () => {
+    const { account, storage, close } = await openTestAccount({ clock });
+    onTestFinished(close);
+    const otherTab = await openTestAccount({ clock, storage });
+    onTestFinished(otherTab.close);
+    const seen = emissions<QueryResult<LoggedDays>>();
+    account.observeLoggedDays(seen.listener, december);
+    expect(await seen.next()).toMatchObject({ value: { days: [] } });
+
+    const spotting = { date: "2026-12-10", field: "spotting" } as const;
+    await commitForTest(
+      otherTab.account.setObservationField({
+        ...spotting,
+        value: "spotting-noticed",
+      }),
+    );
+    expect(await seen.next()).toMatchObject({
+      value: {
+        days: [{ date: "2026-12-10", hasSpotting: true, hasOther: false }],
+      },
+    });
+
+    await commitForTest(
+      otherTab.account.clearObservationField({
+        ...spotting,
+        expectedRevision: 1,
+      }),
+    );
+    expect(await seen.next()).toMatchObject({ value: { days: [] } });
   });
 });
 

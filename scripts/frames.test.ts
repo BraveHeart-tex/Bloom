@@ -179,6 +179,21 @@ test.each([
     "one period November 20 to 24, 2026",
     { periods: [{ start: "2026-11-20", end: "2026-11-24" }], failsSave: false },
   ],
+  [
+    "today is December 22, 2026; December 5, 6, 11 and 15 have Calm logged; December 10 has Spotting noticed and Calm logged",
+    {
+      periods: [],
+      today: "2026-12-22",
+      logged: [
+        { date: "2026-12-05", answers: ["Calm"] },
+        { date: "2026-12-06", answers: ["Calm"] },
+        { date: "2026-12-11", answers: ["Calm"] },
+        { date: "2026-12-15", answers: ["Calm"] },
+        { date: "2026-12-10", answers: ["Spotting noticed", "Calm"] },
+      ],
+      failsSave: false,
+    },
+  ],
 ])("reads the Data %j", (data, expected) => {
   expect(read([{ ...setup, Data: data }]).frames()).toMatchObject([
     { data: expected },
@@ -189,6 +204,7 @@ test.each([
   "today is June 31, 2026",
   "one period from December 45, 2026, last day unknown",
   "one period November 20 to 31, 2026",
+  "today is December 22, 2026; December 5 and 32 have Calm logged",
 ])("a date that does not exist is refused: %j", (data) => {
   expect(read([{ ...setup, Data: data }]).frames).toThrow(
     `The frame ${id} has the Data "${data}", which this command cannot set up`,

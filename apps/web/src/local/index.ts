@@ -1,6 +1,8 @@
 export { openLocalStore } from "./local-store";
 export type {
   AccountSession,
+  LoggedDay,
+  LoggedDays,
   PeriodHistory,
   LocalStore,
   LocalStoreOptions,

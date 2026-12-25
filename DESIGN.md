@@ -63,7 +63,8 @@ One rose accent on blush and white. Pastels support it and never compete with it
 `butter`, `mint`, `sky` and `lilac` fill small shapes behind icons, always with the
 `-foreground` token of the same name for the icon. On logging tiles the color stays with the
 subject: `secondary` for flow, `butter` for symptoms, `mint` for mood, `sky` for discharge.
-(85·A-Today-3-window, 374·D-Day-6-all-logged-end)
+(85·A-Today-3-window, 374·D-Day-6-all-logged-end) In Calendar the drop for
+spotting is `primary` and the dot for other logs is `butter-foreground`. (374·D-Calendar-key)
 
 ### Text
 
