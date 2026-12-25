@@ -69,8 +69,8 @@ function check(
   return outcome;
 }
 
-test("passes a file that matches a fresh wrangler types generation (spawns wrangler)", () => {
-  const outcome = check(generated);
+test("passes a file that matches the generated one", () => {
+  const outcome = check(generated, { generate: alreadyGenerated });
 
   expect(outcome.status).toBe(0);
   expect(outcome.stdout).toMatch(

@@ -5,7 +5,7 @@ import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { type Markdown, readMarkdown } from "./lib/markdown.ts";
 import { commandRunner, type Runner } from "./lib/runner.ts";
 
-const usage = `Usage: pnpm links:check
+export const usage = `Usage: pnpm links:check
 
 Checks the relative links in the Markdown files under docs/ and .agents/ and at the repository
 root, and fails naming the source file, line and link of each one that is broken:

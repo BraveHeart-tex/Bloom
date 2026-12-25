@@ -3,7 +3,7 @@ import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 import { classifyDiff } from "./verify-mode.ts";
 
-const usage = `Usage: pnpm deploy:guard current <sha> <main>
+export const usage = `Usage: pnpm deploy:guard current <sha> <main>
        pnpm deploy:guard push <before> <sha>
 
 The deploy guard (docs/deployment.md, under Ordering and locking). \`current\` exits 0 only when

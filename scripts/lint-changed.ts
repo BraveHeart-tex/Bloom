@@ -4,7 +4,7 @@ import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { commandRunner, type Runner } from "./lib/runner.ts";
 import { runTool, type ToolOptions } from "./lib/tool.ts";
 
-const usage = `Usage: pnpm lint:changed <base>
+export const usage = `Usage: pnpm lint:changed <base>
 
 Checks the files that differ from <base> (a branch, tag or SHA, such as origin/main) in the
 working tree, untracked files included and deleted files excluded: prettier --check on every one

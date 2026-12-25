@@ -3,7 +3,7 @@ import { constants } from "node:os";
 import { failed, runCli } from "./lib/cli.ts";
 import { recordVerify } from "./verify-tree.ts";
 
-const usage = `Usage: pnpm verify
+export const usage = `Usage: pnpm verify
 
 The single full verification entry point, which CI runs too. Runs these steps in order, stops at
 the first one that fails and exits with its code. Takes no arguments. When every step passes and

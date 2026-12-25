@@ -2,7 +2,7 @@ import { appendFileSync } from "node:fs";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
 
-const usage = `Usage: pnpm verify:mode
+export const usage = `Usage: pnpm verify:mode
 
 Selects the verify workflow's mode for one run (docs/agents/verify-modes.md)
 and prints \`Verify mode: <mode> (<reason>)\`. Selects markdown only for a pull_request

@@ -3,7 +3,7 @@ import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
 
-const usage = `Usage: pnpm bundle:check [--worker <dir>]
+export const usage = `Usage: pnpm bundle:check [--worker <dir>]
 
 Checks the built API Worker for health-domain code: it fails, naming each module, when any
 module from packages/domain/, apps/web/src/local/ or apps/web/src/backup/ put bytes into the
