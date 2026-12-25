@@ -122,9 +122,8 @@ Use [Button](apps/web/src/ui/button.tsx). Its default size is for the main actio
 the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
 
 **Done** in a sheet header and the actions in alerts and toasts are compact: shorter, in
-`text-base`, and still as tall as the spec's touch target. The first ticket that builds one adds
-a named compact size to Button. (85·A-Day-saved, 85·A-Day-failed,
-253·C-Today-sign-in-again-failed)
+`text-base`, and still as tall as the spec's touch target. Use the `compact` size.
+(85·A-Day-saved, 85·A-Day-failed, 253·C-Today-sign-in-again-failed)
 
 | Variant     | Use it for                                                                      | Source                                                  |
 | ----------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- |
@@ -172,6 +171,9 @@ a named compact size to Button. (85·A-Day-saved, 85·A-Day-failed,
   the title and **Done** in the header. (85·A-Day-saved, 85·A-Encounter)
 - A question or a warning is only as tall as its content, on `card`, with full-width actions
   stacked at the bottom and **Cancel** last. (85·A-Dialog-delete, 253·C-Dialog-sign-out-offline)
+- Build it on the browser's `<dialog>` and `showModal()`, as in
+  [settings.tsx](apps/web/src/app/settings.tsx). In Safari, Base UI's dialog adds unnamed buttons
+  that fail the accessibility check. (spec)
 
 ### Alerts
 

@@ -8,8 +8,9 @@ import {
   OpeningScreen,
   SignIn,
 } from "./access-screens.tsx";
-import type { AccessState } from "./access-state.ts";
-import { Calendar, Insights, Log, Settings, Today } from "./placeholders.tsx";
+import type { AccessState, OpenedProps } from "./access-state.ts";
+import { Calendar, Insights, Log, Today } from "./placeholders.tsx";
+import { Settings } from "./settings.tsx";
 import { Shell } from "./shell.tsx";
 
 export function App({ access }: { readonly access: AccessState }) {
@@ -21,7 +22,7 @@ export function App({ access }: { readonly access: AccessState }) {
     case "opening":
       return <OpeningScreen />;
     case "opened":
-      return <ShellRoutes />;
+      return <ShellRoutes access={access} view={view} />;
     case "sign-in":
       return (
         <SignIn
@@ -37,17 +38,20 @@ export function App({ access }: { readonly access: AccessState }) {
   }
 }
 
-function ShellRoutes() {
+function ShellRoutes({ access, view }: OpenedProps) {
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<Shell />}>
+        <Route element={<Shell access={access} view={view} />}>
           <Route path={webRoutes.today} element={<Today />} />
           <Route path={webRoutes.log} element={<Log />} />
           <Route path={webRoutes.calendar} element={<Calendar />} />
           <Route path={webRoutes.insights} element={<Insights />} />
         </Route>
-        <Route path={webRoutes.settings} element={<Settings />} />
+        <Route
+          path={webRoutes.settings}
+          element={<Settings access={access} view={view} />}
+        />
       </Routes>
     </BrowserRouter>
   );

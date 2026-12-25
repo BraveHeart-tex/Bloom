@@ -3,15 +3,22 @@ import type { ApiClient } from "../api/client";
 import { openLocalStore } from "../local";
 import type { LocalStore, LocalStoreOptions } from "../local";
 import { sessionFlow } from "./session-flow.ts";
+import type { SessionState } from "./session-flow.ts";
 
 type Opening = Awaited<ReturnType<LocalStore["openMarkedAccount"]>>;
 type Opened = Extract<Opening, { kind: "opened" }>;
 
 export type SignInProblem = SignInFailure | "offline";
 
+interface OpenedView extends Opened {
+  readonly session: SessionState;
+  readonly problem: SignInProblem | undefined;
+  readonly attempt: number;
+}
+
 type AccessView =
   | { readonly kind: "opening" }
-  | Opened
+  | OpenedView
   | {
       readonly kind: "sign-in";
       readonly problem: SignInProblem | undefined;
@@ -30,7 +37,15 @@ export interface AccessState {
   readonly open: () => Promise<void>;
   readonly refresh: () => Promise<void>;
   readonly startSignIn: () => Promise<void>;
+  readonly dismissProblem: () => void;
+  readonly signOut: () => Promise<void>;
+  readonly isOnline: () => boolean;
   readonly close: () => void;
+}
+
+export interface OpenedProps {
+  readonly access: AccessState;
+  readonly view: OpenedView;
 }
 
 interface AccessStateOptions {
@@ -53,7 +68,10 @@ export function accessState({
   let attempt = 0;
 
   function show(next: AccessView): void {
-    if (current.kind === "opened") {
+    if (
+      current.kind === "opened" &&
+      !(next.kind === "opened" && next.account === current.account)
+    ) {
       current.account.close();
     }
     current = next;
@@ -66,6 +84,14 @@ export function accessState({
     show({ kind: "sign-in", problem, attempt });
   }
 
+  function showProblem(problem: SignInProblem): void {
+    if (current.kind === "opened") {
+      show({ ...current, problem, attempt });
+    } else {
+      showSignIn(problem);
+    }
+  }
+
   const store = openLocalStore({
     ...storeOptions,
     onAccessEnded: () => {
@@ -74,10 +100,14 @@ export function accessState({
   });
   const flow = sessionFlow({ store, api, openPage, isOnline });
 
-  function showOpening(result: Opening, problem?: SignInFailure): void {
+  function showOpening(
+    result: Opening,
+    session: SessionState,
+    problem?: SignInFailure,
+  ): void {
     switch (result.kind) {
       case "opened":
-        show(result);
+        show({ ...result, session, problem, attempt });
         break;
       case "no-access":
       case "fenced":
@@ -107,12 +137,16 @@ export function accessState({
       };
     },
     async open() {
-      showOpening(await store.openMarkedAccount(), signInFailure);
+      showOpening(await store.openMarkedAccount(), "unknown", signInFailure);
     },
     async refresh() {
       const result = await flow.refresh();
       if (result.kind === "signed-in") {
-        showOpening(result.opening);
+        showOpening(result.opening, "valid");
+      } else if (result.kind === "session") {
+        if (current.kind === "opened") {
+          show({ ...current, session: result.state });
+        }
       } else if (result.kind === "revoked") {
         show({ kind: "access-removed" });
       } else if (result.kind === "revoke-failed") {
@@ -126,11 +160,11 @@ export function accessState({
         case "leaving":
           break;
         case "unreachable":
-          showSignIn("offline");
+          showProblem("offline");
           break;
         case "rejected":
         case "invalid-response":
-          showSignIn("failed");
+          showProblem("failed");
           break;
         case "reload-required":
         case "storage-failed":
@@ -138,6 +172,18 @@ export function accessState({
           break;
       }
     },
+    dismissProblem() {
+      if (current.kind === "opened") {
+        show({ ...current, problem: undefined });
+      }
+    },
+    async signOut() {
+      const result = await flow.signOut();
+      if (result.kind !== "ended" && current.kind === "opened") {
+        show({ kind: "open-failed", failure: result.kind });
+      }
+    },
+    isOnline,
     close() {
       if (current.kind === "opened") {
         current.account.close();

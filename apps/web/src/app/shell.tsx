@@ -1,11 +1,13 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { Link, NavLink, Outlet, useMatch } from "react-router";
 import { CalendarIcon, InsightsIcon, SettingsIcon, TodayIcon } from "#ui/icons";
+import type { OpenedProps } from "./access-state.ts";
 import {
   headerClassName,
   mainClassName,
   pageClassName,
 } from "./class-names.ts";
+import { SignInAlert } from "./sign-in-alert.tsx";
 
 const tabs = [
   { name: "Today", path: webRoutes.today, Icon: TodayIcon },
@@ -13,7 +15,7 @@ const tabs = [
   { name: "Insights", path: webRoutes.insights, Icon: InsightsIcon },
 ];
 
-export function Shell() {
+export function Shell({ access, view }: OpenedProps) {
   const isToday = useMatch(webRoutes.today) !== null;
   return (
     <div className={pageClassName}>
@@ -31,6 +33,11 @@ export function Shell() {
       <main className={mainClassName}>
         <Outlet />
       </main>
+      <SignInAlert
+        className="bottom-[calc(var(--tab-bar-gap)+4.75rem)] mb-3"
+        access={access}
+        view={view}
+      />
       <nav
         className="sticky bottom-(--tab-bar-gap) mx-5.5 mb-(--tab-bar-gap) h-16 rounded-full border border-card bg-card/95 p-1.5 shadow-floating backdrop-blur-[20px] backdrop-saturate-[1.6]"
         aria-label="Main"
