@@ -1,9 +1,10 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, test, vi } from "vitest";
+import { expect, test, type TestContext, vi } from "vitest";
 import { withTurn } from "./test-queue.ts";
 import { fakeQueue, gate } from "./test-support/fake-queue.ts";
 
@@ -156,17 +157,22 @@ test.each([
   }
 });
 
-test("runs the command with its arguments and exits with its code (spawns git and node)", (t) => {
+const script = fileURLToPath(new URL("test-queue.ts", import.meta.url));
+
+function repository(t: TestContext) {
   const cwd = mkdtempSync(join(tmpdir(), "bloom-test-queue-"));
   t.onTestFinished(() => {
     rmSync(cwd, { recursive: true, force: true });
   });
   execFileSync("git", ["init", "-q", cwd]);
+  return { cwd, env: { PATH: process.env.PATH } };
+}
 
+test("runs the command with its arguments and exits with its code (spawns git and node)", (t) => {
   const { status, stdout, stderr } = spawnSync(
     process.execPath,
     [
-      fileURLToPath(new URL("test-queue.ts", import.meta.url)),
+      script,
       process.execPath,
       "-e",
       "console.log(process.argv.slice(1).join()); process.exit(3)",
@@ -175,7 +181,7 @@ test("runs the command with its arguments and exits with its code (spawns git an
       "app",
       "--help",
     ],
-    { cwd, encoding: "utf8", env: { PATH: process.env.PATH } },
+    { ...repository(t), encoding: "utf8" },
   );
 
   expect({ status, stdout, stderr }).toEqual({
@@ -184,3 +190,39 @@ test("runs the command with its arguments and exits with its code (spawns git an
     stderr: "",
   });
 });
+
+test.for([
+  ["SIGTERM", 143],
+  ["SIGHUP", 129],
+] as const)(
+  "%s stops the running command before the turn ends (spawns git and node)",
+  async ([signal, code], t) => {
+    const command = `
+      process.on("${signal}", () => {
+        console.log("stopped");
+        process.exit(0);
+      });
+      process.stdin.resume().on("end", () => process.exit(1));
+      console.log("ready");
+    `;
+    const queue = spawn(
+      process.execPath,
+      [script, process.execPath, "-e", command],
+      { ...repository(t), stdio: ["pipe", "pipe", "inherit"] },
+    );
+    t.onTestFinished(() => {
+      queue.stdin.destroy();
+    });
+    let output = "";
+    queue.stdout.setEncoding("utf8").on("data", (text: string) => {
+      output += text;
+    });
+    queue.once("exit", () => queue.stdin.end());
+    await once(queue.stdout, "data");
+
+    queue.kill(signal);
+
+    expect(await once(queue, "close")).toEqual([code, null]);
+    expect(output).toBe("ready\nstopped\n");
+  },
+);
