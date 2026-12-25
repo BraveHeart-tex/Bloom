@@ -136,7 +136,8 @@ holds only a command to copy. Print every part, with `none` for an empty one.
 - **Next:** each open finding by number, as `fix` or as `file "<proposed title>"`. Fix what this PR
   caused or its issue asks for; file what stands without this PR. A `BLOCKER` is always `fix`. End
   with the replies that apply.
-- **Approve block:** only on `APPROVE`, the `pnpm pr:approve` command with the full head commit.
+- **Approve block:** only on `APPROVE` of an open PR, the `pnpm pr:approve` command with the full head
+  commit.
 
 Finding numbers stay in chat. A commit, PR description, issue or comment describes the finding
 instead, because GitHub links `#` and a number to an issue.
