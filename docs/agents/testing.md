@@ -84,13 +84,14 @@ import { expect } from "@playwright/test";
 import { test } from "./journey.ts";
 
 test("Calendar opens by keyboard", async ({ page, seed, focusByKeyboard }) => {
+  await page.clock.setFixedTime("2026-06-20T12:00:00");
   await seed(async (account) => [
     await account.recordPeriodStart({ start: "2026-06-14" }),
   ]);
   await page.goto("/");
   await focusByKeyboard(page.getByRole("link", { name: "Calendar" }));
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Calendar" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "June 2026" })).toBeVisible();
 });
 ```
 
