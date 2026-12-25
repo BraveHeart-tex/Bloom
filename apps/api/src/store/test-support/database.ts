@@ -44,6 +44,13 @@ export async function disableAccount(id: string) {
     .run();
 }
 
+export async function refuseNewSessions() {
+  await env.DB.prepare(
+    `CREATE TRIGGER refuse_new_sessions BEFORE INSERT ON session
+     BEGIN SELECT RAISE(ABORT, 'refused by the test'); END`,
+  ).run();
+}
+
 export async function sessionCount(): Promise<number> {
   return (
     (await env.DB.prepare(

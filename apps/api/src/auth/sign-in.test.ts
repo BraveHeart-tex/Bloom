@@ -12,6 +12,7 @@ import {
 import {
   disableAccount,
   migratedDatabase,
+  refuseNewSessions,
   seedAccount,
   sessionCount,
 } from "../store/test-support/database";
@@ -308,5 +309,16 @@ describe("sign-in", () => {
     await signIn(client);
 
     expect(await sessionCount()).toBe(1);
+  });
+
+  test("keeps this browser's earlier session when the new one cannot be stored", async () => {
+    const client = browser();
+    await signIn(client);
+    await refuseNewSessions();
+
+    const response = await signIn(client);
+
+    expect(response.headers.get("location")).toBe("/?sign-in=failed");
+    expect(await status(client)).toMatchObject({ state: "signed-in" });
   });
 });

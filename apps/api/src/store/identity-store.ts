@@ -29,13 +29,18 @@ export function identityStore({ DB: db }: Pick<Cloudflare.Env, "DB">) {
       idHash: string;
       accountId: string;
       expiresAt: number;
+      replacedIdHash: string | null;
     }) {
-      await db
-        .prepare(
-          "INSERT INTO session (id_hash, account_id, expires_at) VALUES (?1, ?2, ?3)",
-        )
-        .bind(session.idHash, session.accountId, session.expiresAt)
-        .run();
+      await db.batch([
+        db
+          .prepare("DELETE FROM session WHERE id_hash = ?1")
+          .bind(session.replacedIdHash),
+        db
+          .prepare(
+            "INSERT INTO session (id_hash, account_id, expires_at) VALUES (?1, ?2, ?3)",
+          )
+          .bind(session.idHash, session.accountId, session.expiresAt),
+      ]);
     },
 
     async sessionStatus(idHash: string, now: number): Promise<SessionStatus> {
