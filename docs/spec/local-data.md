@@ -15,7 +15,7 @@ All health mutations go through commands. Each command: validates input with a b
 
 | Command | Notes |
 | --- | --- |
-| Record period start | Date defaults to today; overlap check |
+| Record period start | Date defaults to today; optional inclusive end, end ≥ start, saved in the same write; overlap check |
 | Set/clear period end | Inclusive; end ≥ start; overlap check |
 | Correct period dates | Expected revision; gap re-anchoring |
 | Delete period | Gap re-anchoring; invalidates forecasts |
