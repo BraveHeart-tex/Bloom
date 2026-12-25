@@ -223,6 +223,21 @@ export async function commitForTest(
   }
 }
 
+export type PeriodDates = readonly [start: string, end?: string];
+
+export async function recordPeriodForTest(
+  account: AccountSession,
+  [start, end]: PeriodDates,
+): Promise<void> {
+  const recorded = await account.recordPeriodStart({ start });
+  if (recorded.kind !== "committed") throw new Error(recorded.kind);
+  const { id, revision } = recorded.value;
+  if (end !== undefined)
+    await commitForTest(
+      account.setPeriodEnd({ id, expectedRevision: revision, end }),
+    );
+}
+
 export async function setControlAccessForTest(
   storage: IndexedDbAccess,
   accountId: string,

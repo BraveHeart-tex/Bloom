@@ -27,45 +27,19 @@ export function Month({
 }: MonthProps) {
   const [shown, setShown] = useState(chosen);
   const { days, blanks } = calendarMonth(shown);
-  const recorded = days.map((date) =>
-    periods.some(({ start, end = start }) => start <= date && date <= end),
-  );
+  const recorded = recordedDays(days, periods);
   const joined = days.map(
     (date) => joinedFrom < chosen && joinedFrom <= date && date <= chosen,
-  );
-  const turn = (name: string, months: number, Icon: typeof BackIcon) => (
-    <Button
-      variant="secondary"
-      size="icon"
-      className="[&_svg]:size-5"
-      aria-label={name}
-      onClick={() => {
-        setShown(addMonths(shown, months));
-      }}
-    >
-      <Icon />
-    </Button>
   );
   return (
     <div className="-mx-2 flex flex-col gap-1.5">
       <div className="flex items-center gap-2 px-2">
         <h3 className="flex-1 text-2xl font-black" aria-live="polite">
-          {formatCalendarDate(shown, { month: "long" })}{" "}
-          <span className="text-muted-foreground">
-            {formatCalendarDate(shown, { year: "numeric" })}
-          </span>
+          <MonthName shown={shown} />
         </h3>
-        {turn("Previous month", -1, BackIcon)}
-        {turn("Next month", 1, ChevronIcon)}
+        <MonthTurns shown={shown} onTurn={setShown} />
       </div>
-      <div
-        aria-hidden="true"
-        className="grid grid-cols-7 text-center text-2xs font-extrabold text-muted-foreground"
-      >
-        {weekdays.map((letter, index) => (
-          <span key={index}>{letter}</span>
-        ))}
-      </div>
+      <WeekdayLetters />
       <div className="grid min-h-66 grid-cols-7 content-start">
         {days.map((date, index) => {
           const column = (blanks + index) % 7;
@@ -83,7 +57,7 @@ export function Month({
                 isChosen && "font-black text-card-foreground",
               )}
               style={index === 0 ? { gridColumnStart: blanks + 1 } : undefined}
-              aria-label={`${weekdayDate(date)}${isToday ? ", today" : ""}${isRecorded ? ", period" : ""}`}
+              aria-label={dayText(date, isToday, isRecorded)}
               aria-pressed={isChosen}
               onClick={() => {
                 onChoose(date);
@@ -116,7 +90,82 @@ export function Month({
   );
 }
 
-function Band({
+export const recordedDays = (
+  days: readonly CalendarDate[],
+  periods: readonly Period[],
+) =>
+  days.map((date) =>
+    periods.some(({ start, end = start }) => start <= date && date <= end),
+  );
+
+export const dayText = (
+  date: CalendarDate,
+  isToday: boolean,
+  isRecorded: boolean,
+) =>
+  `${weekdayDate(date)}${isToday ? ", today" : ""}${isRecorded ? ", period" : ""}`;
+
+export function MonthName({
+  shown,
+  yearClassName,
+}: {
+  readonly shown: CalendarDate;
+  readonly yearClassName?: string;
+}) {
+  return (
+    <>
+      {formatCalendarDate(shown, { month: "long" })}{" "}
+      <span className={cn("text-muted-foreground", yearClassName)}>
+        {formatCalendarDate(shown, { year: "numeric" })}
+      </span>
+    </>
+  );
+}
+
+const turns = [
+  { name: "Previous month", months: -1, Icon: BackIcon },
+  { name: "Next month", months: 1, Icon: ChevronIcon },
+];
+
+export function MonthTurns({
+  shown,
+  onTurn,
+  className,
+}: {
+  readonly shown: CalendarDate;
+  readonly onTurn: (shown: CalendarDate) => void;
+  readonly className?: string;
+}) {
+  return turns.map(({ name, months, Icon }) => (
+    <Button
+      key={name}
+      variant="secondary"
+      size="icon"
+      className={cn("[&_svg]:size-5", className)}
+      aria-label={name}
+      onClick={() => {
+        onTurn(addMonths(shown, months));
+      }}
+    >
+      <Icon />
+    </Button>
+  ));
+}
+
+export function WeekdayLetters() {
+  return (
+    <div
+      aria-hidden="true"
+      className="grid grid-cols-7 text-center text-2xs font-extrabold text-muted-foreground"
+    >
+      {weekdays.map((letter, index) => (
+        <span key={index}>{letter}</span>
+      ))}
+    </div>
+  );
+}
+
+export function Band({
   days,
   index,
   column,
@@ -141,7 +190,7 @@ function Band({
   );
 }
 
-function Disc({ className }: { readonly className: string }) {
+export function Disc({ className }: { readonly className: string }) {
   return (
     <span
       className={cn(

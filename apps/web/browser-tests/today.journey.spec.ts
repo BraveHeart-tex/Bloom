@@ -39,6 +39,29 @@ test("recording an earlier start and then today's shows each, also after a reloa
   });
 });
 
+test("a period recorded on Today appears in Calendar, also after a reload", async ({
+  page,
+  seed,
+}) => {
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed();
+  await page.goto("/");
+  await button(page, "Record period").tap();
+  await button(page, "Friday, December 18").tap();
+  await button(page, "Save period").tap();
+  await expect(headline(page, "Your period started December 18")).toBeVisible();
+
+  await page.getByRole("link", { name: "Calendar", exact: true }).tap();
+  const recorded = page
+    .getByRole("list", { name: "December 2026" })
+    .getByText("Friday, December 18, period", { exact: true });
+  await expect(recorded).toBeVisible();
+  await page.reload();
+
+  await expect(headline(page, "December 2026")).toBeVisible();
+  await expect(recorded).toBeVisible();
+});
+
 test("the sheet keeps the keyboard inside, returns focus on close and announces the save", async ({
   page,
   seed,
