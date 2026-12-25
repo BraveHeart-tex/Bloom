@@ -114,3 +114,26 @@ test("adding the last day shows the finished period, also after a reload", async
     await expect(page.getByText("5 days", { exact: true })).toBeVisible();
   }
 });
+
+test("the date sheet leaves the Safari spacing below Cancel, and the inset in the installed app", async ({
+  page,
+  seed,
+}) => {
+  await seed();
+  await page.goto("/");
+  await button(page, "Record period").tap();
+  const cancel = button(page, "Cancel");
+  await expect(cancel).toBeVisible();
+  const belowCancel = async () => {
+    const box = await cancel.boundingBox();
+    if (!box) throw new Error("Cancel is not visible");
+    return 874 - box.y - box.height;
+  };
+
+  expect(await belowCancel()).toBe(8);
+
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty("--inset-bottom", "34px");
+  });
+  expect(await belowCancel()).toBe(34);
+});

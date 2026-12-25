@@ -111,7 +111,10 @@ function PeriodToday({
       <dialog
         ref={sheet}
         tabIndex={-1}
-        className={cn(sheetClassName, "gap-4.5")}
+        className={cn(
+          sheetClassName,
+          "gap-4.5 pb-[max(0.5rem,var(--inset-bottom))]",
+        )}
         aria-labelledby="period-date-title"
         onClose={() => {
           setAsked(undefined);
