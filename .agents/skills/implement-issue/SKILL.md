@@ -67,8 +67,12 @@ Work **lean** throughout:
    cites, the [GLOSSARY.md](../../../GLOSSARY.md) terms it uses, and the
    [Testing Decisions](../../../docs/spec/testing.md#testing-decisions) section when adding
    tests. The `## Preserve` list is binding.
-   _Done when_ the owner is read and each acceptance criterion maps to the rule that governs
-   it.
+   When the issue has a `## Frames` table, save its frames' `.dc.html` files from the canvas to
+   `/tmp/bloom-issue-<n>/frames` and read every page of
+   `pnpm -s frames:outline /tmp/bloom-issue-<n>/frames`
+   ([frame outline](../../../docs/agents/design.md#frame-outline)) instead of the HTML.
+   _Done when_ the owner and any frame outline are read and each acceptance criterion maps to the
+   rule that governs it.
 
 4. **Name the proof.** Each acceptance criterion names its evidence: an existing test, a new
    test at the [cheapest seam](../../../docs/agents/testing.md#cheapest-proof) that goes red on its
@@ -89,9 +93,9 @@ Work **lean** throughout:
 6. **Review.** Run `git add -N .`, `git diff --stat "$base"`, then read
    `git diff "$base" -- <file>` per file against two axes: [AGENTS.md](../../../AGENTS.md), the docs from step 3 and
    the issue's Preserve list; and each acceptance criterion. Fix what you accept.
-   When the issue's `## Frames` table has the state setup columns (Account, Session, …), save its
-   frames' `.dc.html` files from the canvas to `/tmp/bloom-issue-<n>/frames`, run
-   `pnpm frames:check <n> /tmp/bloom-issue-<n>/frames` and open every sheet it prints
+   When the issue's `## Frames` table has the state setup columns (Account, Session, …), run
+   `pnpm frames:check <n> /tmp/bloom-issue-<n>/frames` on the files step 3 saved and open every
+   sheet it prints
    ([frame check](../../../docs/agents/design.md#frame-check)). Fix each difference that is not
    under Known differences.
    _Done when_ every changed file is read in the diff, every criterion points to code plus its
