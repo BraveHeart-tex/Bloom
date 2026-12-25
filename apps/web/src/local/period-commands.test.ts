@@ -412,6 +412,19 @@ describe("dates after today", () => {
         end: "2026-06-17",
       }),
     ).toEqual(afterToday("start", "end"));
+    expect(
+      await account.correctPeriodDates({
+        ...edit,
+        start: "2026-06-16",
+        end: "2026-06-15",
+      }),
+    ).toEqual({
+      kind: "invalid",
+      reasons: [
+        { field: "start", code: "after-today" },
+        { field: "end", code: "end-before-start" },
+      ],
+    });
     expect(await dumpAccountStores(storage, testAccountId)).toEqual(before);
   });
 

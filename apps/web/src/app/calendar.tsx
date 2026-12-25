@@ -1,9 +1,9 @@
 import { calendarMonth } from "@bloom/domain";
-import type { CalendarDate, Period } from "@bloom/domain";
+import type { CalendarDate } from "@bloom/domain";
 import { cn } from "cn";
 import { useRef, useState } from "react";
 import { Drawer, DrawerContent } from "#ui/drawer";
-import type { AccountSession } from "../local";
+import type { AccountSession, PeriodHistory } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { useToday } from "./dates.ts";
 import { DayDetail } from "./day-detail.tsx";
@@ -40,7 +40,7 @@ export function Calendar({ account }: { readonly account: AccountSession }) {
 
 interface PeriodCalendarProps {
   readonly today: CalendarDate;
-  readonly periods: readonly Period[];
+  readonly periods: PeriodHistory["periods"];
 }
 
 function PeriodCalendar({

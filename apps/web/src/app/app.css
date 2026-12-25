@@ -56,6 +56,8 @@
   scroll-padding-block-end: calc(5rem + var(--tab-bar-gap));
 }
 
+@custom-variant short (@media (max-height: 46rem));
+
 @theme inline {
   --color-*: initial;
   --color-background: var(--background);

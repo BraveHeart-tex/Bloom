@@ -159,6 +159,7 @@ sheet: the command does not judge the difference.
   - `a period from December 19 is recorded in another tab once the sheet is open`, after the
     `today is` part, which gives its year
   - `the save fails`: storage refuses every new or changed period
+  - `the delete fails`: storage refuses to delete any period
 - **A `-safari` frame** shows the app without insets, in the space between Safari's status bar and
   toolbar.
 - **Refused before anything renders**, naming the frame and the value: a file whose SHA-256 is not

@@ -87,3 +87,70 @@ test("a swipe closes only the sheet on top, records nothing and returns focus", 
   await expect(opened).toBeFocused();
   expect(await storage()).toEqual(before);
 });
+
+test("a period corrected and then deleted from its day keeps the keyboard focus and stays after a reload", async ({
+  page,
+  seed,
+  focusByKeyboard,
+  checkPage,
+  expectKeyboardInside,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed(async (account) => [
+    await account.recordPeriodStart({ start: "2026-12-04", end: "2026-12-08" }),
+  ]);
+  await page.goto("/calendar");
+  const recorded = page
+    .getByRole("list", { name: "December 2026" })
+    .getByRole("button", { name: /, period$/ });
+  const opened = recorded.filter({ hasText: "Saturday, December 5" });
+  const detail = page.getByRole("dialog", { name: "Saturday, Dec 5" });
+  const sheet = page.getByRole("dialog", { name: "Edit period" });
+  const question = page.getByRole("dialog", { name: "Delete this period?" });
+  const edit = detail.getByRole("button", { name: "Edit" });
+  const done = detail.getByRole("button", { name: "Done" });
+
+  await opened.tap();
+  await focusByKeyboard(edit);
+  await page.keyboard.press("Enter");
+  await expect(sheet).toBeVisible();
+  await expectKeyboardInside(sheet);
+  await checkPage();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(edit).toBeFocused();
+
+  await edit.tap();
+  await sheet.getByRole("button", { name: "Monday, December 7" }).tap();
+  await sheet.getByRole("button", { name: /^First day/ }).tap();
+  await sheet
+    .getByRole("button", { name: "Thursday, December 3", exact: true })
+    .tap();
+  await sheet.getByRole("button", { name: "Save period" }).tap();
+  await expect(detail.getByText("Dec 3 to 7", { exact: true })).toBeVisible();
+  await expect(done).toBeFocused();
+  await page.reload();
+  await expect(recorded).toHaveText([/ 3,/, / 4,/, / 5,/, / 6,/, / 7,/]);
+
+  await opened.tap();
+  await expect(detail.getByText("Dec 3 to 7", { exact: true })).toBeVisible();
+  await edit.tap();
+  await focusByKeyboard(sheet.getByRole("button", { name: "Delete period" }));
+  await page.keyboard.press("Enter");
+  await expect(question).toBeFocused();
+  await expectKeyboardInside(question);
+  await checkPage();
+  await page.keyboard.press("Escape");
+  await expect(question).toBeHidden();
+  await expect(edit).toBeFocused();
+
+  await edit.tap();
+  await sheet.getByRole("button", { name: "Delete period" }).tap();
+  await question.getByRole("button", { name: "Delete period" }).tap();
+  await expect(question).toBeHidden();
+  await expect(detail.getByRole("status")).toHaveText("Period deleted");
+  await expect(done).toBeFocused();
+  await done.tap();
+  await expect(recorded).toHaveCount(0);
+});

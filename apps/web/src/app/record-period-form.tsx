@@ -5,6 +5,7 @@ import { Button } from "#ui/button";
 import type { AccountSession } from "../local";
 import { dateRange, monthDay, useToday } from "./dates.ts";
 import { Month } from "./month.tsx";
+import type { RecordedPeriod } from "./period-date-form.tsx";
 import {
   type DateField,
   problemWith,
@@ -18,21 +19,30 @@ const fieldNames = { start: "First day", end: "Last day" };
 export function RecordPeriodForm({
   account,
   firstDay,
+  editing,
   onSaved,
   onCancel,
 }: {
   readonly account: AccountSession;
   readonly firstDay: CalendarDate;
+  readonly editing?: RecordedPeriod | undefined;
   readonly onSaved: () => void;
   readonly onCancel: () => void;
 }) {
   const today = useToday(account);
-  const [dates, setDates] = useState<Period>({ start: firstDay });
+  const [dates, setDates] = useState<Period>(editing ?? { start: firstDay });
   const [field, setField] = useState<DateField>("end");
   const lastDay = useRef<HTMLButtonElement>(null);
   const { start, end } = dates;
   const saving = usePeriodSave({
-    command: () => account.recordPeriodStart(dates),
+    command: () =>
+      editing
+        ? account.correctPeriodDates({
+            ...dates,
+            id: editing.id,
+            expectedRevision: editing.revision,
+          })
+        : account.recordPeriodStart(dates),
     explain: (refusal) =>
       problemWith(
         refusal,
@@ -88,17 +98,19 @@ export function RecordPeriodForm({
       <SaveActions name="Save period" saving={saving} onCancel={onCancel}>
         <div className="flex min-h-11 items-center">
           {end ? (
-            <Button
-              variant="link"
-              size="compact"
-              className="px-0 font-black underline"
-              onClick={() => {
-                setDates({ start });
-                lastDay.current?.focus();
-              }}
-            >
-              Remove last day
-            </Button>
+            field === "end" && (
+              <Button
+                variant="link"
+                size="compact"
+                className="px-0 font-black underline"
+                onClick={() => {
+                  setDates({ start });
+                  lastDay.current?.focus();
+                }}
+              >
+                Remove last day
+              </Button>
+            )
           ) : (
             <p className="text-sm leading-[1.4] text-muted-foreground">
               Leave the last day empty if you don’t know it.
