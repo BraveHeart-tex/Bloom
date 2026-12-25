@@ -1,15 +1,19 @@
 import { signInPage } from "../api/client";
 import type { ApiClient, ApiFailure } from "../api/client";
-import type { AccessFailure, LocalStore, OpenAccountResult } from "../local";
+import type {
+  AccessFailure,
+  EndAccessResult,
+  LocalStore,
+  OpenAccountResult,
+} from "../local";
 
 type StartSignInResult =
   { readonly kind: "leaving" } | ApiFailure | AccessFailure;
 
+export type SessionState = "valid" | "expired" | "unknown";
+
 type RefreshResult =
-  | {
-      readonly kind: "session";
-      readonly state: "valid" | "expired" | "unknown";
-    }
+  | { readonly kind: "session"; readonly state: SessionState }
   | { readonly kind: "signed-in"; readonly opening: OpenAccountResult }
   | { readonly kind: "revoked" }
   | {
@@ -21,6 +25,7 @@ type RefreshResult =
 interface SessionFlow {
   readonly startSignIn: () => Promise<StartSignInResult>;
   readonly refresh: () => Promise<RefreshResult>;
+  readonly signOut: () => Promise<EndAccessResult>;
 }
 
 interface SessionFlowOptions {
@@ -123,6 +128,17 @@ export function sessionFlow({
         case "revoked":
           return revoked(openWhenAsked);
       }
+    },
+    async signOut() {
+      const accountId = store.openAccountId();
+      if (accountId === undefined) {
+        return { kind: "ended" };
+      }
+      const ended = await store.signOut(accountId);
+      if (ended.kind === "ended") {
+        await sendPendingSignOuts();
+      }
+      return ended;
     },
   };
 }

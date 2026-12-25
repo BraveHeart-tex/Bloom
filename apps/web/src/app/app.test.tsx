@@ -1,5 +1,5 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
-import { cleanup, screen } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import { expect, onTestFinished, test } from "vitest";
 import { apiClient } from "../api/client";
 import { openLocalStore } from "../local";
@@ -36,12 +36,23 @@ function renderApp(path: string, storeOptions: LocalStoreOptions) {
     whileAsked: () => Promise.resolve(),
   };
   const openedPages: string[] = [];
+  const requests: string[] = [];
   const leaving = Promise.withResolvers<string>();
+  const serverSignOut = Promise.withResolvers<undefined>();
   const access = accessState({
     storeOptions,
-    api: apiClient(async () => {
+    api: apiClient(async (path) => {
+      requests.push(path);
+      if (path === "/api/session/sign-out") {
+        serverSignOut.resolve(undefined);
+        return Response.json({ state: "signed-out" });
+      }
       await device.whileAsked();
-      return Response.json({ state: device.status });
+      return Response.json({
+        state: device.status,
+        accountId: "account-a",
+        email: "a@example.test",
+      });
     }),
     openPage: (page) => {
       openedPages.push(page);
@@ -60,7 +71,9 @@ function renderApp(path: string, storeOptions: LocalStoreOptions) {
     access,
     device,
     openedPages,
+    requests,
     leaving: leaving.promise,
+    serverSignOut: serverSignOut.promise,
   };
 }
 
@@ -386,4 +399,147 @@ test("access that ends in another tab replaces the history with Sign in", async 
   expect(await heading("Welcome to Bloom")).toBeDefined();
   expect(screen.queryByRole("navigation")).toBeNull();
   expect(screen.queryByRole("heading", { name: "Calendar" })).toBeNull();
+});
+
+const button = (name: string | RegExp) => screen.findByRole("button", { name });
+
+async function renderExpired(path: string) {
+  const rendered = await renderOpened(path);
+  await rendered.access.refresh();
+  rendered.requests.length = 0;
+  return rendered;
+}
+
+test("online, Sign out ends access in one tap and shows Sign in", async () => {
+  const { user, requests, serverSignOut } = await renderOpened(
+    webRoutes.settings,
+  );
+
+  await user.click(await button("Sign out"));
+
+  expect(await heading("Welcome to Bloom")).toBeDefined();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await serverSignOut;
+  expect(requests).toEqual(["/api/session/sign-out"]);
+});
+
+test("offline, Sign out asks first: Cancel changes nothing and returns focus, Sign out ends access", async () => {
+  const { user, device, requests, expectAccessible } = await renderOpened(
+    webRoutes.settings,
+  );
+  device.online = false;
+  await user.click(await button("Sign out"));
+
+  const dialog = await screen.findByRole("dialog", {
+    name: "Sign out?",
+    description:
+      "Your history stays on this device. You need internet to sign in again.",
+  });
+  await expectAccessible();
+  await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+  const row = await button("Sign out");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(row);
+  expect(await heading("Settings")).toBeDefined();
+  expect(requests).toEqual([]);
+
+  await user.click(row);
+  await user.click(
+    within(await screen.findByRole("dialog")).getByRole("button", {
+      name: "Sign out",
+    }),
+  );
+  expect(await heading("Welcome to Bloom")).toBeDefined();
+});
+
+test("a sign-out that cannot be saved closes the history and asks to reload", async () => {
+  const storage = await grantedStorage();
+  const { user } = renderApp(webRoutes.settings, { storage });
+  const signOut = await button("Sign out");
+  await upgradeControlDatabaseForTest(storage, {});
+
+  await user.click(signOut);
+
+  expect(await heading("Reload Bloom")).toBeDefined();
+});
+
+test.each([
+  { session: "expired", status: "signed-out", rows: 1 },
+  { session: "valid", status: "signed-in", rows: 0 },
+  { session: "unknown", status: "unreachable", rows: 0 },
+])(
+  "Settings shows $rows Sign in again rows while the session is $session",
+  async ({ status, rows }) => {
+    const { access, device, expectAccessible } = await renderExpired(
+      webRoutes.settings,
+    );
+    device.status = status;
+
+    await act(access.refresh);
+
+    expect(
+      screen.queryAllByRole("button", {
+        name: "Sign in again Session ended. Tracking still works.",
+      }),
+    ).toHaveLength(rows);
+    expect(await button("Sign out")).toBeDefined();
+    await expectAccessible();
+  },
+);
+
+test.each([
+  {
+    problem: "refused",
+    text: "This Google account can’t use BloomYour history is still here.",
+    control: "Close",
+    settled: () => Promise.resolve(""),
+    alertsAfter: 0,
+    pages: [],
+  },
+  {
+    problem: "failed",
+    text: "Sign-in didn’t finishYour history is still here.",
+    control: "Try again",
+    settled: ({ leaving }: ReturnType<typeof renderApp>) => leaving,
+    alertsAfter: 1,
+    pages: ["/api/auth/start"],
+  },
+])(
+  "a Sign in again that is $problem keeps the history open, announces it and offers $control",
+  async ({ problem, text, control, settled, alertsAfter, pages }) => {
+    const rendered = await renderExpired(`/?sign-in=${problem}`);
+
+    expect(await heading("Today")).toBeDefined();
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain(text);
+    expect(within(alert).getAllByRole("button")).toHaveLength(1);
+    expect(window.location.search).toBe("");
+    await rendered.expectAccessible();
+
+    await rendered.user.click(await button(control));
+    await settled(rendered);
+    expect(screen.queryAllByRole("alert")).toHaveLength(alertsAfter);
+    expect(rendered.openedPages).toEqual(pages);
+    expect(await heading("Today")).toBeDefined();
+  },
+);
+
+test("offline, Sign in again keeps Settings open, announces the reason and starts no sign-in", async () => {
+  const { user, device, requests, openedPages, expectAccessible } =
+    await renderExpired(webRoutes.settings);
+  device.online = false;
+
+  await user.click(await button(/^Sign in again/));
+
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "You need internet to sign in",
+  );
+  expect(await heading("Settings")).toBeDefined();
+  expect(requests).toEqual([]);
+  expect(openedPages).toEqual([]);
+  await expectAccessible();
+
+  await user.click(await button("Close"));
+  expect(screen.queryByRole("alert")).toBeNull();
 });

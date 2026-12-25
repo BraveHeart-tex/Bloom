@@ -58,7 +58,7 @@ const welcome: Message = {
   detail: "Sign in to use Bloom on this device.",
 };
 
-const problems: Record<SignInProblem, Message> = {
+export const problems: Record<SignInProblem, Message> = {
   refused: {
     pose: "thinking",
     Icon: AccountRefusedIcon,

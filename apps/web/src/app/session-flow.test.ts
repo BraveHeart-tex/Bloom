@@ -275,3 +275,31 @@ test("a session for another account does not count as valid", async () => {
   expect(await flow.refresh()).toEqual({ kind: "session", state: "expired" });
   expect(store.openAccountId()).toBe(accountA);
 });
+
+test.each([
+  { network: "the server answers", answer: signedOut, pending: [] },
+  {
+    network: "the server is unreachable",
+    answer: unreachable,
+    pending: [accountA],
+  },
+])(
+  "signing out ends access before the server is told, with $pending left pending when $network",
+  async ({ answer, pending }) => {
+    const { store, server, steps, flow } = device();
+    await signInAs(store, accountA);
+    let openWhileSending: string | undefined = accountA;
+    server.signOut = () => {
+      openWhileSending = store.openAccountId();
+      return answer();
+    };
+
+    expect(await flow.signOut()).toEqual({ kind: "ended" });
+
+    expect(openWhileSending).toBeUndefined();
+    expect(steps).toEqual(["/api/session/sign-out"]);
+    expect(await store.readPendingAccess()).toMatchObject({
+      signOuts: pending,
+    });
+  },
+);
