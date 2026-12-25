@@ -56,8 +56,9 @@ test("signing out in one tab clears both, a reload stays signed out, and a secon
     tab.getByRole("heading", { level: 1, name, exact: true });
 
   const otherTab = await context.newPage();
+  await otherTab.clock.setFixedTime("2026-06-20T12:00:00");
   await otherTab.goto("/calendar");
-  await expect(heading("Calendar", otherTab)).toBeVisible();
+  await expect(heading("June 2026", otherTab)).toBeVisible();
   await page.goto("/settings");
   await page.getByRole("button", { name: "Sign out" }).tap();
   await expect(heading("Welcome to Bloom")).toBeVisible();

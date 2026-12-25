@@ -21,10 +21,6 @@ export function Log() {
   );
 }
 
-export function Calendar() {
-  return <h1>Calendar</h1>;
-}
-
 export function Insights() {
   return <h1>Insights</h1>;
 }

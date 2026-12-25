@@ -3,7 +3,7 @@ import type { Page, Request } from "@playwright/test";
 import { type Seed, test } from "./journey.ts";
 
 const views = [
-  { name: "Calendar", title: "Calendar" },
+  { name: "Calendar", title: "June 2026" },
   { name: "Insights", title: "Insights" },
   { name: "Today", title: "Your period started June 14" },
   { name: "Settings", title: "Settings" },
@@ -23,6 +23,7 @@ test("the shell opens every view by touch, and Calendar survives a reload", asyn
   seed,
   storage,
 }) => {
+  await page.clock.setFixedTime("2026-06-20T12:00:00");
   await seed(seedStart);
   const link = linkOn(page);
   const heading = headingOn(page);
@@ -36,7 +37,7 @@ test("the shell opens every view by touch, and Calendar survives a reload", asyn
   await link("Calendar").tap();
   await page.reload();
 
-  await expect(heading("Calendar")).toBeVisible();
+  await expect(heading("June 2026")).toBeVisible();
   await expect(page).toHaveURL("/calendar");
   expect(await storage()).toMatchObject({
     "bloom-account-account-test-1": { periods: [{ start: "2026-06-14" }] },
@@ -48,6 +49,7 @@ test("the shell opens every view by keyboard, and Back leaves logging", async ({
   seed,
   focusByKeyboard,
 }) => {
+  await page.clock.setFixedTime("2026-06-20T12:00:00");
   await seed(seedStart);
   const link = linkOn(page);
   const heading = headingOn(page);

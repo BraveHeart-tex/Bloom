@@ -28,7 +28,7 @@ const destinations = [
   },
   {
     name: "Calendar",
-    title: "Calendar",
+    title: "December 2026",
     from: webRoutes.today,
     path: webRoutes.calendar,
   },
@@ -62,7 +62,10 @@ function renderApp(
   const leaving = Promise.withResolvers<string>();
   const serverSignOut = Promise.withResolvers<undefined>();
   const access = accessState({
-    storeOptions,
+    storeOptions: {
+      clock: localClock("2026-12-19", "12:00", "UTC"),
+      ...storeOptions,
+    },
     api: apiClient(async (path) => {
       requests.push(path);
       if (path === "/api/session/sign-out") {
@@ -438,7 +441,7 @@ test("a revoked status that cannot be saved closes the history and asks to reloa
 test("access that ends in another tab replaces the history with Sign in", async () => {
   const storage = await grantedStorage();
   renderApp(webRoutes.calendar, { storage });
-  expect(await heading("Calendar")).toBeDefined();
+  expect(await heading("December 2026")).toBeDefined();
   const otherTab = openLocalStore({ storage });
   onTestFinished(otherTab.close);
 
@@ -446,7 +449,7 @@ test("access that ends in another tab replaces the history with Sign in", async 
 
   expect(await heading("Welcome to Bloom")).toBeDefined();
   expect(screen.queryByRole("navigation")).toBeNull();
-  expect(screen.queryByRole("heading", { name: "Calendar" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "December 2026" })).toBeNull();
 });
 
 const button = (name: string | RegExp) => screen.findByRole("button", { name });
