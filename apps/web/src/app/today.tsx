@@ -115,7 +115,8 @@ function PeriodToday({
         aria-labelledby="period-date-title"
         onClose={() => {
           setAsked(undefined);
-          returnTo.current?.focus();
+          const opener = returnTo.current;
+          (opener?.isConnected ? opener : record.current)?.focus();
         }}
       >
         <span className="mx-auto h-1.25 w-9.5 shrink-0 rounded-full bg-border" />

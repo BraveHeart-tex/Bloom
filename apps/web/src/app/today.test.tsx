@@ -361,7 +361,7 @@ test.each<{
   },
 );
 
-test("a period ended in another tab refuses the last day without Retry", async () => {
+test("a period ended in another tab refuses the last day without Retry, and Cancel focuses Record period", async () => {
   const { account, tap, starts, expectAccessible } = await renderToday({
     today: "2026-12-23",
     periods: [["2026-12-19"]],
@@ -390,6 +390,10 @@ test("a period ended in another tab refuses the last day without Retry", async (
   expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
   expect(await starts()).toEqual([["2026-12-19", "2026-12-21"]]);
   await expectAccessible();
+
+  await tap("Cancel");
+  expect(sheet()).toBeNull();
+  expect(document.activeElement?.textContent).toBe("Record period");
 });
 
 test("a last day that was not saved stays chosen, and Retry saves it", async () => {
