@@ -1,6 +1,6 @@
 import { parseCalendarDate } from "@bloom/domain";
 import { localClock } from "@bloom/domain/test-support/calendar-dates";
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { expect, onTestFinished, test } from "vitest";
 import { Drawer, DrawerContent } from "#ui/drawer";
 import { quotaExceeded } from "../local/test-support/account-stores";
@@ -166,9 +166,9 @@ test("a refused choice that is tapped away again leaves nothing to retry", async
   await status("Not saved");
 
   await tap("Light, not saved");
-  await waitFor(() => {
-    expect(screen.getByRole("status").textContent).toBe("");
-  });
+  await screen.findByText(
+    (_, element) => element?.role === "status" && element.textContent === "",
+  );
   expect(screen.queryByRole("alert")).toBeNull();
   expect(chosen("Flow")).toEqual([]);
   expect(await stored()).toEqual({});
