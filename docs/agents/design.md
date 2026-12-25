@@ -111,14 +111,17 @@ from the frame are accepted:
 | --- | --- |
 | Account | `none`, `open` or `revoked`: the account on the device |
 | Session | `signed-in`, `signed-out` or `revoked`: what the session status request answers |
-| Connection | `online` or `offline` |
+| Connection | `online` or `offline`: the connection when the app loads |
 | URL | a path starting with `/`, such as `/?sign-in=failed` |
 | Data | `none`, or the synthetic history, reference date and settings, such as "two eligible cycles" |
 | Action | `none`, or the steps that reach the state, such as "tap Sign out" |
 | Known differences | `none`, or each accepted difference between the frame and the app, such as "content sits 62 px higher in a Safari tab, which has no safe-area insets" |
 
-An expired session is Account `open` with Session `signed-out`. The `-safari` suffix of a frame ID
-already says that the frame shows Safari, so no column repeats it. `pnpm ticket:lint` rejects a
-missing or unknown value, a table that lacks one of these columns and a frame that is in no table
-row. A table with a `State setup` column is the old format, which existing tickets keep; its setup
-is not checked.
+An expired session is Account `open` with Session `signed-out`. The app learns it only from an
+answer, so a state that loses the connection afterwards, such as
+253·C-Settings-sign-in-again-offline, is Connection `online` with "go offline" as a step in Action.
+
+The `-safari` suffix of a frame ID already says that the frame shows Safari, so no column repeats
+it. `pnpm ticket:lint` rejects a missing or unknown value, a table that lacks one of these columns
+and a frame that is in no table row. A table with a `State setup` column is the old format, which
+existing tickets keep; its setup is not checked.
