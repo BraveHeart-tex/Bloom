@@ -24,6 +24,7 @@ test("a period added from its day in Calendar keeps the keyboard inside and stay
   await focusByKeyboard(opened);
   await page.keyboard.press("Enter");
   await expect(detail).toBeVisible();
+  await expect(detail.getByRole("group", { name: "Symptoms" })).toBeVisible();
   await expectKeyboardInside(detail);
   await checkPage();
   await page.keyboard.press("Escape");
