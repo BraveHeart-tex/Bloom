@@ -903,6 +903,31 @@ describe("apps/web markup follows the static accessibility rules", () => {
   ]);
 });
 
+describe("apps/web sheets are built on the shared Drawer", () => {
+  const native = "export const Sheet = () => <dialog open>Day</dialog>;";
+  test.each([
+    "apps/web/src/today/today-screen.tsx",
+    "apps/web/src/ui/sheet.tsx",
+    "apps/web/src/today/today-screen.test.tsx",
+  ])("%s rejects a native dialog and names the Drawer", async (path) => {
+    const [result] = await eslint.lintText(native, {
+      filePath: join(root, path),
+    });
+    expect(result?.messages).toMatchObject([
+      {
+        ruleId: "no-restricted-syntax",
+        message: expect.stringContaining("#ui/drawer") as unknown,
+      },
+    ]);
+  });
+  expectAllowed([
+    [
+      "apps/web/src/today/today-screen.tsx",
+      'import { Drawer } from "#ui/drawer";\nexport const Sheet = () => <Drawer open>Day</Drawer>;',
+    ],
+  ]);
+});
+
 describe("pnpm lint skips other sessions' git worktrees, which CI never sees", () => {
   const worktrees = join(root, ".claude/worktrees");
   let fixture: string;

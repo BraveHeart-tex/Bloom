@@ -15,6 +15,8 @@ interface JourneyFixtures {
   storage: () => Promise<Readonly<Record<string, StoreDump>>>;
   focusByKeyboard: (target: Locator) => Promise<void>;
   checkPage: () => Promise<void>;
+  swipeDown: (sheet: Locator) => Promise<void>;
+  expectKeyboardInside: (sheet: Locator) => Promise<void>;
   expectDistinctInGrayscale: (
     states: Readonly<Record<string, Locator>>,
   ) => Promise<void>;
@@ -52,6 +54,49 @@ function readEveryDatabase(page: Page) {
       await Promise.all(databases.map(({ name = "" }) => readDatabase(name))),
     ) as Record<string, StoreDump>;
   });
+}
+
+function settleMotion(page: Page) {
+  return page.evaluate(async () => {
+    for (let frame = 0; frame < 3; frame += 1)
+      await new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      });
+    await Promise.allSettled(
+      document
+        .getAnimations()
+        .filter(
+          ({ effect }) => effect?.getComputedTiming().endTime !== Infinity,
+        )
+        .map(({ finished }) => finished),
+    );
+  });
+}
+
+async function swipeFromGrabber(sheet: Element) {
+  const { x, y, width, height } = sheet.getBoundingClientRect();
+  const clientX = x + width / 2;
+  const target = document.elementFromPoint(clientX, y + 12) ?? sheet;
+  const nextFrame = () =>
+    new Promise((resolve) => {
+      requestAnimationFrame(resolve);
+    });
+  const send = async (type: string, clientY: number) => {
+    const touch = { identifier: 1, target, clientX, clientY };
+    const touches = type === "touchend" ? [] : [touch];
+    target.dispatchEvent(
+      Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+        touches,
+        targetTouches: touches,
+        changedTouches: [touch],
+      }),
+    );
+    await nextFrame();
+  };
+  await send("touchstart", y + 12);
+  for (const part of [0.05, 0.2, 0.4, 0.6, 0.8])
+    await send("touchmove", y + 12 + height * part);
+  await send("touchend", y + 12 + height * 0.8);
 }
 
 export const test = base.extend<JourneyFixtures>({
@@ -99,6 +144,7 @@ export const test = base.extend<JourneyFixtures>({
       for (let presses = 0; presses < 50 && !(await isFocused()); presses += 1)
         await page.keyboard.press(tabToLinks);
       await expect(target, "Tab reaches the control").toBeFocused();
+      await settleMotion(page);
       expect(
         await target.evaluate((element) => {
           const { outlineStyle, outlineWidth } = getComputedStyle(element);
@@ -117,10 +163,29 @@ export const test = base.extend<JourneyFixtures>({
     let states = 0;
     await use(async () => {
       states += 1;
+      await settleMotion(page);
       if (!(await journeyChecks.checkPage(page)).length) return;
       const path = testInfo.outputPath(`checked-page-${String(states)}.png`);
       await journeyChecks.screenshot(page, path);
       await testInfo.attach(`checked page ${String(states)}`, { path });
+    });
+  },
+  expectKeyboardInside: async ({ page }, use) => {
+    await use(async (sheet) => {
+      const controls = sheet.locator("button:visible");
+      await expect(sheet).toBeFocused();
+      await page.keyboard.press(`Shift+${tabToLinks}`);
+      await expect(controls.last(), "Tab wraps to the last").toBeFocused();
+      await page.keyboard.press(tabToLinks);
+      await expect(controls.first(), "Tab wraps to the first").toBeFocused();
+    });
+  },
+  swipeDown: async ({ page }, use) => {
+    await use(async (sheet) => {
+      await expect(sheet).toBeVisible();
+      await settleMotion(page);
+      await sheet.evaluate(swipeFromGrabber);
+      await expect(page.locator("[data-swiping]")).toHaveCount(0);
     });
   },
   expectDistinctInGrayscale: async ({ page, journeyChecks }, use) => {

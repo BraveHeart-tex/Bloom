@@ -67,7 +67,9 @@ test("the sheet keeps the keyboard inside, returns focus on close and announces 
   seed,
   focusByKeyboard,
   checkPage,
+  expectKeyboardInside,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.setFixedTime("2026-12-19T12:00:00");
   await seed();
   await page.goto("/");
@@ -76,10 +78,7 @@ test("the sheet keeps the keyboard inside, returns focus on close and announces 
   await focusByKeyboard(record);
   await page.keyboard.press("Enter");
   await expect(sheet).toBeVisible();
-  await record.evaluate((behind) => {
-    behind.focus();
-  });
-  await expect(record, "the page behind is inert").not.toBeFocused();
+  await expectKeyboardInside(sheet);
   await checkPage();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
@@ -142,6 +141,7 @@ test("the date sheet leaves the Safari spacing below Cancel, and the inset in th
   page,
   seed,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await seed();
   await page.goto("/");
   await button(page, "Record period").tap();
@@ -159,4 +159,62 @@ test("the date sheet leaves the Safari spacing below Cancel, and the inset in th
     document.documentElement.style.setProperty("--inset-bottom", "34px");
   });
   expect(await belowCancel()).toBe(34);
+});
+
+test("swiping a date sheet down discards the chosen day and returns focus to its button", async ({
+  page,
+  seed,
+  storage,
+  swipeDown,
+}) => {
+  await page.clock.setFixedTime("2026-12-23T12:00:00");
+  await seed(async (account) => [
+    await account.recordPeriodStart({ start: "2026-12-10" }),
+  ]);
+  await page.goto("/");
+  const before = await storage();
+  const sheet = page.getByRole("dialog", { name: "When was the last day?" });
+  const add = button(page, "Add last day");
+  await add.tap();
+  await button(page, "Monday, December 21").tap();
+  await swipeDown(sheet);
+  await expect(sheet).toBeHidden();
+  await expect(add).toBeFocused();
+  expect(await storage()).toEqual(before);
+
+  await add.tap();
+  await expect(button(page, "Wednesday, December 23, today")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
+test("a sheet slides, but opens and closes without a transition under reduced motion", async ({
+  page,
+  seed,
+}) => {
+  await seed();
+  await page.goto("/");
+  const sheet = page.getByRole("dialog");
+  const transitions = () =>
+    page.evaluate(() => {
+      const started: string[] = [];
+      document.addEventListener("transitionrun", ({ propertyName }) => {
+        started.push(propertyName);
+      });
+      Object.assign(window, { started });
+    });
+  await transitions();
+  const openAndClose = async () => {
+    await button(page, "Record period").tap();
+    await expect(sheet).toBeVisible();
+    await button(page, "Cancel").tap();
+    await expect(sheet).toBeHidden();
+    return page.evaluate(() =>
+      (window as unknown as { started: string[] }).started.splice(0),
+    );
+  };
+  expect(await openAndClose()).toContain("transform");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await openAndClose()).toEqual([]);
 });

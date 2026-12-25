@@ -224,6 +224,12 @@ const snapshots = [
   },
 ];
 
+const nativeDialog = {
+  selector: "JSXOpeningElement[name.name='dialog']",
+  message:
+    "DESIGN.md, Sheets: build a sheet on the shared Drawer from #ui/drawer instead of a native <dialog>.",
+};
+
 const vitestShortcuts = [
   {
     selector: `MemberExpression[property.name=/^(skipIf|runIf|todo|fails)$/]${anyNamed(memberOwners, "test|it|describe")}`,
@@ -469,6 +475,18 @@ export default defineConfig(
     },
   },
   {
+    name: "bloom/web-sheets",
+    files: ["apps/web/src/**/*.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...dateConstruction,
+        ...forgedDates,
+        nativeDialog,
+      ],
+    },
+  },
+  {
     name: "bloom/api-database",
     files: ["apps/api/src/**"],
     ignores: ["apps/api/src/store/**"],
@@ -655,6 +673,7 @@ export default defineConfig(
         ...vitestShortcuts,
         ...dateConstruction,
         ...forgedDates,
+        nativeDialog,
       ],
     },
   },

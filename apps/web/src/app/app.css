@@ -138,6 +138,10 @@
     @apply bg-background font-semibold text-foreground antialiased;
   }
 
+  body {
+    @apply relative;
+  }
+
   h1 {
     @apply text-5xl font-black;
   }

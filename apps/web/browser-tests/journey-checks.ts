@@ -1,7 +1,10 @@
 import type { BrowserContext, Locator, Page } from "@playwright/test";
 import axe from "axe-core";
 import { testAccountId } from "../src/local/test-support/account-stores";
-import { describeViolations } from "../src/test-support/describe-violations";
+import {
+  describeViolations,
+  outsideFocusGuards,
+} from "../src/test-support/describe-violations";
 import { findMotion, findSmallTargets } from "./page-checks.ts";
 
 const months = "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*";
@@ -105,8 +108,10 @@ export async function watchJourney(
     problems,
     checkPage: async (page: Page) => {
       await page.evaluate(axe.source);
-      const { violations } = await page.evaluate(() =>
-        (window as unknown as { axe: typeof axe }).axe.run(),
+      const { violations } = await page.evaluate(
+        (context) =>
+          (window as unknown as { axe: typeof axe }).axe.run(context),
+        outsideFocusGuards,
       );
       const found = [
         ...describeViolations(violations).map(

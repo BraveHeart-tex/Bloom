@@ -3,7 +3,10 @@ import { userEvent } from "@testing-library/user-event";
 import axe from "axe-core";
 import type { ReactNode } from "react";
 import { onTestFinished } from "vitest";
-import { describeViolations } from "./describe-violations.ts";
+import {
+  describeViolations,
+  outsideFocusGuards,
+} from "./describe-violations.ts";
 
 const rulesNeedingLayout = ["color-contrast", "scrollable-region-focusable"];
 const rulesForWholePages = ["region"];
@@ -22,9 +25,10 @@ export function renderComponent(ui: ReactNode) {
   return {
     user,
     expectAccessible: async () => {
-      const { violations } = await axe.run(container.ownerDocument.body, {
-        rules,
-      });
+      const { violations } = await axe.run(
+        { include: container.ownerDocument.body, ...outsideFocusGuards },
+        { rules },
+      );
       if (violations.length)
         throw new Error(describeViolations(violations).join("\n"));
     },
