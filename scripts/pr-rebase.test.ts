@@ -27,6 +27,7 @@ const rebasedBody = evidenceBody.replace(old, rebased);
 
 const approved = "d".repeat(40);
 const onMain = "e".repeat(40);
+const applying = "9".repeat(40);
 const guardrail = "scripts/commit-check.ts";
 const patch = (line: number, blob: string, added = "strict", context = "a") =>
   `diff --git a/${guardrail} b/${guardrail}\nindex ${blob}..${blob}1 100644\n--- a/${guardrail}\n+++ b/${guardrail}\n@@ -${String(line)} +${String(line)},2 @@ function near${String(line)}() {\n ${context}\n+${added}\n`;
@@ -112,7 +113,8 @@ function setup(options: Setup = {}) {
       ({ line }) =>
         line.includes("d".repeat(7)) ? `${approved}\n` : failedRun("unknown"),
     ],
-    [`merge-base ${onMain.slice(0, 39)}H REBASE_HEAD`, `${"f".repeat(40)}\n`],
+    ["rev-parse REBASE_HEAD", `${applying}\n`],
+    [`merge-base ${onMain.slice(0, 39)}H ${applying}`, `${"f".repeat(40)}\n`],
     ["log --format=%h %s ffff", "1234567 docs(#3): reword (#4)\n"],
     [
       "diff --cc",
@@ -144,7 +146,7 @@ function setup(options: Setup = {}) {
         .join(""),
     ],
     [
-      "log -1 --format=%h %s REBASE_HEAD",
+      `log -1 --format=%h %s ${applying}`,
       `71078d6 ${options.applying ?? "feat(#7): one"}\n`,
     ],
     [
@@ -396,7 +398,7 @@ test("a conflict stop prints each file's commits and hunks and the files both si
   });
   commit("fix(#5): drop gone (#6)", { "gone.txt": null });
   git("update-ref", "refs/remotes/origin/main", "main");
-  git("switch", "-q", branch);
+  git("worktree", "add", "-q", join(repo, "linked"), branch);
 
   const real = commandRunner(repo);
   const runner: Runner = {

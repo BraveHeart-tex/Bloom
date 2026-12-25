@@ -208,15 +208,16 @@ function conflictStop(runner: Runner, path: string, pr: PullRequest): Outcome {
   const files = git("diff", "--name-only", "--diff-filter=U", "-z")
     .split("\0")
     .filter(Boolean);
-  const commit = git("log", "-1", "--format=%h %s", "REBASE_HEAD").trim();
+  const applying = git("rev-parse", "REBASE_HEAD").trim();
+  const commit = git("log", "-1", "--format=%h %s", applying).trim();
   const subject = commit.slice(commit.indexOf(" ") + 1);
   const landed = landedOnMain(runner, path, pr, subject);
   const onto = git("merge-base", "origin/main", "HEAD").trim();
-  const base = git("merge-base", onto, "REBASE_HEAD").trim();
+  const base = git("merge-base", onto, applying).trim();
   const onMain = new Set(
     changedFiles(runner, base, onto).map((change) => change.path),
   );
-  const merged = changedFiles(runner, base, "REBASE_HEAD")
+  const merged = changedFiles(runner, base, applying)
     .map((change) => change.path)
     .filter((file) => onMain.has(file) && !files.includes(file));
   const commits = (file: string) => {
