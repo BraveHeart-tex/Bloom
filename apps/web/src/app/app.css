@@ -12,7 +12,8 @@
   font-family: "Nunito Fallback";
   font-weight: 600;
   src:
-    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("Liberation Sans");
   size-adjust: 95.2%;
   ascent-override: 106.2%;
   descent-override: 37.1%;
@@ -23,7 +24,8 @@
   font-family: "Nunito Fallback";
   font-weight: 700;
   src:
-    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("Liberation Sans");
   size-adjust: 97.2%;
   ascent-override: 104%;
   descent-override: 36.3%;
@@ -34,7 +36,8 @@
   font-family: "Nunito Fallback";
   font-weight: 800;
   src:
-    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("Liberation Sans");
   size-adjust: 99.4%;
   ascent-override: 101.7%;
   descent-override: 35.5%;
@@ -45,7 +48,8 @@
   font-family: "Nunito Fallback";
   font-weight: 900;
   src:
-    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("Liberation Sans");
   size-adjust: 101.7%;
   ascent-override: 99.4%;
   descent-override: 34.7%;
