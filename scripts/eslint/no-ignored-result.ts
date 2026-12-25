@@ -1,9 +1,11 @@
 import type { Rule } from "eslint";
 import type { Node, Program, Type } from "typescript";
 
+type SyntaxNode = Pick<Expression, "type">;
+
 interface TypedServices {
   readonly program: Program;
-  readonly esTreeNodeToTSNodeMap: { get(node: Expression): Node };
+  readonly esTreeNodeToTSNodeMap: { get(node: SyntaxNode): Node };
 }
 
 interface Expression {
@@ -69,12 +71,21 @@ export const noIgnoredResult: Rule.RuleModule = {
       .parserServices as unknown as TypedServices;
     const checker = program.getTypeChecker();
 
-    const isCommandResult = (node: Expression): boolean => {
+    const isCommandResult = (node: SyntaxNode): boolean => {
       const type = checker.getTypeAtLocation(esTreeNodeToTSNodeMap.get(node));
       const settled = checker.getAwaitedType(type) ?? type;
       return settled.isUnion() && settled.types.some(isCommitted);
     };
-    const check = (expression: Pick<Expression, "type">) => {
+    const takesNothing = (callback: SyntaxNode): boolean => {
+      const signatures = checker
+        .getTypeAtLocation(esTreeNodeToTSNodeMap.get(callback))
+        .getCallSignatures();
+      return (
+        signatures.length > 0 &&
+        signatures.every(({ parameters }) => parameters.length === 0)
+      );
+    };
+    const check = (expression: SyntaxNode) => {
       for (const node of dropped(expression).filter(isCommandResult)) {
         context.report({ node, messageId: "ignored" });
       }
@@ -86,6 +97,18 @@ export const noIgnoredResult: Rule.RuleModule = {
       },
       UnaryExpression(node) {
         if (node.operator === "void") check(node.argument);
+      },
+      CallExpression({ callee, arguments: [callback] }) {
+        if (
+          callback !== undefined &&
+          callee.type === "MemberExpression" &&
+          callee.property.type === "Identifier" &&
+          callee.property.name === "then" &&
+          isCommandResult(callee.object) &&
+          takesNothing(callback)
+        ) {
+          context.report({ node: callback, messageId: "ignored" });
+        }
       },
     };
   },

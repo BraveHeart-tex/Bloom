@@ -753,6 +753,10 @@ export async function view() {
     "await account.recordPeriodStart().catch(() => undefined);",
     "const { recordPeriodStart: save } = account; await save();",
     "const press = () => void account.recordPeriodStart(); press();",
+    'await account.recordPeriodStart().then(() => "saved");',
+    'return account.recordPeriodStart().then(() => "saved");',
+    "void maybe?.recordPeriodStart().then(() => undefined);",
+    "const saved = () => undefined; await account.recordPeriodStart().then(saved);",
   ])("%s is rejected", async (body) => {
     expect(await ignored(body)).toEqual(["bloom/no-ignored-result"]);
   });
@@ -763,6 +767,10 @@ export async function view() {
     "const result = await account.recordPeriodStart(); show(result);",
     "let result; result = await account.recordPeriodStart(); show(result);",
     "show(await account.recordPeriodStart());",
+    "await account.recordPeriodStart().then(show);",
+    "await account.recordPeriodStart().then((result) => { show(result); });",
+    "return account.recordPeriodStart().then(undefined, () => undefined);",
+    'await account.readPeriods().then(() => "read");',
     'switch ((await account.recordPeriodStart()).kind) { case "committed": return "saved"; }',
     "await account.readPeriods();",
     "await Promise.resolve();",
