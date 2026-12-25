@@ -30,6 +30,7 @@ export const logExcerpt = (lines: readonly string[]) =>
 
 export interface Failure {
   name: string;
+  command: string | undefined;
   wholeCheck: boolean;
 }
 
@@ -59,13 +60,16 @@ function overBudget(lines: readonly string[]) {
   return names;
 }
 
-function failedCheck(lines: readonly string[]) {
+export const commandsRun = (log: readonly string[]) =>
+  log
+    .map((line) => stripVTControlCharacters(line))
+    .filter((line) => line.startsWith("$ "))
+    .map((line) => line.slice(2))
+    .map((command) => (command === VERIFY ? SILENT_FIRST_STEP : command));
+
+function failedCommand(lines: readonly string[]) {
   const end = lines.findIndex((line) => line.startsWith("[ELIFECYCLE]"));
-  const command = lines
-    .slice(0, Math.max(end, 0))
-    .findLast((line) => line.startsWith("$ "))
-    ?.slice(2);
-  return command === VERIFY ? SILENT_FIRST_STEP : command;
+  return commandsRun(lines.slice(0, Math.max(end, 0))).at(-1);
 }
 
 export function namedFailures(log: readonly string[]): Failure[] {
@@ -74,8 +78,8 @@ export function namedFailures(log: readonly string[]): Failure[] {
     ...lines.flatMap((line) => testName(line) ?? []),
     ...overBudget(lines),
   ]);
+  const command = failedCommand(lines);
   if (tests.size)
-    return [...tests].map((name) => ({ name, wholeCheck: false }));
-  const check = failedCheck(lines);
-  return check ? [{ name: check, wholeCheck: true }] : [];
+    return [...tests].map((name) => ({ name, command, wholeCheck: false }));
+  return command ? [{ name: command, command, wholeCheck: true }] : [];
 }

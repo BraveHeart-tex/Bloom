@@ -1,5 +1,6 @@
 import { stripVTControlCharacters } from "node:util";
 import {
+  commandsRun,
   type Failure,
   failedJobLog,
   logExcerpt,
@@ -84,12 +85,15 @@ function compareWithMain(runner: Runner): OnMain {
     const explained =
       conclusion === "success" ||
       (jobs.length > 0 && jobs.every(({ failures }) => failures.length > 0));
-    return ({ name, wholeCheck }) => {
+    const ran = new Set(jobs.flatMap(({ log }) => commandsRun(log ?? [])));
+    return ({ name, command, wholeCheck }) => {
       if (names.has(name))
         return `also failing on main (${url})${wholeCheck ? ", a whole check: compare the errors in both logs" : ""}`;
-      return explained
+      if (!explained)
+        return `unknown on main: the cause of its red run is unknown, ${url}`;
+      return conclusion === "success" || (command && ran.has(command))
         ? `not failing on main (${url})`
-        : `unknown on main: the cause of its red run is unknown, ${url}`;
+        : `unknown on main: its red run did not run the step that failed here, ${url}`;
     };
   } catch {
     return () => "unknown on main: its latest run cannot be read";

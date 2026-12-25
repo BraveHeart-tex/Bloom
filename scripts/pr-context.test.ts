@@ -493,6 +493,27 @@ describe("a failed verify run", () => {
     expect(list).toContain("--branch main --event push --status completed");
   });
 
+  test.each([
+    {
+      name: "unknown when main stopped before the step that failed",
+      prLog: overBudget("5.4"),
+      expected: `- \`${budgetName}\`: unknown on main: its red run did not run the step that failed here, ${runs}/3`,
+    },
+    {
+      name: "not failing when main got past the step that failed",
+      prLog: log("Error: ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION"),
+      expected: `- \`pnpm install --frozen-lockfile\`: not failing on main (${runs}/3)`,
+    },
+  ])("marks a failure $name", ({ prLog, expected }) => {
+    const { stdout } = redContext(
+      prLog,
+      [mainRun(3, "failure")],
+      log("$ tsc --build", "$ eslint .", "1 problem"),
+    );
+
+    expect(failuresIn(stdout)).toEqual([expected]);
+  });
+
   test("says a check that also fails on main may fail there for another reason", () => {
     const lint = (file: string) => log("$ eslint .", file);
     const { stdout } = redContext(
