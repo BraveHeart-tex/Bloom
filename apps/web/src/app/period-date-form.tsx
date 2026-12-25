@@ -1,9 +1,12 @@
+import { compareCalendarDates } from "@bloom/domain";
 import type { CalendarDate } from "@bloom/domain";
 import { useRef, useState } from "react";
 import { Button } from "#ui/button";
 import type { AccountSession, CommandResult, PeriodHistory } from "../local";
 import { dateRange, monthDay, useToday } from "./dates.ts";
 import { Month } from "./month.tsx";
+
+export type RecordedPeriod = PeriodHistory["periods"][number];
 
 type Refusal = Exclude<CommandResult<unknown>, { kind: "committed" }>;
 
@@ -13,24 +16,41 @@ interface Problem {
   readonly canRetry?: boolean;
 }
 
-function problemWith(refusal: Refusal, day: CalendarDate): Problem {
+function problemWith(
+  refusal: Refusal,
+  day: CalendarDate,
+  ending?: RecordedPeriod,
+): Problem {
   switch (refusal.kind) {
     case "invalid":
+      if (ending && day < ending.start)
+        return {
+          title: `${monthDay(day)} is before your period started`,
+          detail: `Nothing was saved. Choose ${monthDay(ending.start)} or later.`,
+        };
       return {
         title: `${monthDay(day)} is in the future`,
         detail: "Nothing was saved. Choose today or an earlier day.",
       };
     case "conflict": {
-      const period =
-        refusal.reason === "overlap" ? refusal.periods[0] : undefined;
+      if (refusal.reason === "stale-revision")
+        return {
+          title: "Your period changed in another tab",
+          detail: "Nothing was saved. Cancel to see its dates.",
+        };
+      const [period] = refusal.periods.toSorted((a, b) =>
+        compareCalendarDates(a.start, b.start),
+      );
       if (period === undefined) break;
       const { start, end = start } = period;
       return {
         title:
-          end === start
+          ending || end === start
             ? `This overlaps your period that started ${monthDay(start)}`
             : `${monthDay(day)} is in your period from ${dateRange(start, end)}`,
-        detail: "Nothing was saved. Choose another day.",
+        detail: ending
+          ? `Nothing was saved. Choose a day before ${monthDay(start)}.`
+          : "Nothing was saved. Choose another day.",
       };
     }
     case "resolution-required":
@@ -45,14 +65,16 @@ function problemWith(refusal: Refusal, day: CalendarDate): Problem {
   };
 }
 
-export function RecordPeriod({
+export function PeriodDateForm({
   account,
   periods,
+  ending,
   onSaved,
   onCancel,
 }: {
   readonly account: AccountSession;
   readonly periods: PeriodHistory["periods"];
+  readonly ending?: RecordedPeriod | undefined;
   readonly onSaved: () => void;
   readonly onCancel: () => void;
 }) {
@@ -65,12 +87,18 @@ export function RecordPeriod({
   const save = async () => {
     if (isSaving.current) return;
     isSaving.current = true;
-    const result = await account.recordPeriodStart({ start: day });
+    const result = await (ending
+      ? account.setPeriodEnd({
+          id: ending.id,
+          expectedRevision: ending.revision,
+          end: day,
+        })
+      : account.recordPeriodStart({ start: day }));
     isSaving.current = false;
     if (result.kind === "committed") {
       onSaved();
     } else {
-      setProblem(problemWith(result, day));
+      setProblem(problemWith(result, day, ending));
       setAttempt(attempt + 1);
     }
   };
@@ -81,6 +109,7 @@ export function RecordPeriod({
         today={today}
         periods={periods}
         chosen={day}
+        joinedFrom={problem && !problem.canRetry ? undefined : ending?.start}
         isRefused={problem !== undefined}
         onChoose={(date) => {
           setDay(date);
@@ -113,7 +142,11 @@ export function RecordPeriod({
             void save();
           }}
         >
-          {problem?.canRetry ? "Retry" : "Save period"}
+          {problem?.canRetry
+            ? "Retry"
+            : ending
+              ? "Save last day"
+              : "Save period"}
         </Button>
         <Button variant="ghost" className="min-h-12" onClick={onCancel}>
           Cancel

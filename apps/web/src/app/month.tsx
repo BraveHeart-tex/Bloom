@@ -12,6 +12,7 @@ interface MonthProps {
   readonly today: CalendarDate;
   readonly periods: readonly Period[];
   readonly chosen: CalendarDate;
+  readonly joinedFrom?: CalendarDate | undefined;
   readonly isRefused: boolean;
   readonly onChoose: (date: CalendarDate) => void;
 }
@@ -20,6 +21,7 @@ export function Month({
   today,
   periods,
   chosen,
+  joinedFrom = chosen,
   isRefused,
   onChoose,
 }: MonthProps) {
@@ -27,6 +29,9 @@ export function Month({
   const { days, blanks } = calendarMonth(shown);
   const recorded = days.map((date) =>
     periods.some(({ start, end = start }) => start <= date && date <= end),
+  );
+  const joined = days.map(
+    (date) => joinedFrom < chosen && joinedFrom <= date && date <= chosen,
   );
   const turn = (name: string, months: number, Icon: typeof BackIcon) => (
     <Button
@@ -84,18 +89,23 @@ export function Month({
                 onChoose(date);
               }}
             >
-              {isRecorded && (
-                <span
-                  className={cn(
-                    "absolute inset-x-0 inset-y-0.5 bg-primary",
-                    (column === 0 || !recorded[index - 1]) && "rounded-l-full",
-                    (column === 6 || !recorded[index + 1]) && "rounded-r-full",
-                  )}
+              <Band
+                days={joined}
+                index={index}
+                column={column}
+                className="bg-secondary"
+              />
+              {isRecorded && !recorded[index - 1] && !recorded[index + 1] ? (
+                <Disc className="bg-primary" />
+              ) : (
+                <Band
+                  days={recorded}
+                  index={index}
+                  column={column}
+                  className="bg-primary"
                 />
               )}
-              {isToday && !isChosen && (
-                <span className="absolute top-0.5 left-1/2 size-10 -translate-x-1/2 rounded-full bg-foreground" />
-              )}
+              {isToday && !isChosen && <Disc className="bg-foreground" />}
               {isChosen && <ChosenMark isRefused={isRefused} />}
               <span className="relative">{index + 1}</span>
             </button>
@@ -103,6 +113,42 @@ export function Month({
         })}
       </div>
     </div>
+  );
+}
+
+function Band({
+  days,
+  index,
+  column,
+  className,
+}: {
+  readonly days: readonly boolean[];
+  readonly index: number;
+  readonly column: number;
+  readonly className: string;
+}) {
+  return (
+    days[index] && (
+      <span
+        className={cn(
+          "absolute inset-x-0 inset-y-0.5",
+          (column === 0 || !days[index - 1]) && "rounded-l-full",
+          (column === 6 || !days[index + 1]) && "rounded-r-full",
+          className,
+        )}
+      />
+    )
+  );
+}
+
+function Disc({ className }: { readonly className: string }) {
+  return (
+    <span
+      className={cn(
+        "absolute top-0.5 left-1/2 size-10 -translate-x-1/2 rounded-full",
+        className,
+      )}
+    />
   );
 }
 
