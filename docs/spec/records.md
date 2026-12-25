@@ -25,6 +25,7 @@ Each record has an opaque random ID and an integer revision unless stated.
 - Energy: one of Low, Usual, High, or absent.
 - Discharge: non-empty set from Sticky, Creamy, Watery, Stretchy/egg-white-like; or exactly {None noticed}; or exactly {Not sure}; or absent. Selecting an exclusive option in the UI clears the others; commands and imports reject mixed sets.
 - A daily observation whose fields are all absent is deleted rather than stored empty.
+- A command refuses a first observation for a day after the device-local today as `invalid`; one already stored is not checked again and can still be changed **(product-owner decision, 2026-12-25)**.
 
 **Encounter** (sexual encounter)
 - Fields: date (required), activity label (optional; **(approved spec choice)** Solo or Partnered), own orgasm (optional; Yes, No, Unsure), reported protection methods (optional; non-empty set of methods, or exactly {No method used}).
