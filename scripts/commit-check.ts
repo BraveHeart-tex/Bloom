@@ -24,7 +24,7 @@ time in ms, s or min, every such file that the pull request adds, renames from a
 edits or renames so that it declares more tests (docs/agents/testing.md, under Report new tests).
 Its "Guardrail changes:" list names, in the same format as "Removed tests:", every guardrail file
 the pull request adds, edits, deletes or renames since the merge base
-(docs/agents/verification.md, under Guardrail changes). It edits, renames or deletes no file that
+(docs/agents/guardrails.md). It edits, renames or deletes no file that
 apps/api/migrations/ had at the merge base: a deploy has applied it. A \`Head commit:\` line in its \`## Evidence\` section
 names <head>, so a push without pnpm pr:evidence-head fails. --title also checks a pull request title, which
 becomes the squash commit header: one line, at most ${String(TITLE_LIMIT)} characters (GitHub appends " (#<pr>)" and
@@ -385,7 +385,7 @@ function guardrailProblem(
     (path) => !declared.has(path),
   );
   if (!undeclared.length) return undefined;
-  return `The pull request changes guardrail files that its description's \`Guardrail changes:\` section does not name with a reason (docs/agents/verification.md, under Guardrail changes). List each under a \`Guardrail changes:\` line as \`- <path>: <reason>\`:\n${indent(undeclared.join("\n"))}`;
+  return `The pull request changes guardrail files that its description's \`Guardrail changes:\` section does not name with a reason (docs/agents/guardrails.md). List each under a \`Guardrail changes:\` line as \`- <path>: <reason>\`:\n${indent(undeclared.join("\n"))}`;
 }
 
 const MIGRATIONS = "apps/api/migrations/";

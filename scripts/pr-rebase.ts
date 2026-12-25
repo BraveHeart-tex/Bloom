@@ -31,8 +31,8 @@ Resolve the files, \`git add\` them, run \`git -c core.editor=true rebase --cont
 worktree, and run pnpm pr:rebase again; until then a rerun prints the stop again. Once the branch is
 on origin/main it runs pnpm verify and pnpm commit:check origin/main HEAD with the PR's title and
 its description, whose \`## Evidence\` \`Head commit:\` it sets to the rebased commit. When both
-pass it compares the patch of each guardrail file (docs/agents/verification.md, under Guardrail
-changes) with the one on the PR's last head, each from its own merge base with origin/main, ignoring
+pass it compares the patch of each guardrail file (docs/agents/guardrails.md)
+with the one on the PR's last head, each from its own merge base with origin/main, ignoring
 line numbers and the heading git prints after them. A changed or new patch stops it: it prints the
 patch and the rebased commit, and pushes nothing. Once the maintainer approves, rerun with
 \`--guardrails-approved <sha>\` naming that commit, which compares with its patches instead.

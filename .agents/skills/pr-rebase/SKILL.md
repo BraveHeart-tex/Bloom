@@ -48,7 +48,7 @@ never in the main checkout.
    with the rebased commits and names it.
 
 4. **Get guardrail approval.** Only when `pr:rebase` stops with `guardrail approval needed`: a
-   [guardrail](../../../docs/agents/verification.md#guardrail-changes) patch changed or is new,
+   [guardrail](../../../docs/agents/guardrails.md) patch changed or is new,
    and nothing was pushed. Send the report below with every patch it printed, in full, and wait
    for the maintainer. Never pass a commit they have not approved. Once they approve, run
    `pnpm -s pr:rebase <n> --guardrails-approved <sha>` with the commit they approved, and keep

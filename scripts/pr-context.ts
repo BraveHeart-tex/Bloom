@@ -22,7 +22,7 @@ source lines the ~${String(NET_SOURCE_LIMIT)}-line split rule counts; the linked
 with its body; the PR description; and the command that prints the diff.
 
 A changed file is marked \`guardrail: declared\` or \`guardrail: undeclared\` when it is on the
-guardrail list (docs/agents/verification.md, under Guardrail changes), by whether the
+guardrail list (docs/agents/guardrails.md), by whether the
 description's \`Guardrail changes:\` list names it, and \`high-risk\` when its path is one a review
 stops on. \`unlisted\` is a marked path GitHub does not list, such as a rename's old path.
 
