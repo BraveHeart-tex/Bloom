@@ -206,7 +206,8 @@ describe("output over the limit", () => {
     while (next) {
       const { stdout = "", stderr } = runPrContext(next, runner);
       expect(stderr).toBeUndefined();
-      expect(`${stdout}\n`.length).toBeLessThanOrEqual(12_000);
+      const pnpmLine = `$ node scripts/pr-context.ts ${next.join(" ")}\n`;
+      expect(`${pnpmLine}${stdout}\n`.length).toBeLessThanOrEqual(12_000);
       expect(pages.length).toBeLessThan(20);
       pages.push(stdout);
       next = /\nRest of the output: pnpm -s pr:context (.+)$/

@@ -43,8 +43,9 @@ apps/api/worker-configuration.d.ts.
 
 --show prints a file, or lines from-to of it, with line numbers at the PR's head commit.
 
---diff and --show print less than 12,000 characters. A longer diff stops after a whole file where
-it can, and the last line is the command for the rest, which adds --from <offset>.
+--diff and --show print less than 12,000 characters, with the command line pnpm prints above them. A
+longer diff stops after a whole file where it can, and the last line is the command for the rest,
+which adds --from <offset>.
 
 All fetch the PR's head and base commits from origin, so \`git grep <pattern> <head>\` works; no
 branch or file in the working tree changes.`;

@@ -25,7 +25,9 @@ export function outputPage(
     );
   const next = (offset: number) =>
     `\nRest of the output: ${command} --from ${String(offset)}`;
-  const room = MAX_OUTPUT - lead.length - next(text.length).length;
+  const lastLine = next(text.length).length;
+  const pnpmLine = lastLine;
+  const room = MAX_OUTPUT - pnpmLine - lead.length - lastLine;
   if (room < MIN_PAGE)
     throw new Error("The named paths are too long to print: name fewer.");
   if (from + room >= text.length) return lead + text.slice(from);
