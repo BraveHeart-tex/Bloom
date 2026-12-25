@@ -275,7 +275,7 @@ test.each([
   },
 );
 
-test("reads the job that deploy.yml's call of verify.yml creates on every push", () => {
+test("reads the job that deploy.yml's call of verify.yml creates on every push, which no other push cancels", () => {
   const workflow = (name: string) =>
     readFileSync(
       new URL(`../.github/workflows/${name}`, import.meta.url),
@@ -289,6 +289,7 @@ test("reads the job that deploy.yml's call of verify.yml creates on every push",
   expect(call).toContain("uses: $/.github/workflows/verify.yml");
   expect(/^ {4}if: (.+)$/m.exec(call ?? "")?.[1]).toBe("${{ !cancelled() }}");
   expect(call).not.toMatch(/^ {4}name:/m);
+  expect(call).not.toMatch(/^ {4}concurrency:/m);
   expect(workflow("verify.yml")).toContain(`    name: ${job}\n`);
   expect(workflow("verify.yml")).not.toMatch(/^ {2}push:/m);
 });

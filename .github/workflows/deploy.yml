@@ -31,16 +31,12 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: node scripts/deploy-guard.ts push "$BEFORE" "$GITHUB_SHA"
 
-  # Runs even when `select` fails, so no push goes unverified. A newer push that deploys cancels an
-  # older one's call, because it carries the older changes. A push that does not deploy, or a rerun,
-  # has its own group: cancelling a deploying push would leave its changes off bloom-dev. The lock is
-  # on this job, so it never reaches a running deploy.
+  # Runs even when `select` fails, so no push goes unverified. No concurrency group: pushes reach
+  # this job in the order their `select` finishes, so a lock here could let an older push cancel a
+  # newer one's verify.
   verify:
     needs: select
     if: ${{ !cancelled() }}
-    concurrency:
-      group: deploy-verify-${{ needs.select.outputs.deploy == 'true' && github.run_attempt == 1 && github.ref || github.run_id }}
-      cancel-in-progress: true
     uses: $/.github/workflows/verify.yml
     with:
       artifact: ${{ needs.select.outputs.deploy == 'true' }}

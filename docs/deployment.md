@@ -23,7 +23,7 @@ A deploy downloads that artifact (GitHub checks its digest), recomputes the hash
 
 `pnpm issue:finish` and `pnpm pr:context` judge `main` by the `verify / Full verify` job alone, so a failed deploy turns the run red without counting as a failed verify. `Merge check` and closeout read only the pull request's own `verify` run.
 
-A newer push that deploys cancels an older one's verify, because it carries the older changes. A push that does not deploy neither cancels nor is cancelled, so it never keeps an earlier runtime change off `bloom-dev`. Neither does a rerun, so rerunning an older commit never stops a newer one.
+No push cancels another push's verify, so every commit on `main` gets its own result. When merges overlap, the guard refuses the older push's deploy if a newer runtime commit is already on `main` ([ordering and locking](#ordering-and-locking)): that `deploy` run is red, and its verify still counts.
 
 **Production.** A maintainer runs `promote` (Actions, Run workflow, on `main`) with the full SHA of a `main` commit that a `deploy` run already deployed to `bloom-dev`. Its `Find the bloom-dev artifact` job needs no environment. It finds the latest successful `deploy` run for that SHA whose `Deploy to bloom-dev` job succeeded, then reads the artifact's hash into its summary. The `Deploy to bloom-prod` job then waits for the `production` environment's required reviewer. After approval it downloads the same artifact from that run and deploys it. Nothing is rebuilt, so the hash in both runs' summaries and in both Worker versions' messages is the same.
 

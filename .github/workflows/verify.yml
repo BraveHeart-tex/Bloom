@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 # A newer push to a pull request cancels the older head's run. deploy.yml calls this workflow for
-# every push to main, each in its own group here, because deploy.yml owns cancellation of its call.
+# every push to main, each in its own group here, so no push cancels another's verify.
 concurrency:
   group: verify-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true

@@ -127,9 +127,8 @@ Work **lean** throughout:
    ready and the queue merges it.
    _Done when_ the PR is merged and its squash commit's SHA is saved to
    `/tmp/bloom-issue-<n>/sha`, and on `main` that commit's `verify / Full verify` job, inside its
-   `deploy` run, and its `commit-metadata` run are green; rerun a `deploy` run whose verify a newer
-   merge cancelled with `gh run rerun <run>`. A red verify on `main` is fixed forward first, with a
-   new PR.
+   `deploy` run, and its `commit-metadata` run are green. A red verify on `main` is fixed forward
+   first, with a new PR.
 
 10. **Finish.** The `closeout` workflow closes the issue on merge
     ([closing](../../../docs/agents/tickets.md#closing)): check its run with

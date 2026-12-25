@@ -47,10 +47,9 @@ Read these only when their condition holds:
    `main`. The commit's one full verify is the `verify / Full verify` job inside `deploy`
    ([pipeline](../deployment.md#pipeline)). Find the run with
    `gh run list --workflow deploy.yml --commit "$sha" --json databaseId` and read the job with
-   `gh run view <run> --json jobs`: a failed deploy after it is not a failed verify. A newer merge
-   that deploys cancels an older commit's in-progress verify; rerun a cancelled run with
-   `gh run rerun <run>` before finishing its issue. The rerun's deploy is refused as superseded,
-   and its verify still counts. A red verify on `main` is fixed forward first,
+   `gh run view <run> --json jobs`: a failed deploy after it is not a failed verify. No
+   merge cancels another's verify, but an older commit's deploy is refused as superseded once a
+   newer runtime commit is on `main`. A red verify on `main` is fixed forward first,
    with a new PR. History on `main` is never rewritten, and no push skips hooks with
    `--no-verify`. A PR branch is the exception that a rebase rewrites: `pnpm pr:rebase` pushes it
    with a lease on the PR's last head, after a green `pnpm verify` on the rebased tree.
