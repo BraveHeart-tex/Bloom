@@ -123,8 +123,15 @@ Work **lean** throughout:
 9. **Wait for the PR's checks.** One background `pnpm pr:wait "$(cat /tmp/bloom-issue-<n>/pr)"`
    and act on its `result` per [handoff](../../../docs/agents/verification.md#handoff) step 4;
    before each push run `pnpm pr:evidence-head <pr> --head "$(git rev-parse HEAD)"`.
-   Then hand off: report the PR link and each criterion's evidence. The maintainer marks it
-   ready and the queue merges it.
+   Then hand off: report the PR link and each criterion's evidence, and end the report with the
+   review command alone in a `text` code block, with nothing after it:
+
+   ```text
+   /pr-review https://github.com/BraveHeart-tex/Bloom/pull/<n>
+   ```
+
+   Here `<n>` is the PR's number. The maintainer approves the head with `pnpm pr:approve` and the
+   queue merges it; run that command only when they ask.
    _Done when_ the PR is merged and its squash commit's SHA is saved to
    `/tmp/bloom-issue-<n>/sha`, and on `main` that commit's `verify / Full verify` job, inside its
    `deploy` run, and its `commit-metadata` run are green. A red verify on `main` is fixed forward

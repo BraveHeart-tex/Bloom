@@ -26,7 +26,7 @@ A merge to `main` that changes more than allowlisted Markdown deploys its verifi
 
 ## Recipes
 
-Deterministic scripts for recurring work. Each prints its usage with `--help`. The agent skills in [.agents/skills](.agents/skills/) (`triage-issue`, `plan-issue-run`, `implement-issue`, and `design-ticket` for designs) run them in order, and `pr-review` reviews a PR for what CI cannot check; the workflow is in [tickets](docs/agents/tickets.md) and [verification](docs/agents/verification.md). Work lands only through a draft PR that the maintainer marks ready and the Mergify merge queue squash-merges ([ADR 0010](docs/adr/0010-pr-only-integration-through-a-merge-queue.md)).
+Deterministic scripts for recurring work. Each prints its usage with `--help`. The agent skills in [.agents/skills](.agents/skills/) (`triage-issue`, `plan-issue-run`, `implement-issue`, and `design-ticket` for designs) run them in order, and `pr-review` reviews a PR for what CI cannot check; the workflow is in [tickets](docs/agents/tickets.md) and [verification](docs/agents/verification.md). Work lands only through a PR that the maintainer approves with `pnpm pr:approve` and the Mergify merge queue squash-merges ([ADR 0010](docs/adr/0010-pr-only-integration-through-a-merge-queue.md)).
 
 | Recipe                                 | Purpose                                                                                     |
 | -------------------------------------- | ------------------------------------------------------------------------------------------- |
