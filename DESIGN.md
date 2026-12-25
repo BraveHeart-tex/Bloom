@@ -26,9 +26,13 @@ a [design ticket](docs/agents/design.md#design-tickets).
 Use the token's Tailwind class, such as `bg-card` or `text-sm`. The `bloom/design-tokens` lint
 rule rejects raw colors, arbitrary values and classes without a token.
 
-A frame value without a token takes the nearest token. When that would visibly change the frame,
-the ticket that builds the frame adds a named token to `app.css` and shows both in its visual
-review. (#278)
+The design ticket decides each color, shadow or radius in a frame that has no token, before
+approval: move it to an existing token, name a new one, or accept the difference
+([token decisions](docs/agents/design.md#approval)). The build ticket applies that decision.
+
+A frame approved without a recorded decision for a value takes the nearest token. When that would
+visibly change the frame, the ticket that builds the frame adds a named token to `app.css` and
+shows both in its visual review. (#278)
 
 ### Color
 

@@ -15,14 +15,14 @@ function check(browser: Browser, markup: string) {
     join(dir, "A-Today.dc.html"),
     `<!doctype html><html lang="en"><head><title>Synthetic</title><script src="./support.js"></script></head>
 <body><x-dc><helmet><style>body{margin:0}</style></helmet>
-<div style="width:402px;height:874px;position:relative;overflow:hidden;background:#fff;color:#222;font:16px/24px sans-serif">${markup}</div>
+<div style="width:402px;height:874px;position:relative;overflow:hidden;background:#fff;color:#2e1a22;font:16px/24px sans-serif">${markup}</div>
 </x-dc></body></html>`,
   );
   return checkDesign([dir], browser);
 }
 
 const sound = `<h1>Today</h1>
-<button type="button" style="width:200px;height:44px">Log a period</button>`;
+<button type="button" style="width:200px;height:44px;border:0;border-radius:999px;background:#c92f60;color:#fff">Log a period</button>`;
 
 test("a sound frame passes with one 402x874 screenshot", async ({
   browser,
@@ -90,6 +90,66 @@ test("content below the fold is a note", async ({ browser }) => {
     'note: below the fold or scrolled out: <p> "Delete all data"',
   );
   expect(status).toBe(0);
+});
+
+const stateIcon =
+  "width:52px;height:52px;border-radius:26px;box-shadow:0 4px 14px rgba(150,50,90,.18)";
+
+test("each distinct value without a token is one note", async ({ browser }) => {
+  const { status, stdout } = await check(
+    browser,
+    `${sound}<div style="${stateIcon}">1</div><div style="${stateIcon}">2</div>
+<p style="color:#123456;border-radius:7px">Day 3</p>
+<p style="border-bottom:1px solid #123456;border-radius:7px 7px 0 0">Day 4</p>
+<div style="position:absolute;left:20px;top:600px;width:90px;height:40px;background:linear-gradient(rgba(1,2,3,.5),#fff)"></div>`,
+  );
+
+  expect(stdout?.split("\n").slice(1)).toEqual([
+    '  note: no token for shadow rgba(150, 50, 90, 0.18) 0px 4px 14px 0px: <div> "1"',
+    '  note: no token for color rgb(18, 52, 86): <p> "Day 3"',
+    '  note: no token for radius 7px: <p> "Day 3"',
+    "  note: no token for color rgba(1, 2, 3, 0.5): <div> 90x40 at 20,600",
+  ]);
+  expect(status).toBe(0);
+});
+
+test("values the app can draw with tokens get no note", async ({ browser }) => {
+  const { status, stdout } = await check(
+    browser,
+    `${sound}<p style="color:rgb(46,26,34);background:rgba(46,26,34,.04)">Day 3</p>
+<div style="border-radius:0;box-shadow:none;background:transparent;border:1px solid rgba(243,220,227,.5)">Day 4</div>
+<div style="width:52px;height:52px;border-radius:26px;box-shadow:0 2px 8px rgba(150,50,90,.12)"></div>
+<div style="width:52px;height:52px;border-radius:50%;box-shadow:0 10px 30px rgba(120,40,70,.16),0 1px 3px rgba(120,40,70,.08)"></div>
+<div style="width:90px;height:40px;border-radius:50%"></div>
+<div style="width:52px;height:52px;border-radius:26px;transform:rotate(45deg)"></div>
+<div style="width:90px;height:34px;border-radius:17px 0 0 17px"></div>
+<div style="height:90px;border-radius:28px 28px 0 0"></div>
+<div style="display:none;color:#123456;border-radius:7px">Hidden</div>`,
+  );
+
+  expect(stdout).toBe(
+    `A-Today: ${test.info().outputPath("frames/screenshots/A-Today.png")}`,
+  );
+  expect(status).toBe(0);
+});
+
+test("a one-color svg is checked and a multi-color svg is artwork", async ({
+  browser,
+}) => {
+  const { stdout } = await check(
+    browser,
+    `${sound}<svg width="48" height="48" fill="none"><circle cx="24" cy="24" r="20" fill="#ff8800"/><path d="M9 9h9v9z" stroke="#0088ff"/></svg>
+<svg aria-label="Offline" width="24" height="24" fill="none" stroke="#123456"><path d="M9 9h9v9z"/><line x1="1" x2="9" y1="1" y2="9" fill="#000"/></svg>
+<svg width="24" height="24" fill="none" stroke="currentColor"><path d="M9 9h9v9z"/></svg>
+<svg aria-label="Clipped" width="24" height="24"><clipPath id="clip"><path d="M0 0h24v24z" fill="#fff"/></clipPath><path clip-path="url(#clip)" d="M9 9h9v9z" fill="#654321"/></svg>
+<svg aria-label="Masked" width="24" height="24"><mask id="mask"><path d="M0 0h24v24z" fill="#fff"/></mask><path mask="url(#mask)" d="M9 9h9v9z" fill="#563412"/></svg>`,
+  );
+
+  expect(stdout?.split("\n").slice(1)).toEqual([
+    '  note: no token for color rgb(18, 52, 86): <svg> "Offline"',
+    '  note: no token for color rgb(101, 67, 33): <svg> "Clipped"',
+    '  note: no token for color rgb(86, 52, 18): <svg> "Masked"',
+  ]);
 });
 
 test("no script in a frame runs and only fonts and uploads are requested", async ({
