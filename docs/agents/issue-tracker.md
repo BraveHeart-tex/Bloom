@@ -55,9 +55,10 @@ A tracking parent (`pnpm ticket:lint --parent`) needs only the header below and 
 - No closing keyword (close, fix or resolve followed by an issue reference).
 - A mention of approved frames or concepts names a frame ID (`<n>·<stem>`), and every frame under
   `## Frames` is cited by an acceptance criterion ([citations](design.md#citations)).
-- Every row under `## Frames` fills Account, Session, Connection, URL, Data, Action and Known
-  differences with an allowed value ([state setup](design.md#state-setup)). A table with a
-  `State setup` column is the old format and skips this rule.
+- Every frame under `## Frames` has a table row, which fills Account, Session, Connection, URL,
+  Data, Action and Known differences with an allowed value
+  ([state setup](design.md#state-setup)). A table with a `State setup` column is the old format
+  and skips this rule.
 
 ## Project Status lifecycle
 

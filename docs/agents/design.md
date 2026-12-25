@@ -119,5 +119,6 @@ from the frame are accepted:
 
 An expired session is Account `open` with Session `signed-out`. The `-safari` suffix of a frame ID
 already says that the frame shows Safari, so no column repeats it. `pnpm ticket:lint` rejects a
-missing or unknown value and a table that lacks one of these columns. A table with a `State setup`
-column is the old format, which existing tickets keep; its setup is not checked.
+missing or unknown value, a table that lacks one of these columns and a frame that is in no table
+row. A table with a `State setup` column is the old format, which existing tickets keep; its setup
+is not checked.

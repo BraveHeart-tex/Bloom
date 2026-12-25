@@ -338,6 +338,34 @@ test("rejects a Frames table in neither the old nor the new format", () => {
   ).toEqual(["The section ## Frames has no table."]);
 });
 
+test("rejects a frame listed outside the rows of a new-format table", () => {
+  const unlisted =
+    "The frame 253·C-Access-removed under ## Frames is in no table row; give it a row with its state setup.";
+  const criterion = `${refusedCriterion}\n- [ ] Access has ended (253·C-Access-removed).`;
+  const filled = stateTable(stateColumns, refusedRow);
+  const headerOnly = filled.split("\n").slice(0, 2).join("\n");
+
+  expect(
+    lintTicket(buildTicket(`${filled}\n\n- 253·C-Access-removed`, criterion)),
+  ).toEqual([unlisted]);
+  expect(
+    lintTicket(
+      buildTicket(
+        `${headerOnly}\n\n- 253·C-Access-removed`,
+        "- [ ] Access has ended (253·C-Access-removed).",
+      ),
+    ),
+  ).toEqual([unlisted]);
+  expect(
+    lintTicket(
+      buildTicket(
+        `${framesTable}\n\n- 253·C-Access-removed`,
+        "- [ ] Today and access (15·A-Today-1-no-history, 15·A-Today-3-window, 253·C-Access-removed).",
+      ),
+    ),
+  ).toEqual([]);
+});
+
 test("rejects unfilled placeholders outside code fences", () => {
   const body = ticket20
     .replace("Persistence and commands (#25)", "Persistence (#A) and {{store}}")

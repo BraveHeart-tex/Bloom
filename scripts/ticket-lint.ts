@@ -153,8 +153,12 @@ function tables(lines: readonly string[]) {
   return found;
 }
 
-function stateProblems([header = [], ...rows]: readonly string[][]) {
-  if (header.includes("State setup")) return [];
+const isOldFormat = ([header = []]: readonly string[][]) =>
+  header.includes("State setup");
+
+function stateProblems(table: readonly string[][]) {
+  if (isOldFormat(table)) return [];
+  const [header = [], ...rows] = table;
   const lacking = stateColumns.filter(({ name }) => !header.includes(name));
   if (lacking.length)
     return [
@@ -173,6 +177,21 @@ function stateProblems([header = [], ...rows]: readonly string[][]) {
         return [`The frame ${frame} has ${problem}; write ${allowed}.`];
       });
     });
+}
+
+function unlistedProblems(
+  owned: ReadonlySet<string>,
+  framesTables: readonly string[][][],
+) {
+  if (!framesTables.length || framesTables.some(isOldFormat)) return [];
+  const rows = framesTables.flatMap((table) => table.slice(1));
+  const listed = new Set(rows.flat().join("\n").match(frameId));
+  return [...owned]
+    .filter((frame) => !listed.has(frame))
+    .map(
+      (frame) =>
+        `The frame ${frame} under ## Frames is in no table row; give it a row with its state setup.`,
+    );
 }
 
 function frameProblems(
@@ -195,7 +214,10 @@ function frameProblems(
   const framesTables = tables(frames);
   if (!framesTables.length)
     problems.push("The section ## Frames has no table.");
-  problems.push(...framesTables.flatMap(stateProblems));
+  problems.push(
+    ...framesTables.flatMap(stateProblems),
+    ...unlistedProblems(owned, framesTables),
+  );
   const cited = new Set(
     linesOf("Acceptance criteria")?.join("\n").match(frameId),
   );
