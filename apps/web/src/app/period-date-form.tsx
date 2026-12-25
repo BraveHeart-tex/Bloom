@@ -33,7 +33,11 @@ function problemWith(
         detail: "Nothing was saved. Choose today or an earlier day.",
       };
     case "conflict": {
-      if (refusal.reason !== "overlap") break;
+      if (refusal.reason === "stale-revision")
+        return {
+          title: "Your period changed in another tab",
+          detail: "Nothing was saved. Cancel to see its dates.",
+        };
       const [period] = refusal.periods.toSorted((a, b) =>
         compareCalendarDates(a.start, b.start),
       );

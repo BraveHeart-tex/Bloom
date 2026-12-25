@@ -361,6 +361,37 @@ test.each<{
   },
 );
 
+test("a period ended in another tab refuses the last day without Retry", async () => {
+  const { account, tap, starts, expectAccessible } = await renderToday({
+    today: "2026-12-23",
+    periods: [["2026-12-19"]],
+  });
+  await tap("Add last day");
+  const read = await account.readPeriods();
+  if (read.kind !== "read") throw new Error(read.kind);
+  for (const { id, revision } of read.value)
+    await commitForTest(
+      account.setPeriodEnd({
+        id,
+        expectedRevision: revision,
+        end: "2026-12-21",
+      }),
+    );
+  await headline("Your last period December 19 to 21");
+  await tap("Save last day");
+
+  const alert = await screen.findByRole("alert");
+  expect(
+    within(alert).getByText("Your period changed in another tab"),
+  ).toBeDefined();
+  expect(
+    within(alert).getByText("Nothing was saved. Cancel to see its dates."),
+  ).toBeDefined();
+  expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  expect(await starts()).toEqual([["2026-12-19", "2026-12-21"]]);
+  await expectAccessible();
+});
+
 test("a last day that was not saved stays chosen, and Retry saves it", async () => {
   const { tap, device, starts } = await renderToday({
     today: "2026-12-23",
