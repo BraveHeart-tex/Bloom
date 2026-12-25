@@ -75,6 +75,28 @@ test("the pill slides to the chosen tab, and a third tab opens during the slide"
   ).toBeVisible();
 });
 
+test("the pill slides back to Today under the labels", async ({
+  page,
+  seed,
+}) => {
+  await seed();
+  await page.goto("/insights");
+  const today = await leftOf(page, "Today");
+
+  const held = await holdNextSlide(page);
+  await tab(page, "Today").tap();
+  const toToday = await held.evaluate(({ slide }) => slide);
+  expect(toToday.to).toBeCloseTo(today, 0);
+
+  const layers = await page.evaluate(() =>
+    ["tab-pill", "tab-today", "tab-calendar", "tab-insights"].map((name) => {
+      const group = `::view-transition-group(${name})`;
+      return getComputedStyle(document.documentElement, group).zIndex;
+    }),
+  );
+  expect(layers).toEqual(["-1", "auto", "auto", "auto"]);
+});
+
 for (const { choices, path, added } of [
   { choices: ["/calendar", "/insights"], path: "/insights", added: 2 },
   { choices: ["/calendar", "/"], path: "/", added: 2 },
