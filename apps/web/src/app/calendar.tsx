@@ -95,7 +95,12 @@ function PeriodCalendar({
         />
       </div>
       <Key />
-      <Drawer open={isOpen} onOpenChange={setIsOpen}>
+      <Drawer
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        // A stray press would drop a choice that failed to save (#388).
+        disablePointerDismissal
+      >
         <DrawerContent
           size="full"
           className="scroll-pt-21 scroll-pb-27.5 pb-[max(1.25rem,var(--inset-bottom))]"

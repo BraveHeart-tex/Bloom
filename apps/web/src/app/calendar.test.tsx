@@ -343,7 +343,7 @@ test.each<{
   await expectAccessible();
 });
 
-test("a press outside closes only the sheet on top and records nothing, and a press inside closes none", async () => {
+test("a press outside closes Record period and records nothing, but leaves day detail open, and a press inside closes none", async () => {
   const { user, tap } = await renderCalendar();
   const pressOutside = (popup: HTMLElement) =>
     user.click(popup.parentElement ?? popup);
@@ -359,6 +359,9 @@ test("a press outside closes only the sheet on top and records nothing, and a pr
   expect(day("Friday, Dec 11")).toBe(detail);
 
   await pressOutside(detail);
+  expect(day("Friday, Dec 11")).toBe(detail);
+
+  await tap("Done");
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(periodDays()).toEqual([]);
 });
