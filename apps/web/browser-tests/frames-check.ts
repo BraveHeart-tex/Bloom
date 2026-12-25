@@ -152,11 +152,35 @@ async function settle(page: Page) {
     }
 }
 
-const refuseNewRecords = () => {
-  IDBObjectStore.prototype.add = () => {
-    throw new DOMException("refused by the frame check", "QuotaExceededError");
-  };
+const refusePeriods = () => {
+  for (const method of ["add", "put"] as const) {
+    const native = Object.getOwnPropertyDescriptor(
+      IDBObjectStore.prototype,
+      method,
+    )?.value as IDBObjectStore["put"];
+    IDBObjectStore.prototype[method] = function (...args) {
+      if (this.name === "periods")
+        throw new DOMException(
+          "refused by the frame check",
+          "QuotaExceededError",
+        );
+      return native.apply(this, args);
+    };
+  }
 };
+
+async function recordElsewhere(context: BrowserContext, start: string) {
+  const harness = await openHarness(context);
+  const kind = await harness.evaluate(async (start) => {
+    const account = await window.localHarness.openAccount();
+    const recorded = await account.recordPeriodStart({ start });
+    account.close();
+    return recorded.kind;
+  }, start);
+  await harness.close();
+  if (kind !== "committed")
+    throw new Error(`the period from ${start} in another tab: ${kind}`);
+}
 
 const control = (page: Page, name: string) =>
   controlRoles
@@ -179,11 +203,11 @@ export async function showApp<T>(
     baseURL,
   });
   try {
-    const { today, failsSave } = frame.data;
+    const { today, failsSave, recordedElsewhere } = frame.data;
     if (today) await context.clock.setFixedTime(`${today}T12:00:00`);
     const accountId = await seedAccount(context, frame);
     const setOnline = await connect(context, frame.session, accountId);
-    if (failsSave) await context.addInitScript(refuseNewRecords);
+    if (failsSave) await context.addInitScript(refusePeriods);
     if (!isSafari)
       await context.addInitScript(({ top, bottom }) => {
         document.addEventListener("DOMContentLoaded", () => {
@@ -196,12 +220,19 @@ export async function showApp<T>(
     const page = await context.newPage();
     await page.goto(frame.url, { waitUntil: "networkidle" });
     await settle(page);
+    let waiting = recordedElsewhere;
     for (const step of frame.steps) {
       if (step.kind === "tap")
         await control(page, step.name).tap({ timeout: tapTimeout });
       else await setOnline(step.kind === "go online");
       await settle(page);
+      if (waiting && (await page.getByRole("dialog").isVisible())) {
+        await recordElsewhere(context, waiting);
+        waiting = undefined;
+        await settle(page);
+      }
     }
+    if (waiting) throw new Error("no sheet opened to record a period behind");
     return await use(page);
   } finally {
     await context.close();

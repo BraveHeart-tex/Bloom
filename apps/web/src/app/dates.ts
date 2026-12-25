@@ -20,6 +20,7 @@ export const monthDay = (date: CalendarDate) =>
   formatCalendarDate(date, { month: "long", day: "numeric" });
 
 export function dateRange(start: CalendarDate, end: CalendarDate): string {
+  if (start === end) return monthDay(start);
   const isOneMonth = start.slice(0, 7) === end.slice(0, 7);
   const last = isOneMonth
     ? formatCalendarDate(end, { day: "numeric" })

@@ -78,3 +78,39 @@ test("the sheet keeps the keyboard inside, returns focus on close and announces 
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(button(page, "Record a new period")).toBeFocused();
 });
+
+test("adding the last day shows the finished period, also after a reload", async ({
+  page,
+  seed,
+  focusByKeyboard,
+  checkPage,
+}) => {
+  await page.clock.setFixedTime("2026-12-23T12:00:00");
+  await seed(async (account) => [
+    await account.recordPeriodStart({ start: "2026-12-19" }),
+  ]);
+  await page.goto("/");
+  const sheet = page.getByRole("dialog", { name: "When was the last day?" });
+  const add = button(page, "Add last day");
+  await add.tap();
+  await expect(sheet).toBeVisible();
+  await checkPage();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(add).toBeFocused();
+
+  await add.tap();
+  await focusByKeyboard(button(page, "Save last day"));
+  await page.keyboard.press("Enter");
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await expect(button(page, "Record period")).toBeFocused();
+
+  for (const reload of [false, true]) {
+    if (reload) await page.reload();
+    await expect(
+      headline(page, "Your last period December 19 to 23"),
+    ).toBeVisible();
+    await expect(page.getByText("5 days", { exact: true })).toBeVisible();
+  }
+});
