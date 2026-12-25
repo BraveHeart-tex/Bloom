@@ -3,6 +3,10 @@ import type { Runner } from "./runner.ts";
 const owner = "BraveHeart-tex";
 export const repo = `${owner}/Bloom`;
 export const MAINTENANCE = 84;
+export const MAIN_VERIFY = {
+  workflow: "deploy.yml",
+  job: "verify / Full verify",
+};
 const projectNumber = 6;
 
 export const statuses = [

@@ -502,11 +502,31 @@ describe("a failed verify run", () => {
       `  shell.spec.ts > opens: every view: ${seconds}s, over the browser test limit of 5.0s`,
     );
   const budgetName = "shell.spec.ts > opens: every view (over its time budget)";
-  const mainRun = (databaseId: number, conclusion: string) => ({
+  const mainRun = (
+    databaseId: number,
+    conclusion: string,
+    verify = conclusion,
+  ) => ({
     databaseId,
     conclusion,
     url: `${runs}/${String(databaseId)}`,
+    verify,
   });
+  const mainJobs = ({ databaseId, verify }: ReturnType<typeof mainRun>) =>
+    JSON.stringify({
+      jobs: [
+        {
+          name: "verify / Full verify",
+          databaseId: databaseId * 10 + 1,
+          conclusion: verify,
+        },
+        {
+          name: "Deploy to bloom-dev",
+          databaseId: databaseId * 10 + 2,
+          conclusion: verify === "success" ? "failure" : "skipped",
+        },
+      ],
+    });
 
   const contextOf = (checks: object[], routes: Routes = []) => {
     const { runner, calls } = fakeRunner([
@@ -523,14 +543,17 @@ describe("a failed verify run", () => {
   };
   const redContext = (
     prLog: string | Error,
-    main: object[] = [mainRun(3, "success")],
+    main = [mainRun(3, "success")],
     mainLog: string | Error = new Error("main's log is not needed"),
   ) =>
     contextOf(redChecks, [
       ["gh run view 5 ", jobs(5)],
       ["--job 51 --log-failed", prLog],
-      ["gh run list --workflow verify.yml", JSON.stringify(main)],
-      ["gh run view 3 ", jobs(3)],
+      ["gh run list --workflow deploy.yml", JSON.stringify(main)],
+      ...main.map((run): Routes[number] => [
+        `gh run view ${String(run.databaseId)} `,
+        mainJobs(run),
+      ]),
       ["--job 31 --log-failed", mainLog],
     ]);
   const failuresIn = (stdout: string) =>
@@ -628,6 +651,17 @@ describe("a failed verify run", () => {
     ]);
     const list = lines.find((line) => line.includes("run list")) ?? "";
     expect(list).toContain("--branch main --event push --status completed");
+  });
+
+  test("judges main by its verify job, not by a deploy that failed or a run that skipped verify", () => {
+    const { stdout } = redContext(overBudget("5.4"), [
+      mainRun(4, "success", "skipped"),
+      mainRun(3, "failure", "success"),
+    ]);
+
+    expect(failuresIn(stdout)).toEqual([
+      `- \`${budgetName}\`: not failing on main (${runs}/3)`,
+    ]);
   });
 
   test.each([

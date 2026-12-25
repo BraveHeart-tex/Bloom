@@ -88,7 +88,7 @@ as the pushed commit with `pnpm closeout:pr --commit <sha>` from `main`, never t
 PR with exactly one `Complete Bloom issue: #<n>` line and a nonempty `## Evidence` section completes issue `n`: closeout ticks its Acceptance criteria,
 posts one evidence comment naming the PR, the merged commit, the PR's exact-head `verify` run
 that `Merge check` accepted and the PR's Evidence links, closes it as completed and reads each
-write back. The Project's Item closed workflow sets Done. A PR with no line closes nothing; two
+write back. When that run is being rerun at the merge, closeout waits up to 40 minutes for it. The Project's Item closed workflow sets Done. A PR with no line closes nothing; two
 lines, a malformed line or a missing or empty Evidence section fail the run and close nothing.
 After a failed run, fix the cause and replay it from the Actions tab (`closeout`, Run workflow,
 the PR number) or with `gh workflow run closeout.yml -f pr=<pr>`. A replay finishes without a
@@ -103,9 +103,8 @@ pnpm issue:finish <n> --evidence <file> [--commit <sha>]
 
 `--existing-evidence` is for work with no commit, such as a design approval. `--evidence` takes
 an `evidence:post` template without `Commit` (see `pnpm evidence:post --help`) for a commit on
-`main` whose `verify` run is green, such as a merged PR whose closeout cannot run; the recipe
-adds the commit and its run. A newer merge cancels an older commit's in-progress run: rerun it
-with `gh run rerun <run>` first. Both paths tick the Acceptance criteria, post or reuse one
+`main` whose verify is green, such as a merged PR whose closeout cannot run; the recipe adds the
+commit and its `verify / Full verify` job, and ignores the deploy's result. Both paths tick the Acceptance criteria, post or reuse one
 evidence comment, close the issue as completed and read each write back, and a re-run after a
 partial failure finishes without a duplicate comment. An `--evidence` comment carries the same
 commit marker as closeout's, so the two never post twice for one merge. Closing keywords never close an issue

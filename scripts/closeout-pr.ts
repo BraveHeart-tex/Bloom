@@ -8,11 +8,20 @@ import {
   refuse,
 } from "./issue-finish.ts";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
+import { type Clock, systemClock } from "./lib/clock.ts";
 import { evidenceRange } from "./lib/evidence.ts";
 import { repo } from "./lib/project.ts";
 import { type Runner, systemRunner } from "./lib/runner.ts";
-import { exactHeadRun, verifyRunsPath, type VerifyRun } from "./merge-check.ts";
+import {
+  exactHeadRun,
+  POLL,
+  TIMEOUT,
+  verifyRunsPath,
+  type VerifyRun,
+} from "./merge-check.ts";
 import { declaredIssue } from "./pr-evidence.ts";
+
+const limit = `${String(TIMEOUT / 60_000)} minutes`;
 
 export const usage = `Usage: pnpm closeout:pr <pr>
        pnpm closeout:pr --commit <sha>
@@ -24,6 +33,9 @@ has exactly one \`Complete Bloom issue: #<n>\` line and a nonempty \`## Evidence
 issue n: it ticks the Acceptance criteria, posts one evidence entry naming the PR, the merged
 commit, the PR's exact-head verify run that Merge check accepted and the PR's Evidence links, and
 closes the issue as completed, reading each write back.
+
+While that verify run is queued or in progress, such as a rerun at the moment of the merge, it waits
+up to ${limit}.
 
 An unmerged PR, or one with no declaration, is skipped. Two declarations, a malformed one, a
 missing or empty Evidence section, no successful exact-head verify run, the pinned maintenance
@@ -45,6 +57,7 @@ interface PullRequest {
 
 interface Deps {
   runner: Runner;
+  clock: Clock;
   today: () => Date;
 }
 
@@ -68,7 +81,7 @@ function evidenceLinks(pr: PullRequest, lines: readonly string[]) {
   ];
 }
 
-function acceptedRun(runner: Runner, pr: PullRequest) {
+function latestRun(runner: Runner, pr: PullRequest) {
   const { sha, ref: branch } = pr.head;
   const { workflow_runs: runs } = JSON.parse(
     runner.text("gh", ["api", verifyRunsPath(repo, sha)]),
@@ -78,19 +91,35 @@ function acceptedRun(runner: Runner, pr: PullRequest) {
     branch,
     repository: pr.head.repo?.full_name ?? "",
   });
-  const name = `PR #${String(pr.number)}`;
   if (!run)
     throw new Error(
-      `${name} has no pull_request verify run for its head ${sha}.`,
-    );
-  if (run.status !== "completed" || run.conclusion !== "success")
-    throw new Error(
-      `${name}'s exact-head verify run concluded ${run.conclusion ?? run.status ?? "nothing"}: ${run.html_url}.`,
+      `PR #${String(pr.number)} has no pull_request verify run for its head ${sha}.`,
     );
   return run;
 }
 
-function closeout(ref: string, { runner, today }: Deps): Outcome {
+async function acceptedRun(
+  { runner, clock }: Pick<Deps, "runner" | "clock">,
+  pr: PullRequest,
+) {
+  const name = `PR #${String(pr.number)}'s exact-head verify run`;
+  const started = clock.now();
+  let run = latestRun(runner, pr);
+  while (run.status !== "completed") {
+    if (clock.now() - started >= TIMEOUT)
+      throw new Error(`${name} did not finish in ${limit}: ${run.html_url}.`);
+    await clock.sleep(POLL);
+    run = latestRun(runner, pr);
+  }
+  if (run.conclusion !== "success")
+    throw new Error(
+      `${name} concluded ${run.conclusion ?? "nothing"}: ${run.html_url}.`,
+    );
+  return run;
+}
+
+async function closeout(ref: string, deps: Deps): Promise<Outcome> {
+  const { runner, today } = deps;
   const pr = JSON.parse(
     runner.text("gh", ["api", `repos/${repo}/pulls/${ref}`]),
   ) as PullRequest;
@@ -104,7 +133,7 @@ function closeout(ref: string, { runner, today }: Deps): Outcome {
     return { status: 0, stdout: `Skipped: ${name} declares no Bloom issue.` };
   if ("defect" in declared) throw new Error(`${name}: ${declared.defect}`);
   const links = evidenceLinks(pr, lines);
-  const run = acceptedRun(runner, pr);
+  const run = await acceptedRun(deps, pr);
 
   const issue = readIssue(runner, String(declared.issue));
   const ticked = eligibleIssue(issue);
@@ -152,9 +181,9 @@ function closeout(ref: string, { runner, today }: Deps): Outcome {
   return { status: 0, stdout: JSON.stringify(result, null, 2) };
 }
 
-function mergedBy(sha: string, { runner, today }: Deps): Outcome {
+async function mergedBy(sha: string, deps: Deps): Promise<Outcome> {
   const prs = JSON.parse(
-    runner.text("gh", ["api", `repos/${repo}/commits/${sha}/pulls`]),
+    deps.runner.text("gh", ["api", `repos/${repo}/commits/${sha}/pulls`]),
   ) as {
     number: number;
     merged_at: string | null;
@@ -162,21 +191,21 @@ function mergedBy(sha: string, { runner, today }: Deps): Outcome {
   }[];
   const pr = prs.find((pr) => pr.merged_at && pr.merge_commit_sha === sha);
   if (!pr) return { status: 0, stdout: `Skipped: no PR merged as ${sha}.` };
-  return closeout(String(pr.number), { runner, today });
+  return closeout(String(pr.number), deps);
 }
 
-export function closeoutPr(args: string[], deps: Deps): Outcome {
+export async function closeoutPr(args: string[], deps: Deps): Promise<Outcome> {
   try {
     if (args[0] === "--commit") {
       const [, sha, ...extra] = args;
       if (sha === undefined || extra.length || !/^[0-9a-f]{40}$/.test(sha))
         throw new Error(usage);
-      return mergedBy(sha, deps);
+      return await mergedBy(sha, deps);
     }
     const [ref, ...extra] = args;
     if (ref === undefined || extra.length || !/^[1-9]\d*$/.test(ref))
       throw new Error(usage);
-    return closeout(ref, deps);
+    return await closeout(ref, deps);
   } catch (error) {
     return failed(error);
   }
@@ -184,6 +213,10 @@ export function closeoutPr(args: string[], deps: Deps): Outcome {
 
 if (import.meta.main) {
   await runCli(usage, (args) =>
-    closeoutPr(args, { runner: systemRunner, today: () => new Date() }),
+    closeoutPr(args, {
+      runner: systemRunner,
+      clock: systemClock,
+      today: () => new Date(),
+    }),
   );
 }

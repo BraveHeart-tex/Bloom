@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { closeoutPr } from "./closeout-pr.ts";
+import { TIMEOUT } from "./merge-check.ts";
 import { fakeRunner } from "./test-support/fake-runner.ts";
 
 const merged = "0123456789abcdef0123456789abcdef01234567";
@@ -47,7 +48,7 @@ function github(
     stateReason?: string | null;
     issueBody?: string;
     comments?: Comment[];
-    runs?: object[];
+    runs?: object[] | (() => object[]);
     commitPulls?: object[];
     fail?: string;
   } = {},
@@ -108,7 +109,10 @@ function github(
     ],
     [
       "gh api repos/BraveHeart-tex/Bloom/actions/workflows/verify.yml/runs",
-      JSON.stringify({ workflow_runs: runs }),
+      () =>
+        JSON.stringify({
+          workflow_runs: typeof runs === "function" ? runs() : runs,
+        }),
     ],
     ["gh issue view", () => JSON.stringify(issue)],
     [
@@ -141,16 +145,30 @@ function github(
   return { ...fake, issue, verifyRun };
 }
 
-const run = (fake: ReturnType<typeof github>, args = ["101"]) =>
-  closeoutPr(args, { runner: fake.runner, today: () => today });
+function fakeClock() {
+  let now = 0;
+  return {
+    now: () => now,
+    sleep: (ms: number) => {
+      now += ms;
+      return Promise.resolve();
+    },
+  };
+}
+
+const run = (
+  fake: ReturnType<typeof github>,
+  args = ["101"],
+  clock = fakeClock(),
+) => closeoutPr(args, { runner: fake.runner, clock, today: () => today });
 
 const writes = (fake: ReturnType<typeof github>) =>
   fake.calls.filter((call) => /^gh issue (edit|comment|close)/.test(call.line));
 
-test("ticks the criteria, posts one entry naming the merged commit and exact-head verify run, and closes the issue", () => {
+test("ticks the criteria, posts one entry naming the merged commit and exact-head verify run, and closes the issue", async () => {
   const fake = github();
 
-  const outcome = run(fake);
+  const outcome = await run(fake);
 
   expect(outcome.status).toBe(0);
   expect(JSON.parse(outcome.stdout ?? "")).toEqual({
@@ -195,10 +213,10 @@ test.each([
   ["no declaration", { body: "Housekeeping.\n\n## Evidence\n\nnone" }],
   ["an unmerged PR", { merged: false }],
   ["a PR merged into another branch", { base: "release" }],
-])("skips %s and writes nothing", (_, overrides) => {
+])("skips %s and writes nothing", async (_, overrides) => {
   const fake = github(overrides);
 
-  const outcome = run(fake);
+  const outcome = await run(fake);
 
   expect(outcome.status).toBe(0);
   expect(outcome.stdout).toMatch(/^Skipped: PR #101 /);
@@ -280,29 +298,83 @@ test.each([
     { state: "CLOSED", stateReason: "NOT_PLANNED" },
     `Not finishing: #76 is closed without the closeout of ${merged}.`,
   ],
-])("fails on %s and closes nothing", (_, overrides, message) => {
+])("fails on %s and closes nothing", async (_, overrides, message) => {
   const fake = github(overrides);
 
-  const outcome = run(fake);
+  const outcome = await run(fake);
 
   expect(outcome).toEqual({ status: 1, stderr: message });
   expect(writes(fake)).toEqual([]);
 });
 
-test("refuses a PR number that is not a positive integer", () => {
+const rerunning = {
+  id: 9001,
+  head_sha: head,
+  head_branch: "ci/issue-76-closeout",
+  head_repository: { full_name: "BraveHeart-tex/Bloom" },
+  event: "pull_request",
+  status: "in_progress",
+  conclusion: null as string | null,
+  html_url: runUrl,
+};
+const finished = (conclusion: string) => ({
+  ...rerunning,
+  status: "completed",
+  conclusion,
+});
+
+test("waits for a verify run being rerun at the merge, then closes the issue", async () => {
+  const replies = [[rerunning], [rerunning], [finished("success")]];
+  const fake = github({ runs: () => replies.shift() ?? [] });
+
+  const outcome = await run(fake);
+
+  expect(outcome.status).toBe(0);
+  expect(replies).toEqual([]);
+  expect(fake.issue.state).toBe("CLOSED");
+});
+
+test("fails without closing when the awaited verify run fails", async () => {
+  const replies = [[rerunning], [finished("failure")]];
+  const fake = github({ runs: () => replies.shift() ?? [] });
+
+  const outcome = await run(fake);
+
+  expect(outcome).toEqual({
+    status: 1,
+    stderr: `PR #101's exact-head verify run concluded failure: ${runUrl}.`,
+  });
+  expect(writes(fake)).toEqual([]);
+});
+
+test("stops waiting at the limit and closes nothing", async () => {
+  const clock = fakeClock();
+  const fake = github({ runs: [rerunning] });
+
+  const outcome = await run(fake, ["101"], clock);
+
+  expect(outcome).toEqual({
+    status: 1,
+    stderr: `PR #101's exact-head verify run did not finish in 40 minutes: ${runUrl}.`,
+  });
+  expect(clock.now()).toBe(TIMEOUT);
+  expect(writes(fake)).toEqual([]);
+});
+
+test("refuses a PR number that is not a positive integer", async () => {
   const fake = github();
 
-  const outcome = run(fake, ["101; rm -rf /"]);
+  const outcome = await run(fake, ["101; rm -rf /"]);
 
   expect(outcome.status).toBe(1);
   expect(outcome.stderr).toContain("Usage: pnpm closeout:pr <pr>");
   expect(fake.calls).toEqual([]);
 });
 
-test("--commit closes out the PR that merged as that commit", () => {
+test("--commit closes out the PR that merged as that commit", async () => {
   const fake = github();
 
-  const outcome = run(fake, ["--commit", merged]);
+  const outcome = await run(fake, ["--commit", merged]);
 
   expect(outcome.status).toBe(0);
   expect(JSON.parse(outcome.stdout ?? "")).toMatchObject({
@@ -313,7 +385,7 @@ test("--commit closes out the PR that merged as that commit", () => {
   expect(fake.issue.state).toBe("CLOSED");
 });
 
-test("--commit skips a commit that no PR merged and writes nothing", () => {
+test("--commit skips a commit that no PR merged and writes nothing", async () => {
   const fake = github({
     commitPulls: [
       { number: 101, merged_at: null, merge_commit_sha: merged },
@@ -321,7 +393,7 @@ test("--commit skips a commit that no PR merged and writes nothing", () => {
     ],
   });
 
-  const outcome = run(fake, ["--commit", merged]);
+  const outcome = await run(fake, ["--commit", merged]);
 
   expect(outcome).toMatchObject({
     status: 0,
@@ -332,7 +404,7 @@ test("--commit skips a commit that no PR merged and writes nothing", () => {
   ]);
 });
 
-test("--commit refuses anything but a full commit SHA", () => {
+test("--commit refuses anything but a full commit SHA", async () => {
   const fake = github();
 
   for (const args of [
@@ -340,17 +412,17 @@ test("--commit refuses anything but a full commit SHA", () => {
     ["--commit", "abc123"],
     ["--commit", merged, "x"],
   ]) {
-    const outcome = run(fake, args);
+    const outcome = await run(fake, args);
     expect(outcome.status).toBe(1);
     expect(outcome.stderr).toContain("pnpm closeout:pr --commit <sha>");
   }
   expect(fake.calls).toEqual([]);
 });
 
-test("a replay after a failed close adds no duplicate comment, then closes", () => {
+test("a replay after a failed close adds no duplicate comment, then closes", async () => {
   const fake = github({ fail: "close" });
 
-  const first = run(fake);
+  const first = await run(fake);
 
   expect(first).toEqual({
     status: 1,
@@ -365,7 +437,7 @@ test("a replay after a failed close adds no duplicate comment, then closes", () 
     issueBody: fake.issue.body,
     comments: fake.issue.comments,
   });
-  const second = run(replay);
+  const second = await run(replay);
 
   expect(second.status).toBe(0);
   expect(replay.issue.comments).toHaveLength(1);
@@ -373,9 +445,9 @@ test("a replay after a failed close adds no duplicate comment, then closes", () 
   expect(replay.issue.state).toBe("CLOSED");
 });
 
-test("a rerun after a completed closeout writes nothing and reports the same state", () => {
+test("a rerun after a completed closeout writes nothing and reports the same state", async () => {
   const fake = github();
-  run(fake);
+  await run(fake);
   const rerun = github({
     issueBody: fake.issue.body,
     comments: fake.issue.comments,
@@ -383,7 +455,7 @@ test("a rerun after a completed closeout writes nothing and reports the same sta
     stateReason: "COMPLETED",
   });
 
-  const outcome = run(rerun);
+  const outcome = await run(rerun);
 
   expect(outcome.status).toBe(0);
   expect(JSON.parse(outcome.stdout ?? "")).toMatchObject({
