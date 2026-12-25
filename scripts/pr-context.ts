@@ -4,6 +4,7 @@ import {
   declaredEntries,
 } from "./commit-check.ts";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
+import { failedVerifySection, type VerifyCheck } from "./lib/failed-verify.ts";
 import {
   type ChangedFile,
   fileKind,
@@ -26,6 +27,10 @@ guardrail list (docs/agents/verification.md, under Guardrail changes), by whethe
 description's \`Guardrail changes:\` list names it, and \`high-risk\` when its path is one a review
 stops on. \`unlisted\` is a marked path GitHub does not list, such as a rename's old path.
 
+When the PR's latest \`verify\` run failed, it also prints the failing step, the end of its log and
+each failure the log names: a test, or the check when it names no test. Each is marked by whether
+the latest \`verify\` push run on main that was not cancelled fails the same way.
+
 --diff prints the diff alone, limited to the named files or folders if any, without excluded
 files, which are named instead. TypeScript, JavaScript and CSS files are printed without lines
 where only the amount of whitespace changed, and named if nothing else did. A path that matches
@@ -35,11 +40,9 @@ apps/api/worker-configuration.d.ts.
 Both fetch the PR's head and base commits from origin, so \`git show <head>:<path>\` works; no
 branch or file in the working tree changes.`;
 
-interface Check {
+interface Check extends VerifyCheck {
   name?: string;
   context?: string;
-  conclusion?: string | null;
-  status?: string;
   state?: string;
   startedAt?: string;
 }
@@ -244,6 +247,7 @@ export function prContext(selector: string, runner: Runner): Outcome {
       `# PR #${String(pr.number)}: ${pr.title}`,
       `${pr.state} ${pr.url}\nHead commit: ${pr.headRefOid}`,
       `## Checks\n${latestChecks(pr.statusCheckRollup) || "none"}`,
+      ...failedVerifySection(pr.statusCheckRollup, runner),
       `## Files\n${filesSection(pr, range, runner).join("\n")}`,
       issue && linked
         ? `## Issue #${linked} (${issue.state}): ${issue.title}\n\n${issue.body.trim()}`

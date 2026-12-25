@@ -6,9 +6,10 @@ disable-model-invocation: true
 
 Review the PR the user passed (a URL or `#n`); none given: ask.
 
-1. **Summary.** Read `pnpm -s pr:context <n>`: checks, each file's kind, +/- and marks
-   (`guardrail: declared`, `guardrail: undeclared`, `high-risk`), the net source lines, the
-   linked issue and the description.
+1. **Summary.** Read `pnpm -s pr:context <n>`: checks, why a failed `verify` run is red
+   ([judging CI](#judging-ci)), each file's kind, +/- and marks (`guardrail: declared`,
+   `guardrail: undeclared`, `high-risk`), the net source lines, the linked issue and the
+   description.
 2. **Diff, one area at a time.** Group the summary's files into areas, such as a workspace, a
    folder or a source file with its test, and read each with
    `pnpm -s pr:context <n> --diff <path...>`, which removes and names excluded files, and code
@@ -77,6 +78,26 @@ Name the method for each criterion in the report:
 - **`not checked`**: neither was done, or the proof is an observation no test makes. Say why under
   `Not checked:`.
 
+## Judging CI
+
+This applies to a pending or red `verify` run, whatever the hard exclusions skip. Judge each
+failure under `## Failed verify run` on its own:
+
+| CI                                     | Review                                                                                                      |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Pending                                | Read the checks again before printing the verdict. Still pending: `CI: pending`, named under `Not checked:` |
+| Red, failure also on `main`            | `WARN`, proposed as `file issue`                                                                            |
+| Red, failure caused by the PR          | `BLOCKER`                                                                                                   |
+| Red, neither, such as a runner failure | Named under `Not checked:`                                                                                  |
+
+- `also failing on main` for a whole check, such as `eslint`, is the same failure only when both
+  logs show the same error. A different error in the PR's log is judged on its own.
+- `not failing on main` alone does not prove the PR caused it: a time limit or a race can fail on
+  any run. Trace the failure to the diff first. When nothing in the diff explains it, it is
+  neither.
+- For `Cause unknown` or `unknown on main`, judge by the log lines and the diff. Never call it
+  the same cause as `main`.
+
 ## Output Contract
 
 At most 5 findings, numbered, zero style nits, severity `BLOCKER` or `WARN` only. Any `BLOCKER`
@@ -95,7 +116,8 @@ Not checked: <what the review did not verify>
 Next: 1 -> fix here. Reply "fix", "file" or "merge as is".
 ```
 
-- **Verdict:** `APPROVE`, `REQUEST_CHANGES` or `SPLIT_PR`, with the head commit reviewed.
+- **Verdict:** `APPROVE`, `REQUEST_CHANGES` or `SPLIT_PR`, with the head commit reviewed, and
+  `CI: green`, `CI: pending` or `CI: red`.
 - **Proof:** one line per acceptance criterion of the linked issue.
 - **Stops:** the net source lines, then each marked file with the criterion that needs it or
   `needed by no criterion`, and for a guardrail whether it is declared.
