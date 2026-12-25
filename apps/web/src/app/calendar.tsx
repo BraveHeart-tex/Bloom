@@ -1,0 +1,139 @@
+import { calendarMonth } from "@bloom/domain";
+import type { CalendarDate, Period } from "@bloom/domain";
+import { cn } from "cn";
+import { useState } from "react";
+import type { AccountSession } from "../local";
+import { FailureMessage } from "./access-screens.tsx";
+import { useToday } from "./dates.ts";
+import {
+  Band,
+  dayText,
+  Disc,
+  MonthName,
+  MonthTurns,
+  recordedDays,
+  WeekdayLetters,
+} from "./month.tsx";
+import { useProjection } from "./use-projection.ts";
+
+export function Calendar({ account }: { readonly account: AccountSession }) {
+  const today = useToday(account);
+  const history = useProjection(account.observePeriods);
+  switch (history.kind) {
+    case "loading":
+    case "fenced":
+      return null;
+    case "storage-failed":
+      return <FailureMessage failure="storage-failed" />;
+    case "read":
+      return <PeriodCalendar today={today} periods={history.value.periods} />;
+  }
+}
+
+interface PeriodCalendarProps {
+  readonly today: CalendarDate;
+  readonly periods: readonly Period[];
+}
+
+function PeriodCalendar({ today, periods }: PeriodCalendarProps) {
+  const [shown, setShown] = useState(today);
+  return (
+    <>
+      <div className="-mr-2 -mb-1 flex h-14 items-center gap-2.5 self-stretch">
+        <h1
+          id="calendar-month"
+          className="flex-1"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <MonthName shown={shown} yearClassName="font-extrabold" />
+        </h1>
+        <MonthTurns
+          shown={shown}
+          onTurn={setShown}
+          className="bg-card text-card-foreground shadow-control"
+        />
+      </div>
+      <div className="-mx-2.5 flex flex-col gap-2 self-stretch rounded-3xl bg-card px-2.5 pt-3.5 pb-2 text-card-foreground shadow-card">
+        <WeekdayLetters />
+        <MonthDays shown={shown} today={today} periods={periods} />
+      </div>
+      <Key />
+    </>
+  );
+}
+
+function MonthDays({
+  shown,
+  today,
+  periods,
+}: PeriodCalendarProps & { readonly shown: CalendarDate }) {
+  const { days, blanks } = calendarMonth(shown);
+  const recorded = recordedDays(days, periods);
+  return (
+    <ol
+      className="grid grid-cols-7 gap-y-5.25 pb-4.75"
+      aria-labelledby="calendar-month"
+    >
+      {days.map((date, index) => {
+        const isToday = date === today;
+        const isRecorded = recorded[index] === true;
+        return (
+          <li
+            key={date}
+            className={cn(
+              "relative flex h-11 items-center justify-center text-lg font-extrabold",
+              (isRecorded || isToday) && "font-black text-primary-foreground",
+            )}
+            style={index === 0 ? { gridColumnStart: blanks + 1 } : undefined}
+          >
+            <Band
+              days={recorded}
+              index={index}
+              column={(blanks + index) % 7}
+              className="inset-y-0 bg-primary"
+            />
+            {isToday && <Disc className="top-1 size-9 bg-foreground" />}
+            <span aria-hidden="true" className="relative">
+              {index + 1}
+            </span>
+            <span className="sr-only">
+              {dayText(date, isToday, isRecorded)}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+const markers = [
+  { name: "Period", className: "w-7.5 bg-primary" },
+  { name: "Today", className: "w-5 bg-foreground" },
+];
+
+function Key() {
+  return (
+    <section
+      className="-mx-2.5 self-stretch rounded-2xl bg-card px-4.5 py-4 text-card-foreground shadow-card"
+      aria-labelledby="calendar-key"
+    >
+      <h2 id="calendar-key" className="mb-3 text-md font-black">
+        Key
+      </h2>
+      <ul className="grid grid-cols-2 gap-x-2.5 gap-y-3">
+        {markers.map(({ name, className }) => (
+          <li
+            key={name}
+            className="flex items-center gap-2.5 text-sm font-bold"
+          >
+            <span aria-hidden="true" className="flex w-7.5 justify-center">
+              <span className={cn("h-5 rounded-full", className)} />
+            </span>
+            {name}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

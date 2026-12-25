@@ -9,7 +9,8 @@ import {
   SignIn,
 } from "./access-screens.tsx";
 import type { AccessState, OpenedProps } from "./access-state.ts";
-import { Calendar, Insights, Log } from "./placeholders.tsx";
+import { Calendar } from "./calendar.tsx";
+import { Insights, Log } from "./placeholders.tsx";
 import { Settings } from "./settings.tsx";
 import { Shell } from "./shell.tsx";
 import { Today } from "./today.tsx";
@@ -49,7 +50,10 @@ function ShellRoutes({ access, view }: OpenedProps) {
             element={<Today account={view.account} />}
           />
           <Route path={webRoutes.log} element={<Log />} />
-          <Route path={webRoutes.calendar} element={<Calendar />} />
+          <Route
+            path={webRoutes.calendar}
+            element={<Calendar account={view.account} />}
+          />
           <Route path={webRoutes.insights} element={<Insights />} />
         </Route>
         <Route

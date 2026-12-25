@@ -3,31 +3,20 @@ import { localClock } from "@bloom/domain/test-support/calendar-dates";
 import { screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { expect, onTestFinished, test } from "vitest";
-import type { AccountSession } from "../local";
 import { quotaExceeded } from "../local/test-support/account-stores";
 import {
   commitForTest,
+  type PeriodDates,
   openTestAccount,
+  recordPeriodForTest,
 } from "../local/test-support/fake-indexeddb";
 import { renderComponent } from "../test-support/render-component.ts";
 import { Today } from "./today.tsx";
 
-type Dates = readonly [start: string, end?: string];
-
-async function record(account: AccountSession, [start, end]: Dates) {
-  const recorded = await account.recordPeriodStart({ start });
-  if (recorded.kind !== "committed") throw new Error(recorded.kind);
-  const { id, revision } = recorded.value;
-  if (end !== undefined)
-    await commitForTest(
-      account.setPeriodEnd({ id, expectedRevision: revision, end }),
-    );
-}
-
 async function renderToday({
   today = "2026-12-19",
   periods = [],
-}: { today?: string; periods?: readonly Dates[] } = {}) {
+}: { today?: string; periods?: readonly PeriodDates[] } = {}) {
   const device = { clock: localClock(today, "12:00", "UTC"), failing: false };
   const { account, close } = await openTestAccount({
     clock: {
@@ -41,7 +30,7 @@ async function renderToday({
     },
   });
   onTestFinished(close);
-  for (const period of periods) await record(account, period);
+  for (const period of periods) await recordPeriodForTest(account, period);
   const rendered = renderComponent(
     <MemoryRouter>
       <main>
@@ -67,7 +56,7 @@ const sheet = () => screen.queryByRole("dialog");
 const chosenDay = () =>
   screen.getByRole("button", { pressed: true }).getAttribute("aria-label");
 
-const november: Dates = ["2026-11-20", "2026-11-24"];
+const november: PeriodDates = ["2026-11-20", "2026-11-24"];
 
 test("with no history, Today offers Record period and Calendar, and asks nothing else", async () => {
   const { expectAccessible } = await renderToday();
@@ -143,7 +132,7 @@ test("Cancel saves nothing, and the sheet opens on today again", async () => {
 
 test.each<{
   refused: string;
-  periods: readonly Dates[];
+  periods: readonly PeriodDates[];
   open: string;
   taps: readonly string[];
   title: string;
@@ -346,7 +335,7 @@ test.each<{
       periods: [[start]],
     });
     await tap("Add last day");
-    for (const later of elsewhere) await record(account, [later]);
+    for (const later of elsewhere) await recordPeriodForTest(account, [later]);
     const before = await starts();
     await tap(day);
     await tap("Save last day");
