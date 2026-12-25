@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
 import type { Plugin } from "vitest/config";
 import type { Reporter, TestModule } from "vitest/node";
@@ -114,14 +115,13 @@ interface TimedBrowserTest {
   duration: number;
 }
 
-const browserLimits = { test: 5_000, run: 30_000 };
+export const browserLimits = { test: 5_000, run: 30_000 };
 
 export function judgeBrowserTimings(
   tests: readonly TimedBrowserTest[],
   limits: { test: number; run: number },
-  { overloaded = false }: { overloaded?: boolean } = {},
 ) {
-  const slow = tests
+  const warnings = tests
     .filter(({ duration }) => duration > limits.test)
     .map(
       ({ name, duration }) =>
@@ -131,13 +131,14 @@ export function judgeBrowserTimings(
     Math.max(...tests.map(({ start, duration }) => start + duration)) -
     Math.min(...tests.map(({ start }) => start));
   if (wall > limits.run)
-    slow.push(
+    warnings.push(
       `the browser tests took ${seconds(wall)} of wall time, over the run limit of ${seconds(limits.run)}`,
     );
-  return overloaded
-    ? { failures: [], warnings: slow }
-    : { failures: slow, warnings: [] };
+  return warnings;
 }
+
+const annotation = (text: string) =>
+  `::warning::${text.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A")}`;
 
 export default class BrowserBudgetReporter {
   private readonly tests: TimedBrowserTest[] = [];
@@ -153,12 +154,15 @@ export default class BrowserBudgetReporter {
     });
   }
 
-  onEnd(): { status: "failed" } | undefined {
-    const failed = reportTimings(
-      judgeBrowserTimings(this.tests, browserLimits, {
-        overloaded: machineOverloaded(),
-      }),
-    );
-    return failed ? { status: "failed" } : undefined;
+  onEnd() {
+    const { CI, BROWSER_TIMINGS_FILE } = process.env;
+    for (const warning of judgeBrowserTimings(this.tests, browserLimits))
+      console.warn(
+        CI
+          ? annotation(`Test budget: ${warning}`)
+          : `Test budget warning: ${warning}`,
+      );
+    if (BROWSER_TIMINGS_FILE)
+      writeFileSync(BROWSER_TIMINGS_FILE, JSON.stringify(this.tests));
   }
 }

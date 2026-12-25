@@ -1,0 +1,36 @@
+name: browser-median
+
+# Judges browser test time by the median of five runs, because one timing on a shared runner
+# measures the runner as much as the test; see docs/agents/testing.md. Kept out of `pnpm verify`,
+# which only warns.
+on:
+  schedule:
+    - cron: "47 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-median-${{ github.ref }}
+
+jobs:
+  browser-median:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      # Without verify.yml's retry for a slow package mirror: that would only fail this run,
+      # which blocks no pull request and can be started again by hand.
+      - name: Install WebKit's system packages
+        timeout-minutes: 8
+        run: pnpm --filter @bloom/web exec playwright install-deps webkit
+      - run: pnpm test:browser:median

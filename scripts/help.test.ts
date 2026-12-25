@@ -27,6 +27,7 @@ const recipes = {
   "verify-mode.ts": "pnpm verify:mode",
   "deploy-guard.ts": "pnpm deploy:guard",
   "commit-check.ts": "pnpm commit:check",
+  "browser-median.ts": "pnpm test:browser:median",
   "bundle-check.ts": "pnpm bundle:check",
   "artifact-check.ts": "pnpm artifact:check",
   "outbound-check.ts": "pnpm outbound:check",
