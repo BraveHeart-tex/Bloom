@@ -11,7 +11,7 @@ const signIn: Frame = {
   session: "signed-out",
   connection: "online",
   url: "/",
-  data: { periods: [] },
+  data: { periods: [], failsSave: false },
   steps: [],
 };
 
@@ -157,7 +157,11 @@ for (const [name, state, title] of states)
 test("the Data decides the recorded periods and the date", async ({
   browser,
 }) => {
-  const data = { periods: [{ start: "2026-12-19" }], today: "2026-12-22" };
+  const data = {
+    periods: [{ start: "2026-12-19" }],
+    today: "2026-12-22",
+    failsSave: false,
+  };
   const seen = await showApp(
     app(browser),
     { ...signIn, account: "open", data },
@@ -171,6 +175,24 @@ test("the Data decides the recorded periods and the date", async ({
     "Your period started December 19",
     "Tuesday, December 22",
   ]);
+});
+
+test("the Data can make every save fail", async ({ browser }) => {
+  const refusal = await showApp(
+    app(browser),
+    {
+      ...signIn,
+      account: "open",
+      data: { periods: [], today: "2026-12-19", failsSave: true },
+      steps: ["Record period", "Save period"].map((name) => ({
+        kind: "tap",
+        name,
+      })),
+    },
+    (page) => page.getByRole("alert").textContent(),
+  );
+
+  expect(refusal).toBe("!Not savedDecember 19 is still chosen. Try again.");
 });
 
 test("a -safari frame shows the app between Safari's bars, without insets", async ({

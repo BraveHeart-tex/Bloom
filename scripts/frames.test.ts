@@ -66,7 +66,7 @@ test("reads each row's state, its Action steps and its approved frame", () => {
       session: "signed-out",
       connection: "online",
       url: "/",
-      data: { periods: [] },
+      data: { periods: [], failsSave: false },
       steps: [
         { kind: "go offline" },
         { kind: "tap", name: "Continue with Google" },
@@ -146,18 +146,20 @@ test.each([
     {
       periods: [{ start: "2026-12-19" }],
       today: "2026-12-22",
+      failsSave: false,
     },
   ],
   [
-    "one period November 28 to December 2, 2026; today is December 19, 2026",
+    "one period November 28 to December 2, 2026; today is December 19, 2026; the save fails",
     {
       periods: [{ start: "2026-11-28", end: "2026-12-02" }],
       today: "2026-12-19",
+      failsSave: true,
     },
   ],
   [
     "one period November 20 to 24, 2026",
-    { periods: [{ start: "2026-11-20", end: "2026-11-24" }] },
+    { periods: [{ start: "2026-11-20", end: "2026-11-24" }], failsSave: false },
   ],
 ])("reads the Data %j", (data, expected) => {
   expect(read([{ ...setup, Data: data }]).frames()).toMatchObject([

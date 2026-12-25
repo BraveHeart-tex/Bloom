@@ -69,6 +69,22 @@ export function BackIcon() {
   );
 }
 
+export function PlusIcon() {
+  return (
+    <Icon className="size-5" strokeWidth="2.6">
+      <path d="M12 5v14M5 12h14" />
+    </Icon>
+  );
+}
+
+export function CheckIcon() {
+  return (
+    <Icon className="size-2.75" strokeWidth="4">
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </Icon>
+  );
+}
+
 export function CloseIcon() {
   return (
     <Icon className="size-5" strokeWidth="2.6">

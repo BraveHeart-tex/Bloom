@@ -16,6 +16,7 @@ import {
   linkClassName,
   mainClassName,
   pageClassName,
+  sheetClassName,
 } from "./class-names.ts";
 import { SignInAlert } from "./sign-in-alert.tsx";
 
@@ -94,7 +95,7 @@ export function Settings({ access, view }: OpenedProps) {
       <dialog
         ref={question}
         tabIndex={-1}
-        className="top-auto bottom-0 max-h-dvh w-full max-w-none flex-col gap-5 overflow-y-auto overscroll-contain rounded-t-4xl bg-card px-6 pt-2.5 pb-[max(1.25rem,var(--inset-bottom))] text-card-foreground outline-none backdrop:bg-foreground/34 open:flex"
+        className={sheetClassName}
         aria-labelledby="sign-out-title"
         aria-describedby="sign-out-detail"
         onClose={() => signOutRow.current?.focus()}

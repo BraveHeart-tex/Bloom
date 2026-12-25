@@ -55,6 +55,25 @@ export function addDays(date: CalendarDate, days: number): CalendarDate {
   return fromPlainDate(toPlainDate(date).add({ days }));
 }
 
+export function addMonths(date: CalendarDate, months: number): CalendarDate {
+  return fromPlainDate(toPlainDate(date).add({ months }));
+}
+
+interface CalendarMonth {
+  readonly days: readonly CalendarDate[];
+  readonly blanks: number;
+}
+
+export function calendarMonth(date: CalendarDate): CalendarMonth {
+  const first = toPlainDate(date).with({ day: 1 });
+  return {
+    days: Array.from({ length: first.daysInMonth }, (_, index) =>
+      fromPlainDate(first.with({ day: index + 1 })),
+    ),
+    blanks: first.dayOfWeek - 1,
+  };
+}
+
 export function formatCalendarDate(
   date: CalendarDate,
   parts: Intl.DateTimeFormatOptions,
