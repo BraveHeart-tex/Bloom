@@ -75,7 +75,7 @@ export function DayDetail({
           <h3 id="day-detail-period" className="text-2xl font-black">
             Period
           </h3>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.25">
             <p className="text-md font-bold text-muted-foreground">
               {period ? recordedDates(period) : "None recorded"}
             </p>
@@ -83,7 +83,7 @@ export function DayDetail({
               <Button
                 variant="link"
                 size="compact"
-                className="min-w-11 justify-end px-0 font-black underline"
+                className="-mr-3.5 font-black underline"
                 onClick={({ currentTarget }) => {
                   open({ kind: "edit", period }, currentTarget);
                 }}
@@ -142,7 +142,7 @@ export function DayDetail({
               <Button
                 variant="link"
                 size="compact"
-                className="-my-1.75 px-0 font-black text-destructive underline"
+                className="-my-1.75 -mr-3.5 font-black text-destructive underline"
                 onClick={() => {
                   flushSync(() => {
                     setSheet({ kind: "delete", period: sheet.period });

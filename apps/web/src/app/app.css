@@ -17,14 +17,18 @@
   --card-muted: #fff5f7;
   --primary: #c92f60;
   --primary-hover: #a11e4c;
+  --primary-pressed: #8f1a43;
   --primary-foreground: #ffffff;
   --secondary: #ffdce7;
+  --secondary-pressed: #ffcbdb;
   --secondary-foreground: #a11e4c;
   --accent: #ffdce7;
+  --accent-pressed: #ffcbdb;
   --accent-foreground: #a11e4c;
   --muted: #f1e6ea;
   --muted-foreground: #6d5560;
   --destructive: #b3261e;
+  --destructive-pressed: #8c1d18;
   --destructive-foreground: #ffffff;
   --border: #f3dce3;
   --ring: #a11e4c;
@@ -41,6 +45,7 @@
   --past-estimate: #786470;
   --switch-off: #9a8690;
   --google: #ffffff;
+  --google-pressed: #ebebeb;
   --google-foreground: #1f1f1f;
   --google-border: #747775;
 
@@ -68,14 +73,18 @@
   --color-card-muted: var(--card-muted);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
+  --color-primary-pressed: var(--primary-pressed);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
+  --color-secondary-pressed: var(--secondary-pressed);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-accent: var(--accent);
+  --color-accent-pressed: var(--accent-pressed);
   --color-accent-foreground: var(--accent-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-pressed: var(--destructive-pressed);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-ring: var(--ring);
@@ -92,6 +101,7 @@
   --color-past-estimate: var(--past-estimate);
   --color-switch-off: var(--switch-off);
   --color-google: var(--google);
+  --color-google-pressed: var(--google-pressed);
   --color-google-foreground: var(--google-foreground);
   --color-google-border: var(--google-border);
 
@@ -135,6 +145,11 @@
     0 10px 30px rgb(120 40 70 / 0.16), 0 1px 3px rgb(120 40 70 / 0.08);
 }
 
+@theme static {
+  --ease-squish: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-bounce: cubic-bezier(0.34, 2.2, 0.64, 1);
+}
+
 @layer base {
   html {
     @apply bg-background font-semibold text-foreground antialiased;
@@ -163,7 +178,7 @@
 
 ::view-transition-group(tab-pill) {
   animation-duration: 250ms;
-  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-timing-function: var(--ease-squish);
 }
 
 ::view-transition-old(tab-pill) {
