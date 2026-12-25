@@ -4,22 +4,30 @@ description: Review one Bloom pull request for scope, boundaries, regressions an
 disable-model-invocation: true
 ---
 
-Review the PR the user passed (a URL or `#n`); none given: ask.
+Review the PR the user passed (a URL or `#n`). None given: list the open PRs whose head commit has
+no `Reviewed` status with the command below. Review the PR when there is only one; otherwise print
+the list and ask which.
 
-1. **Summary.** Read `pnpm -s pr:context <n>`: checks, why a failed `verify` run is red
-   ([judging CI](#judging-ci)), each file's kind, +/- and marks (`guardrail: declared`,
-   `guardrail: undeclared`, `high-risk`), the net source lines, the linked issue and the
-   description.
+```bash
+scripts/gh.sh pr list --state open --limit 100 --json number,title,url,isDraft,headRefName,headRefOid,statusCheckRollup --jq '.[] | select(.headRefName | startswith("mergify/") | not) | select(any(.statusCheckRollup[]; .context == "Reviewed" and .state == "SUCCESS") | not) | "- [#\(.number) \(.title)](\(.url)) at \(.headRefOid[0:7])\(if .isDraft then ", draft" else "" end)"'
+```
+
+1. **Summary.** Read `pnpm -s pr:context <n>`: the linked title, the head commit and the form of its
+   file links, checks, why a failed `verify` run is red ([judging CI](#judging-ci)), each file's
+   kind, +/- and marks (`guardrail: declared`, `guardrail: undeclared`, `high-risk`), the net source
+   lines, the linked issue and the description.
 2. **Diff, one area at a time.** Group the summary's files into areas, such as a workspace, a
    folder or a source file with its test, and read each with
    `pnpm -s pr:context <n> --diff <path...>`, which removes and names excluded files, and code
-   files where only the amount of whitespace changed. Continue until every file not marked
-   `excluded` is read. Read the enclosing function of any hunk whose correctness depends on it,
-   and any unchanged file, at the summary's `Head commit`, never in the checkout, which may be
-   behind: `git show <head>:<path>` to read, `git grep <pattern> <head>` to search. Both
-   commands have fetched that commit.
-3. **Report.** Print the review in chat in the [output contract](#output-contract), then act on
-   the [reply](#replies-to-next). Never comment on, approve or merge the PR.
+   files where only the amount of whitespace changed. When its last line is a
+   `Rest of the output:` command, run that too. Continue until every file not marked `excluded` is
+   read to its end. Read the enclosing function of any hunk whose correctness depends on it, and any
+   unchanged file, at the PR's head commit, never in the checkout, which may be behind:
+   `pnpm -s pr:context <n> --show <path>[:from-to]` to read the lines you need,
+   `git grep <pattern> <head>` to search. Give each `pr:context` command its own tool call: one
+   output fits the size the shell prints, two together are saved to a file.
+3. **Report.** Print the [report](#report) in chat, then act on the [reply](#replies). The review
+   itself writes nothing to GitHub.
 
 ## Hard Exclusions (Skip to Save Tokens)
 
@@ -98,39 +106,84 @@ failure under `## Failed verify run` on its own:
 - For `Cause unknown` or `unknown on main`, judge by the log lines and the diff. Never call it
   the same cause as `main`.
 
-## Output Contract
+## Second Review
 
-At most 5 findings, numbered, zero style nits, severity `BLOCKER` or `WARN` only. Any `BLOCKER`
-means `REQUEST_CHANGES` or `SPLIT_PR`; `APPROVE` allows only `WARN`s. Every review prints every
-part, with `none` for an empty one:
+A review of a PR this session already reviewed:
 
-```
-Verdict: APPROVE | PR 210 at e7c9197 | CI: green | 0 BLOCKER, 1 WARN
-1. [WARN] `path:line` - 1-sentence impact + exact fix.
+- **Numbers are permanent.** Each earlier finding keeps its number and is marked `fixed in <commit>`
+  or `open`. New findings take the next unused numbers.
+- **Read what changed** since the last reviewed commit: `git diff --stat <last> <head>`, then
+  `git diff <last> <head> -- <path>` per file. Read the whole PR again when
+  `git merge-base --is-ancestor <last> <head>` fails, as after a rebase.
 
-Proof
-- <criterion> -> <test or observation> | red by: mutation / reading / not checked
-Stops: size 0/400 | guardrails: none | high-risk: docs/spec/testing.md (needed by criterion 2)
-Not checked: <what the review did not verify>
+## Report
 
-Next: 1 -> fix here. Reply "fix", "file" or "merge as is".
-```
+Print Markdown that renders in chat, in the shape of the [example](#example-report). A code block
+holds only a command to copy. Print every part, with `none` for an empty one.
 
-- **Verdict:** `APPROVE`, `REQUEST_CHANGES` or `SPLIT_PR`, with the head commit reviewed, and
-  `CI: green`, `CI: pending` or `CI: red`.
-- **Proof:** one line per acceptance criterion of the linked issue.
+- **Heading:** `APPROVE`, `REQUEST_CHANGES` or `SPLIT_PR`, then the summary's linked PR title. Below
+  it the short head commit, `CI: green`, `CI: pending` or `CI: red`, and the finding counts.
+- **Findings:** at most 5, no style nits, severity `BLOCKER` or `WARN` only. Any `BLOCKER` means
+  `REQUEST_CHANGES` or `SPLIT_PR`; `APPROVE` allows only `WARN`s. Each has a bold number, its
+  severity, a link to the file and line at the reviewed commit, at most two sentences of impact and
+  one for the fix.
+- **Proof:** check every acceptance criterion of the linked issue. Print one line with the number
+  met and the methods used, then one line for each criterion that is unproven, weak or proven by
+  `mutation`. A documentation criterion counts as `reading`.
 - **Stops:** the net source lines, then each marked file with the criterion that needs it or
   `needed by no criterion`, and for a guardrail whether it is declared.
-- **Next:** each finding by number, as `fix here` or as `file issue "<proposed title>"`. Fix here
-  what this PR caused or its issue asks for; file what stands without this PR. A `BLOCKER` is
-  always `fix here`. With no findings: `Next: none. Reply "merge as is".`
+- **Not checked:** what the review did not verify, and why.
+- **Next:** each open finding by number, as `fix` or as `file "<proposed title>"`. Fix what this PR
+  caused or its issue asks for; file what stands without this PR. A `BLOCKER` is always `fix`. End
+  with the replies that apply.
+- **Approve block:** only on `APPROVE` of an open PR, the `pnpm pr:approve` command with the full head
+  commit.
 
-### Replies to `Next:`
+Finding numbers stay in chat. A commit, PR description, issue or comment describes the finding
+instead, because GitHub links `#` and a number to an issue.
 
-- **`fix`:** follow [applying-findings.md](applying-findings.md) for the `fix here` findings.
-- **`file`:** open an issue for each `file issue` finding with `pnpm issue:create`
+## Replies
+
+- **`fix all`**, or **`fix`** with finding numbers: follow
+  [applying-findings.md](applying-findings.md) for every open finding, or for those named.
+- **`file`** with finding numbers: open an issue for each with `pnpm issue:create`
   ([issue tracker](../../../docs/agents/issue-tracker.md)), under its proposed title.
-- **`merge as is`:** do nothing; the maintainer merges.
+- **`approve`:** run `pnpm pr:approve <n> --head <full reviewed commit>` and report what it printed.
+  With a `BLOCKER` still open, name it and ask once first. When the command refuses a moved head,
+  report that and offer a [second review](#second-review). Run `--no-review` only when the
+  maintainer asks to skip the review and gives the reason.
+- **`fix all and approve`:** do both, approving the pushed fix commit without asking again. When a
+  finding could not be fixed, report it and stop before the approval.
 
-A reply that names finding numbers, such as `file 2`, applies to those findings whatever `Next:`
-proposed.
+A reply that names numbers applies to those findings whatever **Next** proposed. When another
+numbered list came later in the session, such as a retrospective, a bare number means the most
+recent list.
+
+## Example Report
+
+Everything below is one report as it is printed.
+
+### APPROVE: [PR #210: feat(#73): add reminders](https://github.com/BraveHeart-tex/Bloom/pull/210)
+
+`e7c9197` · CI: green · 0 BLOCKER, 1 WARN
+
+**Findings**
+
+- **#1** WARN [reminders.ts:42](https://github.com/BraveHeart-tex/Bloom/blob/e7c91970c2f1a4b8d3e6f5a7b9c8d1e2f3a4b5c6/apps/web/src/local/reminders.ts#L42):
+  A paused reminder still counts toward the daily limit, so the third active one is refused. Fix:
+  filter paused reminders before the count.
+
+**Proof:** 5 of 6 criteria met, 4 by reading and 1 by mutation.
+
+- Criterion 3, a deleted reminder sends nothing: proven by mutation, `reminders.test.ts` goes red.
+- Criterion 5, the list keeps its order offline: weak, the test never goes offline.
+
+**Stops:** size 120/400 · guardrails: none · high-risk: `docs/spec/testing.md` (criterion 2)
+
+**Not checked:** the notification on a real iPhone, which no test observes.
+
+**Next:** #1 fix. Reply `fix all`, `fix 1`, `file 1`, `approve` or `fix all and approve`.
+
+```bash
+pnpm pr:approve 210 --head e7c91970c2f1a4b8d3e6f5a7b9c8d1e2f3a4b5c6
+```

@@ -1,12 +1,12 @@
 # Applying review findings
 
-Run when the user asks to fix findings from a `pr-review` of an open PR. Each finding lands as
-its own commit on the PR's branch.
+Run when the maintainer replies `fix` to a `pr-review` of an open PR. Each finding lands as its own
+commit on the PR's branch.
 
 1. **Open the branch.** `git worktree list` names the worktree that has the PR's branch; work
    there when it is clean and at the PR head. Otherwise check the branch out into
-   `.claude/worktrees/` with `git worktree add`. When the PR head is not the commit the review's
-   verdict names, read `git diff <reviewed commit> HEAD` and drop each finding a newer commit
+   `.claude/worktrees/` with `git worktree add`. When the PR head is not the commit the
+   report names, read `git diff <reviewed commit> HEAD` and drop each finding a newer commit
    already fixes.
    _Done when_ the worktree is clean, `git rev-parse HEAD` matches the PR head and each dropped
    finding is reported with the commit that fixed it.
@@ -25,3 +25,12 @@ its own commit on the PR's branch.
    `pnpm pr:evidence-head <n> --head "$(git rev-parse HEAD)"`, then push the branch.
    _Done when_ `pnpm -s pr:context <n>` shows the new head and the `commit-metadata` check
    passes.
+5. **Report the fixes**, not a new review, as Markdown that renders in chat:
+   - one line per finding: its number from the review, `fixed in <short commit>` and the test that
+     proves it, or why it is still open;
+   - `CI: green`, `CI: pending` or `CI: red` for the new head;
+   - when no `BLOCKER` is open, `pnpm pr:approve <n> --head <full new head>` in a `bash` code block.
+
+   After `fix all and approve`, run that command instead of printing it. Mergify waits for a
+   pending `Merge check`.
+   _Done when_ every finding the reply named has its line.

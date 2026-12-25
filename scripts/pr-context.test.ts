@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { commandRunner, type Runner } from "./lib/runner.ts";
-import { prContext, prDiff } from "./pr-context.ts";
+import { prContext, prDiff, prShow, runPrContext } from "./pr-context.ts";
 import { fakeRunner } from "./test-support/fake-runner.ts";
 
 const url = "https://github.com/BraveHeart-tex/Bloom/pull/7";
@@ -114,10 +114,11 @@ test("prints each check's latest run, file kinds, net source lines, the linked i
   expect(outcome.status).toBe(0);
   expect(outcome.stdout).toBe(
     [
-      "# PR #7: feat(#73): add x",
+      `# [PR #7: feat(#73): add x](${url})`,
       "",
-      `OPEN ${url}`,
+      "OPEN",
       `Head commit: ${head}`,
+      `File links: https://github.com/BraveHeart-tex/Bloom/blob/${head}/<path>#L<line>`,
       "",
       "## Checks",
       "Full verify=SUCCESS, Merge check=SUCCESS, Deploy=IN_PROGRESS, GitGuardian=SUCCESS",
@@ -176,6 +177,142 @@ test("--diff fails naming each path that matches no changed file", () => {
   expect(prDiff("7", ["docs", "apps/web/src/x", "packages"], runner)).toEqual({
     status: 1,
     stderr: "No changed file matches: apps/web/src/x, packages",
+  });
+});
+
+describe("output over the limit", () => {
+  const added = (path: string, lines: string[]) =>
+    [
+      `diff --git a/${path} b/${path}`,
+      `+++ b/${path}`,
+      `@@ -0,0 +1,${String(lines.length)} @@`,
+      ...lines.map((line) => `+${line}`),
+      "",
+    ].join("\n");
+  const numbered = (count: number, name: string) =>
+    Array.from(
+      { length: count },
+      (_, index) => `${name} ${String(index + 1)} ${"x".repeat(80)}`,
+    );
+  const small = added("a.md", numbered(50, "a"));
+  const medium = added("b.md", numbered(80, "b"));
+  const large = added("dir/$id.md", numbered(400, "c"));
+  const longLine = added("d.md", ["y".repeat(30_000), "last"]);
+
+  const pagesOf = (args: string[], routes: Routes) => {
+    const { runner } = fakeRunner(routes);
+    const pages: string[] = [];
+    let next: string[] | undefined = args;
+    while (next) {
+      const { stdout = "", stderr } = runPrContext(next, runner);
+      expect(stderr).toBeUndefined();
+      const pnpmLine = `$ node scripts/pr-context.ts ${next.join(" ")}\n`;
+      expect(`${pnpmLine}${stdout}\n`.length).toBeLessThanOrEqual(12_000);
+      expect(pages.length).toBeLessThan(20);
+      pages.push(stdout);
+      next = /\nRest of the output: pnpm -s pr:context (.+)$/
+        .exec(stdout)?.[1]
+        ?.split(" ")
+        .map((word) => word.replace(/^'(.*)'$/, "$1"));
+    }
+    return pages;
+  };
+  const joined = (pages: string[]) =>
+    pages
+      .map((page) =>
+        page
+          .replace(/^Continues .+\n\n/, "")
+          .replace(/\nRest of the output: .+$/, ""),
+      )
+      .join("");
+  const routesFor = (diff: string): Routes => [
+    ["gh pr view 7", pr("")],
+    ["git fetch origin", ""],
+    ["git merge-base", `${base}\n`],
+    ["git diff-tree", diff],
+  ];
+
+  test.each([
+    { name: "every file", paths: [], files: [small, medium, large, longLine] },
+    {
+      name: "named files, one with a character the shell expands",
+      paths: ["dir/$id.md", "d.md"],
+      files: [large, longLine],
+    },
+  ])(
+    "--diff reaches every changed line of $name through the commands it prints",
+    ({ paths, files }) => {
+      const pages = pagesOf(
+        ["7", "--diff", ...paths],
+        routesFor([small, medium, large, longLine].join("")),
+      );
+
+      expect(pages.length).toBeGreaterThan(3);
+      expect(joined(pages)).toBe(files.join("").trim());
+    },
+  );
+
+  test("--diff stops after a whole file, and names the file and line a later page starts at", () => {
+    const pages = pagesOf(
+      ["7", "--diff"],
+      routesFor([small, medium, large].join("")),
+    );
+
+    expect(pages[0]).toMatch(/\+b 80 x+\n\nRest of the output: /);
+    expect(pages[1]).toMatch(/^diff --git a\/dir\/\$id\.md/);
+    const [, line, first] =
+      /^Continues dir\/\$id\.md at line (\d+)\.\n\n\+c (\d+) /.exec(
+        pages[2] ?? "",
+      ) ?? [];
+    expect(line).toBeDefined();
+    expect(line).toBe(first);
+  });
+
+  test("--diff does not stop after the names of excluded files alone", () => {
+    const lockfile = "diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml\n+x\n";
+    const pages = pagesOf(["7", "--diff"], routesFor(lockfile + large));
+
+    expect(pages[0]).toContain("Omitted: pnpm-lock.yaml\n\ndiff --git");
+    expect(pages[0]?.length).toBeGreaterThan(11_000);
+  });
+
+  test("--show reaches every line of a file through the commands it prints", () => {
+    const lines = numbered(300, "line");
+    const pages = pagesOf(
+      ["7", "--show", "docs/x.md"],
+      [
+        ...routesFor(""),
+        [`git cat-file blob ${head}:docs/x.md`, `${lines.join("\n")}\n`],
+      ],
+    );
+
+    expect(pages.length).toBeGreaterThan(1);
+    expect(joined(pages)).toBe(
+      lines.map((line, index) => `${String(index + 1)}\t${line}`).join("\n"),
+    );
+  });
+
+  test.each([
+    { name: "--from without --diff or --show", args: ["7", "--from", "5"] },
+    {
+      name: "a --from that is no offset",
+      args: ["7", "--diff", "--from", "x"],
+    },
+    { name: "a path without --diff", args: ["7", "docs"] },
+    { name: "--diff with --show", args: ["7", "--diff", "--show", "a.md"] },
+  ])("prints the usage for $name", ({ args }) => {
+    const { runner, calls } = fakeRunner([]);
+
+    expect(runPrContext(args, runner).stderr).toContain("Usage:");
+    expect(calls).toEqual([]);
+  });
+
+  test("fails when --from is past the end, as after a push that shortened the diff", () => {
+    const { runner } = fakeRunner(routesFor(small));
+
+    expect(
+      runPrContext(["7", "--diff", "--from", "99999"], runner).stderr,
+    ).toContain("--from 99999 is past the end");
   });
 });
 
@@ -624,6 +761,11 @@ const commands = [
     command: "pr:context <pr> --diff",
     read: (selector: string, runner: Runner) => prDiff(selector, [], runner),
   },
+  {
+    command: "pr:context <pr> --show",
+    read: (selector: string, runner: Runner) =>
+      prShow(selector, "notes.md", runner),
+  },
 ];
 
 test.each(commands)(
@@ -750,6 +892,31 @@ describe("in a clone behind the PR's base", () => {
       expect(state()).toEqual(before);
     },
   );
+
+  test.each([
+    { target: "notes.md", stdout: "1\t- a\n2\t  - b\n3\t  - c" },
+    { target: "notes.md:2-3", stdout: "2\t  - b\n3\t  - c" },
+    { target: "notes.md:3-90", stdout: "3\t  - c" },
+  ])(
+    "--show $target prints those lines at the PR's head, not the checkout's (spawns git)",
+    ({ target, stdout }) => {
+      expect(prShow("7", target, runnerIn(join(folder, "clone")))).toEqual({
+        status: 0,
+        stdout,
+      });
+    },
+  );
+
+  test.each([
+    { target: "gone.md", cause: "path 'gone.md' does not exist in" },
+    { target: "notes.md:4-9", cause: "notes.md has 3 lines at" },
+  ])("--show $target fails by name (spawns git)", ({ target, cause }) => {
+    const outcome = prShow("7", target, runnerIn(join(folder, "clone")));
+
+    expect(outcome.status).toBe(1);
+    expect(outcome.stderr).toContain(cause);
+    expect(outcome.stderr).toContain(commits.headRefOid);
+  });
 
   test("--diff prints only the PR's own changes (spawns git)", () => {
     const output = diffOf();

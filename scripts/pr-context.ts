@@ -1,3 +1,4 @@
+import { parseArgs } from "node:util";
 import {
   changedFiles,
   changedGuardrails,
@@ -5,6 +6,7 @@ import {
 } from "./commit-check.ts";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { failedVerifySection, type VerifyCheck } from "./lib/failed-verify.ts";
+import { outputPage, shellWord } from "./lib/output-page.ts";
 import {
   type ChangedFile,
   fileKind,
@@ -16,11 +18,13 @@ import { type Runner, systemRunner } from "./lib/runner.ts";
 
 const usage = `Usage: pnpm pr:context <pr number|url|branch>
        pnpm pr:context <pr number|url|branch> --diff [path...]
+       pnpm pr:context <pr number|url|branch> --show <path>[:from-to]
 
-Prints what a pull request review reads first: the PR's title, state, head commit and check
-conclusions; each changed file's +/- with its kind (source, test, docs or excluded) and the net
-source lines the ~${String(NET_SOURCE_LIMIT)}-line split rule counts; the linked issue (\`Complete Bloom issue: #<n>\`)
-with its body; the PR description; and the command that prints the diff.
+Prints what a pull request review reads first: the PR's title as a Markdown link, its state, head
+commit, the form of a link to a file line at that commit, and check conclusions; each changed
+file's +/- with its kind (source, test, docs or excluded) and the net source lines the
+~${String(NET_SOURCE_LIMIT)}-line split rule counts; the linked issue (\`Complete Bloom issue: #<n>\`) with its body;
+the PR description; and the command that prints the diff.
 
 A changed file is marked \`guardrail: declared\` or \`guardrail: undeclared\` when it is on the
 guardrail list (docs/agents/guardrails.md), by whether the
@@ -37,7 +41,13 @@ where only the amount of whitespace changed, and named if nothing else did. A pa
 no changed file fails. Excluded: pnpm-lock.yaml, dist/, *.snap, scripts/fixtures/ and generated
 apps/api/worker-configuration.d.ts.
 
-Both fetch the PR's head and base commits from origin, so \`git show <head>:<path>\` works; no
+--show prints a file, or lines from-to of it, with line numbers at the PR's head commit.
+
+--diff and --show print less than 12,000 characters, with the command line pnpm prints above them. A
+longer diff stops after a whole file where it can, and the last line is the command for the rest,
+which adds --from <offset>.
+
+All fetch the PR's head and base commits from origin, so \`git grep <pattern> <head>\` works; no
 branch or file in the working tree changes.`;
 
 interface Check extends VerifyCheck {
@@ -66,7 +76,7 @@ function latestChecks(checks: readonly Check[]) {
   return [...latest.values()].map(checkLine).join(", ");
 }
 
-interface Commits {
+export interface Commits {
   headRefOid: string;
   baseRefOid: string;
 }
@@ -141,7 +151,11 @@ function filesSection(
 
 const isCode = (path: string) => /\.(?:[cm]?[jt]sx?|css)$/.test(path);
 
-function viewPr(selector: string, fields: string, runner: Runner): unknown {
+export function viewPr(
+  selector: string,
+  fields: string,
+  runner: Runner,
+): unknown {
   return JSON.parse(
     runner.text("gh", [
       ...["pr", "view", selector, "--repo", repo],
@@ -150,7 +164,7 @@ function viewPr(selector: string, fields: string, runner: Runner): unknown {
   );
 }
 
-function fetchRange(
+export function fetchRange(
   { headRefOid, baseRefOid }: Commits,
   runner: Runner,
 ): Range {
@@ -161,6 +175,9 @@ function fetchRange(
   const mergeBase = runner.text("git", ["merge-base", baseRefOid, headRefOid]);
   return [mergeBase.trim(), headRefOid];
 }
+
+const blockPath = (block: string) =>
+  /^diff --git a\/\S+ b\/(\S+)/.exec(block)?.[1] ?? "";
 
 function diffBlocks(
   from: string,
@@ -174,14 +191,37 @@ function diffBlocks(
     .filter(Boolean)
     .map((block) => ({
       block,
-      path: /^diff --git a\/\S+ b\/(\S+)/.exec(block)?.[1] ?? "",
+      path: blockPath(block),
     }));
 }
+
+function continuedAt(diff: string, from: number) {
+  if (!from || diff.startsWith("diff --git ", from)) return "";
+  const file = diff
+    .slice(0, from)
+    .split(/^(?=diff --git )/m)
+    .at(-1);
+  const path = blockPath(file ?? "");
+  if (!path) return "";
+  const hunk = file?.split(/^(?=@@ )/m).at(-1) ?? "";
+  const start = /^@@ -\S+ \+(\d+)/.exec(hunk)?.[1];
+  if (start === undefined || diff.startsWith("@@ ", from))
+    return `Continues ${path}.\n\n`;
+  const passed = hunk
+    .split("\n")
+    .slice(1, -1)
+    .filter((line) => !/^[-\\]/.test(line)).length;
+  return `Continues ${path} at line ${String(Number(start) + passed)}.\n\n`;
+}
+
+const contextCommand = (selector: string, ...words: string[]) =>
+  ["pnpm -s pr:context", ...[selector, ...words].map(shellWord)].join(" ");
 
 export function prDiff(
   selector: string,
   paths: readonly string[],
   runner: Runner,
+  from = 0,
 ): Outcome {
   try {
     const commits = viewPr(selector, "", runner) as Commits;
@@ -218,7 +258,54 @@ export function prDiff(
     const header =
       named("Omitted", omitted) +
       named("Only the amount of whitespace changed", whitespaceOnly);
-    return { status: 0, stdout: `${header}${kept.join("")}`.trim() };
+    const diff = `${header}${kept.join("")}`.trim();
+    return {
+      status: 0,
+      stdout: outputPage(
+        diff,
+        from,
+        contextCommand(selector, "--diff", ...paths),
+        continuedAt(diff, from),
+      ),
+    };
+  } catch (error) {
+    return failed(error);
+  }
+}
+
+export function prShow(
+  selector: string,
+  target: string,
+  runner: Runner,
+  from = 0,
+): Outcome {
+  try {
+    const [, path = target, first = "1", last = "Infinity"] =
+      /^(.+?)(?::(\d+)-(\d+))?$/.exec(target) ?? [];
+    const [, head] = fetchRange(
+      viewPr(selector, "", runner) as Commits,
+      runner,
+    );
+    const lines = runner
+      .text("git", ["cat-file", "blob", `${head}:${path}`])
+      .replace(/\n$/, "")
+      .split("\n");
+    const start = Number(first);
+    const shown = lines.slice(Math.max(0, start - 1), Number(last));
+    if (start < 1 || !shown.length)
+      throw new Error(
+        `${path} has ${String(lines.length)} lines at ${head}, none of them in ${first}-${last}.`,
+      );
+    return {
+      status: 0,
+      stdout: outputPage(
+        shown
+          .map((line, index) => `${String(start + index)}\t${line}`)
+          .join("\n"),
+        from,
+        contextCommand(selector, "--show", target),
+      ),
+    };
   } catch (error) {
     return failed(error);
   }
@@ -244,8 +331,8 @@ export function prContext(selector: string, runner: Runner): Outcome {
         ) as Issue)
       : undefined;
     const sections = [
-      `# PR #${String(pr.number)}: ${pr.title}`,
-      `${pr.state} ${pr.url}\nHead commit: ${pr.headRefOid}`,
+      `# [PR #${String(pr.number)}: ${pr.title.replace(/[\\[\]]/g, "\\$&")}](${pr.url})`,
+      `${pr.state}\nHead commit: ${pr.headRefOid}\nFile links: https://github.com/${repo}/blob/${pr.headRefOid}/<path>#L<line>`,
       `## Checks\n${latestChecks(pr.statusCheckRollup) || "none"}`,
       ...failedVerifySection(pr.statusCheckRollup, runner),
       `## Files\n${filesSection(pr, range, runner).join("\n")}`,
@@ -261,11 +348,27 @@ export function prContext(selector: string, runner: Runner): Outcome {
   }
 }
 
-if (import.meta.main) {
-  await runCli(usage, ([selector, flag, ...paths]) => {
-    if (!selector || selector.startsWith("-")) return failed(new Error(usage));
-    if (flag === undefined) return prContext(selector, systemRunner);
-    if (flag === "--diff") return prDiff(selector, paths, systemRunner);
-    return failed(new Error(usage));
+export function runPrContext(args: string[], runner: Runner): Outcome {
+  const { values, positionals } = parseArgs({
+    args,
+    options: {
+      diff: { type: "boolean", default: false },
+      show: { type: "string" },
+      from: { type: "string" },
+    },
+    allowPositionals: true,
   });
+  const [selector, ...paths] = positionals;
+  const { diff, show } = values;
+  const from = Number(values.from ?? 0);
+  if (!selector || !Number.isInteger(from) || from < 0) return failed(usage);
+  if (diff && show === undefined) return prDiff(selector, paths, runner, from);
+  if (diff || paths.length) return failed(usage);
+  if (show !== undefined) return prShow(selector, show, runner, from);
+  return values.from === undefined
+    ? prContext(selector, runner)
+    : failed(usage);
 }
+
+if (import.meta.main)
+  await runCli(usage, (args) => runPrContext(args, systemRunner));
