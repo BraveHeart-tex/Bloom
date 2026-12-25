@@ -23,6 +23,7 @@ interface Data {
     readonly end?: string;
   }[];
   readonly today?: string;
+  readonly recordedElsewhere?: string;
   readonly failsSave: boolean;
 }
 
@@ -92,6 +93,9 @@ const today = new RegExp(String.raw`^today is (${month} \d+), (\d{4})$`);
 const openPeriod = new RegExp(
   String.raw`^one period from (${month} \d+), (\d{4}), last day unknown$`,
 );
+const elsewhere = new RegExp(
+  String.raw`^a period from (${month} \d+) is recorded in another tab once the sheet is open$`,
+);
 const period = new RegExp(
   String.raw`^one period ((${month}) \d+) to (?:(${month}) )?(\d+), (\d{4})$`,
 );
@@ -105,6 +109,13 @@ function parseData(text: string): Data | undefined {
   for (const part of text.split("; ")) {
     if (part === "the save fails") {
       data.failsSave = true;
+      continue;
+    }
+    const [, later] = elsewhere.exec(part) ?? [];
+    if (later) {
+      const start = data.today && isoDate(later, data.today.slice(0, 4));
+      if (!start) return undefined;
+      data.recordedElsewhere = start;
       continue;
     }
     const [, day = "", year = ""] =

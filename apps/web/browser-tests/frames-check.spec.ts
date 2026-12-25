@@ -195,6 +195,38 @@ test("the Data can make every save fail", async ({ browser }) => {
   expect(refusal).toBe("!Not savedDecember 19 is still chosen. Try again.");
 });
 
+test("the Data can refuse a changed period, and record one in another tab", async ({
+  browser,
+}) => {
+  const refusals = await Promise.all(
+    [{ failsSave: true }, { recordedElsewhere: "2026-12-19" }].map((extra) =>
+      showApp(
+        app(browser),
+        {
+          ...signIn,
+          account: "open",
+          data: {
+            periods: [{ start: "2026-12-04" }],
+            today: "2026-12-23",
+            failsSave: false,
+            ...extra,
+          },
+          steps: ["Add last day", "Save last day"].map((name) => ({
+            kind: "tap",
+            name,
+          })),
+        },
+        (page) => page.getByRole("alert").textContent(),
+      ),
+    ),
+  );
+
+  expect(refusals).toEqual([
+    "!Not savedDecember 23 is still chosen. Try again.",
+    "!This overlaps your period that started December 19Nothing was saved. Choose a day before December 19.",
+  ]);
+});
+
 test("a -safari frame shows the app between Safari's bars, without insets", async ({
   browser,
 }) => {

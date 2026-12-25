@@ -158,6 +158,15 @@ test.each([
     },
   ],
   [
+    "one period from December 4, 2026, last day unknown; today is December 23, 2026; a period from December 19 is recorded in another tab once the sheet is open",
+    {
+      periods: [{ start: "2026-12-04" }],
+      today: "2026-12-23",
+      recordedElsewhere: "2026-12-19",
+      failsSave: false,
+    },
+  ],
+  [
     "one period November 20 to 24, 2026",
     { periods: [{ start: "2026-11-20", end: "2026-11-24" }], failsSave: false },
   ],
