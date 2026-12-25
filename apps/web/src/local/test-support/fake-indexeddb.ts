@@ -5,7 +5,12 @@ import { openAccountDatabase, openControlDatabase } from "../databases";
 import type { IndexedDbAccess } from "../databases";
 import type { Migration } from "../migrations";
 import { openLocalStore } from "../index";
-import type { AccountSession, LocalStore, LocalStoreOptions } from "../index";
+import type {
+  AccountSession,
+  CommandResult,
+  LocalStore,
+  LocalStoreOptions,
+} from "../index";
 import { testAccountId } from "./account-stores";
 import type { StoreDump } from "./account-stores";
 
@@ -207,6 +212,15 @@ export async function openTestAccount(
       store.close();
     },
   };
+}
+
+export async function commitForTest(
+  command: Promise<CommandResult<unknown>>,
+): Promise<void> {
+  const result = await command;
+  if (result.kind !== "committed") {
+    throw new Error(`test command did not commit: ${result.kind}`);
+  }
 }
 
 export async function setControlAccessForTest(

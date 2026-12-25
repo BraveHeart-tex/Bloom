@@ -3,6 +3,7 @@ import type { PeriodHistory, QueryResult } from "./index";
 import { openLocalStore } from "./index";
 import { projections } from "./projections";
 import {
+  commitForTest,
   freshStorage,
   openTestAccount,
   sequentialIds,
@@ -104,7 +105,7 @@ describe("period history projection", () => {
     const { account, close } = await openTestAccount();
     onTestFinished(close);
     for (const start of ["2026-03-01", "2026-04-01", "2026-05-01"]) {
-      await account.recordPeriodStart({ start });
+      await commitForTest(account.recordPeriodStart({ start }));
     }
     const seen = emissions<QueryResult<PeriodHistory>>();
     account.observePeriods(seen.listener, {
@@ -126,7 +127,7 @@ describe("period history projection", () => {
     await live.next();
 
     stop();
-    await account.recordPeriodStart({ start: "2026-06-01" });
+    await commitForTest(account.recordPeriodStart({ start: "2026-06-01" }));
 
     expect(starts(await live.next())).toEqual(["2026-06-01"]);
     expect(stopped.values).toHaveLength(1);
@@ -171,7 +172,7 @@ describe("account switch", () => {
     }
     const a = openedA.account;
     onTestFinished(a.close);
-    await a.recordPeriodStart({ start: "2026-05-01" });
+    await commitForTest(a.recordPeriodStart({ start: "2026-05-01" }));
 
     const log: string[] = [];
     const seenA = emissions<QueryResult<PeriodHistory>>();
@@ -208,7 +209,7 @@ describe("account switch", () => {
     expect(
       (await reopenedA.account.recordPeriodStart({ start: "2026-06-01" })).kind,
     ).toBe("committed");
-    await b.recordPeriodStart({ start: "2026-06-10" });
+    await commitForTest(b.recordPeriodStart({ start: "2026-06-10" }));
 
     expect(await seenB.next()).toMatchObject({
       kind: "read",
@@ -231,7 +232,7 @@ describe("account switch", () => {
     expect(await store.openAccount("account-fenced")).toEqual({
       kind: "fenced",
     });
-    await account.recordPeriodStart({ start: "2026-06-01" });
+    await commitForTest(account.recordPeriodStart({ start: "2026-06-01" }));
 
     expect(starts(await seen.next())).toEqual(["2026-06-01"]);
   });

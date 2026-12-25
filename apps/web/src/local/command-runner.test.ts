@@ -7,6 +7,7 @@ import {
   testAccountId,
 } from "./test-support/account-stores";
 import {
+  commitForTest,
   openTestAccount,
   setSignedOutFenceForTest,
 } from "./test-support/fake-indexeddb";
@@ -68,7 +69,9 @@ async function probedAccount(): Promise<Probed> {
     },
   });
   onTestFinished(opened.close);
-  await opened.account.recordPeriodStart({ start: "2026-06-14" });
+  await commitForTest(
+    opened.account.recordPeriodStart({ start: "2026-06-14" }),
+  );
   return { ...opened, hooks };
 }
 

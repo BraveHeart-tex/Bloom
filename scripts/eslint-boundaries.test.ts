@@ -715,6 +715,62 @@ ${branches}
   });
 });
 
+describe("ADR 0011: a local command's result is read, never dropped", () => {
+  const typed = new ESLint({
+    cwd: root,
+    ruleFilter: ({ ruleId }) => ruleId === "bloom/no-ignored-result",
+  });
+  const path = join(root, "apps/web/src/local/index.ts");
+  const ignored = async (body: string) => {
+    const [result] = await typed.lintText(
+      `import type { AccountSession } from "./local-store";
+import type { CommandResult } from "./results";
+declare const account: AccountSession;
+declare const maybe: AccountSession | undefined;
+declare const ready: boolean;
+declare function show(result: CommandResult<unknown>): void;
+export async function view() {
+  ${body}
+}
+`,
+      { filePath: path },
+    );
+    return result?.messages.map((message) => message.ruleId ?? message.message);
+  };
+
+  beforeAll(async () => {
+    await ignored("await Promise.resolve();");
+  });
+
+  test.each([
+    "await account.recordPeriodStart();",
+    "account.recordPeriodStart();",
+    "void account.recordPeriodStart();",
+    "void (await account.recordPeriodStart());",
+    "await maybe?.recordPeriodStart();",
+    "ready && (await account.recordPeriodStart());",
+    "ready ? await account.recordPeriodStart() : undefined;",
+    "await account.recordPeriodStart().catch(() => undefined);",
+    "const { recordPeriodStart: save } = account; await save();",
+    "const press = () => void account.recordPeriodStart(); press();",
+  ])("%s is rejected", async (body) => {
+    expect(await ignored(body)).toEqual(["bloom/no-ignored-result"]);
+  });
+
+  test.each([
+    "return account.recordPeriodStart();",
+    "return await account.recordPeriodStart();",
+    "const result = await account.recordPeriodStart(); show(result);",
+    "let result; result = await account.recordPeriodStart(); show(result);",
+    "show(await account.recordPeriodStart());",
+    'switch ((await account.recordPeriodStart()).kind) { case "committed": return "saved"; }',
+    "await account.readPeriods();",
+    "await Promise.resolve();",
+  ])("%s is allowed", async (body) => {
+    expect(await ignored(body)).toEqual([]);
+  });
+});
+
 describe("only apps/web/src/reminders/ uses reminder-instruction contracts and FCM", () => {
   expectBlocked("no-restricted-imports", [
     [feature, 'import { instruction } from "@bloom/contracts/reminders";'],

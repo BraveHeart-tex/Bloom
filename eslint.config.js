@@ -7,12 +7,14 @@ import { boundedTests } from "./scripts/eslint/bounded-tests.ts";
 import { designTokens } from "./scripts/eslint/design-tokens.ts";
 import { jsxA11yRecommended } from "./scripts/eslint/jsx-a11y.ts";
 import { noComments } from "./scripts/eslint/no-comments.ts";
+import { noIgnoredResult } from "./scripts/eslint/no-ignored-result.ts";
 
 const bloom = {
   rules: {
     "bounded-tests": boundedTests,
     "design-tokens": designTokens,
     "no-comments": noComments,
+    "no-ignored-result": noIgnoredResult,
   },
 };
 
@@ -592,6 +594,12 @@ export default defineConfig(
         { considerDefaultExhaustiveForUnions: false },
       ],
     },
+  },
+  {
+    name: "bloom/no-ignored-result",
+    files: ["apps/web/**/*.{ts,tsx}"],
+    plugins: { bloom },
+    rules: { "bloom/no-ignored-result": "error" },
   },
   {
     ...reactHooks.configs.flat.recommended,
