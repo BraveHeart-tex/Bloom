@@ -7,6 +7,7 @@ type InvalidCode =
   | "required"
   | "not-a-calendar-date"
   | "end-before-start"
+  | "after-today"
   | "not-an-allowed-value"
   | "not-a-period-id"
   | "same-period"

@@ -188,7 +188,7 @@ export async function openTestAccount(
 ): Promise<TestAccount> {
   const storage = options.storage ?? freshStorage();
   const store = openLocalStore({
-    clock: localClock("2026-06-15", "12:00", "UTC"),
+    clock: localClock("2026-08-31", "12:00", "UTC"),
     newId: sequentialIds(),
     ...options,
     storage,

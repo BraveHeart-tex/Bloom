@@ -2,6 +2,7 @@ import * as fc from "fast-check";
 import { describe, expect, onTestFinished, test } from "vitest";
 import { addDays } from "@bloom/domain";
 import {
+  clockAt,
   day,
   existsLocally,
   localClock,
@@ -39,7 +40,9 @@ function nextDay(date: string): string {
 
 describe("period commands", () => {
   test("each command commits with the next data revision and marks reminders dirty in the same write", async () => {
-    const { account } = await testAccount();
+    const { account } = await testAccount({
+      clock: localClock("2026-06-15", "12:00", "UTC"),
+    });
     expect(await account.readStatus()).toEqual({
       kind: "read",
       value: { dataRevision: 0, reminderDirty: false },
@@ -58,7 +61,7 @@ describe("period commands", () => {
       await account.setPeriodEnd({
         id: "period-1",
         expectedRevision: 1,
-        end: "2026-06-19",
+        end: "2026-06-15",
       }),
     ).toEqual({
       kind: "committed",
@@ -67,7 +70,7 @@ describe("period commands", () => {
         id: "period-1",
         revision: 2,
         start: "2026-06-15",
-        end: "2026-06-19",
+        end: "2026-06-15",
       },
     });
     expect(
@@ -81,8 +84,8 @@ describe("period commands", () => {
       await account.correctPeriodDates({
         id: "period-1",
         expectedRevision: 3,
-        start: "2026-06-14",
-        end: "2026-06-18",
+        start: "2026-06-10",
+        end: "2026-06-13",
       }),
     ).toEqual({
       kind: "committed",
@@ -90,14 +93,14 @@ describe("period commands", () => {
       value: {
         id: "period-1",
         revision: 4,
-        start: "2026-06-14",
-        end: "2026-06-18",
+        start: "2026-06-10",
+        end: "2026-06-13",
       },
     });
     expect(await account.readPeriods()).toEqual({
       kind: "read",
       value: [
-        { id: "period-1", revision: 4, start: "2026-06-14", end: "2026-06-18" },
+        { id: "period-1", revision: 4, start: "2026-06-10", end: "2026-06-13" },
       ],
     });
     expect(
@@ -261,6 +264,133 @@ describe("period commands", () => {
   });
 });
 
+describe("dates after today", () => {
+  const afterToday = (...fields: readonly string[]): unknown => ({
+    kind: "invalid",
+    reasons: fields.map((field) => ({ field, code: "after-today" })),
+  });
+
+  test("A2.2 a new or changed start or last day after today is invalid naming each such field, changing nothing", async () => {
+    const { account, storage } = await testAccount({
+      clock: localClock("2026-06-15", "12:00", "UTC"),
+    });
+    await account.recordPeriodStart({ start: "2026-06-14" });
+    const before = await dumpAccountStores(storage, testAccountId);
+    const edit = { id: "period-1", expectedRevision: 1 };
+
+    expect(await account.recordPeriodStart({ start: "2026-06-16" })).toEqual(
+      afterToday("start"),
+    );
+    expect(await account.setPeriodEnd({ ...edit, end: "2026-06-16" })).toEqual(
+      afterToday("end"),
+    );
+    expect(
+      await account.correctPeriodDates({ ...edit, start: "2026-06-16" }),
+    ).toEqual(afterToday("start"));
+    expect(
+      await account.correctPeriodDates({
+        ...edit,
+        start: "2026-06-14",
+        end: "2026-06-16",
+      }),
+    ).toEqual(afterToday("end"));
+    expect(
+      await account.correctPeriodDates({
+        ...edit,
+        start: "2026-06-16",
+        end: "2026-06-17",
+      }),
+    ).toEqual(afterToday("start", "end"));
+    expect(await dumpAccountStores(storage, testAccountId)).toEqual(before);
+  });
+
+  test.each<
+    [
+      string,
+      (account: AccountSession) => Promise<CommandResult<StoredPeriod>>,
+      { readonly start: string; readonly end?: string },
+    ]
+  >([
+    [
+      "clearing the last day",
+      (a) => a.clearPeriodEnd({ id: "period-1", expectedRevision: 2 }),
+      { start: "2026-06-15" },
+    ],
+    [
+      "correcting only the start",
+      (a) =>
+        a.correctPeriodDates({
+          id: "period-1",
+          expectedRevision: 2,
+          start: "2026-06-13",
+          end: "2026-06-15",
+        }),
+      { start: "2026-06-13", end: "2026-06-15" },
+    ],
+    [
+      "correcting only the last day",
+      (a) =>
+        a.correctPeriodDates({
+          id: "period-1",
+          expectedRevision: 2,
+          start: "2026-06-15",
+        }),
+      { start: "2026-06-15" },
+    ],
+  ])(
+    "%s keeps a stored date that travel put after today",
+    async (_name, command, value) => {
+      const departure = localClock("2026-06-15", "12:00", "Pacific/Kiritimati");
+      const { account: before, storage } = await testAccount({
+        clock: departure,
+      });
+      await before.recordPeriodStart();
+      await before.setPeriodEnd({
+        id: "period-1",
+        expectedRevision: 1,
+        end: "2026-06-15",
+      });
+      const { account } = await testAccount({
+        storage,
+        clock: clockAt(departure.epochMilliseconds(), "Pacific/Honolulu"),
+      });
+
+      expect(await command(account)).toEqual({
+        kind: "committed",
+        dataRevision: 3,
+        value: { id: "period-1", revision: 3, ...value },
+      });
+    },
+  );
+
+  test("today is accepted at 23:59 and the next date only from 00:00", async () => {
+    const timeZone = "America/New_York";
+    let now = localClock("2026-06-15", "23:59", timeZone);
+    const { account } = await testAccount({
+      clock: {
+        epochMilliseconds: () => now.epochMilliseconds(),
+        timeZone: () => timeZone,
+      },
+    });
+    const recordNext = (): Promise<CommandResult<StoredPeriod>> =>
+      account.recordPeriodStart({ start: "2026-06-16" });
+
+    expect(
+      await account.recordPeriodStart({ start: "2026-06-15" }),
+    ).toMatchObject({ kind: "committed" });
+    expect(
+      await account.setPeriodEnd({
+        id: "period-1",
+        expectedRevision: 1,
+        end: "2026-06-15",
+      }),
+    ).toMatchObject({ kind: "committed" });
+    expect(await recordNext()).toEqual(afterToday("start"));
+    now = startOfDayClock("2026-06-16", timeZone);
+    expect(await recordNext()).toMatchObject({ kind: "committed" });
+  });
+});
+
 const origin = day("2026-01-01");
 const dates = fc.oneof(
   { weight: 9, arbitrary: fc.nat(60).map((offset) => addDays(origin, offset)) },
@@ -312,7 +442,9 @@ async function apply(
 }
 
 test("every invalid or conflicting period write leaves every store unchanged, data revision included", async () => {
-  const { account, storage } = await testAccount();
+  const { account, storage } = await testAccount({
+    clock: localClock(addDays(origin, 45), "12:00", "UTC"),
+  });
   const stores = await holdAccountStores(storage, testAccountId);
   onTestFinished(stores.close);
   const untouched = await stores.dump();

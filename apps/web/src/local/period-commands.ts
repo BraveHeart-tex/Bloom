@@ -1,5 +1,10 @@
-import { checkPeriodOverlap, today, validatePeriod } from "@bloom/domain";
-import type { DeviceClock, Invalid, Period } from "@bloom/domain";
+import {
+  checkPeriodOverlap,
+  compareCalendarDates,
+  today,
+  validatePeriod,
+} from "@bloom/domain";
+import type { CalendarDate, DeviceClock, Invalid, Period } from "@bloom/domain";
 import type { StoredPeriod } from "./databases";
 import type { CommandResult, Conflict } from "./results";
 import { runCommand } from "./runner";
@@ -39,6 +44,27 @@ export interface PeriodCommands {
   readonly deletePeriod: (
     input: PeriodEdit,
   ) => Promise<CommandResult<{ readonly id: string }>>;
+}
+
+function refuseAfterToday(
+  dates: Period,
+  now: CalendarDate,
+  stored?: Period,
+): Period | Invalid {
+  const fields = (["start", "end"] as const).filter((field) => {
+    const date = dates[field];
+    return (
+      date !== undefined &&
+      date !== stored?.[field] &&
+      compareCalendarDates(date, now) > 0
+    );
+  });
+  return fields.length === 0
+    ? dates
+    : {
+        kind: "invalid",
+        reasons: fields.map((field) => ({ field, code: "after-today" })),
+      };
 }
 
 export function periodCommands(
@@ -87,9 +113,11 @@ export function periodCommands(
         return period;
       }
       const next = dates(period);
-      return "kind" in next
-        ? next
-        : place(period.id, period.revision + 1, next);
+      const accepted =
+        "kind" in next ? next : refuseAfterToday(next, today(clock), period);
+      return "kind" in accepted
+        ? accepted
+        : place(period.id, period.revision + 1, accepted);
     });
   }
 
@@ -100,11 +128,13 @@ export function periodCommands(
 
   return {
     recordPeriodStart(input = {}) {
-      const dates = validated({ start: input.start ?? today(clock) });
-      if ("kind" in dates) {
-        return Promise.resolve(dates);
+      const now = today(clock);
+      const dates = validated({ start: input.start ?? now });
+      const accepted = "kind" in dates ? dates : refuseAfterToday(dates, now);
+      if ("kind" in accepted) {
+        return Promise.resolve(accepted);
       }
-      return runCommand(context, () => place(newId(), 1, dates, true));
+      return runCommand(context, () => place(newId(), 1, accepted, true));
     },
     setPeriodEnd(input) {
       return edit(input, (period) =>
