@@ -97,7 +97,9 @@ const versionOneStores = () =>
             ...period,
           }))
           .sort(byKey("id")),
-        dailyObservations: [...records.dailyObservations].sort(byKey("date")),
+        dailyObservations: records.dailyObservations
+          .map((observation) => ({ revision: 1, ...observation }))
+          .sort(byKey("date")),
         encounters: records.encounters
           .map((encounter, index) => ({
             id: `encounter-${String(index + 1)}`,
@@ -116,8 +118,8 @@ const examplePeriods = [
 const exampleStores: StoreDump = {
   periods: examplePeriods,
   dailyObservations: [
-    { date: "2026-05-02", flow: "light", mood: [] },
-    { date: "2026-06-02" },
+    { date: "2026-05-02", revision: 1, flow: "light", mood: [] },
+    { date: "2026-06-02", revision: 2 },
   ],
   encounters: [{ id: "encounter-1", date: "2026-05-20", ownOrgasm: "unsure" }],
   meta: [meta],

@@ -1,4 +1,5 @@
 import { describe, expect, onTestFinished, test } from "vitest";
+import { day } from "@bloom/domain/test-support/calendar-dates";
 import type { AccountSession, CommandResult, LocalStore } from "./index";
 import type { IndexedDbAccess } from "./databases";
 import {
@@ -42,6 +43,27 @@ const commands: readonly (readonly [
   [
     "delete period",
     (a) => a.deletePeriod({ id: "period-1", expectedRevision: 1 }),
+  ],
+  [
+    "set observation field",
+    (a) =>
+      a.setObservationField({
+        date: "2026-06-14",
+        field: "flow",
+        value: "light",
+      }),
+  ],
+  [
+    "clear observation field",
+    (a) => a.clearObservationField({ date: "2026-06-14", field: "flow" }),
+  ],
+  [
+    "undo observation change",
+    (a) =>
+      a.undoObservationChange({
+        changeRevision: 1,
+        before: { date: day("2026-06-14"), flow: "light" },
+      }),
   ],
 ];
 
@@ -88,6 +110,7 @@ describe("fence", () => {
 
       const after = await dumpAccountStores(storage, testAccountId);
       expect(after.periods).toEqual(before.periods);
+      expect(after.dailyObservations).toEqual(before.dailyObservations);
       expect(after.reminderIntent).toEqual(before.reminderIntent);
       expect(after.meta).toEqual(
         (before.meta ?? []).map((meta) => ({
