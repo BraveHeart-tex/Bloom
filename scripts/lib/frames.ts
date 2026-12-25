@@ -78,8 +78,12 @@ function parseStep(text: string): Step | undefined {
   return name === undefined ? undefined : { kind: "tap", name };
 }
 
-const isoDate = (monthDay: string, year: string) =>
-  new Date(`${monthDay}, ${year} UTC`).toISOString().slice(0, 10);
+function isoDate(monthDay: string, year: string) {
+  const date = new Date(`${monthDay}, ${year} UTC`);
+  return date.getUTCDate() === Number(monthDay.split(" ")[1])
+    ? date.toISOString().slice(0, 10)
+    : undefined;
+}
 
 const month =
   "(?:January|February|March|April|May|June|July|August|September|October|November|December)";
@@ -97,16 +101,18 @@ function parseData(text: string): Data | undefined {
   };
   if (text === "none") return data;
   for (const part of text.split("; ")) {
-    const [, day, year = ""] = today.exec(part) ?? openPeriod.exec(part) ?? [];
+    const [, day = "", year = ""] =
+      today.exec(part) ?? openPeriod.exec(part) ?? [];
     const [, from, first = "", last = first, to = "", ended = ""] =
       period.exec(part) ?? [];
+    const start = from ? isoDate(from, ended) : isoDate(day, year);
+    if (!start) return undefined;
     if (from) {
       const end = isoDate(`${last} ${to}`, ended);
-      data.periods = [...data.periods, { start: isoDate(from, ended), end }];
-    } else if (day && part.startsWith("today")) data.today = isoDate(day, year);
-    else if (day)
-      data.periods = [...data.periods, { start: isoDate(day, year) }];
-    else return undefined;
+      if (!end) return undefined;
+      data.periods = [...data.periods, { start, end }];
+    } else if (part.startsWith("today")) data.today = start;
+    else data.periods = [...data.periods, { start }];
   }
   return data;
 }

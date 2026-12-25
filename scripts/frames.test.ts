@@ -165,6 +165,16 @@ test.each([
   ]);
 });
 
+test.each([
+  "today is June 31, 2026",
+  "one period from December 45, 2026, last day unknown",
+  "one period November 20 to 31, 2026",
+])("a date that does not exist is refused: %j", (data) => {
+  expect(read([{ ...setup, Data: data }]).frames).toThrow(
+    `The frame ${id} has the Data "${data}", which this command cannot set up`,
+  );
+});
+
 test("every refused row is named", () => {
   expect(
     read([
