@@ -1,0 +1,166 @@
+import { createHash } from "node:crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, onTestFinished, test } from "vitest";
+import { readFrames } from "./lib/frames.ts";
+import { fakeRunner } from "./test-support/fake-runner.ts";
+
+const html = "<p>Synthetic frame</p>";
+const sha256 = createHash("sha256").update(html).digest("hex");
+const id = "253·C-Sign-in-4-offline";
+
+const setup = {
+  Frame: id,
+  Proof: "Visual review",
+  Account: "none",
+  Session: "signed-out",
+  Connection: "online",
+  URL: "`/`",
+  Data: "none",
+  Action: 'go offline; tap "Continue with Google"',
+  "Known differences": "none",
+};
+
+const table = (rows: readonly Readonly<Record<string, string>>[]) => {
+  const columns = Object.keys(rows[0] ?? {});
+  return [
+    columns,
+    columns.map(() => "---"),
+    ...rows.map((row) => columns.map((column) => row[column] ?? "")),
+  ]
+    .map((cells) => `| ${cells.join(" | ")} |`)
+    .join("\n");
+};
+
+function read(
+  rows: readonly Readonly<Record<string, string>>[],
+  { file = html, approved = sha256 } = {},
+) {
+  const dir = mkdtempSync(join(tmpdir(), "bloom-frames-test-"));
+  onTestFinished(() => {
+    rmSync(dir, { recursive: true });
+  });
+  writeFileSync(join(dir, "C-Sign-in-4-offline.dc.html"), file);
+  const design = table([{ Frame: id, Shows: "Offline", "SHA-256": approved }]);
+  const { runner, calls } = fakeRunner([
+    [
+      "issue view 254 ",
+      JSON.stringify({ body: `## Frames\n\n${table(rows)}\n` }),
+    ],
+    [
+      "issue view 253 ",
+      JSON.stringify({ body: `## Approved design\n\n${design}\n` }),
+    ],
+  ]);
+  return { frames: () => readFrames("254", dir, runner), calls };
+}
+
+test("reads each row's state, its Action steps and its approved frame", () => {
+  expect(read([setup]).frames()).toEqual([
+    {
+      id,
+      stem: "C-Sign-in-4-offline",
+      html,
+      account: "none",
+      session: "signed-out",
+      connection: "online",
+      url: "/",
+      steps: [
+        { kind: "go offline" },
+        { kind: "tap", name: "Continue with Google" },
+      ],
+    },
+  ]);
+});
+
+test("a semicolon inside an accessible name does not end the step", () => {
+  const [frame] = read([
+    { ...setup, Action: 'tap "Sign out; keep data"; go online' },
+  ]).frames();
+
+  expect(frame?.steps).toEqual([
+    { kind: "tap", name: "Sign out; keep data" },
+    { kind: "go online" },
+  ]);
+});
+
+test("a frame file that differs from the approved one stops the run", () => {
+  expect(
+    read([setup], { file: "<p>Edited after approval</p>" }).frames,
+  ).toThrow(
+    `The file of the frame ${id} is not the approved one: its SHA-256 is `,
+  );
+});
+
+test("a frame with no file or no approved hash stops the run", () => {
+  const other = "253·C-Access-removed";
+
+  expect(read([{ ...setup, Frame: other }]).frames).toThrow(
+    `The frame ${other} has no SHA-256 in the ## Approved design table of #253.`,
+  );
+  expect(read([setup], { approved: "" }).frames).toThrow(
+    `The frame ${id} has no SHA-256`,
+  );
+});
+
+test("a table in the old format is refused, naming the frame and the fields", () => {
+  const { frames, calls } = read([
+    { Frame: id, Proof: "Visual review", "State setup": "offline" },
+  ]);
+
+  expect(frames).toThrow(
+    `The frame ${id} is in a table without the columns Account, Session, Connection, URL, Data, Action, Known differences`,
+  );
+  expect(calls).toHaveLength(1);
+});
+
+test.each([
+  ["Session", "", "has no Session; write signed-in, signed-out or revoked."],
+  [
+    "Data",
+    "two eligible cycles",
+    'has the Data "two eligible cycles", which this command cannot set up; it runs only none.',
+  ],
+  [
+    "Action",
+    'go offline; swipe "Today"',
+    'has the Action step "swipe "Today"", which this command cannot run; it runs go offline, go online and tap "<accessible name>".',
+  ],
+  [
+    "Action",
+    "go offline;",
+    'has the Action step "", which this command cannot run; it runs go offline, go online and tap "<accessible name>".',
+  ],
+])("a row whose %s is %j is refused before any hash", (column, value, why) => {
+  const { frames, calls } = read([{ ...setup, [column]: value }]);
+
+  expect(frames).toThrow(`The frame ${id} ${why}`);
+  expect(calls).toHaveLength(1);
+});
+
+test("a -safari frame is refused, with every other refused row", () => {
+  const safari = `${id}-safari`;
+
+  expect(
+    read([
+      { ...setup, Frame: safari },
+      { ...setup, Account: "" },
+    ]).frames,
+  ).toThrow(
+    `The frame ${safari} shows Safari, which this command cannot imitate; it runs only frames of the installed app.\nThe frame ${id} has no Account`,
+  );
+});
+
+test("a ticket without a frame row, or a row without a frame ID, is refused", () => {
+  const { runner } = fakeRunner([
+    ["issue view 7 ", JSON.stringify({ body: "## Read\n- Nothing" })],
+  ]);
+
+  expect(() => readFrames("7", tmpdir(), runner)).toThrow(
+    "#7 has no frame in a table under ## Frames.",
+  );
+  expect(read([{ ...setup, Frame: "Sign in" }]).frames).toThrow(
+    'The row "Sign in" under ## Frames names no frame ID.',
+  );
+});

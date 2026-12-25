@@ -78,20 +78,26 @@ test.each(Object.entries(recipes))("%s has a usage text", (name, usage) => {
   expect(usage.startsWith(`Usage: ${name}`)).toBe(true);
 });
 
-test("pnpm design:check prints its usage with --help (spawns node)", () => {
-  const stdout = execFileSync(
-    process.execPath,
-    [
-      fileURLToPath(
-        new URL("../apps/web/browser-tests/design-check.ts", import.meta.url),
-      ),
-      "--help",
-    ],
-    { encoding: "utf8", env: { PATH: "" } },
-  );
+test.each(["design", "frames"])(
+  "pnpm %s:check prints its usage with --help (spawns node)",
+  (name) => {
+    const stdout = execFileSync(
+      process.execPath,
+      [
+        fileURLToPath(
+          new URL(
+            `../apps/web/browser-tests/${name}-check.ts`,
+            import.meta.url,
+          ),
+        ),
+        "--help",
+      ],
+      { encoding: "utf8", env: { PATH: "" } },
+    );
 
-  expect(stdout.startsWith("Usage: pnpm design:check")).toBe(true);
-});
+    expect(stdout.startsWith(`Usage: pnpm ${name}:check`)).toBe(true);
+  },
+);
 
 test("pnpm verify has no hook that runs around its --help", () => {
   const { scripts } = JSON.parse(

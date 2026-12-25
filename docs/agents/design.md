@@ -120,14 +120,31 @@ from the frame are accepted:
 | Connection | `online` or `offline`: the connection when the app loads |
 | URL | a path starting with `/`, such as `/?sign-in=failed` |
 | Data | `none`, or the synthetic history, reference date and settings, such as "two eligible cycles" |
-| Action | `none`, or the steps that reach the state, such as "tap Sign out" |
+| Action | `none`, or the [steps](#frame-check) that reach the state, such as `tap "Sign out"` |
 | Known differences | `none`, or each accepted difference between the frame and the app, such as "content sits 62 px higher in a Safari tab, which has no safe-area insets" |
 
 An expired session is Account `open` with Session `signed-out`. The app learns it only from an
 answer, so a state that loses the connection afterwards, such as
-253·C-Settings-sign-in-again-offline, is Connection `online` with "go offline" as a step in Action.
+253·C-Settings-sign-in-again-offline, is Connection `online` with `go offline` as a step in Action.
 
 The `-safari` suffix of a frame ID already says that the frame shows Safari, so no column repeats
 it. `pnpm ticket:lint` rejects a missing or unknown value, a table that lacks one of these columns
 and a frame that is in no table row. A table with a `State setup` column is the old format, which
 existing tickets keep; its setup is not checked.
+
+### Frame check
+
+`pnpm frames:check <n> <dir>` puts the built app in the state of each row of build ticket `<n>` and
+saves one sheet per frame, with the frame and the app side by side. `<dir>` holds the frames'
+`.dc.html` files, saved from the canvas with the canvas tool, outside the repository. Open every
+sheet: the command does not judge the difference.
+
+- **Action steps** are separated by `;`, as in `go offline; tap "Continue with Google"`:
+  - `go offline` and `go online` change the connection of the open app.
+  - `tap "<accessible name>"` taps the one control with exactly that name.
+- **Refused before anything renders**, naming the frame and the value: a file whose SHA-256 is not
+  the one under `## Approved design`, a table without the state setup columns, a missing or unknown
+  value, any other Action step, Data other than `none`, and a `-safari` frame. The first ticket that
+  builds a frame with such a state extends the command.
+- **Never a difference in the app:** the frame draws the phone's status bar, and a canvas
+  upload shows as a box labelled "upload".
