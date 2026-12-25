@@ -154,9 +154,16 @@ The numbers leave room for a busy CI runner and are limits, not targets: alone, 
 takes milliseconds and a tooling test under a second. A tier's time is the sum over its files,
 not wall time.
 
-The Playwright reporter in `scripts/lib/test-budget.ts` fails `pnpm test:browser`, by the same
-load rule, when one browser test takes over 5 s or the tests together take over 30 s of wall time,
-from the first start to the last end. Builds, the server start and the warm-up do not count.
+The browser limits are 5 s per test and 30 s of wall time for the tests together, from the first
+start to the last end. Builds, the server start and the warm-up do not count. The Playwright
+reporter in `scripts/lib/test-budget.ts` only warns when `pnpm test:browser` exceeds either limit,
+in CI as a GitHub annotation. A failing assertion still fails the run the first time.
+
+**One browser timing never fails a run**, because it measures the runner as much as the test: the
+same test took 3.9 s on one CI runner and 5.7 s on another. A median of repeated runs decides
+instead. The scheduled `browser-median` workflow runs `pnpm test:browser:median` on `main` every
+day, and by hand on any branch. It runs the suite five times and fails when a test's median time is
+over 5 s, naming the test, its median and the limit. Make that test cheaper.
 
 **Warm-up:** the first page WebKit opens on a fresh CI runner can take seconds, because the runner
 reads WebKit's files from a cold disk. `browser-tests/warm-up.ts` loads the app once before the

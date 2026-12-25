@@ -1,3 +1,6 @@
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, onTestFinished, test, vi } from "vitest";
 import BrowserBudgetReporter, {
   judgeBrowserTimings,
@@ -103,55 +106,99 @@ test("passes browser tests at their limit whose parallel run ends at the run lim
       ],
       limits,
     ),
-  ).toEqual({ failures: [], warnings: [] });
+  ).toEqual([]);
 });
 
-test("fails a slow browser test and a slow run, naming the time and the limit", () => {
-  const slow = [
-    timedInBrowser("a", 1_000, 200),
-    timedInBrowser("b", 1_500, 100),
-  ];
-  const found = [
+test("names a slow browser test and a slow run with the time and the limit", () => {
+  expect(
+    judgeBrowserTimings(
+      [timedInBrowser("a", 1_000, 200), timedInBrowser("b", 1_500, 100)],
+      limits,
+    ),
+  ).toEqual([
     "a: 0.2s, over the browser test limit of 0.1s",
     "the browser tests took 0.6s of wall time, over the run limit of 0.3s",
-  ];
-
-  expect(judgeBrowserTimings(slow, limits)).toEqual({
-    failures: found,
-    warnings: [],
-  });
-  expect(judgeBrowserTimings(slow, limits, { overloaded: true })).toEqual({
-    failures: [],
-    warnings: found,
-  });
+  ]);
 });
 
-test.each([
-  { name: "a test over 5 s", results: [[0, 5_001]], status: "failed" },
-  {
-    name: "tests over 30 s of wall time",
-    results: Array.from({ length: 7 }, (_, index) => [index * 4_400, 4_400]),
-    status: "failed",
-  },
-  {
-    name: "a run within both limits",
-    results: [[0, 5_000]],
-    status: undefined,
-  },
-])("in CI, reports $name as $status", ({ results, status }) => {
-  vi.stubEnv("CI", "true");
-  const error = vi.spyOn(console, "error").mockReturnValue();
+function endBrowserRun(
+  results: readonly (readonly [start: number, duration: number])[],
+  env: Record<string, string>,
+  title = "journey",
+) {
+  for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+  const warn = vi.spyOn(console, "warn").mockReturnValue();
   onTestFinished(() => {
     vi.unstubAllEnvs();
-    error.mockRestore();
+    warn.mockRestore();
   });
-  const reporter = new BrowserBudgetReporter();
-  for (const [start = 0, duration = 0] of results)
+  const reporter: Pick<BrowserBudgetReporter, "onTestEnd"> & {
+    onEnd(): unknown;
+  } = new BrowserBudgetReporter();
+  for (const [start, duration] of results)
     reporter.onTestEnd(
-      { titlePath: () => ["", "webkit", "a.spec.ts", "journey"] },
+      { titlePath: () => ["", "webkit", "a.spec.ts", title] },
       { startTime: new Date(start), duration },
     );
+  const exitCode = process.exitCode;
+  expect(reporter.onEnd()).toBeUndefined();
+  expect(process.exitCode).toBe(exitCode);
+  return warn.mock.calls.map(([text]) => String(text));
+}
 
-  expect(reporter.onEnd()?.status).toBe(status);
-  expect(error).toHaveBeenCalledTimes(status === undefined ? 0 : 1);
+const slowTest =
+  "a.spec.ts > journey: 5.1s, over the browser test limit of 5.0s";
+
+test.each([
+  {
+    name: "a test over 5 s in CI as an annotation",
+    ci: "true",
+    results: [[0, 5_100]] as const,
+    warnings: [`::warning::Test budget: ${slowTest}`],
+  },
+  {
+    name: "a test over 5 s outside CI as plain text",
+    ci: "",
+    results: [[0, 5_100]] as const,
+    warnings: [`Test budget warning: ${slowTest}`],
+  },
+  {
+    name: "tests over 30 s of wall time",
+    ci: "true",
+    results: Array.from(
+      { length: 7 },
+      (_, index) => [index * 4_400, 4_400] as const,
+    ),
+    warnings: [
+      "::warning::Test budget: the browser tests took 30.8s of wall time, over the run limit of 30.0s",
+    ],
+  },
+  {
+    name: "nothing for a run within both limits",
+    ci: "true",
+    results: [[0, 5_000]] as const,
+    warnings: [],
+  },
+])("warns of $name, never failing the run", ({ ci, results, warnings }) => {
+  expect(endBrowserRun(results, { CI: ci })).toEqual(warnings);
+});
+
+test("escapes a test title that an annotation would decode", () => {
+  expect(endBrowserRun([[0, 5_100]], { CI: "true" }, "50%0A")).toEqual([
+    "::warning::Test budget: a.spec.ts > 50%250A: 5.1s, over the browser test limit of 5.0s",
+  ]);
+});
+
+test("writes the browser timings to the file the median check names", () => {
+  const folder = mkdtempSync(join(tmpdir(), "bloom-browser-timings-"));
+  onTestFinished(() => {
+    rmSync(folder, { recursive: true });
+  });
+  const file = join(folder, "timings.json");
+
+  endBrowserRun([[7, 1_200]], { BROWSER_TIMINGS_FILE: file });
+
+  expect(JSON.parse(readFileSync(file, "utf8"))).toEqual([
+    { name: "a.spec.ts > journey", start: 7, duration: 1_200 },
+  ]);
 });
