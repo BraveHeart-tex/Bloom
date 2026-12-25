@@ -121,14 +121,10 @@ function ContinueScreen({
         </div>
       </div>
       <div className="px-6 pt-26">
-        <button
-          type="button"
-          className="flex min-h-14 w-full items-center justify-center gap-3.75 rounded-full border border-google-border bg-google px-5 text-xl font-extrabold text-google-foreground"
-          onClick={onContinue}
-        >
+        <Button variant="google" className="w-full" onClick={onContinue}>
           <img className="size-6.5" src={googleLogo} alt="" />
           Continue with Google
-        </button>
+        </Button>
       </div>
     </main>
   );
