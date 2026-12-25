@@ -267,6 +267,114 @@ describe("period commands", () => {
   });
 });
 
+describe("recording a period with its last day", () => {
+  const clock = localClock("2026-11-15", "12:00", "UTC");
+
+  test("commits both dates in one write with one new data revision", async () => {
+    const { account } = await testAccount({ clock });
+
+    expect(
+      await account.recordPeriodStart({
+        start: "2026-11-06",
+        end: "2026-11-10",
+      }),
+    ).toEqual({
+      kind: "committed",
+      dataRevision: 1,
+      value: {
+        id: "period-1",
+        revision: 1,
+        start: "2026-11-06",
+        end: "2026-11-10",
+      },
+    });
+    expect(await account.readPeriods()).toEqual({
+      kind: "read",
+      value: [
+        { id: "period-1", revision: 1, start: "2026-11-06", end: "2026-11-10" },
+      ],
+    });
+    expect(await account.readStatus()).toEqual({
+      kind: "read",
+      value: { dataRevision: 1, reminderDirty: true },
+    });
+  });
+
+  test.each([
+    [
+      "a last day before the start",
+      { start: "2026-11-10", end: "2026-11-09" },
+      [{ field: "end", code: "end-before-start" }],
+    ],
+    [
+      "a last day before the default start, today",
+      { end: "2026-11-14" },
+      [{ field: "end", code: "end-before-start" }],
+    ],
+    [
+      "a last day after today",
+      { start: "2026-11-15", end: "2026-11-16" },
+      [{ field: "end", code: "after-today" }],
+    ],
+    [
+      "both dates after today",
+      { start: "2026-11-16", end: "2026-11-17" },
+      [
+        { field: "start", code: "after-today" },
+        { field: "end", code: "after-today" },
+      ],
+    ],
+    [
+      "a start after today with a last day before it",
+      { start: "2026-11-16", end: "2026-11-10" },
+      [
+        { field: "start", code: "after-today" },
+        { field: "end", code: "end-before-start" },
+      ],
+    ],
+  ])(
+    "A2.2 %s is invalid naming each such field, changing nothing",
+    async (_name, dates, reasons) => {
+      const { account, storage } = await testAccount({ clock });
+      const before = await dumpAccountStores(storage, testAccountId);
+
+      expect(await account.recordPeriodStart(dates)).toEqual({
+        kind: "invalid",
+        reasons,
+      });
+      expect(await dumpAccountStores(storage, testAccountId)).toEqual(before);
+    },
+  );
+
+  test("A2.2 dates that overlap recorded periods conflict naming each of them, changing nothing", async () => {
+    const { account, storage } = await testAccount({ clock });
+    const recorded = [
+      { start: "2026-10-01", end: "2026-10-05" },
+      { start: "2026-11-03", end: "2026-11-06" },
+      { start: "2026-11-10" },
+    ];
+    for (const dates of recorded) {
+      await commitForTest(account.recordPeriodStart(dates));
+    }
+    const before = await dumpAccountStores(storage, testAccountId);
+
+    expect(
+      await account.recordPeriodStart({
+        start: "2026-11-06",
+        end: "2026-11-10",
+      }),
+    ).toEqual({
+      kind: "conflict",
+      reason: "overlap",
+      periods: [
+        { id: "period-2", revision: 1, start: "2026-11-03", end: "2026-11-06" },
+        { id: "period-3", revision: 1, start: "2026-11-10" },
+      ],
+    });
+    expect(await dumpAccountStores(storage, testAccountId)).toEqual(before);
+  });
+});
+
 describe("dates after today", () => {
   const afterToday = (...fields: readonly string[]): unknown => ({
     kind: "invalid",
