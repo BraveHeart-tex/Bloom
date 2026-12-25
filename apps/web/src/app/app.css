@@ -177,6 +177,7 @@
 }
 
 ::view-transition-group(tab-pill) {
+  z-index: -1;
   animation-duration: 250ms;
   animation-timing-function: var(--ease-squish);
 }
