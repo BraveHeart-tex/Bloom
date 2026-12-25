@@ -316,6 +316,145 @@ describe("output over the limit", () => {
   });
 });
 
+describe("--diff of a Markdown file", () => {
+  const times = (count: number, word: string) =>
+    `${word} `.repeat(count).trim();
+  const same = (word: string) => times(60, word);
+  const fileDiff = (path: string, lines: readonly string[]) =>
+    [
+      `diff --git a/${path} b/${path}`,
+      `--- a/${path}`,
+      `+++ b/${path}`,
+      "@@ -40,9 +40,9 @@ Heading",
+      ...lines,
+      "",
+    ].join("\n");
+  const read = (diff: string, ...args: string[]) => {
+    const { stdout, stderr } = runPrContext(
+      ["7", "--diff", ...args],
+      runnerFor(diff),
+    );
+    expect(stderr).toBeUndefined();
+    return stdout ?? "";
+  };
+  const runnerFor = (diff: string) =>
+    fakeRunner([
+      ["gh pr view 7", pr("")],
+      ["git fetch origin", ""],
+      ["git merge-base", `${base}\n`],
+      ["git diff-tree -p -M -U1 ", diff],
+      ["git diff-tree", diff.replace("@@ Heading\n", "@@ Heading\n wide\n")],
+    ]).runner;
+  const linesOf = (lines: readonly string[], path = "docs/a.md") =>
+    read(fileDiff(path, lines)).split("\n").slice(4);
+
+  test("cuts long unchanged text, in changed lines and around them, and says how much", () => {
+    expect(
+      linesOf([
+        ` ${same("above")}`,
+        `-${same("left")} old words, ${same("right")}`,
+        `+${same("left")} new, longer words, ${same("right")}`,
+        " short",
+      ]),
+    ).toEqual([
+      ` ${times(10, "above")}[... 241 cut ...]${times(10, "above")}`,
+      `-${times(12, "left")}[... 181 cut ...]${times(12, "left")} old words, ${times(9, "right")}[... 247 cut ...]${times(10, "right")}`,
+      `+${times(12, "left")}[... 181 cut ...]${times(12, "left")} new, longer words, ${times(9, "right")}[... 247 cut ...]${times(10, "right")}`,
+      " short",
+    ]);
+  });
+
+  test("prints short unchanged text without spaces, such as a link target", () => {
+    const lines = [
+      " https://example.com/a/long/enough/path",
+      "-[old](../../docs/agents/testing.md#tiers)",
+      "+[new](../../docs/agents/testing.md#tiers)",
+    ];
+
+    expect(linesOf(lines)).toEqual(lines);
+  });
+
+  test("prints every added and removed word, and whole new and removed lines in full", () => {
+    const words = (name: string, count = 40) =>
+      Array.from({ length: count }, (_, i) => `${name}${String(i)}`).join(" ");
+    const lines = linesOf([
+      `-${same("kept")} ${words("gone")}`,
+      `-${words("dropped")}`,
+      "-",
+      `+${words("intro")} ${same("kept")}`,
+      `+${words("fresh")}`,
+      `+[-${words("marked")}-]{+${words("plus")}+}`,
+      " end",
+      `-${words("alone")}`,
+      "\\ No newline at end of file",
+    ]);
+
+    expect(lines).toEqual([
+      expect.stringMatching(
+        new RegExp(`^-kept .*cut.* kept ${words("gone")}$`),
+      ),
+      `-${words("dropped")}`,
+      "-",
+      expect.stringMatching(
+        new RegExp(`^\\+${words("intro")} kept .*cut.* kept$`),
+      ),
+      `+${words("fresh")}`,
+      `+[-${words("marked")}-]{+${words("plus")}+}`,
+      " end",
+      `-${words("alone")}`,
+      "\\ No newline at end of file",
+    ]);
+  });
+
+  test.each([
+    { name: "indent", before: "- item", after: "  - item" },
+    { name: "trailing spaces", before: "item", after: "item  " },
+    { name: "spaces inside a line", before: "a  b", after: "a b" },
+  ])("shows a line where only the $name changed", ({ before, after }) => {
+    expect(linesOf([`-${before}`, `+${after}`])).toEqual([
+      `-${before}`,
+      `+${after}`,
+    ]);
+  });
+
+  test("shows the paragraphs of a rewrite too large to compare in full", () => {
+    const rewrite = ["-", "+"].flatMap((sign) =>
+      Array.from({ length: 30 }, () => `${sign}${same("text")}`),
+    );
+
+    expect(read(fileDiff("docs/a.md", rewrite))).toContain(
+      `\n-${same("text")}\n`,
+    );
+  });
+
+  test.each(["config.yaml", "src/a.ts"])("leaves %s uncut", (path) => {
+    const lines = [
+      ` ${same("above")}`,
+      `-${same("left")} old`,
+      `+${same("left")} new`,
+    ];
+
+    expect(linesOf(lines, path)).toEqual([" wide", ...lines]);
+  });
+
+  test("names the line a later page starts at", () => {
+    const paragraphs = Array.from({ length: 80 }, (_, index) => [
+      `-${same("left")} old ${String(index)}`,
+      `+${same("left")} line ${String(index + 40)}`,
+    ]).flat();
+    const diff = fileDiff("docs/a.md", paragraphs);
+
+    const from = /--from (\d+)$/.exec(read(diff))?.[1] ?? "";
+    const [, line, next] =
+      /^Continues docs\/a\.md at line (\d+)\.\n\n(?:-.*\n)*\+.* line (\d+)\n/.exec(
+        read(diff, "--from", from),
+      ) ?? [];
+
+    expect(line).toBeDefined();
+    expect(line).toBe(next);
+  });
+});
+
 test("says so when the description links no issue", () => {
   const { runner, calls } = fakeRunner([
     ["gh pr view 7", pr("No link here.")],

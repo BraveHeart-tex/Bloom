@@ -6,6 +6,7 @@ import {
 } from "./commit-check.ts";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { failedVerifySection, type VerifyCheck } from "./lib/failed-verify.ts";
+import { cutUnchangedText } from "./lib/markdown-diff.ts";
 import { outputPage, shellWord } from "./lib/output-page.ts";
 import {
   type ChangedFile,
@@ -37,8 +38,10 @@ the latest \`verify\` push run on main that was not cancelled fails the same way
 
 --diff prints the diff alone, limited to the named files or folders if any, without excluded
 files, which are named instead. TypeScript, JavaScript and CSS files are printed without lines
-where only the amount of whitespace changed, and named if nothing else did. A path that matches
-no changed file fails. Excluded: pnpm-lock.yaml, dist/, *.snap, scripts/fixtures/ and generated
+where only the amount of whitespace changed, and named if nothing else did. Markdown files are
+printed with one unchanged line around each change, and long unchanged text inside a line is cut
+to \`[... <characters> cut ...]\`; an added or removed word never is. A path that matches no
+changed file fails. Excluded: pnpm-lock.yaml, dist/, *.snap, scripts/fixtures/ and generated
 apps/api/worker-configuration.d.ts.
 
 --show prints a file, or lines from-to of it, with line numbers at the PR's head commit.
@@ -151,6 +154,8 @@ function filesSection(
 
 const isCode = (path: string) => /\.(?:[cm]?[jt]sx?|css)$/.test(path);
 
+const isMarkdown = (path: string) => path.endsWith(".md");
+
 export function viewPr(
   selector: string,
   fields: string,
@@ -227,12 +232,15 @@ export function prDiff(
     const commits = viewPr(selector, "", runner) as Commits;
     const [base, head] = fetchRange(commits, runner);
     const files = diffBlocks(base, head, [], runner);
-    const codeBlocks = new Map(
-      diffBlocks(base, head, ["-b"], runner).map(({ path, block }) => [
-        path,
-        block,
-      ]),
-    );
+    const blocksWith = (option: string) =>
+      new Map(
+        diffBlocks(base, head, [option], runner).map(({ path, block }) => [
+          path,
+          block,
+        ]),
+      );
+    const codeBlocks = blocksWith("-b");
+    const markdownBlocks = blocksWith("-U1");
     const unmatched = paths.filter(
       (named) => !files.some(({ path }) => covers(named, path)),
     );
@@ -246,6 +254,8 @@ export function prDiff(
     for (const { block, path } of files) {
       if (paths.length && !paths.some((named) => covers(named, path))) continue;
       if (fileKind(path) === "excluded") omitted.push(path);
+      else if (isMarkdown(path))
+        kept.push(cutUnchangedText(markdownBlocks.get(path) ?? block));
       else if (!isCode(path)) kept.push(block);
       else {
         const codeBlock = codeBlocks.get(path);
@@ -258,7 +268,7 @@ export function prDiff(
     const header =
       named("Omitted", omitted) +
       named("Only the amount of whitespace changed", whitespaceOnly);
-    const diff = `${header}${kept.join("")}`.trim();
+    const diff = `${header}${kept.join("")}`.replace(/\n+$/, "");
     return {
       status: 0,
       stdout: outputPage(

@@ -19,7 +19,8 @@ scripts/gh.sh pr list --state open --limit 100 --json number,title,url,isDraft,h
 2. **Diff, one area at a time.** Group the summary's files into areas, such as a workspace, a
    folder or a source file with its test, and read each with
    `pnpm -s pr:context <n> --diff <path...>`, which removes and names excluded files, and code
-   files where only the amount of whitespace changed. When its last line is a
+   files where only the amount of whitespace changed. In Markdown files, `[... <n> cut ...]` stands
+   for unchanged text; `--show` prints the whole line. When its last line is a
    `Rest of the output:` command, run that too. Continue until every file not marked `excluded` is
    read to its end. Read the enclosing function of any hunk whose correctness depends on it, and any
    unchanged file, at the PR's head commit, never in the checkout, which may be behind:
@@ -67,6 +68,8 @@ scripts/gh.sh pr list --state open --limit 100 --json number,title,url,isDraft,h
    [goes red](#judging-that-a-test-goes-red) without the change, at the cheapest seam that
    observes it. A green `verify` run or a
    unit test mirroring the new code is not proof of a storage, rendering or device claim.
+   Check a claim about an outside tool or service on the page the evidence cites, and open
+   another page only when that one does not settle it.
    Added tests are in the right [tier](../../../docs/agents/testing.md#tiers) and listed under
    `Added tests:`; a raised timeout or budget is a loosened test.
 
