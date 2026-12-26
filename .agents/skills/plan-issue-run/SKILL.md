@@ -41,18 +41,20 @@ implementation sessions.
 4. **Order each session.** Blockers first; then fixes for a red `main` or broken tests that
    would fail other issues' `pnpm verify`; then the rest, smallest first.
 
-5. **Write one prompt per session** in this shape:
+5. **Write one prompt per session** in this shape. Replace each invocation placeholder with
+   the `implement-issue` instruction for that issue using the rule for the
+   [paste destination](../../../docs/agents/verification.md#paste-destination-for-skills).
 
    ```
-   /implement-issue #<first>
+   <implement-issue instruction for the first issue>
 
    Then run, in this same session and in this order, each after closeout closes the previous one:
-   1. /implement-issue #<next>
+   1. <implement-issue instruction for the next issue>
 
    Rules for the whole run:
    - Work unattended. Ask me only if an ambiguity changes scope, issue:start refuses, or verify stays red after two fix attempts. For anything else, pick the reading that matches the cited spec and note that choice in the evidence comment.
    - <issue-specific guidance>
-   - Between issues, run /compact if your context is heavy, keeping <the shared area these issues touch>.
+   - If context needs to be shortened or the run resumes later, carry forward the current issue, its PR URL if one exists, the last completed checkpoint, the next step, and <the shared area these issues touch>. Resume from that checkpoint.
    - At the end, give one report covering all issues: each commit and verify run link, what changed, what failed, what's next.
    ```
 
