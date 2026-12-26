@@ -333,3 +333,44 @@ test("a choice that storage refuses stays as not saved, and Retry saves it", asy
   await opened.tap();
   await expect(light).toHaveText("Light");
 });
+
+test("undo returns the day to its previous answers after a reload", async ({
+  page,
+  seed,
+  focusByKeyboard,
+  checkPage,
+}) => {
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed();
+  await page.goto("/calendar");
+  const day = page.getByRole("button", {
+    name: /^Saturday, December 5(, logged)?$/,
+  });
+  const detail = page.getByRole("dialog", { name: "Saturday, Dec 5" });
+  const light = detail.getByRole("button", { name: "Light" });
+  const headache = detail.getByRole("button", { name: "Headache" });
+  const undo = detail.getByRole("button", { name: "Undo" });
+
+  await day.tap();
+  await light.tap();
+  await expect(
+    detail.getByText("Flow set to Light", { exact: true }),
+  ).toBeVisible();
+  await headache.tap();
+  await expect(
+    detail.getByText("Headache added", { exact: true }),
+  ).toBeVisible();
+  await checkPage();
+  await focusByKeyboard(undo);
+  await page.keyboard.press("Enter");
+  await expect(detail.getByRole("status")).toHaveText("Undone");
+  await expect(light).toHaveAttribute("aria-pressed", "true");
+  await expect(headache).toHaveAttribute("aria-pressed", "false");
+  await expect(undo).toBeHidden();
+
+  await page.reload();
+  await day.tap();
+  await expect(light).toHaveAttribute("aria-pressed", "true");
+  await expect(headache).toHaveAttribute("aria-pressed", "false");
+  await expect(undo).toBeHidden();
+});

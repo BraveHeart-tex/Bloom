@@ -33,7 +33,7 @@ All health mutations go through commands. Each command: validates input with a b
 Autosave and undo:
 - The UI shows pending until `committed`, then saved. On failure it keeps the draft visible as unsaved with retry; it never shows saved for an uncommitted change.
 - Writes to the same entity are serialized; a late completion cannot overwrite a newer choice (revision check).
-- **(approved spec choice)** Undo covers the most recent committed change in the current logging view, remains available until the next change, leaving the view, sign-out or account switch, and fails with `conflict` if any change committed since, in any tab, also when the record was deleted and recorded again. No indefinite undo history.
+- **(approved spec choice)** Undo covers the most recent committed change in the current logging view, remains available until the next change, leaving the view, sign-out or account switch, and fails with `conflict` if any change committed since, in any tab, also when the record was deleted and recorded again. Day detail holds the inverse command in memory and replaces it on the next logging commit. A period correction committed from the same detail ends that logging undo.
 
 Forecast publication: forecasts are computed from a consistent snapshot read and published only if the data revision still matches; otherwise recompute.
 

@@ -1,3 +1,4 @@
+import { parseCalendarDate } from "@bloom/domain";
 import { openLocalStore } from "../../src/local";
 import type { AccountSession, LocalStoreOptions } from "../../src/local";
 import { accountMigrations } from "../../src/local/migrations";
@@ -78,6 +79,7 @@ function abortTransactionOnSecondWrite(): void {
 }
 
 const localHarness = {
+  parseCalendarDate,
   openAccount,
   openMarkedTestAccount,
   signOut,

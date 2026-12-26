@@ -6,6 +6,7 @@ import {
   type Browser,
   type BrowserContext,
   devices,
+  expect,
   type Locator,
   type Page,
   webkit,
@@ -234,6 +235,50 @@ async function recordElsewhere(context: BrowserContext, start: string) {
     throw new Error(`the period from ${start} in another tab: ${kind}`);
 }
 
+async function changeAndRestoreDayElsewhere(
+  context: BrowserContext,
+  date: string,
+) {
+  const harness = await openHarness(context);
+  try {
+    await harness.evaluate(async (value) => {
+      const date = window.localHarness.parseCalendarDate(value);
+      if (!date) throw new Error(`invalid day ${value}`);
+      const account = await window.localHarness.openAccount();
+      try {
+        const read = await account.readObservation(date);
+        if (read.kind !== "read" || !read.value)
+          throw new Error(`no change was saved on ${date}`);
+        const { energy, revision } = read.value;
+        const added = await account.setObservationField({
+          date,
+          field: "energy",
+          value: energy === "low" ? "high" : "low",
+          expectedRevision: revision,
+        });
+        if (added.kind !== "committed")
+          throw new Error(
+            `the change on ${date} in another tab: ${added.kind}`,
+          );
+        const edit = {
+          date,
+          field: "energy",
+          expectedRevision: added.dataRevision,
+        } as const;
+        const restored = energy
+          ? await account.setObservationField({ ...edit, value: energy })
+          : await account.clearObservationField(edit);
+        if (restored.kind !== "committed")
+          throw new Error(`restoring ${date} in another tab: ${restored.kind}`);
+      } finally {
+        account.close();
+      }
+    }, date);
+  } finally {
+    await harness.close();
+  }
+}
+
 function control(page: Page, name: string) {
   return controlRoles
     .map((role): Locator => page.getByRole(role, { name, exact: true }))
@@ -278,6 +323,7 @@ export async function showApp<T>(
     await page.goto(frame.url, { waitUntil: "networkidle" });
     await settle(page);
     let waiting = recordedElsewhere;
+    let change = frame.data.dayChangedElsewhere;
     for (const step of frame.steps) {
       if (step.kind === "tap") {
         await control(page, step.name).tap({ timeout: tapTimeout });
@@ -285,12 +331,24 @@ export async function showApp<T>(
       await settle(page);
       if (step.kind === "tap" && step.name === failsSaveAfter)
         await page.evaluate(refuseRecords, ["add", "put"]);
+      if (change && step.kind === "tap" && step.name === change.after) {
+        await expect(
+          page.getByRole("button", { name: "Undo", exact: true }),
+        ).toBeVisible();
+        await changeAndRestoreDayElsewhere(context, change.date);
+        change = undefined;
+        await settle(page);
+      }
       if (waiting && (await page.getByRole("dialog").isVisible())) {
         await recordElsewhere(context, waiting);
         waiting = undefined;
         await settle(page);
       }
     }
+    if (change)
+      throw new Error(
+        `no tap on ${change.after} to change ${change.date} after`,
+      );
     if (waiting) throw new Error("no sheet opened to record a period behind");
     return await use(page);
   } finally {
