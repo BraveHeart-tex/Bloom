@@ -304,6 +304,48 @@ test.each([
   },
 );
 
+test.each([
+  { change: "adding", wasLogged: false, expected: ["sticky", "creamy"] },
+  { change: "clearing", wasLogged: true, expected: ["creamy"] },
+])(
+  "retrying $change Sticky keeps Creamy logged in another tab",
+  async ({ wasLogged, expected }) => {
+    const { account, day, device, stored, tap } = await renderDay();
+    await tap("Discharge");
+    if (wasLogged) {
+      await tap("Sticky Like glue");
+      await status("Saved");
+    }
+
+    device.failing = true;
+    await tap("Sticky Like glue");
+    await status("Not saved");
+
+    device.failing = false;
+    const before = await account.readObservation(day);
+    if (before.kind !== "read") throw new Error(before.kind);
+    const changed = await account.setObservationField({
+      date: day,
+      expectedRevision: before.value?.revision,
+      field: "discharge",
+      value: wasLogged ? ["sticky", "creamy"] : ["creamy"],
+    });
+    if (changed.kind !== "committed") throw new Error(changed.kind);
+    const marked = await account.setObservationField({
+      date: day,
+      expectedRevision: changed.value.observation?.revision,
+      field: "flow",
+      value: "light",
+    });
+    expect(marked.kind).toBe("committed");
+    await screen.findByRole("button", { name: "Light", pressed: true });
+
+    await tap("Retry");
+    await status("Saved");
+    expect(await stored()).toMatchObject({ discharge: expected });
+  },
+);
+
 test("a change in another tab is shown, and the next choice keeps it", async () => {
   const { account, day, stored, tap } = await renderDay();
   await screen.findByRole("group", { name: "Flow" });

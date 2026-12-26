@@ -77,9 +77,11 @@ function nameOf(key: AnswerKey, log: DayLog) {
 export function DayLogging({
   log,
   choose,
+  chooseDischarge,
 }: {
   readonly log: DayLog;
   readonly choose: DayAutosave["choose"];
+  readonly chooseDischarge: DayAutosave["chooseDischarge"];
 }) {
   const { answers, recorded, failed } = log;
   const unsaved = <Key extends AnswerKey>(key: Key) => unsavedAnswer(log, key);
@@ -173,7 +175,7 @@ export function DayLogging({
           </div>
         )}
       </Card>
-      <DayRows log={log} choose={choose} />
+      <DayRows log={log} choose={choose} chooseDischarge={chooseDischarge} />
       {Object.values(answers).some((answer) => answer !== undefined) && (
         <p className="mx-4 text-sm leading-[1.4] text-muted-foreground">
           Tap a choice again to clear it.

@@ -187,6 +187,10 @@ export function DayDetail({
               setAnnounced(undefined);
               autosave.choose(key, value);
             }}
+            chooseDischarge={(value, isPressed) => {
+              setAnnounced(undefined);
+              autosave.chooseDischarge(value, isPressed);
+            }}
           />
         )}
         {seen === "storage-failed" && (

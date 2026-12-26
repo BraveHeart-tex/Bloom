@@ -108,14 +108,19 @@ export function unsavedDischarge(log: DayLog): readonly DischargeValue[] {
 export function DayRows({
   log,
   choose,
+  chooseDischarge,
 }: {
   readonly log: DayLog;
   readonly choose: DayAutosave["choose"];
+  readonly chooseDischarge: DayAutosave["chooseDischarge"];
 }) {
   const { answers, failed } = log;
   const chosenMoods = moods.filter(({ value }) => answers[value]);
   const discharge: readonly DischargeValue[] = answers.discharge ?? [];
   const unsaved = unsavedDischarge(log);
+  const chosenNoTexture = noTextures.find(({ value }) =>
+    discharge.includes(value),
+  )?.value;
   return (
     <Accordion
       render={<section />}
@@ -176,12 +181,7 @@ export function DayRows({
               subject="discharge"
               isUnsaved={unsaved.includes(value)}
               onPressedChange={(isPressed) => {
-                const next = textures
-                  .map((texture) => texture.value)
-                  .filter((texture) =>
-                    texture === value ? isPressed : discharge.includes(texture),
-                  );
-                choose("discharge", next.length > 0 ? next : undefined);
+                chooseDischarge(value, isPressed);
               }}
             />
           ))}
@@ -189,15 +189,14 @@ export function DayRows({
         <Segments
           name="Discharge, no texture"
           choices={noTextures}
-          chosen={
-            noTextures.find(({ value }) => discharge.includes(value))?.value
-          }
+          chosen={chosenNoTexture}
           unsaved={
             noTextures.find(({ value }) => unsaved.includes(value))?.value
           }
           className="text-md"
           onChoose={(value) => {
-            choose("discharge", value && [value]);
+            const changed = value ?? chosenNoTexture;
+            if (changed) chooseDischarge(changed, value !== undefined);
           }}
         />
       </Row>
