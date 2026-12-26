@@ -4,7 +4,7 @@
   "workspaces": {
     ".": {
       "entry": ["scripts/*.ts!", "!scripts/*.test.ts!"],
-      "project": ["**/*.{js,ts}", "!scripts/test-support/**!"]
+      "project": ["**/*.{js,ts}", "!scripts/test-support/**!", "!designs/**"]
     },
     "packages/*": {
       "project": ["src/**/*.ts!", "!src/test-support/**!"]

@@ -150,7 +150,12 @@ export function readContentInPage(tokens: Tokens): FrameContent {
   const rules = [...document.querySelectorAll("style")]
     .filter((style) => !style.closest("svg"))
     .flatMap((style) => {
-      const css = style.textContent.replace(/\/\*[\s\S]*?\*\//g, "");
+      const css = style.textContent
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(
+          /data:font\/woff2;base64,[A-Za-z0-9+/=]+/g,
+          "data:font/woff2;base64,[embedded]",
+        );
       const boxesAt = (offset: number) => {
         const block = css.lastIndexOf("{", offset);
         const selector = css.slice(0, block).split(/[{};]/).at(-1) ?? "";

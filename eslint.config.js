@@ -82,6 +82,12 @@ const localStore = [
   },
 ];
 
+const designImports = {
+  regex: String.raw`(^|/)designs(/|$)`,
+  message:
+    "Design references stay outside production code; implement them with owned components.",
+};
+
 const testCode = [
   {
     regex: String.raw`(^|/)test-support(/|$)`,
@@ -110,7 +116,7 @@ const webImports = (name, { files, ignores = [] }, patterns) => [
     rules: {
       "no-restricted-imports": [
         "error",
-        { patterns: [...patterns, ...testCode] },
+        { patterns: [...patterns, designImports, ...testCode] },
       ],
     },
   },
@@ -121,7 +127,12 @@ const webImports = (name, { files, ignores = [] }, patterns) => [
       tests,
     ]),
     ignores,
-    rules: { "no-restricted-imports": ["error", { patterns }] },
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [...patterns, designImports] },
+      ],
+    },
   },
 ];
 
@@ -310,6 +321,7 @@ export default defineConfig(
     "**/.wrangler/",
     "**/node_modules/",
     ".claude/worktrees/",
+    "designs/",
   ]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
@@ -353,7 +365,7 @@ export default defineConfig(
     rules: {
       "no-restricted-imports": [
         "error",
-        { patterns: [domainImports(["temporal-polyfill"])] },
+        { patterns: [domainImports(["temporal-polyfill"]), designImports] },
       ],
       "no-restricted-globals": ["error", ...domainGlobals],
       "no-restricted-properties": ["error", ...domainAmbientInputs],
@@ -371,6 +383,7 @@ export default defineConfig(
         {
           patterns: [
             domainImports(["temporal-polyfill", "vitest", "fast-check"]),
+            designImports,
           ],
         },
       ],
@@ -402,6 +415,13 @@ export default defineConfig(
     rules: { "no-restricted-syntax": ["error", ...domainSyntax] },
   },
   {
+    name: "bloom/contracts-design-boundary",
+    files: ["packages/contracts/**"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [designImports] }],
+    },
+  },
+  {
     name: "bloom/api-boundary",
     files: ["apps/api/**"],
     rules: {
@@ -409,6 +429,7 @@ export default defineConfig(
         "error",
         {
           patterns: [
+            designImports,
             {
               regex: String.raw`^@bloom/(?!contracts(/|$))`,
               message:

@@ -24,6 +24,11 @@ every step here. Load canvas material once:
 
 Write `<n>` for the design ticket's number; examples show `15`.
 
+For Settings material imported by #417, load the [local references](../../../designs/README.md)
+and [contract](../../../designs/settings.md) before requesting canvas material. Downloaded source
+hashes differ from historical approvals; importing does not replace those approvals. New design
+creation and approval still follow the steps below until the broader local authoring follow-up.
+
 ## Steps
 
 1. **Load the issue.** Handed off from implement-issue: reuse its `issue.json` and `base`.

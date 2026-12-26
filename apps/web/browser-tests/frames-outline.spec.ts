@@ -201,3 +201,15 @@ test("a variant prints only its changes to the first frame of its group", async 
     "hr",
   ]);
 });
+
+test("embedded font bytes do not obscure the screen outline", async ({
+  browser,
+}) => {
+  const lines = await outline(
+    browser,
+    { "A-Settings": "<h1>Settings</h1>" },
+    `@font-face{font-family:Nunito;src:url(data:font/woff2;base64,${"A".repeat(16000)})}`,
+  );
+  expect(lines.join("\n")).not.toContain("A".repeat(100));
+  expect(lines).toContain('h1 "Settings"');
+});

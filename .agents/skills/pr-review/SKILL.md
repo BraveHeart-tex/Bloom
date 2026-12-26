@@ -78,7 +78,11 @@ scripts/gh.sh pr list --state open --limit 100 --json number,title,url,isDraft,h
    unit test mirroring the new code is not proof of a storage, rendering or device claim.
    Check a claim about an outside tool or service on the page the evidence cites, and open
    another page only when that one does not settle it.
-   When the linked issue's `## Frames` table has the state setup columns (Account, Session, …), save
+   For the Settings imports under #417, use [the local reference protocol](../../../designs/README.md)
+   and [contract](../../../designs/settings.md): verify/stage local files, inspect rendered frames
+   and compare the implemented scope without fetching a canvas. Record missing visual coverage,
+   legacy findings and differences explicitly. Historical approval hash checks stay strict.
+   Otherwise, when the linked issue's `## Frames` table has the state setup columns (Account, Session, …), save
    its frames' `.dc.html` files from the canvas to a folder outside the repository. In a detached
    worktree at the PR's head commit, added and removed as for a
    [mutation](#judging-that-a-test-goes-red), run `pnpm --dir <worktree> frames:check <n> <folder>`

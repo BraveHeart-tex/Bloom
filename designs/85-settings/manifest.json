@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "status": "legacy-export",
+  "designIssue": 85,
+  "baseCommit": "8a87ff4dbfd612cb35f3a230da4bc65ebc282a28",
+  "sourceCanvas": "https://claude.ai/artifact/EffESGaV8A2fZ2BpPPPfnK",
+  "sourceCanvasVersion": "1797934890-7311",
+  "historicalApproval": "https://github.com/BraveHeart-tex/Bloom/issues/85",
+  "frames": [
+    {
+      "id": "85\u00b7A-Settings",
+      "historicalSHA256": "175886f5906cfbb4e6354501b05880197c0e5e7c33ad2f250eec51fee1e4866f",
+      "exportPath": "imports/A-Settings.dc.html",
+      "exportSHA256": "67da6a68a5ef75db14ee5c69b80d1a6035bdf1858a66ba34c35669e97ba7f842",
+      "referencePath": "references/A-Settings.dc.html",
+      "referenceSHA256": "033e996a9f536c61696d1260ecef10f75e6551680e933e199738fc99d2d09f5b"
+    }
+  ]
+}

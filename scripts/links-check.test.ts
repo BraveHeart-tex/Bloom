@@ -250,3 +250,13 @@ test("still checks links beside code spans and stray backticks (spawns git)", ()
     }).map((problem) => problem.split(":")[1]),
   ).toEqual(["3 one.md", "5 two.md", "6 three.png", "6 four.md", "8 five.md"]);
 });
+
+test("checks local design specifications and frame links (spawns git)", () => {
+  expect(
+    problems({
+      "designs/85-settings/README.md": "[frame](references/missing.dc.html)\n",
+    }),
+  ).toEqual([
+    "designs/85-settings/README.md:1 references/missing.dc.html: no such file or directory: designs/85-settings/references/missing.dc.html",
+  ]);
+});

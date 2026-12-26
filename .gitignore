@@ -4,3 +4,4 @@ dist/
 *.tsbuildinfo
 .claude/worktrees/
 apps/artifact.sha256
+/designs/**/screenshots/

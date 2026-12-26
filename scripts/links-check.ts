@@ -7,7 +7,7 @@ import { commandRunner, type Runner } from "./lib/runner.ts";
 
 export const usage = `Usage: pnpm links:check
 
-Checks the relative links in the Markdown files under docs/ and .agents/ and at the repository
+Checks the relative links in the Markdown files under docs/, .agents/ and designs/ and at the repository
 root, and fails naming the source file, line and link of each one that is broken:
 
 - a link to a path that is not in the repository: a file git does not ignore, tracked or new, or
@@ -23,7 +23,7 @@ comments, links with a URL scheme or host, and {{placeholder}} targets. It does 
 A failing link is fixed by changing its target. It runs in \`pnpm verify\` and in the CI
 \`Markdown checks\` job.`;
 
-const checked = /^(?:(?:docs|\.agents)\/.+|[^/]+)\.md$/;
+const checked = /^(?:(?:docs|\.agents|designs)\/.+|[^/]+)\.md$/;
 const external = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
 
 function list(runner: Runner, ...args: string[]) {

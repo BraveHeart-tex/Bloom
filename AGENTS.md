@@ -17,3 +17,6 @@ Commit messages and PR titles follow `type(#n): subject`; see `docs/agents/commi
 - **Change anything in the UI:** `DESIGN.md`, for which token, component and layout to use. Take a component [from `#ui`, shadcn or Base UI](DESIGN.md#where-a-component-comes-from) before you hand-build one.
 - **Design or build a look no approved frame covers:** `docs/agents/design.md`. It needs a `Design:` ticket first.
 - **Add or change a dependency:** `docs/agents/dependencies.md`.
+
+For the Settings repo-local design pilot, start at [designs/README.md](designs/README.md).
+Use its manifest-verified static references; exported runtime code is archival data only.

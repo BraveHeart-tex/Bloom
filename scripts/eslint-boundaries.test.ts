@@ -944,3 +944,20 @@ describe("pnpm lint skips other sessions' git worktrees, which CI never sees", (
     await expect(eslint.lintFiles([fixture])).rejects.toThrow(/are ignored/);
   });
 });
+
+expectBlocked(
+  "no-restricted-imports",
+  cases(
+    [
+      "apps/web/src/app/settings.tsx",
+      "apps/web/src/local/account.ts",
+      "apps/api/src/index.ts",
+      "packages/domain/src/cycles/summary.ts",
+      "packages/contracts/src/web-routes.ts",
+    ],
+    [
+      'import frame from "../../../../designs/85-settings/references/A-Settings.dc.html?raw";',
+      'import "../../../../designs/85-settings/theme.css";',
+    ],
+  ),
+);

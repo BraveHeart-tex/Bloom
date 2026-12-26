@@ -91,7 +91,12 @@ Work **lean** throughout:
    cites, the [GLOSSARY.md](../../../GLOSSARY.md) terms it uses, and the
    [Testing Decisions](../../../docs/spec/testing.md#testing-decisions) section when adding
    tests. The `## Preserve` list is binding.
-   When the issue has a `## Frames` table, save its frames' `.dc.html` files from the canvas to
+   For Settings references imported by #417, first read [the local protocol](../../../designs/README.md)
+   and [screen contract](../../../designs/settings.md), then run `pnpm designs:check --stage` and
+   outline its printed folders. No canvas access is needed. Imported export hashes are distinct
+   from historical approval hashes: do not feed projections into a historical hash check or
+   claim that the old approval covers different bytes.
+   Otherwise, when the issue has a `## Frames` table, save its frames' `.dc.html` files from the canvas to
    `/tmp/bloom-issue-<n>/frames` and read every page of
    `pnpm -s frames:outline /tmp/bloom-issue-<n>/frames`
    ([frame outline](../../../docs/agents/design.md#frame-outline)) instead of the HTML.

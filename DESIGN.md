@@ -23,6 +23,9 @@ is the U1 record; "#278" is the product owner's review of this file. When a fram
 seem to disagree, or neither covers your case, ask the product owner. A look no frame shows needs
 a [design ticket](docs/agents/design.md#design-tickets).
 
+The Settings [repo-local pilot](designs/README.md) provides local legacy references and a
+[component/state contract](designs/settings.md). Use it before requesting a hosted canvas.
+
 ## Foundations
 
 Use the token's Tailwind class, such as `bg-card` or `text-sm`. The `bloom/design-tokens` lint

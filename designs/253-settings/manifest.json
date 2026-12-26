@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "status": "legacy-export",
+  "designIssue": 253,
+  "baseCommit": "8a87ff4dbfd612cb35f3a230da4bc65ebc282a28",
+  "sourceCanvas": "https://claude.ai/artifact/SqUHAaKfQJp4o7eEYywzmw",
+  "sourceCanvasVersion": "1798135128-a51f",
+  "historicalApproval": "https://github.com/BraveHeart-tex/Bloom/issues/253",
+  "frames": [
+    {
+      "id": "253\u00b7C-Settings-session-expired",
+      "historicalSHA256": "1e1f183311eb93c4dd54b005c56257977ab938503ad07935d2d3f74fcd40f474",
+      "exportPath": "imports/C-Settings-session-expired.dc.html",
+      "exportSHA256": "9a10ab0df0d169d99f63f0ed90e25cf7b345cf18bfec49fb4c18a175c216350b",
+      "referencePath": "references/C-Settings-session-expired.dc.html",
+      "referenceSHA256": "3b5275ee45643d7326aae21bc17dc849009da1800c84ba2614470e19bef1c335"
+    },
+    {
+      "id": "253\u00b7C-Settings-sign-in-again-offline",
+      "historicalSHA256": "a19bda0d93dd62ccd7f1ae91c8721129a86482ad397463e91bb335bb71bf269c",
+      "exportPath": "imports/C-Settings-sign-in-again-offline.dc.html",
+      "exportSHA256": "57ed7781afca20d482c4a5e9bb294d10e010a90595430a72c672874229354ccb",
+      "referencePath": "references/C-Settings-sign-in-again-offline.dc.html",
+      "referenceSHA256": "48a07b67a6913b0793434c78f2c82b58f4bb1d45dfb655bd69dcc3cbbcbf9164"
+    }
+  ]
+}

@@ -21,6 +21,25 @@ that only reuses approved frames needs none.
 - [#15](https://github.com/BraveHeart-tex/Bloom/issues/15) (U1 visual concepts) is the worked
   example.
 
+## Repository-local Settings pilot
+
+[The local reference protocol](../../designs/README.md) and
+[Settings contract](../../designs/settings.md) govern the imported frames
+85·A-Settings, 253·C-Settings-session-expired and 253·C-Settings-sign-in-again-offline
+under #417. Read those local files without fetching a canvas. `imports/` preserves download
+bytes; `references/` contains script-free standalone projections. Manifests distinguish source
+approval hashes from export and projection hashes. These legacy exports are not claimed to be
+the exact historically approved bytes, and do not change historical approval tables.
+
+Run `pnpm designs:check --stage`, then outline and render the printed temporary directories.
+Reviewers record comparisons and legacy findings on the issue. Existing `frames:check` still
+refuses files that differ from historical source hashes. New approval is needed to promote a
+changed projection into a newly approved design. No screenshots or verification reports enter Git.
+
+This is the narrow exception to the outside-repository material rules below. The canvas
+workflow remains the legacy path for designs not imported by this pilot; its broader replacement
+and the generated token exporter are follow-ups.
+
 ## Canvas
 
 Each design ticket has one claude.ai Design canvas, titled `Bloom #<n> <topic>`, private to the
