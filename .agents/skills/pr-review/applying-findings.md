@@ -3,13 +3,17 @@
 Run when the maintainer replies `fix` to a `pr-review` of an open PR. Each finding lands as its own
 commit on the PR's branch.
 
-1. **Open the branch.** `git worktree list` names the worktree that has the PR's branch; work
-   there when it is clean and at the PR head. Otherwise check the branch out into
-   `.claude/worktrees/` with `git worktree add`. When the PR head is not the commit the
-   report names, read `git diff <reviewed commit> HEAD` and drop each finding a newer commit
-   already fixes.
-   _Done when_ the worktree is clean, `git rev-parse HEAD` matches the PR head and each dropped
-   finding is reported with the commit that fixed it.
+1. **Open the branch.** Read the open PR's current branch, repository and full head SHA
+   from GitHub. Fetch the commit and follow
+   [PR worktree selection](../../../docs/agents/worktrees.md#selecting-a-pr-worktree-for-edits).
+   If the PR is from a fork, use an authorized checkout of its head repository and branch.
+   On a fresh start, require a clean checkout at the current PR head and record its path
+   and starting SHA in the task's notes. On resume, confirm that SHA is still the PR head
+   and is an ancestor of local HEAD. Inspect every local commit and change since it. Proceed only with this task's work. If the PR head moved since the
+   report, compare `git diff <reviewed-commit> <pr-head>`, recheck the findings affected by
+   that diff and drop each finding a newer commit already fixes.
+   _Done when_ the checkout and PR branch are verified against the current PR head, any
+   resumed work is accounted for, and each dropped finding names the commit that fixed it.
 2. **Fix each finding.** Write the test that observes the finding first, then the fix. Rewrite
    any spec rule the fix changes in place.
    _Done when_ each finding's test passes with its fix and goes red with the fix reverted.

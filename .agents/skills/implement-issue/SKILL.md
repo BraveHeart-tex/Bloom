@@ -35,18 +35,39 @@ Work **lean** throughout:
    `jq -r .issue.body` and the rest with `jq 'del(.issue.body)'`, state the title, open any
    `images`. A refusal (closed issue or open blocker) stops the run: report it and ask.
 
-   Work in a worktree unless the user asks for the main checkout. Run `pnpm worktree <n>`,
-   which branches off a freshly fetched `origin/main`, then move the session into the path it
-   prints: Claude Code's `EnterWorktree` with `path`, or a Codex `workdir` on every call. There
-   run `git branch -m <type>/issue-<n>-<slug>` and
-   `git rev-parse HEAD > /tmp/bloom-issue-<n>/base`. When the worktree already exists, enter it,
-   read its `git status` and `git log origin/main..`, and resume this issue's work, keeping its
-   saved `base`.
-   In the main checkout instead: `git status` must be clean on `main` (unrelated changes stop
-   the run: report them and ask), then `git pull --ff-only origin main` and
-   `git switch -c <type>/issue-<n>-<slug>`, and save `base` the same way.
-   _Done when_ `issue:start` exited 0, the title is stated, `git rev-parse --show-toplevel`
-   prints the chosen checkout, its branch is named for the issue and `base` is saved.
+   Work in a worktree unless the user asks for the main checkout. Follow
+   [worktree selection and permissions](../../../docs/agents/worktrees.md#before-reusing-a-checkout)
+   before switching branches or editing. Fetch `origin main` for a fresh start and compare
+   against the freshly updated `origin/main`.
+
+   - **Resume this issue first.** Check the current worktree and the registered
+     worktrees for the issue's branch, even if the path does not name the issue. Verify
+     any saved `/tmp/bloom-issue-<n>/base` is an ancestor of both HEAD and `origin/main`
+     and matches the task's known starting point. Read the commits since that base and the
+     local changes. Keep the saved base on a resume. If it is missing, recover it from
+     `git merge-base HEAD origin/main` only after confirming that SHA and the work since it
+     match the issue. If the base or ownership is unclear, resolve it before editing.
+     If the issue branch exists locally but is not checked out, verify its base and commits
+     before opening it with `git worktree add <unused-path> <issue-branch>`. Keep an
+     existing issue branch name on resume, or rename the helper's initial `issue-<n>`
+     branch if setup stopped before that step.
+   - **Reuse a fresh Codex worktree.** If it belongs to this task, is detached at the fetched
+     `origin/main` and is clean, run `git switch -c <type>/issue-<n>-<slug>` there. This
+     creates the branch at the verified HEAD. If the detached checkout is stale or has
+     unrelated changes, leave it alone and choose a verified issue checkout or create one.
+   - **Create when needed.** Run `pnpm worktree <n>` and enter the path it prints. Verify
+     the clean `issue-<n>` branch at `origin/main`, then run
+     `git branch -m <type>/issue-<n>-<slug>` there. Handle an occupied path or interrupted
+     install using the [creation instructions](../../../docs/agents/worktrees.md#creating-or-resuming-an-issue-worktree).
+   - **Main checkout by request.** Require a clean `main`, then run
+     `git pull --ff-only origin main` and `git switch -c <type>/issue-<n>-<slug>`.
+
+   For a fresh start, save the verified starting commit with
+   `git rev-parse HEAD > /tmp/bloom-issue-<n>/base`. Record the selected absolute path and
+   use it for all later work. Install dependencies there with
+   `pnpm install --frozen-lockfile` if they are missing.
+   _Done when_ `issue:start` exited 0, the title is stated, the selected checkout and its
+   issue branch are verified, and `base` names the task's starting commit.
 
 2. **Check the shape.** Before reading code, check the issue against
    [shape](../../../docs/agents/tickets.md#shape). Estimate the net source lines (added minus
