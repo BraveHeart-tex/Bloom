@@ -1,0 +1,126 @@
+import { cn } from "cn";
+import type { ReactNode } from "react";
+import { CheckIcon } from "#ui/icons";
+import { ToggleGroup, ToggleGroupItem } from "#ui/toggle-group";
+import { RefusedBadge } from "./period-saving.tsx";
+
+export interface Choice<Value extends string> {
+  readonly value: Value;
+  readonly label: string;
+}
+
+const unsavedName = <span className="sr-only">, not saved</span>;
+
+const subjectColors = {
+  flow: "text-secondary-foreground group-data-pressed/toggle:bg-secondary",
+  symptoms: "text-butter-foreground group-data-pressed/toggle:bg-butter",
+  mood: "text-mint-foreground group-data-pressed/toggle:bg-mint",
+  discharge: "text-sky-foreground group-data-pressed/toggle:bg-sky",
+};
+
+export function Tile({
+  value,
+  label,
+  note,
+  icon,
+  subject,
+  isUnsaved,
+  onPressedChange,
+}: Choice<string> & {
+  readonly note?: string;
+  readonly icon: ReactNode;
+  readonly subject: keyof typeof subjectColors;
+  readonly isUnsaved: boolean;
+  readonly onPressedChange: (isPressed: boolean) => void;
+}) {
+  return (
+    <ToggleGroupItem
+      variant={note ? "wide-tile" : "tile"}
+      value={value}
+      onPressedChange={onPressedChange}
+    >
+      <span
+        className={cn(
+          "relative flex size-12 shrink-0 items-center justify-center rounded-md bg-card-muted outline-offset-2 outline-ring group-data-pressed/toggle:outline-[2.5px]",
+          subjectColors[subject],
+          isUnsaved && "outline-[2.5px] outline-destructive",
+        )}
+      >
+        {icon}
+        {isUnsaved ? (
+          <RefusedBadge className="absolute -top-2.25 -right-2.25 size-5 text-xs" />
+        ) : (
+          <span className="absolute -top-2.25 -right-2.25 hidden size-5 items-center justify-center rounded-full bg-ring text-card group-data-pressed/toggle:flex">
+            <CheckIcon className="size-3.5" strokeWidth="3.2" />
+          </span>
+        )}
+      </span>
+      <span>
+        {label}
+        {isUnsaved && unsavedName}
+        {note && (
+          <>
+            {" "}
+            <span className="mt-0.5 block text-xs font-semibold text-muted-foreground">
+              {note}
+            </span>
+          </>
+        )}
+      </span>
+    </ToggleGroupItem>
+  );
+}
+
+export function Segments<Value extends string>({
+  name,
+  choices,
+  chosen,
+  unsaved,
+  className,
+  onChoose,
+}: {
+  readonly name: string;
+  readonly choices: readonly Choice<Value>[];
+  readonly chosen: Value | undefined;
+  readonly unsaved: Value | undefined;
+  readonly className?: string;
+  readonly onChoose: (value: Value | undefined) => void;
+}) {
+  return (
+    <ToggleGroup
+      variant="segment"
+      aria-label={name}
+      value={chosen ? [chosen] : []}
+      className={className}
+    >
+      {choices.map(({ value, label }) => (
+        <ToggleGroupItem
+          key={value}
+          variant="segment"
+          value={value}
+          onPressedChange={(isPressed) => {
+            onChoose(isPressed ? value : undefined);
+          }}
+        >
+          <span
+            className={cn(
+              "flex h-9 w-full items-center justify-center gap-1 rounded-full px-2 group-data-pressed/toggle:bg-card group-data-pressed/toggle:shadow-control",
+              unsaved === value &&
+                "outline-[2.5px] -outline-offset-1 outline-destructive group-data-pressed/toggle:shadow-none",
+            )}
+          >
+            {unsaved === value ? (
+              <RefusedBadge className="size-4.5 text-xs" />
+            ) : (
+              chosen === value && (
+                <CheckIcon className="size-3.5" strokeWidth="3.2" />
+              )
+            )}
+            {label}
+            {unsaved === value && unsavedName}
+          </span>
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
+  );
+}

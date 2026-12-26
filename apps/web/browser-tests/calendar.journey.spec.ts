@@ -256,6 +256,47 @@ test("a logged day is still there after day detail closes and after a reload", a
   await expect(chosen).toHaveText(logged);
 });
 
+test("a logged mood, energy and discharge are still there after day detail closes and after a reload", async ({
+  page,
+  seed,
+  checkPage,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed();
+  await page.goto("/calendar");
+  const opened = page.getByRole("button", { name: "Saturday, December 5" });
+  const detail = page.getByRole("dialog", { name: "Saturday, Dec 5" });
+  const row = (name: string) =>
+    detail.getByRole("button", { name, exact: true, expanded: false });
+  const expectLogged = async () => {
+    await expect(row("Mood")).toHaveAccessibleDescription("Calm, Sad");
+    await expect(row("Energy")).toHaveAccessibleDescription("High");
+    await expect(row("Discharge")).toHaveAccessibleDescription("Watery");
+  };
+
+  await opened.tap();
+  for (const [field, ...answers] of [
+    ["Mood", "Calm", "Sad"],
+    ["Energy", "High"],
+    ["Discharge", "Watery Like water"],
+  ] as const) {
+    await row(field).tap();
+    for (const name of answers)
+      await detail.getByRole("button", { name, exact: true }).tap();
+    await expect(detail.getByRole("status")).toHaveText("Saved");
+    await checkPage();
+  }
+  await detail.getByRole("button", { name: "Done" }).tap();
+  await expect(detail).toBeHidden();
+  await opened.tap();
+  await expectLogged();
+
+  await page.reload();
+  await opened.tap();
+  await expectLogged();
+});
+
 test("a choice that storage refuses stays as not saved, and Retry saves it", async ({
   page,
   seed,

@@ -1,8 +1,18 @@
-import type { CalendarDate, DailyObservation } from "@bloom/domain";
+import {
+  type CalendarDate,
+  type DailyObservation,
+  moodValues,
+} from "@bloom/domain";
 import type { AccountSession, DayObservation } from "../local";
 
-type Recorded = Pick<DailyObservation, "flow" | "spotting"> &
-  NonNullable<DailyObservation["symptoms"]>;
+export type Mood = (typeof moodValues)[number];
+
+type Recorded = Pick<
+  DailyObservation,
+  "flow" | "spotting" | "energy" | "discharge"
+> &
+  NonNullable<DailyObservation["symptoms"]> &
+  Partial<Record<Mood, true>>;
 
 export type Answers = {
   readonly [Key in keyof Recorded]?: Recorded[Key] | undefined;
@@ -14,7 +24,7 @@ interface Draft {
   readonly hasFailed: boolean;
 }
 
-interface DayLog {
+export interface DayLog {
   readonly recorded: Answers;
   readonly answers: Answers;
   readonly failed: readonly AnswerKey[];
@@ -27,11 +37,57 @@ const answersOf = ({
   flow,
   spotting,
   symptoms,
+  mood = [],
+  energy,
+  discharge,
 }: Partial<DailyObservation> = {}): Answers => ({
   flow,
   spotting,
   ...symptoms,
+  ...Object.fromEntries(mood.map((value) => [value, true])),
+  energy,
+  discharge,
 });
+
+const isMood = (key: AnswerKey): key is Mood =>
+  (moodValues as readonly string[]).includes(key);
+
+export const unsavedAnswer = <Key extends AnswerKey>(
+  { answers, recorded, failed }: DayLog,
+  key: Key,
+): Answers[Key] =>
+  failed.includes(key) ? (answers[key] ?? recorded[key]) : undefined;
+
+function changeOf(
+  key: AnswerKey,
+  value: Draft["value"],
+  observation: Partial<DailyObservation> = {},
+) {
+  if (
+    key === "flow" ||
+    key === "spotting" ||
+    key === "energy" ||
+    key === "discharge"
+  )
+    return { field: key, value };
+  if (isMood(key)) {
+    const mood = moodValues.filter((other) =>
+      other === key ? value : observation.mood?.includes(other),
+    );
+    return {
+      field: "mood",
+      value: mood.length > 0 ? mood : undefined,
+    } as const;
+  }
+  const symptoms = { ...observation.symptoms, [key]: value };
+  const isAnyPresent = Object.values<unknown>(symptoms).some(
+    (intensity) => intensity !== undefined,
+  );
+  return {
+    field: "symptoms",
+    value: isAnyPresent ? symptoms : undefined,
+  } as const;
+}
 
 export function dayAutosave(account: AccountSession, date: CalendarDate) {
   const drafts = new Map<AnswerKey, Draft>();
@@ -70,16 +126,7 @@ export function dayAutosave(account: AccountSession, date: CalendarDate) {
   function write(key: AnswerKey, value: Draft["value"]) {
     const { observation } = stored ?? {};
     const edit = { date, expectedRevision: observation?.revision };
-    const field = key === "flow" || key === "spotting" ? key : "symptoms";
-    const symptoms = { ...observation?.symptoms, [key]: value };
-    const next =
-      field !== "symptoms"
-        ? value
-        : Object.values<unknown>(symptoms).some(
-              (intensity) => intensity !== undefined,
-            )
-          ? symptoms
-          : undefined;
+    const { field, value: next } = changeOf(key, value, observation);
     return next === undefined
       ? account.clearObservationField({ ...edit, field })
       : account.setObservationField({
@@ -110,7 +157,7 @@ export function dayAutosave(account: AccountSession, date: CalendarDate) {
         drafts.delete(key);
         const isWithdrawn =
           result.kind === "storage-failed" &&
-          draft.value === answersOf(stored?.observation)[key];
+          String(draft.value) === String(answersOf(stored?.observation)[key]);
         if (isWithdrawn) hasSaved = false;
         else if (!isCommitted) drafts.set(key, { ...draft, hasFailed: true });
       }

@@ -123,6 +123,14 @@ export function DayDetail({
           )}
         </p>
       </div>
+      <div
+        aria-hidden="true"
+        className="sticky top-21 z-9 -mb-px h-px shrink-0 bg-border"
+      />
+      <div
+        aria-hidden="true"
+        className="relative z-9 -mb-px h-px shrink-0 bg-background"
+      />
       <div className="flex flex-col gap-3 px-5 pb-19">
         <section
           aria-labelledby="day-detail-period"
@@ -187,7 +195,7 @@ export function DayDetail({
       </div>
       {log && (
         <NotSavedAlert
-          failed={log.failed}
+          log={log}
           onRetry={() => {
             done.current?.focus();
             setAnnounced(undefined);
