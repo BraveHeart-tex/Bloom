@@ -176,7 +176,7 @@ export function DayLogging({
         )}
       </Card>
       <DayRows log={log} choose={choose} chooseDischarge={chooseDischarge} />
-      {Object.values(answers).some((answer) => answer !== undefined) && (
+      {Object.values(recorded).some((answer) => answer !== undefined) && (
         <p className="mx-4 text-sm leading-[1.4] text-muted-foreground">
           Tap a choice again to clear it.
         </p>

@@ -301,6 +301,7 @@ test.each([
       `!${named} wasn’t savedRetry`,
     );
     expect(await stored()).toEqual({});
+    expect(screen.queryByText("Tap a choice again to clear it.")).toBeNull();
   },
 );
 
