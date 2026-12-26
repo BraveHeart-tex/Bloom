@@ -44,9 +44,10 @@ Work **lean** throughout:
      worktrees for the issue's branch, even if the path does not name the issue. Verify
      any saved `/tmp/bloom-issue-<n>/base` is an ancestor of both HEAD and `origin/main`
      and matches the task's known starting point. Read the commits since that base and the
-     local changes. Keep the saved base on a resume. If it is missing, recover it from
-     `git merge-base HEAD origin/main` only after confirming that SHA and the work since it
-     match the issue. If the base or ownership is unclear, resolve it before editing.
+     local changes. Keep the saved base on a resume. If it is missing, use
+     `git merge-base HEAD origin/main` to find the candidate. Confirm that SHA and the work
+     since it match the issue, then write the recovered SHA to `/tmp/bloom-issue-<n>/base`
+     before continuing. If the base or ownership is unclear, resolve it before editing.
      If the issue branch exists locally but is not checked out, verify its base and commits
      before opening it with `git worktree add <unused-path> <issue-branch>`. Keep an
      existing issue branch name on resume, or rename the helper's initial `issue-<n>`
