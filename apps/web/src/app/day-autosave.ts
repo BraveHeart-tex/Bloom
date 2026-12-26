@@ -1,20 +1,45 @@
-import type { CalendarDate, DailyObservation } from "@bloom/domain";
+import {
+  type CalendarDate,
+  type DailyObservation,
+  type Discharge,
+  dischargeDescriptors,
+  moodValues,
+} from "@bloom/domain";
 import type { AccountSession, DayObservation } from "../local";
 
-type Recorded = Pick<DailyObservation, "flow" | "spotting"> &
-  NonNullable<DailyObservation["symptoms"]>;
+export type Mood = (typeof moodValues)[number];
+
+type Recorded = Pick<
+  DailyObservation,
+  "flow" | "spotting" | "energy" | "discharge"
+> &
+  NonNullable<DailyObservation["symptoms"]> &
+  Partial<Record<Mood, true>>;
 
 export type Answers = {
   readonly [Key in keyof Recorded]?: Recorded[Key] | undefined;
 };
 export type AnswerKey = keyof Answers;
 
-interface Draft {
-  readonly value: Answers[AnswerKey];
-  readonly hasFailed: boolean;
+type SingleAnswerKey = Exclude<AnswerKey, "discharge">;
+type DischargeValue = Discharge[number];
+
+interface DischargeEdit {
+  readonly value: DischargeValue;
+  readonly isPressed: boolean;
 }
 
-interface DayLog {
+type Draft = {
+  readonly hasFailed: boolean;
+} & (
+  | {
+      readonly key: SingleAnswerKey;
+      readonly value: Answers[SingleAnswerKey];
+    }
+  | { readonly key: "discharge"; readonly edits: readonly DischargeEdit[] }
+);
+
+export interface DayLog {
   readonly recorded: Answers;
   readonly answers: Answers;
   readonly failed: readonly AnswerKey[];
@@ -27,11 +52,77 @@ const answersOf = ({
   flow,
   spotting,
   symptoms,
+  mood = [],
+  energy,
+  discharge,
 }: Partial<DailyObservation> = {}): Answers => ({
   flow,
   spotting,
   ...symptoms,
+  ...Object.fromEntries(mood.map((value) => [value, true])),
+  energy,
+  discharge,
 });
+
+const isMood = (key: AnswerKey): key is Mood =>
+  (moodValues as readonly string[]).includes(key);
+
+export const unsavedAnswer = <Key extends AnswerKey>(
+  { answers, recorded, failed }: DayLog,
+  key: Key,
+): Answers[Key] =>
+  failed.includes(key) ? (answers[key] ?? recorded[key]) : undefined;
+
+function editDischarge(
+  discharge: Discharge | undefined,
+  { value, isPressed }: DischargeEdit,
+): Discharge | undefined {
+  const recorded: readonly DischargeValue[] = discharge ?? [];
+  if (!isPressed && !recorded.includes(value)) return discharge;
+  if (isPressed && value === "none-noticed") return ["none-noticed"];
+  if (isPressed && value === "not-sure") return ["not-sure"];
+
+  const textures = dischargeDescriptors.filter((texture) =>
+    texture === value ? isPressed : recorded.includes(texture),
+  );
+  return textures.length > 0 ? textures : undefined;
+}
+
+const draftValue = (draft: Draft, recorded: Answers): Answers[AnswerKey] =>
+  draft.key === "discharge"
+    ? draft.edits.reduce(editDischarge, recorded.discharge)
+    : draft.value;
+
+function changeOf(
+  key: AnswerKey,
+  value: Answers[AnswerKey],
+  observation: Partial<DailyObservation> = {},
+) {
+  if (
+    key === "flow" ||
+    key === "spotting" ||
+    key === "energy" ||
+    key === "discharge"
+  )
+    return { field: key, value };
+  if (isMood(key)) {
+    const mood = moodValues.filter((other) =>
+      other === key ? value : observation.mood?.includes(other),
+    );
+    return {
+      field: "mood",
+      value: mood.length > 0 ? mood : undefined,
+    } as const;
+  }
+  const symptoms = { ...observation.symptoms, [key]: value };
+  const isAnyPresent = Object.values<unknown>(symptoms).some(
+    (intensity) => intensity !== undefined,
+  );
+  return {
+    field: "symptoms",
+    value: isAnyPresent ? symptoms : undefined,
+  } as const;
+}
 
 export function dayAutosave(account: AccountSession, date: CalendarDate) {
   const drafts = new Map<AnswerKey, Draft>();
@@ -51,7 +142,10 @@ export function dayAutosave(account: AccountSession, date: CalendarDate) {
       answers: {
         ...recorded,
         ...Object.fromEntries(
-          [...drafts].map(([key, { value }]) => [key, value]),
+          [...drafts.values()].map((draft) => [
+            draft.key,
+            draftValue(draft, recorded),
+          ]),
         ),
       },
       failed,
@@ -67,19 +161,10 @@ export function dayAutosave(account: AccountSession, date: CalendarDate) {
     notify();
   }
 
-  function write(key: AnswerKey, value: Draft["value"]) {
+  function write(key: AnswerKey, value: Answers[AnswerKey]) {
     const { observation } = stored ?? {};
     const edit = { date, expectedRevision: observation?.revision };
-    const field = key === "flow" || key === "spotting" ? key : "symptoms";
-    const symptoms = { ...observation?.symptoms, [key]: value };
-    const next =
-      field !== "symptoms"
-        ? value
-        : Object.values<unknown>(symptoms).some(
-              (intensity) => intensity !== undefined,
-            )
-          ? symptoms
-          : undefined;
+    const { field, value: next } = changeOf(key, value, observation);
     return next === undefined
       ? account.clearObservationField({ ...edit, field })
       : account.setObservationField({
@@ -97,7 +182,8 @@ export function dayAutosave(account: AccountSession, date: CalendarDate) {
       const next = [...drafts].find(([, { hasFailed }]) => !hasFailed);
       if (!next) break;
       const [key, draft] = next;
-      const result = await write(key, draft.value);
+      const value = draftValue(draft, answersOf(stored?.observation));
+      const result = await write(key, value);
       const isCommitted = result.kind === "committed";
       if (isCommitted) {
         hasSaved = true;
@@ -106,13 +192,22 @@ export function dayAutosave(account: AccountSession, date: CalendarDate) {
           observation: result.value.observation,
         };
       }
-      if (drafts.get(key) === draft) {
+      const latest = drafts.get(key);
+      if (latest === draft) {
         drafts.delete(key);
+        const recorded = answersOf(stored?.observation);
         const isWithdrawn =
           result.kind === "storage-failed" &&
-          draft.value === answersOf(stored?.observation)[key];
+          String(draftValue(draft, recorded)) === String(recorded[key]);
         if (isWithdrawn) hasSaved = false;
         else if (!isCommitted) drafts.set(key, { ...draft, hasFailed: true });
+      } else if (
+        isCommitted &&
+        draft.key === "discharge" &&
+        latest?.key === "discharge"
+      ) {
+        const pendingEdits = latest.edits.slice(draft.edits.length);
+        drafts.set(key, { ...latest, edits: pendingEdits });
       }
       publish();
     }
@@ -134,13 +229,23 @@ export function dayAutosave(account: AccountSession, date: CalendarDate) {
         }
       });
     },
-    choose: <Key extends AnswerKey>(key: Key, value: Answers[Key]) => {
-      drafts.set(key, { value, hasFailed: false });
+    choose: <Key extends SingleAnswerKey>(key: Key, value: Answers[Key]) => {
+      drafts.set(key, { key, value, hasFailed: false });
+      void save();
+    },
+    chooseDischarge: (value: DischargeValue, isPressed: boolean) => {
+      const previous = drafts.get("discharge");
+      const edits = previous?.key === "discharge" ? previous.edits : [];
+      drafts.set("discharge", {
+        key: "discharge",
+        edits: [...edits, { value, isPressed }],
+        hasFailed: false,
+      });
       void save();
     },
     retry: () => {
-      for (const [key, { value }] of drafts)
-        drafts.set(key, { value, hasFailed: false });
+      for (const [key, draft] of drafts)
+        drafts.set(key, { ...draft, hasFailed: false });
       void save();
     },
   };

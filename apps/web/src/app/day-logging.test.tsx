@@ -46,8 +46,9 @@ async function renderDay(date = "2026-12-05") {
   const stored = async () => {
     const read = await account.readObservation(day);
     if (read.kind !== "read") return read.kind;
-    const { flow, spotting, symptoms } = read.value ?? {};
-    return { flow, spotting, symptoms };
+    const { flow, spotting, symptoms, mood, energy, discharge } =
+      read.value ?? {};
+    return { flow, spotting, symptoms, mood, energy, discharge };
   };
   return { ...rendered, account, day, device, hold, stored, tap };
 }
@@ -204,6 +205,147 @@ test("quick changes end on the last choice of each field, on screen and in stora
     symptoms: { bloating: "unspecified" },
   });
 });
+
+test("a row opens in place, one at a time, and closed it shows what was logged", async () => {
+  const { tap, expectAccessible } = await renderDay();
+  const row = (name: string, expanded: boolean, description: string) =>
+    screen.getByRole("button", { name, expanded, description });
+  await screen.findByRole("button", { name: "Mood" });
+  row("Mood", false, "Not logged");
+  row("Energy", false, "Not logged");
+  row("Discharge", false, "Not logged");
+
+  await tap("Mood");
+  row("Mood", true, "Not logged");
+  await tap("Irritable");
+  await tap("Calm");
+  await expectAccessible();
+
+  await tap("Energy");
+  row("Mood", false, "Calm, Irritable");
+  row("Energy", true, "Not logged");
+  expect(screen.queryByRole("group", { name: "Mood" })).toBeNull();
+  await tap("Low");
+
+  await tap("Discharge");
+  row("Energy", false, "Low");
+  await tap("Stretchy Like egg white");
+  await tap("Discharge");
+  row("Discharge", false, "Stretchy");
+});
+
+test("None noticed and Not sure replace the textures, and a texture replaces them", async () => {
+  const { stored, tap } = await renderDay();
+  await tap("Discharge");
+
+  await tap("Creamy Like lotion");
+  await tap("Sticky Like glue");
+  await status("Saved");
+  expect(await stored()).toEqual({ discharge: ["sticky", "creamy"] });
+
+  await tap("None noticed");
+  await status("Saved");
+  expect(chosen("Discharge")).toEqual([]);
+  expect(await stored()).toEqual({ discharge: ["none-noticed"] });
+
+  await tap("Not sure");
+  await status("Saved");
+  expect(chosen("Discharge, no texture")).toEqual(["Not sure"]);
+  expect(await stored()).toEqual({ discharge: ["not-sure"] });
+
+  await tap("Watery Like water");
+  await status("Saved");
+  expect(chosen("Discharge, no texture")).toEqual([]);
+  expect(await stored()).toEqual({ discharge: ["watery"] });
+});
+
+test.each([
+  ["Mood", "Calm", { mood: ["calm"] }],
+  ["Energy", "Usual", { energy: "usual" }],
+  ["Discharge", "Not sure", { discharge: ["not-sure"] }],
+])(
+  "the line about clearing shows only while %s is logged",
+  async (row, answer, logged) => {
+    const { stored, tap } = await renderDay();
+    const line = "Tap a choice again to clear it.";
+    await tap(row);
+    expect(screen.queryByText(line)).toBeNull();
+
+    await tap(answer);
+    await status("Saved");
+    screen.getByText(line);
+    expect(await stored()).toEqual(logged);
+
+    await tap(answer);
+    await status("Saved");
+    expect(screen.queryByText(line)).toBeNull();
+    expect(await stored()).toEqual({});
+  },
+);
+
+test.each([
+  ["Mood", "Calm", "Calm, not saved", "Calm"],
+  ["Energy", "Low", "Low, not saved", "Energy"],
+  ["Discharge", "Sticky Like glue", "Sticky, not saved Like glue", "Sticky"],
+  ["Discharge", "None noticed", "None noticed, not saved", "Discharge"],
+])(
+  "a failed save under %s marks %s and names it",
+  async (row, answer, marked, named) => {
+    const { device, stored, tap } = await renderDay();
+    await tap(row);
+    device.failing = true;
+    await tap(answer);
+    await status("Not saved");
+    screen.getByRole("button", { name: marked, pressed: true });
+    expect(screen.getByRole("alert").textContent).toBe(
+      `!${named} wasn’t savedRetry`,
+    );
+    expect(await stored()).toEqual({});
+    expect(screen.queryByText("Tap a choice again to clear it.")).toBeNull();
+  },
+);
+
+test.each([
+  { change: "adding", wasLogged: false, expected: ["sticky", "creamy"] },
+  { change: "clearing", wasLogged: true, expected: ["creamy"] },
+])(
+  "retrying $change Sticky keeps Creamy logged in another tab",
+  async ({ wasLogged, expected }) => {
+    const { account, day, device, stored, tap } = await renderDay();
+    await tap("Discharge");
+    if (wasLogged) {
+      await tap("Sticky Like glue");
+      await status("Saved");
+    }
+
+    device.failing = true;
+    await tap("Sticky Like glue");
+    await status("Not saved");
+
+    device.failing = false;
+    const before = await account.readObservation(day);
+    if (before.kind !== "read") throw new Error(before.kind);
+    const changed = await account.setObservationField({
+      date: day,
+      expectedRevision: before.value?.revision,
+      field: "discharge",
+      value: wasLogged ? ["sticky", "creamy"] : ["creamy"],
+    });
+    if (changed.kind !== "committed") throw new Error(changed.kind);
+    const marked = await account.setObservationField({
+      date: day,
+      expectedRevision: changed.value.observation?.revision,
+      field: "flow",
+      value: "light",
+    });
+    expect(marked.kind).toBe("committed");
+    await screen.findByRole("button", { name: "Light", pressed: true });
+
+    await tap("Retry");
+    await status("Saved");
+    expect(await stored()).toMatchObject({ discharge: expected });
+  },
+);
 
 test("a change in another tab is shown, and the next choice keeps it", async () => {
   const { account, day, stored, tap } = await renderDay();

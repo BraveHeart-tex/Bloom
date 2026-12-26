@@ -17,7 +17,7 @@ type Step =
   | { readonly kind: "go offline" | "go online" }
   | { readonly kind: "tap"; readonly name: string };
 
-type LoggedAnswer = "Calm" | "Spotting noticed";
+type LoggedAnswer = "Calm" | "Spotting noticed" | "every field";
 
 interface Data {
   readonly periods: readonly {
@@ -111,7 +111,7 @@ const period = new RegExp(
 );
 
 const loggedDays = new RegExp(
-  String.raw`^(${month}) (\d+(?:(?:, \d+)* and \d+)?) ha(?:s|ve) ((?:Spotting noticed and )?Calm|Spotting noticed) logged$`,
+  String.raw`^(${month}) (\d+(?:(?:, \d+)* and \d+)?) ha(?:s|ve) ((?:Spotting noticed and )?Calm|Spotting noticed|every field) logged$`,
 );
 
 function parseLogged(part: string, year: string | undefined) {

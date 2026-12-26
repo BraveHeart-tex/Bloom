@@ -207,6 +207,10 @@ test.each([
       failsSave: false,
     },
   ],
+  [
+    "today is December 22, 2026; December 5 has every field logged",
+    { logged: [{ date: "2026-12-05", answers: ["every field"] }] },
+  ],
 ])("reads the Data %j", (data, expected) => {
   expect(read([{ ...setup, Data: data }]).frames()).toMatchObject([
     { data: expected },
