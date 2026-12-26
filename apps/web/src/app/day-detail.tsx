@@ -4,16 +4,23 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "#ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
-import { PlusIcon } from "#ui/icons";
+import { CloseIcon, PlusIcon } from "#ui/icons";
+import { Toast, Toaster } from "#ui/toast";
 import type { AccountSession } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { dateRange, monthDay, useToday, weekdayDate } from "./dates.ts";
 import { dayAutosave } from "./day-autosave.ts";
-import { DayLogging, NotSavedAlert, SaveStatus } from "./day-logging.tsx";
+import {
+  DayLogging,
+  NotSavedAlert,
+  savedChangeText,
+  SaveStatus,
+} from "./day-logging.tsx";
 import { DeletePeriod } from "./delete-period.tsx";
 import { isInPeriod } from "./month.tsx";
 import type { RecordedPeriod } from "./period-date-form.tsx";
 import { OverlapQuestion } from "./overlap-question.tsx";
+import { RefusedBadge } from "./period-saving.tsx";
 import { type PeriodEntry, RecordPeriodForm } from "./record-period-form.tsx";
 
 type PeriodSheet =
@@ -83,6 +90,7 @@ export function DayDetail({
     setIsOpen(false);
   };
   const finish = (outcome: Outcome) => {
+    autosave.endUndo();
     setAnnounced({ outcome, opening });
     const [entry, ...waiting] = unsaved;
     if (entry) {
@@ -91,6 +99,12 @@ export function DayDetail({
     }
     returnTo.current = done.current;
     close();
+  };
+  const changeText = log?.change && savedChangeText(log.change);
+  const undo = () => {
+    done.current?.focus({ preventScroll: true });
+    setAnnounced(undefined);
+    void autosave.undo();
   };
   const editing = sheet.kind === "dates" ? sheet.entry.period : undefined;
   const period = periods.find((recorded) => isInPeriod(day, recorded));
@@ -206,6 +220,48 @@ export function DayDetail({
             autosave.retry();
           }}
         />
+      )}
+      {log?.change && changeText && (
+        <Toaster key={log.change.undo.changeRevision}>
+          <Toast title={changeText} action="Undo" onAction={undo} />
+        </Toaster>
+      )}
+      {log?.undoProblem && (
+        <div
+          role="alert"
+          className="fixed inset-x-5 bottom-[max(0.75rem,var(--inset-bottom))] z-10 flex min-h-17 items-center gap-3 rounded-2xl bg-card py-2.5 pr-3 pl-3.5 text-card-foreground shadow-floating ring-2 ring-destructive"
+        >
+          <RefusedBadge className="size-8 text-base" />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <p className="font-extrabold">Not undone</p>
+            {log.undoProblem === "changed" && (
+              <p className="text-sm font-semibold text-muted-foreground">
+                This day changed in another tab.
+              </p>
+            )}
+          </div>
+          {log.undoProblem === "changed" ? (
+            <Button
+              aria-label="Close"
+              variant="secondary"
+              size="icon"
+              onClick={() => {
+                done.current?.focus({ preventScroll: true });
+                autosave.dismissUndoProblem();
+              }}
+            >
+              <CloseIcon />
+            </Button>
+          ) : (
+            <Button
+              size="compact"
+              className="px-5 font-black shadow-none"
+              onClick={undo}
+            >
+              Retry
+            </Button>
+          )}
+        </div>
       )}
       <Drawer open={isOpen} onOpenChange={setIsOpen}>
         <DrawerContent

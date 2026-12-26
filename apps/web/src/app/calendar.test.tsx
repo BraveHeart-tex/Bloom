@@ -874,3 +874,27 @@ test.each([
 
   expect(overlap().textContent).toContain(`fix it.${labels}New entry`);
 });
+
+test("leaving day detail or switching account ends the undo", async () => {
+  const { rerender, tap, user } = await renderCalendar();
+  const opened = "Saturday, December 5";
+  await tap(opened);
+  await user.click(await screen.findByRole("button", { name: "Light" }));
+  await screen.findByRole("button", { name: "Undo" });
+  await tap("Done");
+  await user.click(
+    await screen.findByRole("button", { name: /Saturday, December 5/ }),
+  );
+  expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+
+  await user.click(await screen.findByRole("button", { name: "Headache" }));
+  await screen.findByRole("button", { name: "Undo" });
+  const other = await openTestAccount({
+    accountId: "account-test-2",
+    clock: localClock("2026-12-22", "12:00", "UTC"),
+  });
+  onTestFinished(other.close);
+  rerender(<Calendar account={other.account} />);
+  await screen.findByRole("heading", { level: 1 });
+  expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+});

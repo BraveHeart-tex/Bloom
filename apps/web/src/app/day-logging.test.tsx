@@ -10,7 +10,7 @@ import { DayDetail } from "./day-detail.tsx";
 
 async function renderDay(date = "2026-12-05") {
   const device = { failing: false, held: Promise.resolve() };
-  const { account, close } = await openTestAccount({
+  const { account, close, storage } = await openTestAccount({
     clock: localClock("2026-12-22", "12:00", "UTC"),
     probes: {
       afterValidation: () => device.held,
@@ -50,7 +50,7 @@ async function renderDay(date = "2026-12-05") {
       read.value ?? {};
     return { flow, spotting, symptoms, mood, energy, discharge };
   };
-  return { ...rendered, account, day, device, hold, stored, tap };
+  return { ...rendered, account, day, device, hold, storage, stored, tap };
 }
 
 const status = (text: string) =>
@@ -399,4 +399,98 @@ test("a day that cannot be read says so instead of showing nothing logged", asyn
   expect(
     await screen.findByText("Bloom could not open its storage"),
   ).toBeDefined();
+});
+
+test("the live toast names the committed answer, including clearing", async () => {
+  const { tap, expectAccessible } = await renderDay();
+  for (const [choice, message, section] of [
+    ["Light", "Flow set to Light"],
+    ["Light", "Flow cleared"],
+    ["Noticed", "Spotting set to Noticed"],
+    ["Noticed", "Spotting cleared"],
+    ["Headache", "Headache added"],
+    ["Moderate", "Headache set to Moderate"],
+    ["Moderate", "Headache intensity cleared"],
+    ["Headache", "Headache removed"],
+    ["Calm", "Calm added", "Mood"],
+    ["Calm", "Calm removed"],
+    ["Low", "Energy set to Low", "Energy"],
+    ["Low", "Energy cleared"],
+    ["Sticky Like glue", "Sticky added", "Discharge"],
+    ["Creamy Like lotion", "Creamy added"],
+    ["Sticky Like glue", "Sticky removed"],
+    ["None noticed", "Discharge set to None noticed"],
+    ["None noticed", "Discharge cleared"],
+  ] as const) {
+    if (section) await tap(section);
+    await tap(choice);
+    const toast = await screen.findByRole("dialog", { name: message });
+    expect(toast.closest('[aria-live="polite"]')).not.toBeNull();
+    within(toast).getByRole("button", { name: "Undo" });
+  }
+  await expectAccessible();
+});
+
+test("Undo restores only the latest committed change and announces the result", async () => {
+  const { stored, tap } = await renderDay();
+
+  await tap("Light");
+  await screen.findByRole("dialog", { name: "Flow set to Light" });
+  await tap("Headache");
+  await screen.findByRole("dialog", { name: "Headache added" });
+  expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
+
+  await tap("Undo");
+  await status("Undone");
+  expect(await stored()).toEqual({ flow: "light" });
+  expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+});
+
+test("Undo reports a change from another tab and preserves both changes", async () => {
+  const { account, day, storage, stored, tap } = await renderDay();
+  await tap("Headache");
+  await screen.findByRole("dialog", { name: "Headache added" });
+
+  const elsewhere = await openTestAccount({
+    storage,
+    accountId: account.accountId,
+  });
+  onTestFinished(elsewhere.close);
+  const read = await elsewhere.account.readObservation(day);
+  if (read.kind !== "read") throw new Error(read.kind);
+  const saved = await elsewhere.account.setObservationField({
+    date: day,
+    field: "flow",
+    value: "medium",
+    expectedRevision: read.value?.revision,
+  });
+  expect(saved.kind).toBe("committed");
+  await tap("Undo");
+
+  const alert = await screen.findByRole("alert");
+  within(alert).getByText("Not undone");
+  within(alert).getByText("This day changed in another tab.");
+  expect(within(alert).queryByRole("button", { name: "Retry" })).toBeNull();
+  expect(await stored()).toEqual({
+    flow: "medium",
+    symptoms: { headache: "unspecified" },
+  });
+  await tap("Close");
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("an undo that fails to save keeps the change and can be retried", async () => {
+  const { device, stored, tap } = await renderDay();
+  await tap("Light");
+  await screen.findByRole("dialog", { name: "Flow set to Light" });
+
+  device.failing = true;
+  await tap("Undo");
+  within(await screen.findByRole("alert")).getByText("Not undone");
+  expect(await stored()).toEqual({ flow: "light" });
+
+  device.failing = false;
+  await tap("Retry");
+  await status("Undone");
+  expect(await stored()).toEqual({});
 });

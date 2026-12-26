@@ -208,6 +208,10 @@ test.each([
     },
   ],
   [
+    "today is December 22, 2026; December 5 changes in another tab once Headache is saved",
+    { dayChangedElsewhere: { date: "2026-12-05", after: "Headache" } },
+  ],
+  [
     "today is December 22, 2026; December 5 has every field logged",
     { logged: [{ date: "2026-12-05", answers: ["every field"] }] },
   ],

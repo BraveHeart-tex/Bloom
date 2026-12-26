@@ -21,9 +21,10 @@ const rules = Object.fromEntries(
 export function renderComponent(ui: ReactNode) {
   onTestFinished(cleanup);
   const user = userEvent.setup({ delay: null });
-  const { container } = render(ui);
+  const { container, rerender } = render(ui);
   return {
     user,
+    rerender,
     expectAccessible: async () => {
       const { violations } = await axe.run(
         { include: container.ownerDocument.body, ...outsideFocusGuards },
