@@ -26,8 +26,14 @@ worktree with `EnterWorktree` and its `path` parameter.
 
 For each Codex command, set the tool's `workdir` to the selected checkout or pass its absolute
 path with `git -C` or `pnpm --dir`. Target that path for edits too. In Claude Code, keep the
-current checkout if it qualifies, or enter the selected path with `EnterWorktree`. Use the
-same absolute path for later inspection, edits and verification.
+current checkout if it qualifies. Use `EnterWorktree` with `path` to enter a worktree under
+`.claude/worktrees/`, including the one created by `pnpm worktree <n>`. From the main
+checkout, entering a worktree outside that directory requires Claude Code's approval prompt.
+From an active worktree, Claude Code only accepts targets under `.claude/worktrees/`.
+For a verified external checkout in that case, use `git -C <path>`, `pnpm --dir <path>`, and
+absolute paths for edits where the session has access. Use the same checkout for inspection,
+edits and verification.
+[Claude Code's EnterWorktree behavior](https://code.claude.com/docs/en/tools-reference#enterworktree-tool-behavior)
 
 ## Creating or resuming an issue worktree
 
