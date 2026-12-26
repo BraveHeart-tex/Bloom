@@ -118,8 +118,10 @@ maintainer's approval comes after, on the PR (step 6). An agent never marks a PR
    `pnpm pr:evidence-head <n>` without `--head` to name the PR's head again. `pnpm pr:rebase` does
    all of this itself. While checks run, edit the description only for evidence.
 5. **Hand off** once `Merge check` is green on the current head and the evidence names that
-   head: report the PR link, each criterion's evidence and anything unverified, and end with
-   `/pr-review <PR URL>` alone in a `text` code block.
+   head: report the PR link, each criterion's evidence and anything unverified. End with the
+   `pr-review` instruction for the [paste destination](#paste-destination-for-skills). When
+   the destination supports a command, put that single command alone in a `text` code block
+   with nothing after it.
 6. **The maintainer approves the head commit** with `pnpm pr:approve <n> --head <sha>`, or with
    `--no-review "<reason>"` to skip the review; no GitHub review is required. The command sets the
    `Reviewed` status and marks a draft ready. Mergify queues a ready PR to `main` that has the
@@ -148,6 +150,19 @@ queued PR's own `Merge check` validated the metadata `main` receives, while `ver
 mode the draft's own diff selects, and `Merge check` run as on any PR. An edit to that draft
 runs in its own concurrency group and skips both `commit-metadata` jobs, so it neither cancels
 the queue's gate nor publishes a skipped `Merge check`.
+
+## Paste destination for skills
+
+Use the destination the user names. When they give none, use the current client if known.
+Render each issue-run invocation and review handoff for that destination:
+
+- **Claude Code** uses `/implement-issue #123` and `/pr-review <PR URL>`.
+- **Codex CLI, IDE, or desktop** uses `$implement-issue #123` and `$pr-review <PR URL>`.
+- **Unknown destination** uses a plain-language instruction such as “Use the
+  `implement-issue` skill at `.agents/skills/implement-issue/SKILL.md` for issue #123”
+  or “Use the `pr-review` skill at `.agents/skills/pr-review/SKILL.md` for `<PR URL>`.”
+
+Use the actual issue number or PR URL in the output.
 
 ## Evidence
 
