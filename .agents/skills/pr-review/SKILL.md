@@ -15,7 +15,9 @@ scripts/gh.sh pr list --state open --limit 100 --json number,title,url,isDraft,h
 1. **Summary.** Read `pnpm -s pr:context <n>`: the linked title, the head commit and the form of its
    file links, checks, why a failed `verify` run is red ([judging CI](#judging-ci)), each file's
    kind, +/- and marks (`guardrail: declared`, `guardrail: undeclared`, `high-risk`), the net source
-   lines, the linked issue and the description.
+   lines, the linked issue and the description. Record the full head SHA for this review.
+   The recipe fetches Git objects, so a blocked fetch may need
+   [approval](../../../docs/agents/worktrees.md#managed-permissions).
 2. **Diff, one area at a time.** Group the summary's files into areas, such as a workspace, a
    folder or a source file with its test, and read each with
    `pnpm -s pr:context <n> --diff <path...>`, which removes and names excluded files, and code
@@ -26,7 +28,9 @@ scripts/gh.sh pr list --state open --limit 100 --json number,title,url,isDraft,h
    unchanged file, at the PR's head commit, never in the checkout, which may be behind:
    `pnpm -s pr:context <n> --show <path>[:from-to]` to read the lines you need,
    `git grep <pattern> <head>` to search. Give each `pr:context` command its own tool call: one
-   output fits the size the shell prints, two together are saved to a file.
+   output fits the size the shell prints, two together are saved to a file. If the PR head
+   moves while reviewing, refresh the summary and recheck the affected areas at the new head
+   before reporting a verdict on it.
 3. **Report.** Print the [report](#report) in chat, then act on the [reply](#replies). The review
    itself writes nothing to GitHub.
 
@@ -86,13 +90,21 @@ Name the method for each criterion in the report:
 
 - **`reading`**, the default: read the test's assertion against the diff and name to yourself the
   changed line whose removal fails it.
-- **`mutation`**, when reading cannot settle it: in a detached worktree of your own, revert the
-  source hunk, run only that test and see its assertion fail. Never do this in the checkout or in
-  another session's worktree.
-  1. `git worktree add --detach .claude/worktrees/review-<n> <head>` from the main checkout, then
-     `pnpm --dir <worktree> install --frozen-lockfile`.
-  2. Revert the hunk there and run `pnpm --dir <worktree> test <file> -t "<test name>"`.
-  3. `git worktree remove --force .claude/worktrees/review-<n>`, the worktree you added.
+- **`mutation`**, when reading cannot settle it: use a disposable detached checkout you
+  create for this review. Keep it separate from the current checkout and the PR branch,
+  even if the current worktree is already detached.
+  1. From any Bloom checkout, run `git worktree add --detach <unused-absolute-path> <reviewed-head>`
+     at the full SHA from the review. Use a unique path under the main checkout's
+     `.claude/worktrees/`. If the commit is missing, fetch that SHA from origin first.
+  2. Verify [checkout identity](../../../docs/agents/worktrees.md#before-reusing-a-checkout),
+     a clean detached HEAD and the exact reviewed SHA before installing or editing.
+     Run `pnpm --dir <worktree> install --frozen-lockfile`, revert the hunk there, then run
+     `pnpm --dir <worktree> test <file> -t "<test name>"`.
+  3. Run `git worktree remove --force <worktree>` only on the disposable checkout you added,
+     after confirming its changes are your own experiment. If permission blocks creation
+     or cleanup, follow [managed permissions](../../../docs/agents/worktrees.md#managed-permissions).
+     If you cannot create the checkout, use reading when it settles the proof, or report
+     the check under `Not checked:`.
 - **`not checked`**: neither was done, or the proof is an observation no test makes. Say why under
   `Not checked:`.
 
