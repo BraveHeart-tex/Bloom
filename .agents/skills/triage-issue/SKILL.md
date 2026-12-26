@@ -28,11 +28,13 @@ spec, ADR or GLOSSARY.md commit, waits for the user's approval of the exact writ
 ## Steps
 
 1. **Inspect.** Start with `pnpm -s issue:context <n>`: the issue, its comments, and its parent,
-   siblings and blockers by title. Open only the related issues that matter, then the cited spec
+   siblings and blockers by title. For the initial code inspection, check only the files and
+   symbols cited or named in the issue; defer nearby-code exploration until step 2 selects the
+   **Deep** route. Open only the related issues that matter, then the cited spec
    and ADR sections, the gate record issues it touches
    ([gates](../../../docs/agents/evidence.md#where-to-post)), relevant
-   [GLOSSARY.md](../../../GLOSSARY.md) entries and nearby code. Identify shipped, stale,
-   duplicated, conflicting or externally owned work. Separate missing product decisions from
+   [GLOSSARY.md](../../../GLOSSARY.md) entries and the code cited by the issue. Identify shipped,
+   stale, duplicated, conflicting or externally owned work. Separate missing product decisions from
    questions research can answer.
    _Done when_ each material claim has a current source or an explicit unknown.
 
