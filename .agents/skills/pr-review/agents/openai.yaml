@@ -1,0 +1,5 @@
+interface:
+  display_name: "Review Bloom PR"
+  short_description: "Review one Bloom pull request for scope, regressions and evidence"
+policy:
+  allow_implicit_invocation: false
