@@ -16,18 +16,22 @@ selected worktree with `git -C <worktree>`.
    copy of the branch against the PR head. If the path is occupied by a different checkout,
    leave it alone and use another verified path.
 
-   To resume a conflict, verify the rebase's `head-name` is the PR branch and `orig-head`
-   is the starting PR head, using the active `rebase-merge` or `rebase-apply` state directory
-   reported by `git rev-parse --git-path <state>`. Check that `onto` is the recorded base
-   for this rebase and that any conflict edits belong to this run. For a completed local
-   rebase awaiting verification or push, compare its commits with the recorded PR head
-   using a range-diff and account for every change. If the remote head changed or the
-   local history cannot be explained by this rebase, stop and reconcile it before rerunning.
+   Record the selected path (or the expected new path) and the remote PR head before the
+   first run. Before each `pnpm -s pr:rebase <n>` call that could start a rebase, record the
+   local branch tip separately using `git -C <worktree> rev-parse HEAD`. If the recipe will
+   create the branch at the fetched PR head, use that SHA as the first local tip. Keep the
+   recorded tip for the duration of an active rebase. The recipe fetches origin and finds
+   the checkout across all worktrees. Confirm the path it prints and record `onto` on a
+   conflict.
 
-   Record the selected path (or the expected new path) and the starting PR head before
-   running `pnpm -s pr:rebase <n>`. On a conflict, record the `onto` SHA for later resumes.
-   The recipe fetches origin and finds the branch's checkout (or its in-progress rebase)
-   across all worktrees, independently of the caller's working directory. Confirm any path it prints before resolving conflicts.
+   To resume a conflict, use `git rev-parse --git-path <state>` in that checkout to find the
+   active `rebase-merge` or `rebase-apply` directory. Check that `head-name` is the PR branch,
+   `orig-head` is the local tip recorded for this rebase, `onto` matches the recorded base,
+   and the conflict edits belong to this run. For a completed local rebase awaiting
+   verification or push, compare its commits with the recorded remote PR head using a
+   range-diff and account for every change. Before continuing or retrying, check that the
+   remote head still matches the recorded PR head. Reconcile a moved head or unexplained
+   local history before continuing.
    For blocked Git writes, follow [managed permissions](../../../docs/agents/worktrees.md#managed-permissions).
    _Done when_ it exits 0 (go to step 4) or stops on a conflict. That stop prints the context
    steps 2 and 3 use: the worktree, the commit being applied, each conflicted file with
