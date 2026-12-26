@@ -39,11 +39,22 @@ type Draft = {
   | { readonly key: "discharge"; readonly edits: readonly DischargeEdit[] }
 );
 
+type Undo = Parameters<AccountSession["undoObservationChange"]>[0];
+
+interface SavedChange {
+  readonly undo: Undo;
+  readonly key: AnswerKey;
+  readonly before: Answers;
+  readonly after: Answers;
+}
+
 export interface DayLog {
   readonly recorded: Answers;
   readonly answers: Answers;
   readonly failed: readonly AnswerKey[];
-  readonly status: "saving" | "saved" | "not-saved" | undefined;
+  readonly status: "saving" | "saved" | "not-saved" | "undone" | undefined;
+  readonly change: SavedChange | undefined;
+  readonly undoProblem: "changed" | "storage-failed" | undefined;
 }
 
 export type DayAutosave = ReturnType<typeof dayAutosave>;
@@ -129,7 +140,9 @@ export function dayAutosave(account: AccountSession, date: CalendarDate) {
   let stored: DayObservation | undefined;
   let log: DayLog | "storage-failed" | undefined;
   let isSaving = false;
-  let hasSaved = false;
+  let outcome: DayLog["status"];
+  let change: SavedChange | undefined;
+  let undoProblem: DayLog["undoProblem"];
   let notify: () => void = () => undefined;
 
   function publish() {
@@ -154,9 +167,9 @@ export function dayAutosave(account: AccountSession, date: CalendarDate) {
           ? "saving"
           : failed.length > 0
             ? "not-saved"
-            : hasSaved
-              ? "saved"
-              : undefined,
+            : outcome,
+      change: drafts.size === 0 && outcome === "saved" ? change : undefined,
+      undoProblem,
     };
     notify();
   }
@@ -186,11 +199,16 @@ export function dayAutosave(account: AccountSession, date: CalendarDate) {
       const result = await write(key, value);
       const isCommitted = result.kind === "committed";
       if (isCommitted) {
-        hasSaved = true;
-        stored = {
-          dataRevision: result.dataRevision,
-          observation: result.value.observation,
+        const { observation, undo } = result.value;
+        outcome = "saved";
+        change = {
+          undo,
+          key,
+          before: answersOf(undo.before),
+          after: answersOf(observation),
         };
+        if (!stored || stored.dataRevision <= result.dataRevision)
+          stored = { dataRevision: result.dataRevision, observation };
       }
       const latest = drafts.get(key);
       if (latest === draft) {
@@ -199,7 +217,7 @@ export function dayAutosave(account: AccountSession, date: CalendarDate) {
         const isWithdrawn =
           result.kind === "storage-failed" &&
           String(draftValue(draft, recorded)) === String(recorded[key]);
-        if (isWithdrawn) hasSaved = false;
+        if (isWithdrawn) outcome = undefined;
         else if (!isCommitted) drafts.set(key, { ...draft, hasFailed: true });
       } else if (
         isCommitted &&
@@ -214,8 +232,57 @@ export function dayAutosave(account: AccountSession, date: CalendarDate) {
     isSaving = false;
   }
 
+  async function undo() {
+    if (!change || isSaving || drafts.size > 0) return;
+    isSaving = true;
+    outcome = "saving";
+    undoProblem = undefined;
+    publish();
+    const result = await account.undoObservationChange(change.undo);
+    outcome = undefined;
+    switch (result.kind) {
+      case "committed":
+        outcome = "undone";
+        if (!stored || stored.dataRevision <= result.dataRevision)
+          stored = {
+            dataRevision: result.dataRevision,
+            observation: result.value,
+          };
+        break;
+      case "conflict":
+        undoProblem = "changed";
+        break;
+      case "storage-failed":
+      case "invalid":
+      case "resolution-required":
+        undoProblem = "storage-failed";
+        break;
+      case "fenced":
+        break;
+    }
+    if (undoProblem !== "storage-failed") change = undefined;
+    isSaving = false;
+    if (drafts.size > 0) {
+      undoProblem = undefined;
+      await save();
+    } else {
+      publish();
+    }
+  }
+
   return {
     read: () => log,
+    undo,
+    endUndo: () => {
+      outcome = undefined;
+      change = undefined;
+      undoProblem = undefined;
+      publish();
+    },
+    dismissUndoProblem: () => {
+      undoProblem = undefined;
+      publish();
+    },
     subscribe: (listener: () => void) => {
       notify = listener;
       return account.observeObservation(date, (result) => {
@@ -230,10 +297,12 @@ export function dayAutosave(account: AccountSession, date: CalendarDate) {
       });
     },
     choose: <Key extends SingleAnswerKey>(key: Key, value: Answers[Key]) => {
+      undoProblem = undefined;
       drafts.set(key, { key, value, hasFailed: false });
       void save();
     },
     chooseDischarge: (value: DischargeValue, isPressed: boolean) => {
+      undoProblem = undefined;
       const previous = drafts.get("discharge");
       const edits = previous?.key === "discharge" ? previous.edits : [];
       drafts.set("discharge", {

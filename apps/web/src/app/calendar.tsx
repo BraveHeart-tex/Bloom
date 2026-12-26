@@ -37,6 +37,7 @@ export function Calendar({ account }: { readonly account: AccountSession }) {
     case "read":
       return (
         <PeriodCalendar
+          key={account.accountId}
           account={account}
           today={today}
           periods={history.value.periods}

@@ -30,6 +30,10 @@ interface Data {
     readonly answers: readonly LoggedAnswer[];
   }[];
   readonly recordedElsewhere?: string;
+  readonly dayChangedElsewhere?: {
+    readonly date: string;
+    readonly after: string;
+  };
   readonly failsSave: boolean;
   readonly failsSaveAfter?: string;
   readonly stallsSave?: boolean;
@@ -105,6 +109,9 @@ const openPeriod = new RegExp(
 const elsewhere = new RegExp(
   String.raw`^a period from (${month} \d+) is recorded in another tab once the sheet is open$`,
 );
+const changedElsewhere = new RegExp(
+  String.raw`^(${month} \d+) changes in another tab once (.+) is saved$`,
+);
 const failsAfter = /^the save fails once (.+) is saved$/;
 const period = new RegExp(
   String.raw`^one period ((${month}) \d+) to (?:(${month}) )?(\d+), (\d{4})$`,
@@ -154,6 +161,13 @@ function parseData(text: string): Data | undefined {
       const logged = parseLogged(part, data.today?.slice(0, 4));
       if (!logged) return undefined;
       data.logged = [...(data.logged ?? []), ...logged];
+      continue;
+    }
+    const [, changed, after] = changedElsewhere.exec(part) ?? [];
+    if (changed && after) {
+      const date = data.today && isoDate(changed, data.today.slice(0, 4));
+      if (!date) return undefined;
+      data.dayChangedElsewhere = { date, after };
       continue;
     }
     const [, later] = elsewhere.exec(part) ?? [];

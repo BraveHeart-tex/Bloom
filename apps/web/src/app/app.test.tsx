@@ -440,8 +440,11 @@ test("a revoked status that cannot be saved closes the history and asks to reloa
 
 test("access that ends in another tab replaces the history with Sign in", async () => {
   const storage = await grantedStorage();
-  renderApp(webRoutes.calendar, { storage });
+  const { user } = renderApp(webRoutes.calendar, { storage });
   expect(await heading("December 2026")).toBeDefined();
+  await user.click(await button("Saturday, December 5"));
+  await user.click(await button("Light"));
+  await button("Undo");
   const otherTab = openLocalStore({ storage });
   onTestFinished(otherTab.close);
 
@@ -450,6 +453,7 @@ test("access that ends in another tab replaces the history with Sign in", async 
   expect(await heading("Welcome to Bloom")).toBeDefined();
   expect(screen.queryByRole("navigation")).toBeNull();
   expect(screen.queryByRole("heading", { name: "December 2026" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
 });
 
 const button = (name: string | RegExp) => screen.findByRole("button", { name });

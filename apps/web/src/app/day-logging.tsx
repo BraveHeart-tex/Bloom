@@ -1,5 +1,6 @@
 import type {
   DailyObservation,
+  Discharge,
   Symptom,
   SymptomIntensity,
 } from "@bloom/domain";
@@ -20,7 +21,15 @@ import { ToggleGroup } from "#ui/toggle-group";
 import type { AnswerKey, DayAutosave, DayLog } from "./day-autosave.ts";
 import { unsavedAnswer } from "./day-autosave.ts";
 import { type Choice, Segments, Tile } from "./day-choices.tsx";
-import { DayRows, moods, textures, unsavedDischarge } from "./day-rows.tsx";
+import {
+  DayRows,
+  discharges,
+  energies,
+  moods,
+  noTextures,
+  textures,
+  unsavedDischarge,
+} from "./day-rows.tsx";
 import { RefusedBadge } from "./period-saving.tsx";
 
 const flows: readonly (Choice<NonNullable<DailyObservation["flow"]>> & {
@@ -72,6 +81,56 @@ function nameOf(key: AnswerKey, log: DayLog) {
   const [first, ...others] = unsavedDischarge(log);
   const texture = textures.find(({ value }) => value === first);
   return texture && others.length === 0 ? texture.label : "Discharge";
+}
+
+export function savedChangeText({
+  key,
+  before,
+  after,
+}: NonNullable<DayLog["change"]>) {
+  const answer = after[key];
+  if (String(before[key]) === String(answer)) return undefined;
+  const symptom = symptomTiles.find(({ value }) => value === key);
+  if (symptom) {
+    if (!answer) return `${symptom.label} removed`;
+    if (answer === "unspecified")
+      return before[key]
+        ? `${symptom.label} intensity cleared`
+        : `${symptom.label} added`;
+    const intensity = intensities.find(({ value }) => value === answer)?.label;
+    return intensity && `${symptom.label} set to ${intensity}`;
+  }
+  const mood = moods.find(({ value }) => value === key);
+  if (mood) return `${mood.label} ${answer ? "added" : "removed"}`;
+  if (key === "discharge") {
+    const current: readonly Discharge[number][] = after.discharge ?? [];
+    const previous: readonly Discharge[number][] = before.discharge ?? [];
+    if (current.length === 0) return "Discharge cleared";
+    if (
+      noTextures.some(
+        ({ value }) => current.includes(value) || previous.includes(value),
+      )
+    ) {
+      const labels = discharges.filter(({ value }) => current.includes(value));
+      return `Discharge set to ${labels.map(({ label }) => label).join(", ")}`;
+    }
+    const added = textures.filter(
+      ({ value }) => current.includes(value) && !previous.includes(value),
+    );
+    const removed = textures.filter(
+      ({ value }) => previous.includes(value) && !current.includes(value),
+    );
+    return [
+      ...added.map(({ label }) => `${label} added`),
+      ...removed.map(({ label }) => `${label} removed`),
+    ].join(", ");
+  }
+  const field = fieldNames.get(key);
+  if (!field) return undefined;
+  const choice = [...flows, ...spottings, ...energies].find(
+    ({ value }) => value === answer,
+  );
+  return choice ? `${field} set to ${choice.label}` : `${field} cleared`;
 }
 
 export function DayLogging({
@@ -217,12 +276,13 @@ export function SaveStatus({ status }: Pick<DayLog, "status">) {
         </span>
       );
     case "saved":
+    case "undone":
       return (
         <span className="flex h-5 items-center gap-1.5 text-mint-foreground">
           <span className="flex size-5 items-center justify-center rounded-full bg-mint">
             <CheckIcon className="size-3.5" strokeWidth="3.2" />
           </span>
-          <span>Saved</span>
+          <span>{status === "undone" ? "Undone" : "Saved"}</span>
         </span>
       );
     case "not-saved":

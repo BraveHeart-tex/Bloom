@@ -161,6 +161,8 @@ sheet: the command does not judge the difference.
     `every field` are the answers it can log
   - `a period from December 19 is recorded in another tab once the sheet is open`, after the
     `today is` part, which gives its year
+  - `December 5 changes in another tab once Headache is saved`, after the `today is` part. The
+    other tab changes and restores Energy to advance the day’s revision with the same visible answers.
   - `the save fails`: storage refuses every new or changed period or day
   - `the save fails once Light is saved`: the same, from the end of the tap on that name
   - `the save does not finish`: storage never answers a save
