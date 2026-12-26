@@ -447,3 +447,20 @@ export function StretchyIcon() {
     </Icon>
   );
 }
+
+export function SymptomsIcon() {
+  return (
+    <Icon className="size-7" strokeWidth="1.9">
+      <path d="M13 3 7 13h5l-1 8 6-10h-5l1-8Z" />
+    </Icon>
+  );
+}
+
+export function MoodTileIcon() {
+  return (
+    <Icon className="size-7" strokeWidth="1.9">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8.6 10h.01M15.4 10h.01M8.5 14.5c2 1.8 5 1.8 7 0" />
+    </Icon>
+  );
+}

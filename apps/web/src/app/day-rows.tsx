@@ -1,6 +1,6 @@
 import type { DailyObservation, Discharge } from "@bloom/domain";
 import { cn } from "cn";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, type Ref, useId } from "react";
 import {
   Accordion,
   AccordionContent,
@@ -111,7 +111,9 @@ export function DayRows({
   log,
   choose,
   chooseDischarge,
+  moodFocus,
 }: {
+  readonly moodFocus?: Ref<HTMLDivElement> | undefined;
   readonly log: DayLog;
   readonly choose: DayAutosave["choose"];
   readonly chooseDischarge: DayAutosave["chooseDischarge"];
@@ -125,6 +127,7 @@ export function DayRows({
   )?.value;
   return (
     <Accordion
+      defaultValue={moodFocus ? ["Mood"] : []}
       render={<section />}
       className="rounded-2xl bg-card text-card-foreground shadow-card"
     >
@@ -132,6 +135,7 @@ export function DayRows({
         <ToggleGroup
           multiple
           variant="tile"
+          ref={moodFocus}
           aria-label="Mood"
           className="grid-cols-3"
           value={chosenMoods.map(({ value }) => value)}
@@ -217,7 +221,7 @@ function Row({
 }) {
   const id = useId();
   return (
-    <AccordionItem>
+    <AccordionItem value={name}>
       <AccordionTrigger
         aria-describedby={id}
         className="font-black aria-expanded:text-xl"

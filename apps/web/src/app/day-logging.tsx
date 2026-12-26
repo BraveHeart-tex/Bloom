@@ -133,11 +133,19 @@ export function savedChangeText({
   return choice ? `${field} set to ${choice.label}` : `${field} cleared`;
 }
 
+export type LoggingField = "flow" | "symptoms" | "mood";
+
+function focusChoices(group: HTMLElement | null) {
+  group?.querySelector<HTMLButtonElement>("button")?.focus();
+}
+
 export function DayLogging({
+  initialField,
   log,
   choose,
   chooseDischarge,
 }: {
+  readonly initialField?: LoggingField | undefined;
   readonly log: DayLog;
   readonly choose: DayAutosave["choose"];
   readonly chooseDischarge: DayAutosave["chooseDischarge"];
@@ -154,6 +162,7 @@ export function DayLogging({
       <Card title="Flow">
         <ToggleGroup
           variant="tile"
+          ref={initialField === "flow" ? focusChoices : undefined}
           aria-label="Flow"
           value={answers.flow ? [answers.flow] : []}
         >
@@ -188,6 +197,7 @@ export function DayLogging({
         <ToggleGroup
           multiple
           variant="tile"
+          ref={initialField === "symptoms" ? focusChoices : undefined}
           aria-label="Symptoms"
           value={present.map(({ value }) => value)}
         >
@@ -234,7 +244,12 @@ export function DayLogging({
           </div>
         )}
       </Card>
-      <DayRows log={log} choose={choose} chooseDischarge={chooseDischarge} />
+      <DayRows
+        log={log}
+        choose={choose}
+        chooseDischarge={chooseDischarge}
+        moodFocus={initialField === "mood" ? focusChoices : undefined}
+      />
       {Object.values(recorded).some((answer) => answer !== undefined) && (
         <p className="mx-4 text-sm leading-[1.4] text-muted-foreground">
           Tap a choice again to clear it.

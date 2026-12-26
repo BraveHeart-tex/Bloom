@@ -32,9 +32,13 @@ export function DrawerContent({
   className,
   size,
   finalFocus,
+  initialFocus,
   popupRef,
   children,
-}: Pick<DrawerPrimitive.Popup.Props, "finalFocus" | "children"> &
+}: Pick<
+  DrawerPrimitive.Popup.Props,
+  "finalFocus" | "initialFocus" | "children"
+> &
   VariantProps<typeof popupVariants> & {
     readonly className?: string;
     readonly popupRef?: RefObject<HTMLDivElement | null>;
@@ -53,7 +57,7 @@ export function DrawerContent({
       >
         <DrawerPrimitive.Popup
           ref={popup}
-          initialFocus={popup}
+          initialFocus={initialFocus ?? popup}
           finalFocus={finalFocus}
           className={popupVariants({ size })}
         >

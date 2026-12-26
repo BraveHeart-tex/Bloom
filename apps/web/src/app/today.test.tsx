@@ -84,7 +84,7 @@ test("60 days after a start whose last day is unknown, Today still shows only th
       .innerHTML.replace(/<[^>]*>/g, "")
       .trim(),
   ).toBe(
-    "Your period started June 19Last day not recorded yet.Add last dayRecord a new period",
+    "Your period started June 19Last day not recorded yet.Add last dayRecord a new periodLog todayFlowSymptomsMood",
   );
   await expectAccessible();
 });
@@ -444,4 +444,61 @@ test("a failed read shows its message, never an empty history", async () => {
     screen.getAllByRole("button").map(({ textContent }) => textContent),
   ).toEqual(["Reload"]);
   await expectAccessible();
+});
+
+test.each<{ periods: readonly PeriodDates[] }>([
+  { periods: [["2026-11-20"]] },
+  { periods: [["2026-11-20", "2026-11-24"]] },
+])(
+  "recorded history $periods offers exactly three logging tiles below the primary action",
+  async ({ periods }) => {
+    const { expectAccessible } = await renderToday({ periods });
+    const logging = screen.getByRole("region", { name: "Log today" });
+    expect(
+      within(logging)
+        .getAllByRole("button")
+        .map(({ textContent }) => textContent),
+    ).toEqual(["Flow", "Symptoms", "Mood"]);
+    const primary = screen.getByRole("button", {
+      name: periods[0]?.[1] ? "Record period" : "Add last day",
+    });
+    expect(
+      primary.compareDocumentPosition(logging) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    await expectAccessible();
+  },
+);
+
+test.each(["Flow", "Symptoms", "Mood"])(
+  "closing today's logging returns focus to the %s tile",
+  async (field) => {
+    const { tap } = await renderToday({ periods: [november] });
+    const tile = screen.getByRole("button", { name: field });
+    await tap(field);
+    expect(
+      await screen.findByRole("dialog", { name: "Saturday, Dec 19" }),
+    ).toBeDefined();
+    await tap("Done");
+    expect(sheet()).toBeNull();
+    expect(document.activeElement).toBe(tile);
+  },
+);
+
+test("deleting the only period keeps today's logging open and closes to Record period", async () => {
+  const { tap } = await renderToday({ periods: [["2026-12-19"]] });
+  await tap("Flow");
+  await tap("Edit");
+  await tap("Delete period");
+  await tap("Delete period");
+  expect(await screen.findByText("None recorded")).toBeDefined();
+  expect(
+    screen.getByRole("dialog", { name: "Saturday, Dec 19" }),
+  ).toBeDefined();
+  await tap("Done");
+  expect(await headline("Hi, I’m Bloom")).toBeDefined();
+  expect(screen.queryByRole("region", { name: "Log today" })).toBeNull();
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "Record period" }),
+  );
 });
