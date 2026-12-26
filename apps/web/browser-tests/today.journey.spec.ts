@@ -239,3 +239,44 @@ test("a sheet slides, but opens and closes without a transition under reduced mo
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(await openAndClose()).toEqual([]);
 });
+
+test("Today's tiles focus their logging field in view, including the expanded Mood row", async ({
+  page,
+  seed,
+  checkPage,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime("2026-12-23T12:00:00");
+  await seed(async (account) => [
+    await account.recordPeriodStart({ start: "2026-12-19" }),
+  ]);
+  await page.goto("/");
+  for (const [field, choice] of [
+    ["Flow", "None"],
+    ["Symptoms", "Cramps or pain"],
+    ["Mood", "Happy"],
+  ] as const) {
+    const tile = button(page, field);
+    await tile.tap();
+    const sheet = page.getByRole("dialog", {
+      name: "Wednesday, Dec 23",
+      exact: true,
+    });
+    const target = sheet.getByRole("button", { name: choice, exact: true });
+    await expect(target).toBeFocused();
+    const targetBox = await target.boundingBox();
+    const headerBox = await button(page, "Done").boundingBox();
+    expect(
+      targetBox && headerBox && targetBox.y >= headerBox.y + headerBox.height,
+    ).toBeTruthy();
+    expect(targetBox && targetBox.y + targetBox.height < 874).toBeTruthy();
+    if (field === "Mood")
+      await expect(
+        sheet.getByRole("button", { name: "Mood", exact: true }),
+      ).toHaveAttribute("aria-expanded", "true");
+    await checkPage();
+    await button(page, "Done").tap();
+    await expect(sheet).toBeHidden();
+    await expect(tile).toBeFocused();
+  }
+});

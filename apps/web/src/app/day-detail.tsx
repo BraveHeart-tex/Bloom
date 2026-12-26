@@ -12,6 +12,7 @@ import { dateRange, monthDay, useToday, weekdayDate } from "./dates.ts";
 import { dayAutosave } from "./day-autosave.ts";
 import {
   DayLogging,
+  type LoggingField,
   NotSavedAlert,
   savedChangeText,
   SaveStatus,
@@ -39,11 +40,13 @@ export function DayDetail({
   periods,
   day,
   onDone,
+  initialField,
 }: {
   readonly account: AccountSession;
   readonly periods: readonly RecordedPeriod[];
   readonly day: CalendarDate;
   readonly onDone: () => void;
+  readonly initialField?: LoggingField;
 }) {
   const today = useToday(account);
   const [autosave] = useState(() => dayAutosave(account, day));
@@ -196,6 +199,7 @@ export function DayDetail({
         </section>
         {log && (
           <DayLogging
+            initialField={initialField}
             log={log}
             choose={(key, value) => {
               setAnnounced(undefined);

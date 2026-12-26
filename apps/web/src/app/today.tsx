@@ -1,16 +1,23 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { periodDuration } from "@bloom/domain";
 import { cn } from "cn";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "#ui/button";
 import { Companion, type CompanionPose } from "#ui/companion";
 import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
-import { PlusIcon } from "#ui/icons";
+import {
+  MediumFlowIcon,
+  MoodTileIcon,
+  PlusIcon,
+  SymptomsIcon,
+} from "#ui/icons";
 import type { AccountSession, PeriodHistory } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { linkClassName } from "./class-names.ts";
-import { dateRange, monthDay } from "./dates.ts";
+import { dateRange, monthDay, useToday } from "./dates.ts";
+import { DayDetail } from "./day-detail.tsx";
+import type { LoggingField } from "./day-logging.tsx";
 import { PeriodDateForm, type RecordedPeriod } from "./period-date-form.tsx";
 import { useProjection } from "./use-projection.ts";
 
@@ -103,6 +110,11 @@ function PeriodToday({
           </Link>
         )}
       </div>
+      <TodayLogging
+        account={account}
+        periods={periods}
+        fallbackFocus={record}
+      />
       <p role="status" aria-live="polite" className="sr-only">
         {isSaved && "Saved"}
       </p>
@@ -193,5 +205,112 @@ function FocalArea({
         {children}
       </div>
     </section>
+  );
+}
+
+const loggingTiles = [
+  {
+    field: "flow",
+    label: "Flow",
+    icon: <MediumFlowIcon />,
+    color: "bg-secondary text-secondary-foreground",
+  },
+  {
+    field: "symptoms",
+    label: "Symptoms",
+    icon: <SymptomsIcon />,
+    color: "bg-butter text-butter-foreground",
+  },
+  {
+    field: "mood",
+    label: "Mood",
+    icon: <MoodTileIcon />,
+    color: "bg-mint text-mint-foreground",
+  },
+] as const;
+
+function TodayLogging({
+  account,
+  periods,
+  fallbackFocus,
+}: {
+  readonly fallbackFocus: RefObject<HTMLButtonElement | null>;
+  readonly account: AccountSession;
+  readonly periods: PeriodHistory["periods"];
+}) {
+  const today = useToday(account);
+  const popup = useRef<HTMLDivElement>(null);
+  const returnTo = useRef<HTMLButtonElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [{ day, field, opening }, setOpened] = useState<{
+    day: typeof today;
+    field: LoggingField;
+    opening: number;
+  }>({ day: today, field: "flow", opening: 0 });
+  return (
+    <>
+      {periods.length > 0 && (
+        <section
+          aria-labelledby="today-logging"
+          className="mt-4 flex flex-col gap-3 self-stretch"
+        >
+          <h2 id="today-logging" className="text-2xl font-black">
+            Log today
+          </h2>
+          <div className="grid grid-cols-3 gap-2.5">
+            {loggingTiles.map(({ field, label, icon, color }) => (
+              <Button
+                key={field}
+                variant="ghost"
+                className="h-24 min-w-0 flex-col gap-2 rounded-xl bg-card p-0 text-xs leading-[1.15] font-bold text-card-foreground shadow-card"
+                onClick={({ currentTarget }) => {
+                  returnTo.current = currentTarget;
+                  setOpened({ day: today, field, opening: opening + 1 });
+                  setIsOpen(true);
+                }}
+              >
+                <span
+                  className={cn(
+                    "flex size-12 items-center justify-center rounded-md",
+                    color,
+                  )}
+                >
+                  {icon}
+                </span>
+                <span>{label}</span>
+              </Button>
+            ))}
+          </div>
+        </section>
+      )}
+      <Drawer open={isOpen} onOpenChange={setIsOpen} disablePointerDismissal>
+        <DrawerContent
+          size="full"
+          className="scroll-pt-21 scroll-pb-27.5 pb-[max(1.25rem,var(--inset-bottom))]"
+          popupRef={popup}
+          initialFocus={() =>
+            popup.current?.contains(document.activeElement)
+              ? false
+              : popup.current
+          }
+          finalFocus={() =>
+            returnTo.current?.isConnected
+              ? returnTo.current
+              : fallbackFocus.current
+          }
+        >
+          <DayDetail
+            key={opening}
+            account={account}
+            periods={periods}
+            day={day}
+            initialField={field}
+            onDone={() => {
+              setIsOpen(false);
+            }}
+          />
+        </DrawerContent>
+      </Drawer>
+    </>
   );
 }
