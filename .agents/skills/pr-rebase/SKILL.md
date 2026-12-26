@@ -5,14 +5,39 @@ description: Rebase a Bloom pull request on origin/main and resolve its conflict
 
 `pnpm pr:rebase` owns the mechanics: it finds or makes the PR's worktree, rebases, verifies,
 checks the title and description, refreshes the evidence `Head commit:`, pushes with a lease and
-names each guardrail file whose patch changed. You own the conflicts. Run git in the worktree the
-recipe prints, with `git -C <worktree>`, never in the main checkout.
+names each guardrail file whose patch changed. You own the conflicts. Run Git commands in the
+selected worktree with `git -C <worktree>`.
 
-1. **Rebase.** Run `pnpm -s pr:rebase <n>`.
+1. **Select and rebase.** Read the open PR's repository, branch and full head SHA and find
+   its checkout using [PR worktree selection](../../../docs/agents/worktrees.md#selecting-a-pr-worktree-for-edits).
+   The recipe supports same-repository PRs targeting `main`. For a new rebase, verify any
+   existing checkout is clean and at the PR head. If there is no checkout, you can attach
+   a suitable detached Codex checkout as described there. Otherwise let the recipe create `.claude/worktrees/pr-<n>` after checking any local
+   copy of the branch against the PR head. If the path is occupied by a different checkout,
+   leave it alone and use another verified path.
+
+   Record the selected path (or the expected new path) and the remote PR head before the
+   first run. Before each `pnpm -s pr:rebase <n>` call that could start a rebase, record the
+   local branch tip separately using `git -C <worktree> rev-parse HEAD`. If the recipe will
+   create the branch at the fetched PR head, use that SHA as the first local tip. Keep the
+   recorded tip for the duration of an active rebase. The recipe fetches origin and finds
+   the checkout across all worktrees. Confirm the path it prints and record `onto` on a
+   conflict.
+
+   To resume a conflict, use `git rev-parse --git-path <state>` in that checkout to find the
+   active `rebase-merge` or `rebase-apply` directory. Check that `head-name` is the PR branch,
+   `orig-head` is the local tip recorded for this rebase, `onto` matches the recorded base,
+   and the conflict edits belong to this run. For a completed local rebase awaiting
+   verification or push, compare its commits with the recorded remote PR head using a
+   range-diff and account for every change. Before continuing or retrying, check that the
+   remote head still matches the recorded PR head. Reconcile a moved head or unexplained
+   local history before continuing.
+   For blocked Git writes, follow [managed permissions](../../../docs/agents/worktrees.md#managed-permissions).
    _Done when_ it exits 0 (go to step 4) or stops on a conflict. That stop prints the context
    steps 2 and 3 use: the worktree, the commit being applied, each conflicted file with
    the `origin/main` commits that touched it and its conflict hunks, and the files changed on
    both sides that are not in conflict.
+
 2. **Check for a landed commit.** When the stop says the commit already landed on `origin/main`
    (a stacked PR's lower commit, squash-merged), compare the two patches before touching a file:
    `git -C <worktree> range-diff <applying>^! <landed>^!`. Trace each difference to the commits
