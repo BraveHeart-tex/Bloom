@@ -157,12 +157,7 @@ Use the destination the user names. When they give none, use the current client 
 Render each issue-run invocation and review handoff for that destination:
 
 - **Claude Code** uses `/implement-issue #123` and `/pr-review <PR URL>`.
-- **Codex CLI or IDE** uses `$implement-issue #123` and `$pr-review <PR URL>`.
-- **Codex desktop** uses the Codex command form when the composer accepts a pasted command
-  directly. When it requires a skill mention from the picker, tell the user to type `@` in the
-  Bloom message composer and select the named skill. After the inserted mention, enter the
-  issue number and any remaining prompt text for `implement-issue`, or paste the PR URL for
-  `pr-review`, then send the message.
+- **Codex CLI, IDE, or desktop** uses `$implement-issue #123` and `$pr-review <PR URL>`.
 - **Unknown destination** uses a plain-language instruction such as “Use the
   `implement-issue` skill at `.agents/skills/implement-issue/SKILL.md` for issue #123”
   or “Use the `pr-review` skill at `.agents/skills/pr-review/SKILL.md` for `<PR URL>`.”
