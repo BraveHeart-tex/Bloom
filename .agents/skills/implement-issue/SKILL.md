@@ -32,8 +32,10 @@ Work **lean** throughout:
 1. **Load the issue.** `mkdir -p /tmp/bloom-issue-<n>`, then run
    `pnpm issue:start <n|url> > /tmp/bloom-issue-<n>/issue.json`
    ([selecting work](../../../docs/agents/tickets.md#selecting-work)). Read the body with
-   `jq -r .issue.body` and the rest with `jq 'del(.issue.body)'`, state the title, open any
-   `images`. A refusal (closed issue or open blocker) stops the run: report it and ask.
+   `jq -r .issue.body` and the rest with `jq 'del(.issue.body)'`, and state the title. Open
+   `images` from `issue.json` only when needed for the reading or design work in step 3, not
+   during checkout or shape setup. A refusal (closed issue or open blocker) stops the run: report
+   it and ask.
 
    Work in a worktree unless the user asks for the main checkout. Follow
    [worktree selection and permissions](../../../docs/agents/worktrees.md#before-reusing-a-checkout)
@@ -117,7 +119,8 @@ Work **lean** throughout:
    the issue's Preserve list; and each acceptance criterion. Fix what you accept.
    When the issue's `## Frames` table has the state setup columns (Account, Session, …), run
    `pnpm frames:check <n> /tmp/bloom-issue-<n>/frames` on the files step 3 saved and open every
-   sheet it prints
+   sheet it prints. Scope the check to affected frames when possible, and record its frame inputs
+   and verdict in the PR's `## Evidence` section so `pr-review` can reuse that result
    ([frame check](../../../docs/agents/design.md#frame-check)). Fix each difference that is not
    under Known differences.
    _Done when_ every changed file is read in the diff, every criterion points to code plus its
@@ -132,8 +135,9 @@ Work **lean** throughout:
       `git rev-parse origin/main` as `base` and read what landed in the files and specs this
       issue uses: a new rule there can change a criterion without a conflict.
    3. `pnpm pr:evidence --size`. Over the limit, return to step 2's split.
-   4. When the diff touches `apps/web/src/` or `apps/web/browser-tests/`, `pnpm test:browser`.
-      `pnpm verify` runs it last.
+   4. When the diff touches `apps/web/src/` or `apps/web/browser-tests/`, skip a separate full
+      `pnpm test:browser` when `pnpm verify` is next, because verify runs it last. If iterating
+      before verify, run only the affected browser spec.
    5. With no edits in progress, run `pnpm verify > <log> 2>&1` as the whole background
       command, so its exit code is the verdict. When the whole diff selects
       [Markdown mode](../../../docs/agents/verify-modes.md), run
@@ -161,6 +165,9 @@ Work **lean** throughout:
 
    The maintainer approves the head with `pnpm pr:approve` and the queue merges it; run that
    command only when they ask.
+   After the draft PR is open and handed off, use `/compact` or start a fresh closeout check before
+   monitoring status checks or `closeout.yml`, so those turns do not carry the full implementation
+   context.
    _Done when_ the PR is merged and its squash commit's SHA is saved to
    `/tmp/bloom-issue-<n>/sha`, and on `main` that commit's `verify / Full verify` job, inside its
    `deploy` run, and its `commit-metadata` run are green. A red verify on `main` is fixed forward
