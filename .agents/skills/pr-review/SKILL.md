@@ -18,7 +18,11 @@ scripts/gh.sh pr list --state open --limit 100 --json number,title,url,isDraft,h
    lines, the linked issue and the description. Record the full head SHA for this review.
    The recipe fetches Git objects, so a blocked fetch may need
    [approval](../../../docs/agents/worktrees.md#managed-permissions).
-2. **Diff, one area at a time.** Group the summary's files into areas, such as a workspace, a
+2. **Early Stops.** Check `pr:context`'s net source line count (~400), whether the linked issue has
+   acceptance criteria, and any `guardrail` or `high-risk` marks. If a Hard Stop is already
+   conclusive, report `SPLIT_PR` or `REQUEST_CHANGES` immediately and skip the diff, mutations and
+   frame checks.
+3. **Diff, one area at a time.** Group the summary's files into areas, such as a workspace, a
    folder or a source file with its test, and read each with
    `pnpm -s pr:context <n> --diff <path...>`, which removes and names excluded files, and code
    files where only the amount of whitespace changed. In Markdown files, `[... <n> cut ...]` stands
@@ -27,11 +31,11 @@ scripts/gh.sh pr list --state open --limit 100 --json number,title,url,isDraft,h
    read to its end. Read the enclosing function of any hunk whose correctness depends on it, and any
    unchanged file, at the PR's head commit, never in the checkout, which may be behind:
    `pnpm -s pr:context <n> --show <path>[:from-to]` to read the lines you need,
-   `git grep <pattern> <head>` to search. Give each `pr:context` command its own tool call: one
-   output fits the size the shell prints, two together are saved to a file. If the PR head
-   moves while reviewing, refresh the summary and recheck the affected areas at the new head
+   `git grep <pattern> <head>` to search. Keep separate `--diff` calls for large areas, but batch
+   small `--show` line-range reads into one shell command when they fit within output limits. If the
+   PR head moves while reviewing, refresh the summary and recheck the affected areas at the new head
    before reporting a verdict on it.
-3. **Report.** Print the [report](#report) in chat, then act on the [reply](#replies). The review
+4. **Report.** Print the [report](#report) in chat, then act on the [reply](#replies). The review
    itself writes nothing to GitHub.
 
 ## Hard Exclusions (Skip to Save Tokens)
@@ -81,6 +85,9 @@ scripts/gh.sh pr list --state open --limit 100 --json number,title,url,isDraft,h
    with the issue's number and an absolute folder, and open every sheet it prints
    ([frame check](../../../docs/agents/design.md#frame-check)). A difference that is not under Known
    differences is a finding. A sheet you could not make or open goes under `Not checked:`.
+   If both `mutation` and `frames:check` are needed, reuse the same disposable detached worktree
+   for both before tearing it down; do not create, install and remove it twice. Record the reviewed
+   `HEAD` SHA and frame input paths.
    Added tests are in the right [tier](../../../docs/agents/testing.md#tiers) and listed under
    `Added tests:`; a raised timeout or budget is a loosened test.
 
@@ -137,6 +144,9 @@ A review of a PR this session already reviewed:
 - **Read what changed** since the last reviewed commit: `git diff --stat <last> <head>`, then
   `git diff <last> <head> -- <path>` per file. Read the whole PR again when
   `git merge-base --is-ancestor <last> <head>` fails, as after a rebase.
+- **Reuse frame evidence:** skip `frames:check` when no file affecting the issue's frames changed
+  since `<last>`. When it does rerun, open only newly changed sheets; never reopen identical
+  screenshot sheets already inspected in this session.
 
 ## Report
 
