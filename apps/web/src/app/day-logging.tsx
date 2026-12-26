@@ -3,7 +3,6 @@ import type {
   Symptom,
   SymptomIntensity,
 } from "@bloom/domain";
-import { cn } from "cn";
 import type { ReactNode } from "react";
 import { Button } from "#ui/button";
 import {
@@ -17,19 +16,12 @@ import {
   MediumFlowIcon,
   NoFlowIcon,
 } from "#ui/icons";
-import { ToggleGroup, ToggleGroupItem } from "#ui/toggle-group";
-import type { AnswerKey, Answers, DayAutosave } from "./day-autosave.ts";
+import { ToggleGroup } from "#ui/toggle-group";
+import type { AnswerKey, DayAutosave, DayLog } from "./day-autosave.ts";
+import { unsavedAnswer } from "./day-autosave.ts";
+import { type Choice, Segments, Tile } from "./day-choices.tsx";
+import { DayRows, moods, textures, unsavedDischarge } from "./day-rows.tsx";
 import { RefusedBadge } from "./period-saving.tsx";
-
-type Log = Exclude<
-  ReturnType<DayAutosave["read"]>,
-  "storage-failed" | undefined
->;
-
-interface Choice<Value extends string> {
-  readonly value: Value;
-  readonly label: string;
-}
 
 const flows: readonly (Choice<NonNullable<DailyObservation["flow"]>> & {
   readonly icon: ReactNode;
@@ -65,22 +57,34 @@ const intensities: readonly Choice<SymptomIntensity>[] = [
   { value: "severe", label: "Severe" },
 ];
 
-const nameOf = (key: AnswerKey) =>
-  key === "flow"
-    ? "Flow"
-    : key === "spotting"
-      ? "Spotting"
-      : symptomTiles.find(({ value }) => value === key)?.label;
+const fieldNames = new Map<AnswerKey, string>([
+  ["flow", "Flow"],
+  ["spotting", "Spotting"],
+  ["energy", "Energy"],
+]);
+
+function nameOf(key: AnswerKey, log: DayLog) {
+  if (key !== "discharge")
+    return (
+      fieldNames.get(key) ??
+      [...symptomTiles, ...moods].find(({ value }) => value === key)?.label
+    );
+  const [first, ...others] = unsavedDischarge(log);
+  const texture = textures.find(({ value }) => value === first);
+  return texture && others.length === 0 ? texture.label : "Discharge";
+}
 
 export function DayLogging({
-  log: { answers, recorded, failed },
+  log,
   choose,
+  chooseDischarge,
 }: {
-  readonly log: Log;
+  readonly log: DayLog;
   readonly choose: DayAutosave["choose"];
+  readonly chooseDischarge: DayAutosave["chooseDischarge"];
 }) {
-  const unsaved = <Key extends AnswerKey>(key: Key): Answers[Key] =>
-    failed.includes(key) ? (answers[key] ?? recorded[key]) : undefined;
+  const { answers, recorded, failed } = log;
+  const unsaved = <Key extends AnswerKey>(key: Key) => unsavedAnswer(log, key);
   const present = symptomTiles.filter(({ value }) => answers[value]);
   const isPresenceUnsaved = (symptom: Symptom) =>
     failed.includes(symptom) && !(answers[symptom] && recorded[symptom]);
@@ -171,7 +175,8 @@ export function DayLogging({
           </div>
         )}
       </Card>
-      {Object.values(answers).some((answer) => answer !== undefined) && (
+      <DayRows log={log} choose={choose} chooseDischarge={chooseDischarge} />
+      {Object.values(recorded).some((answer) => answer !== undefined) && (
         <p className="mx-4 text-sm leading-[1.4] text-muted-foreground">
           Tap a choice again to clear it.
         </p>
@@ -195,108 +200,7 @@ function Card({
   );
 }
 
-const unsavedName = <span className="sr-only">, not saved</span>;
-
-function Tile({
-  value,
-  label,
-  icon,
-  subject,
-  isUnsaved,
-  onPressedChange,
-}: Choice<string> & {
-  readonly icon: ReactNode;
-  readonly subject: "flow" | "symptoms";
-  readonly isUnsaved: boolean;
-  readonly onPressedChange: (isPressed: boolean) => void;
-}) {
-  return (
-    <ToggleGroupItem
-      variant="tile"
-      value={value}
-      onPressedChange={onPressedChange}
-    >
-      <span
-        className={cn(
-          "relative flex size-12 items-center justify-center rounded-md bg-card-muted outline-offset-2 outline-ring group-data-pressed/toggle:outline-[2.5px]",
-          subject === "flow"
-            ? "text-secondary-foreground group-data-pressed/toggle:bg-secondary"
-            : "text-butter-foreground group-data-pressed/toggle:bg-butter",
-          isUnsaved && "outline-[2.5px] outline-destructive",
-        )}
-      >
-        {icon}
-        {isUnsaved ? (
-          <RefusedBadge className="absolute -top-2.25 -right-2.25 size-5 text-xs" />
-        ) : (
-          <span className="absolute -top-2.25 -right-2.25 hidden size-5 items-center justify-center rounded-full bg-ring text-card group-data-pressed/toggle:flex">
-            <CheckIcon className="size-3.5" strokeWidth="3.2" />
-          </span>
-        )}
-      </span>
-      <span>
-        {label}
-        {isUnsaved && unsavedName}
-      </span>
-    </ToggleGroupItem>
-  );
-}
-
-function Segments<Value extends string>({
-  name,
-  choices,
-  chosen,
-  unsaved,
-  className,
-  onChoose,
-}: {
-  readonly name: string;
-  readonly choices: readonly Choice<Value>[];
-  readonly chosen: Value | undefined;
-  readonly unsaved: Value | undefined;
-  readonly className: string;
-  readonly onChoose: (value: Value | undefined) => void;
-}) {
-  return (
-    <ToggleGroup
-      variant="segment"
-      aria-label={name}
-      value={chosen ? [chosen] : []}
-      className={className}
-    >
-      {choices.map(({ value, label }) => (
-        <ToggleGroupItem
-          key={value}
-          variant="segment"
-          value={value}
-          onPressedChange={(isPressed) => {
-            onChoose(isPressed ? value : undefined);
-          }}
-        >
-          <span
-            className={cn(
-              "flex h-9 w-full items-center justify-center gap-1 rounded-full px-2 group-data-pressed/toggle:bg-card group-data-pressed/toggle:shadow-control",
-              unsaved === value &&
-                "outline-[2.5px] -outline-offset-1 outline-destructive group-data-pressed/toggle:shadow-none",
-            )}
-          >
-            {unsaved === value ? (
-              <RefusedBadge className="size-4.5 text-xs" />
-            ) : (
-              chosen === value && (
-                <CheckIcon className="size-3.5" strokeWidth="3.2" />
-              )
-            )}
-            {label}
-            {unsaved === value && unsavedName}
-          </span>
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
-  );
-}
-
-export function SaveStatus({ status }: Pick<Log, "status">) {
+export function SaveStatus({ status }: Pick<DayLog, "status">) {
   switch (status) {
     case "saving":
       return (
@@ -334,10 +238,13 @@ export function SaveStatus({ status }: Pick<Log, "status">) {
 }
 
 export function NotSavedAlert({
-  failed,
+  log,
   onRetry,
-}: Pick<Log, "failed"> & { readonly onRetry: () => void }) {
-  const latest = failed.at(-1);
+}: {
+  readonly log: DayLog;
+  readonly onRetry: () => void;
+}) {
+  const latest = log.failed.at(-1);
   return (
     latest && (
       <div className="sticky bottom-0 z-10 mt-auto">
@@ -348,7 +255,7 @@ export function NotSavedAlert({
         >
           <RefusedBadge className="size-8 text-base" />
           <p className="min-w-0 flex-1 leading-[1.3] font-extrabold">
-            {nameOf(latest)} wasn’t saved
+            {nameOf(latest, log)} wasn’t saved
           </p>
           <Button
             size="compact"

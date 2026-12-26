@@ -76,20 +76,38 @@ async function seedAccount(
         if (ended.kind !== "committed")
           throw new Error(`the period to ${end}: ${ended.kind}`);
       }
+      const spotting = {
+        field: "spotting",
+        value: "spotting-noticed",
+      } as const;
+      const fieldsOf = {
+        Calm: [{ field: "mood", value: ["calm"] }],
+        "Spotting noticed": [spotting],
+        "every field": [
+          { field: "flow", value: "medium" },
+          spotting,
+          {
+            field: "symptoms",
+            value: { "cramps-pain": "moderate", headache: "unspecified" },
+          },
+          { field: "mood", value: ["calm", "irritable"] },
+          { field: "energy", value: "low" },
+          { field: "discharge", value: ["creamy"] },
+        ],
+      } as const;
       for (const { date, answers } of logged) {
         let expectedRevision: number | undefined;
-        for (const answer of answers) {
-          const saved = await account.setObservationField({
-            date,
-            expectedRevision,
-            ...(answer === "Calm"
-              ? { field: "mood", value: ["calm"] }
-              : { field: "spotting", value: "spotting-noticed" }),
-          });
-          if (saved.kind !== "committed")
-            throw new Error(`${answer} on ${date}: ${saved.kind}`);
-          expectedRevision = saved.value.observation?.revision;
-        }
+        for (const answer of answers)
+          for (const field of fieldsOf[answer]) {
+            const saved = await account.setObservationField({
+              date,
+              expectedRevision,
+              ...field,
+            });
+            if (saved.kind !== "committed")
+              throw new Error(`${field.field} on ${date}: ${saved.kind}`);
+            expectedRevision = saved.value.observation?.revision;
+          }
       }
       account.close();
       if (wanted === "revoked") {

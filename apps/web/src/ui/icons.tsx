@@ -101,6 +101,14 @@ export function ChevronIcon() {
   );
 }
 
+export function ChevronDownIcon({ className }: { className?: string }) {
+  return (
+    <Icon className={className} strokeWidth="2.6">
+      <path d="m6 9 6 6 6-6" />
+    </Icon>
+  );
+}
+
 export function SignInIcon() {
   return (
     <Icon className="size-4.5" strokeWidth="2">
@@ -284,6 +292,158 @@ export function BreastTendernessIcon() {
         fill="currentColor"
         fillOpacity=".22"
       />
+    </Icon>
+  );
+}
+
+function MoodIcon({ children }: { readonly children: ReactNode }) {
+  return (
+    <Icon className="size-7">
+      <circle cx="12" cy="12" r="8.6" fill="currentColor" fillOpacity=".22" />
+      {children}
+    </Icon>
+  );
+}
+
+const cheeks = (
+  <g className="fill-primary" fillOpacity=".5" stroke="none">
+    <ellipse cx="7.4" cy="14.2" rx="1.6" ry="1.05" />
+    <ellipse cx="16.6" cy="14.2" rx="1.6" ry="1.05" />
+  </g>
+);
+
+const eyes = (cy: number) => (
+  <g fill="currentColor" stroke="none">
+    <circle cx="9.2" cy={cy} r="1.2" />
+    <circle cx="14.8" cy={cy} r="1.2" />
+  </g>
+);
+
+export function HappyIcon() {
+  return (
+    <MoodIcon>
+      {cheeks}
+      <path d="M7.8 11.2c.6-1.1 2.2-1.1 2.8 0M13.4 11.2c.6-1.1 2.2-1.1 2.8 0" />
+      <path
+        d="M8.4 13.4h7.2a3.6 3.6 0 0 1-7.2 0Z"
+        fill="currentColor"
+        stroke="none"
+      />
+    </MoodIcon>
+  );
+}
+
+export function CalmIcon() {
+  return (
+    <MoodIcon>
+      {cheeks}
+      <path d="M7.6 10.8c.8.7 2 .7 2.8 0M13.6 10.8c.8.7 2 .7 2.8 0" />
+      <path d="M9.8 15c1.3.9 3.1.9 4.4 0" />
+    </MoodIcon>
+  );
+}
+
+export function NeutralIcon() {
+  return (
+    <MoodIcon>
+      {eyes(11.2)}
+      <path d="M9 15.6h6" />
+    </MoodIcon>
+  );
+}
+
+export function IrritableIcon() {
+  return (
+    <MoodIcon>
+      <path d="M7.4 8.2l2.9 1.4M16.6 8.2l-2.9 1.4" />
+      {eyes(11.6)}
+      <rect x="8.6" y="14.4" width="6.8" height="2.8" rx="1.4" />
+      <path d="M8.8 15.8h6.4" />
+    </MoodIcon>
+  );
+}
+
+export function AnxiousIcon() {
+  return (
+    <MoodIcon>
+      <circle cx="9" cy="10.6" r="1.5" />
+      <circle cx="15" cy="10.6" r="1.5" />
+      <path d="M7.8 15.8c.9-1.1 1.9-1.1 2.8 0s1.9 1.1 2.8 0 1.9-1.1 2.8 0" />
+    </MoodIcon>
+  );
+}
+
+export function SadIcon() {
+  return (
+    <MoodIcon>
+      <path d="M7.4 8.9l2.8-1M16.6 8.9l-2.8-1" />
+      {eyes(11.2)}
+      <path d="M9.4 16.4c1.5-1.3 3.7-1.3 5.2 0" />
+    </MoodIcon>
+  );
+}
+
+export function StickyIcon() {
+  return (
+    <Icon className="size-7">
+      <g transform="translate(2.2 -.6) rotate(-140 12 11)">
+        <g fill="currentColor" fillOpacity=".22">
+          <rect x="7" y="9.8" width="10" height="9.6" rx="2.4" />
+          <path d="M7.6 9.8l2.7-3.2h3.4l2.7 3.2" />
+          <path d="M11 6.6l.5-3.6h1l.5 3.6" />
+        </g>
+        <path d="M9.8 14.6h4.4" />
+      </g>
+      <path
+        d="M5.4 18.2c-.9 1.3-1.5 2-1.5 2.8a1.5 1.5 0 0 0 3 0c0-.8-.6-1.5-1.5-2.8Z"
+        fill="currentColor"
+        stroke="none"
+      />
+    </Icon>
+  );
+}
+
+export function CreamyIcon() {
+  return (
+    <Icon className="size-7">
+      <path d="M12 7.5V4M7.5 6V5a1 1 0 0 1 1-1H14" />
+      <path d="M9.5 10V7.5h5V10" />
+      <rect
+        x="6.5"
+        y="10"
+        width="11"
+        height="10.5"
+        rx="3"
+        fill="currentColor"
+        fillOpacity=".22"
+      />
+      <path d="M9.5 14h5" />
+    </Icon>
+  );
+}
+
+export function WateryIcon() {
+  return (
+    <Icon className="size-7">
+      <path
+        d="M12 3C8.9 7.6 5.7 10.8 5.7 14.6a6.3 6.3 0 0 0 12.6 0C18.3 10.8 15.1 7.6 12 3Z"
+        fill="currentColor"
+        fillOpacity=".22"
+      />
+      <path d="M9 14.8a3 3 0 0 0 2.8 2.9" />
+    </Icon>
+  );
+}
+
+export function StretchyIcon() {
+  return (
+    <Icon className="size-7">
+      <path
+        d="M12 2.8c-3.7 0-6.9 5.4-6.9 10.3a6.9 6.9 0 0 0 13.8 0C18.9 8.2 15.7 2.8 12 2.8Z"
+        fill="currentColor"
+        fillOpacity=".22"
+      />
+      <path d="M5.3 12.6l2.5-1.9 2.7 2.5 2.9-2.7 2.6 2.4 2.7-1.7" />
     </Icon>
   );
 }
