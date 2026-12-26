@@ -48,6 +48,7 @@
     "verify:mode": "node scripts/verify-mode.ts",
     "accounts:sql": "node scripts/accounts-sql.ts",
     "deploy:guard": "node scripts/deploy-guard.ts",
+    "design:contrast": "node scripts/design-contrast.ts",
     "design:check": "pnpm --filter @bloom/web exec playwright install webkit && node apps/web/browser-tests/design-check.ts",
     "frames:check": "pnpm --filter @bloom/web exec playwright install webkit && node apps/web/browser-tests/frames-check.ts",
     "frames:outline": "pnpm --filter @bloom/web exec playwright install webkit && node apps/web/browser-tests/frames-outline.ts",
