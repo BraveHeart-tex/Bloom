@@ -8,8 +8,8 @@ is open: ask the maintainer before stacking on it. Each PR still completes one i
 1. **Give the lower PR one commit whose subject is its PR title.** The squash merge lands it as
    `<title> (#<pr>)`, and `pnpm pr:rebase` recognizes a landed commit by that subject.
 2. **Open the upper PR against the lower branch.** Branch from it, validate with
-   `pnpm pr:evidence --base origin/<lower branch>` added, so the size counts only this slice, and
-   create the PR with `--base <lower branch>`. `verify` and `commit-metadata` run as on any PR.
+   `pnpm pr:evidence --base origin/<lower branch>` added, so the size counts only this slice, run
+   `pnpm commit:check` from `origin/<lower branch>` instead of `origin/main`, and create the PR with `--base <lower branch>`. `verify` and `commit-metadata` run as on any PR.
 3. **Merge from the bottom up.** Mergify queues only a PR whose base is `main`. Keep every upper
    PR a draft until step 4 is done for it.
 4. **After the lower PR merges,** its branch is deleted and GitHub changes the next PR's base to

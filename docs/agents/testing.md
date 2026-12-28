@@ -26,6 +26,9 @@ Integration tests read `apps/web/dist`, and `scripts/artifact-hash.test.ts` hash
 apps, so run `pnpm build` first. `pnpm verify` runs every tier. Only the artifact hash test is left
 out of pull request runs in CI ([the artifact](../deployment.md#the-artifact)).
 
+Before writing a component or browser test, read its section in
+[component tests and journeys](testing-ui.md).
+
 ## Test queue
 
 Local sessions, one per worktree, take turns to run the heavy tests, because tests that run at the
@@ -43,95 +46,6 @@ gone loses its place. CI does not queue.
 - **For quick feedback**, `pnpm test:related <files>` and `pnpm exec vitest run <file>` run at once.
 
 Local Vitest runs use at most 4 workers, which leaves room for other sessions' linting.
-
-## Component tests
-
-A component test proves what a view shows and does: its states, names, keyboard actions and
-structural accessibility. The file extension picks the environment: `.test.tsx` runs under jsdom
-and `.test.ts` stays in Node, both in the `app` project with its budgets. Render through
-`apps/web/src/test-support/render-component.ts`, which unmounts after the test:
-
-```tsx
-import { screen } from "@testing-library/react";
-import { expect, test } from "vitest";
-import { renderComponent } from "../test-support/render-component.ts";
-import { PauseSwitch } from "./pause-switch.tsx";
-
-test("Space turns the pause on", async () => {
-  const { user, expectAccessible } = renderComponent(<PauseSwitch />);
-  await user.tab();
-  await user.keyboard(" ");
-  expect(await screen.findByRole("switch", { checked: true })).toBeDefined();
-  await expectAccessible();
-});
-```
-
-Query by role and name, as a person using assistive technology would. `expectAccessible` runs axe
-on the document and names each rule that fails. It skips the rules jsdom cannot judge because it
-computes no layout (`color-contrast`, `scrollable-region-focusable`) and `region`, which judges a
-whole page rather than one component; prove those in a browser test. Both axe checks exclude only
-Base UI's focus guards (`outsideFocusGuards`), which have no name in Safari. jsdom runs no transition
-and no touch: prove a sheet's focus trap, swipe and motion in a journey.
-
-## Journeys
-
-A journey proves what only a real browser shows across views: routes, reloads, touch, focus and
-storage. Write one in `apps/web/browser-tests/<name>.journey.spec.ts` with the `test` from
-`journey.ts`; it supplies everything except the seed and the steps:
-
-```ts
-import { expect } from "@playwright/test";
-import { test } from "./journey.ts";
-
-test("Calendar opens by keyboard", async ({ page, seed, focusByKeyboard }) => {
-  await page.clock.setFixedTime("2026-06-20T12:00:00");
-  await seed(async (account) => [
-    await account.recordPeriodStart({ start: "2026-06-14" }),
-  ]);
-  await page.goto("/");
-  await focusByKeyboard(page.getByRole("link", { name: "Calendar" }));
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "June 2026" })).toBeVisible();
-});
-```
-
-- **Server:** `pnpm test:browser <file>` builds the app and serves it from the local Worker on a
-  free port, so routes and CSP match production. It needs no earlier build or running server.
-- **`seed`** marks the synthetic account for offline access and runs the callback in the page
-  against the real local commands. Return every command result: one that did not commit fails
-  the test. Seed before `page.goto`. Omit the callback for an empty account; skip `seed` for a
-  device without a marker.
-- **`storage()`** returns the records of every database, by database and store name.
-- **`focusByKeyboard(target)`** tabs to the control and fails unless its focus is visible.
-- **`expectKeyboardInside(sheet)`** fails unless Tab wraps inside the sheet that just opened.
-- **`swipeDown(sheet)`** swipes an open sheet down from its grabber with synthetic touch events.
-- **`checkPage()`** runs axe, the touch-target check and the reduced-motion check on the current
-  state. Call it on each state the journey leaves, such as an open dialog; the final page is
-  checked for you. A problem does not stop the journey: the test fails at the end, with a
-  screenshot of each checked state that had one.
-  - **Touch targets:** every visible link, button and form control is at least 44x44 CSS px. A
-    form control inside a label is measured with its label.
-  - **Reduced motion:** with the preference emulated, no CSS animation or transition lasts longer
-    than 0 s, so `0.01ms` fails, and no script animation runs forever. A script animation that ends
-    by itself is not seen.
-- **`expectDistinctInGrayscale({ period, predicted })`** screenshots one locator per state and
-  fails naming each pair that looks the same in grayscale. Give every state the same size and text:
-  a different label or day number already makes two states differ. It keeps the CSP enforced. A
-  direct `page.screenshot()` or `locator.screenshot()` fails the journey, because Playwright adds
-  an inline style that the CSP refuses.
-- **Installed app:** Playwright WebKit emulates neither safe-area insets nor standalone display, so
-  a journey only imitates the installed app: once the page is open, set `--inset-top` to `62px` and
-  `--inset-bottom` to `34px` on the root element with `style.setProperty`. The layout reads insets
-  only through the `--inset-*` properties of `app.css`, which default to `env()`. That the device
-  reports those insets is proven on a real iPhone.
-- **Session status** answers `signed-out` by default, faked at the browser's network edge because
-  the local Worker has no bindings there. Override it with
-  `page.route("**/api/session/status", ...)`.
-- **Automatic checks** run after the steps: `checkPage()` on the final page; no request to another
-  origin; no CSP violation, console error or uncaught error; no calendar date or account ID in a
-  visited URL or title. Never repeat them on the final page.
-- **On failure** the output names a screenshot and a page snapshot. There is no video or trace.
-- Use synthetic data only, `tap()` for touch, and a fresh page per test.
 
 ## Rules
 
@@ -207,7 +121,7 @@ Added tests:
 
 A file needs an entry when the diff from the merge base adds a `*.test.ts(x)` or `*.spec.ts(x)`
 file, renames a non-test file to such a path, or edits or renames a test file so that it declares
-more tests, [counted](verification.md#handoff) as for `Removed tests:`. Tests moved in from another
+more tests, [counted](pr-description.md#removed-tests) as for `Removed tests:`. Tests moved in from another
 file, or a table split into separate tests, count. Name a renamed file by its new path.
 
 `pnpm commit:check` fails the PR naming each file the list omits, and each entry whose text after

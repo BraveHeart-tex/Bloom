@@ -47,14 +47,10 @@ Read these only when their condition holds:
 4. **Wait for the PR's checks** with one background `pnpm pr:wait <n>` from the PR's branch
    and act on its `result` ([handoff](#handoff) step 4).
 
-5. **After the merge**, the queue's squash commit runs `deploy` and `commit-metadata` on
-   `main`. The commit's one full verify is the `verify / Full verify` job inside `deploy`
-   ([pipeline](../deployment.md#pipeline)). Find the run with
-   `gh run list --workflow deploy.yml --commit "$sha" --json databaseId` and read the job with
-   `gh run view <run> --json jobs`: a failed deploy after it is not a failed verify. No
-   merge cancels another's verify, but an older commit's deploy is refused as superseded once a
-   newer runtime commit is on `main`. A red verify on `main` is fixed forward first,
-   with a new PR. History on `main` is never rewritten, and no push skips hooks with
+5. **After the merge**, a red verify on `main` or a failed closeout is handled per
+   [after the merge](after-merge.md).
+
+History on `main` is never rewritten, and no push skips hooks with
    `--no-verify`. A PR branch is the exception that a rebase rewrites: `pnpm pr:rebase` pushes it
    with a lease on the PR's last head, after a green `pnpm verify` on the rebased tree.
 
@@ -78,32 +74,15 @@ maintainer's approval comes after, on the PR (step 6). An agent never marks a PR
    local HEAD and links the evidence comments. Validate it before creating:
    `pnpm pr:evidence --title "<type(#n): subject>" --body-file <path>` (sets Status In Review).
    It prints the net source lines from the merge base with `origin/main`, or with the ref given
-   as `--base`, and fails above 400;
-   tests, docs, the lockfile and generated files do not count. Split an oversized PR; one that
-   cannot be split carries a `Size exception: <reason>` line.
-   A maintenance PR under #84 carries no completion line or Evidence section and ends
-   `Maintenance under #84, which stays open.`; validate it with `--maintenance` added.
-   A PR carries a `Removed tests:` line followed by a list naming, each with a reason, every
-   `*.test.ts(x)` or `*.spec.ts(x)` file that its diff from the merge base deletes, renames to a
-   non-test path, or edits or renames so that it declares fewer tests. An entry is
-   `` - `<path>`: <reason> `` or `- <path> - <reason>`, with the old path of a renamed file; a
-   maintenance PR puts the list before its closing line. Each `test` or `it` call with a title
-   and a body counts once, modifiers included, so a `test.each` table is one test whatever its
-   row count. Merging tests into one table or moving one to another file therefore needs an
-   entry that says so; a rename or edit that keeps the count needs none. The count misses
-   removed table rows, and cases passed to a helper such as `expectBlocked`: review catches those.
-   `commit:check` fails the PR naming each file the list omits, with both counts.
-   Any PR whose diff from its merge base touches the [guardrail list](guardrails.md) carries
-   a `Guardrail changes:` line followed by a list naming each such file with a reason, in the same
-   entry format, one line per entry; a maintenance PR puts it before its closing line. A rename
-   counts as a delete plus an add, so name each side that is on the list. A deleted guardrail
-   test needs an entry in both lists. `commit:check` fails the PR naming each file the list omits.
-   No list excuses a PR that edits, renames or deletes a file `apps/api/migrations/` had at the
-   merge base: `commit:check` fails it, because a deploy has applied the file. Add a migration instead.
+   as `--base`, and fails above 400; tests, docs, the lockfile and generated files do not count.
    A PR that adds a test file, or edits or renames one so that it declares more tests, carries an
    `Added tests:` list with each such file's tier and local runtime
    ([rule and format](testing.md#report-new-tests)), before a maintenance PR's closing line.
-   `commit:check` fails the PR naming each file the list omits or gives no tier or time.
+   Before pushing, run the same list checks as CI:
+   `pnpm commit:check origin/main HEAD --title "<title>" --body-file <path>`. It fails naming each
+   file that a required list omits or gives no tier or time. Open
+   [PR description rules](pr-description.md) only when this check or the size check fails, or for a
+   maintenance PR under #84.
 3. **Open it as a draft**: push the branch, then
    `gh pr create --draft --base main --title "<type(#n): subject>" --body-file <path>`.
 4. **Wait** with `pnpm pr:wait <n>` in the background and act on its `result`: `passed` hands
@@ -128,10 +107,8 @@ maintainer's approval comes after, on the PR (step 6). An agent never marks a PR
    status on its head and no `do-not-merge` label, and squash-merges it once `Merge check` is
    green. A push, a return to draft or that label takes the PR out of the queue, and a new head
    needs a new approval, a rebase included. Marking a PR ready does not queue it by itself.
-7. **Closeout closes the issue** once the queue merges the PR: the `closeout` workflow ticks
-   the declared issue's criteria, posts its evidence comment and closes it
-   ([closing](tickets.md#closing)). Check its run; replay a failed one with
-   `gh workflow run closeout.yml -f pr=<n>`.
+7. **Closeout closes the issue** once the queue merges the PR
+   ([after the merge](after-merge.md)).
 
 The PR's checks: `verify` runs in the mode its diff selects ([verify modes](verify-modes.md)) on
 each push and a newer push cancels the older head's run; `commit-metadata` checks the commits,

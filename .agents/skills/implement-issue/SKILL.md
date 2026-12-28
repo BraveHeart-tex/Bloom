@@ -1,13 +1,13 @@
 ---
 name: implement-issue
-description: Implement one Bloom GitHub issue end to end, from issue:start through a draft PR the merge queue merges to closeout on merge.
+description: Implement one Bloom GitHub issue end to end, from issue:start to a draft PR with green checks, handed off for review.
 disable-model-invocation: true
 ---
 
 Implement the GitHub issue the user passed with the invocation (a URL or `#n`). No issue
-given: ask for one. Done means the merge queue has squash-merged the work's PR into `main`, the
-merged commit's verify on `main` is green, and the `closeout` workflow has closed the issue with its
-evidence ([ADR 0010](../../../docs/adr/0010-pr-only-integration-through-a-merge-queue.md)).
+given: ask for one. Done means the work's draft PR has green checks on its current head and is
+handed off. The maintainer approves it, the merge queue merges it and the `closeout` workflow closes
+the issue ([ADR 0010](../../../docs/adr/0010-pr-only-integration-through-a-merge-queue.md)).
 Nothing is pushed to `main`: the ruleset rejects it.
 
 Work **lean** throughout:
@@ -110,9 +110,10 @@ Work **lean** throughout:
 5. **Build.** Reload `base=$(cat /tmp/bloom-issue-<n>/base)`. Write the step 4 tests first and
    watch each go red; load `tdd` only when designing a net-new test seam. Iterate with the
    [validation order](../../../docs/agents/verification.md#validation-order) step 1 checks:
-   `pnpm test:related <files>`, `pnpm lint:changed "$base"`, `pnpm typecheck`. A behavior
-   change rewrites the governing spec or ADR rule in place in the same change.
-   _Done when_ the new tests pass and changed-file lint and typecheck are clean.
+   `pnpm test:related <files>`, `pnpm lint:changed "$base"`, `pnpm typecheck`, and once the tests
+   pass, `pnpm knip`, which also rejects exports only tests use. A behavior change rewrites the
+   governing spec or ADR rule in place in the same change.
+   _Done when_ the new tests pass and changed-file lint, typecheck and knip are clean.
 
 6. **Review.** Run `git add -N .`, `git diff --stat "$base"`, then read
    `git diff "$base" -- <file>` per file against two axes: [AGENTS.md](../../../AGENTS.md), the docs from step 3 and
@@ -146,41 +147,35 @@ Work **lean** throughout:
    _Done when_ verify exits 0 on the committed tree, rebased on the fetched `origin/main`. A
    failure returns to step 5; amend the commit with the fix.
 
-8. **Open the PR.** Run `pnpm commit:check origin/main HEAD`. Write the description to
-   `/tmp/bloom-issue-<n>/pr.md` per [handoff](../../../docs/agents/verification.md#handoff)
-   (one `Complete Bloom issue: #<n>` line; an `Added tests:` list, enforced by `commit:check`,
-   with the tier and [local runtime](../../../docs/agents/testing.md#report-new-tests) of each
-   test file that is new or declares more tests; `## Evidence` naming the head commit and each
-   criterion with its proof, which closeout links from the issue), validate it
-   with `pnpm pr:evidence --title "$title" --body-file /tmp/bloom-issue-<n>/pr.md`, push the
-   branch and run `gh pr create --draft --base main --title "$title" --body-file /tmp/bloom-issue-<n>/pr.md`.
-   _Done when_ the draft PR exists and its number is saved to `/tmp/bloom-issue-<n>/pr`.
+8. **Open the PR.** Write the description to `/tmp/bloom-issue-<n>/pr.md` per
+   [handoff](../../../docs/agents/verification.md#handoff) step 2: one
+   `Complete Bloom issue: #<n>` line; an `Added tests:` list with the tier and
+   [local runtime](../../../docs/agents/testing.md#report-new-tests) of each test file that is new or
+   declares more tests; `## Evidence` naming the head commit and each criterion with its proof, which
+   closeout links from the issue. Validate it before pushing:
 
-9. **Wait for the PR's checks.** One background `pnpm pr:wait "$(cat /tmp/bloom-issue-<n>/pr)"`
-   and act on its `result` per [handoff](../../../docs/agents/verification.md#handoff) step 4;
-   before each push run `pnpm pr:evidence-head <pr> --head "$(git rev-parse HEAD)"`.
-   Then hand off per [handoff step 5](../../../docs/agents/verification.md#handoff): report the
-   PR link and each criterion's evidence, and end with the `pr-review` instruction for the
+   ```sh
+   pnpm commit:check origin/main HEAD --title "$title" --body-file /tmp/bloom-issue-<n>/pr.md
+   pnpm pr:evidence --title "$title" --body-file /tmp/bloom-issue-<n>/pr.md
+   ```
+
+   Open [PR description rules](../../../docs/agents/pr-description.md) only when one of them fails.
+   Then push the branch and run
+   `gh pr create --draft --base main --title "$title" --body-file /tmp/bloom-issue-<n>/pr.md`.
+   _Done when_ both checks exit 0, the draft PR exists and its number is saved to
+   `/tmp/bloom-issue-<n>/pr`.
+
+9. **Wait for the PR's checks and hand off.** One background
+   `pnpm pr:wait "$(cat /tmp/bloom-issue-<n>/pr)"` and act on its `result` per
+   [handoff](../../../docs/agents/verification.md#handoff) step 4; before each push run
+   `pnpm pr:evidence-head <pr> --head "$(git rev-parse HEAD)"`.
+   Then hand off per [handoff step 5](../../../docs/agents/verification.md#handoff): report what
+   changed, the PR link, each criterion's evidence, any gate-counted check whose evidence is still to
+   be posted after the merge, and anything unverified. End with the `pr-review` instruction for the
    [paste destination](../../../docs/agents/verification.md#paste-destination-for-skills).
+   _Done when_ `Merge check` is green on the current head, the evidence names that head and the
+   handoff is reported.
 
-   The maintainer approves the head with `pnpm pr:approve` and the queue merges it; run that
-   command only when they ask.
-   After the draft PR is open and handed off, use `/compact` or start a fresh closeout check before
-   monitoring status checks or `closeout.yml`, so those turns do not carry the full implementation
-   context.
-   _Done when_ the PR is merged and its squash commit's SHA is saved to
-   `/tmp/bloom-issue-<n>/sha`, and on `main` that commit's `verify / Full verify` job, inside its
-   `deploy` run, and its `commit-metadata` run are green. A red verify on `main` is fixed forward
-   first, with a new PR.
-
-10. **Finish.** The `closeout` workflow closes the issue on merge
-    ([closing](../../../docs/agents/tickets.md#closing)): check its run with
-    `scripts/gh.sh run list --workflow closeout.yml --limit 5 --json url,conclusion,displayTitle`.
-    A failed run: fix the cause, then replay it with
-    `scripts/gh.sh workflow run closeout.yml -f pr="$(cat /tmp/bloom-issue-<n>/pr)"`. For each
-    gate-counted check, also post `pnpm evidence:post <n> --gate <G> --item <i> ...`
-    ([content rule](../../../docs/agents/evidence.md#content-rule)).
-    _Done when_ the issue is closed with ticked criteria and closeout's evidence comment naming
-    the merged commit and the PR's exact-head `verify` run.
-
-Report: the PR, merged commit and run links, what changed, what failed, what's next.
+The run ends here. The maintainer approves the head with `pnpm pr:approve`; run that command only
+when they ask. Open [after the merge](../../../docs/agents/after-merge.md) only when they report a
+failure there, or when this session's next work waits for the merge.
