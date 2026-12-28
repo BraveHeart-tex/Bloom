@@ -1,7 +1,9 @@
 # Design
 
 How a Bloom screen's design is drawn, approved and handed to the tickets that build it. The
-[`design-ticket` skill](../../.agents/skills/design-ticket/SKILL.md) follows these rules. The
+[`design-ticket`](../../.agents/skills/design-ticket/SKILL.md) and
+[`design-handoff`](../../.agents/skills/design-handoff/SKILL.md) skills follow these rules: the first
+ends at approval, the second starts from its [handoff file](design-handoff.md). The
 approved visual direction is in the
 [U1 record](../discovery/period-tracker.md#u1-visual-direction-and-remaining-spec-choices);
 behavior and copy contracts are in the [spec](../spec/presentation.md#presentation-contracts). A design

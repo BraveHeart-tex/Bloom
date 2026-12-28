@@ -1,0 +1,24 @@
+# Design handoff file
+
+A design ticket runs in two sessions: [`design-ticket`](../../.agents/skills/design-ticket/SKILL.md)
+ends at the product owner's approval, and
+[`design-handoff`](../../.agents/skills/design-handoff/SKILL.md) turns the approval into its records
+and build tickets. `/tmp/bloom-issue-<n>/handoff.json` is all that passes between them.
+
+**Fields.** [`handoff.json`](../../.agents/skills/design-handoff/contract/handoff.json) is the
+contract: its shape is the file's shape and each `{{…}}` describes the value that replaces it. Every
+field is required. Write `"none"` or `"not applicable"` only where the description offers it, and
+`"none"` in place of a whole list only where the contract's list starts with it.
+
+**Check.** From the repository root, this prints `handoff.json is complete`, or fails and names each
+field that is missing:
+
+```sh
+jq -r --slurpfile contract .agents/skills/design-handoff/contract/handoff.json \
+  -f .agents/skills/design-handoff/contract/check.jq /tmp/bloom-issue-<n>/handoff.json
+```
+
+**Truth.** The check sees that a field is filled, not that it is true. A value comes from the design
+session: what the product owner said, what a command printed, what a screenshot showed. A gap is
+reported to the product owner and stays a gap until its source fills it: approval, its date and a
+check's result are never worked out from the other fields.
