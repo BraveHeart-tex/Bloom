@@ -91,6 +91,15 @@
           "ticket": "#141"
         },
         {
+          "reference": "https://github.com",
+          "purpose": "Pinned jq release download in the Full verify and Full verify (non-browser) jobs of .github/workflows/verify.yml, checked against its SHA-256; GitHub redirects it to the release asset host",
+          "resolves": [
+            "https://github.com",
+            "https://release-assets.githubusercontent.com"
+          ],
+          "ticket": "#84"
+        },
+        {
           "reference": "https://registry.npmjs.org",
           "purpose": "Pinned pnpm release download in every job of .github/workflows/verify.yml that runs pnpm, checked against its SHA-256",
           "ticket": "#458"

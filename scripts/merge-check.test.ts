@@ -225,6 +225,7 @@ describe("the verify workflow", () => {
     "zizmor fails on the template injection fixture",
     "Lint workflows with zizmor",
   ];
+  const jq = "Install jq";
   const webkit = ["pnpm install --frozen-lockfile"];
 
   const median = readFileSync(
@@ -310,7 +311,7 @@ describe("the verify workflow", () => {
     expect(jobs.non_browser).toEqual({
       ...pullRequest,
       name: nonBrowser,
-      steps: [...setup, ...lint, "pnpm verify --job non-browser"],
+      steps: [...setup, ...lint, jq, "pnpm verify --job non-browser"],
     });
     expect([jobs.browser_1, jobs.browser_2, jobs.browser_3]).toEqual(
       shards.map((name, index) => ({
@@ -334,6 +335,7 @@ describe("the verify workflow", () => {
       steps: [
         ...setup,
         ...lint,
+        jq,
         ...webkit,
         "pnpm verify",
         "Repeat the frame readiness regression 20 times",
