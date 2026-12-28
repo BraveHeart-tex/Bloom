@@ -43,14 +43,14 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm test:related <files>`            | Run the tests that reach the given files (iteration aid)                                    |
 | `pnpm test:browser`                    | Run the browser tests in Playwright WebKit, installing it if missing (verify)               |
 | `pnpm test:browser:median`             | Run the browser tests five times; fail on a median over 5 s (a scheduled workflow)          |
-| `pnpm design:check <dir>`              | Render design frames in WebKit; fail on cut text, small targets and low contrast            |
+| `pnpm design:check <dir>`              | Render canvas frames in WebKit; fail on cut text, small targets and low contrast            |
 | `pnpm design:handoff <n>`              | Write the approval entry and frame tables of a lab design from its `handoff.json`           |
 | `pnpm lab`                             | Start the design lab on this machine: frames built from the production components           |
 | `pnpm lab:check <n>`                   | Check the lab frames of ticket `<n>`; print only the images worth opening                   |
 | `pnpm lab:compare <n>`                 | Compare the lab frames of ticket `<n>` with their approval commit                           |
 | `pnpm lab:phone`                       | Build the design lab and serve only that build on the local network, to open on a phone     |
-| `pnpm frames:check <n> <dir>`          | Save each approved frame of build ticket `<n>` beside the built app in the same state       |
-| `pnpm frames:outline <dir>`            | Print design frames as short text with token names, to read a screen before building it     |
+| `pnpm frames:check <n> <dir>`          | Save each canvas frame of build ticket `<n>` beside the built app in the same state         |
+| `pnpm frames:outline <dir>`            | Print canvas frames as short text with token names, to read a screen before building it     |
 | `pnpm lint:changed <base>`             | Format-check and lint files changed since a base (iteration aid)                            |
 | `pnpm commit:check <base> <head>`      | Check commit messages against the commit convention                                         |
 | `pnpm evidence:post <n>`               | Post an evidence entry, optionally linked from a gate record issue                          |

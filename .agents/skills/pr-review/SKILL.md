@@ -93,7 +93,7 @@ the docs this skill links, but not the files in this skill's own folder: open th
    unit test mirroring the new code is not proof of a storage, rendering or device claim.
    Check a claim about an outside tool or service on the page the evidence cites, and open
    another page only when that one does not settle it.
-   When the linked issue's `## Frames` table has the state setup columns (Account, Session, …), follow
+   When the linked issue has a `## Frames` table, follow
    [frame-check.md](frame-check.md). Open it before you create a mutation worktree, because both
    checks share one.
    Added tests are in the right [tier](../../../docs/agents/testing.md#tiers) and listed under

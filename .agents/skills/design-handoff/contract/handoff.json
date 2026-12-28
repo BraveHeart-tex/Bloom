@@ -12,14 +12,14 @@
     "statement": "{{the product owner's own words approving the page, its token decisions and its open spec choices}}",
     "date": "{{YYYY-MM-DD}}",
     "source": {
-      "kind": "{{canvas or commit}}",
-      "version": "{{the canvas version from the list_files reply at approval, or the full commit SHA}}",
-      "url": "{{link to the canvas, or to the commit}}",
+      "kind": "{{commit, or canvas for a canvas design}}",
+      "version": "{{the full approval commit SHA, or the canvas version from the list_files reply at approval}}",
+      "url": "{{link to the commit, or to the canvas}}",
       "approvedPage": "{{link to the approved page}}"
     }
   },
   "checks": {
-    "render": "{{what the last pnpm design:check run on the approved page covered, and its exit code}}",
+    "render": "{{what the last pnpm lab:check run on the approved frames covered, and its exit code}}",
     "screenshots": "{{which screenshots were opened, and what they showed}}",
     "contrast": [
       "none",
@@ -55,7 +55,7 @@
   "tokenDecisions": [
     "none",
     {
-      "value": "{{a value pnpm design:check reported or that was moved}}",
+      "value": "{{a value pnpm lab:check reported or that was moved}}",
       "decision": "{{moved to an existing token, new token with its name and value, or accepted difference with its reason}}",
       "frames": ["{{the ID of each frame that uses it}}"]
     }

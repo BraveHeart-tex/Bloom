@@ -16,8 +16,8 @@ new temporary folder and prints the path of each file:
   approved-design.md   the "Approved design" table for the design ticket
   frames-<ticket>.md   the "Frames" section of each build ticket
 
-It never posts. For lab designs only; a canvas design uses the templates in
-.agents/skills/design-ticket/templates/.`;
+It never posts. For lab designs only; a canvas design follows
+docs/agents/design-canvas.md.`;
 
 type Text = string | number;
 type List<Item> = Item[] | string;

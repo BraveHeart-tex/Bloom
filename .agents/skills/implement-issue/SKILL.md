@@ -91,11 +91,12 @@ Work **lean** throughout:
    cites, the [GLOSSARY.md](../../../GLOSSARY.md) terms it uses, and the
    [Testing Decisions](../../../docs/spec/testing.md#testing-decisions) section when adding
    tests. The `## Preserve` list is binding.
-   When the issue has a `## Frames` table, save its frames' `.dc.html` files from the canvas to
-   `/tmp/bloom-issue-<n>/frames` and read every page of
-   `pnpm -s frames:outline /tmp/bloom-issue-<n>/frames`
-   ([frame outline](../../../docs/agents/design.md#frame-outline)) instead of the HTML.
-   _Done when_ the owner and any frame outline are read and each acceptance criterion maps to the
+   When the issue has a `## Frames` table, read each frame's TSX in `apps/web/lab/<design ticket>/`
+   and the [lab](../../../docs/agents/design.md#lab) rules; build from that code, not from images.
+   Frames without that folder were approved on a canvas: follow
+   [canvas frames](../../../docs/agents/design-canvas.md#building-and-reviewing-canvas-frames) here
+   and in step 6.
+   _Done when_ the owner and any frames are read and each acceptance criterion maps to the
    rule that governs it.
 
 4. **Name the proof.** Each acceptance criterion names its evidence: an existing test, a new
@@ -112,23 +113,16 @@ Work **lean** throughout:
    [validation order](../../../docs/agents/verification.md#validation-order) step 1 checks:
    `pnpm test:related <files>`, `pnpm lint:changed "$base"`, `pnpm typecheck`, and once the tests
    pass, `pnpm knip`, which also rejects exports only tests use. A behavior change rewrites the
-   governing spec or ADR rule in place in the same change.
+   governing spec or ADR rule in place in the same change. When the ticket builds lab frames, do
+   "After the build" in the [Lab](../../../docs/agents/design.md#lab) section.
    _Done when_ the new tests pass and changed-file lint, typecheck and knip are clean.
 
 6. **Review.** Run `git add -N .`, `git diff --stat "$base"`, then read
    `git diff "$base" -- <file>` per file against two axes: [AGENTS.md](../../../AGENTS.md), the docs from step 3 and
    the issue's Preserve list; and each acceptance criterion. Fix what you accept.
-   When the issue's `## Frames` table has the state setup columns (Account, Session, …), run
-   `pnpm frames:check <n> /tmp/bloom-issue-<n>/frames` on the files step 3 saved and open every
-   sheet it prints. Scope the check to affected frames when possible, and record its frame inputs
-   and verdict in the PR's `## Evidence` section so `pr-review` can reuse that result
-   ([frame check](../../../docs/agents/design.md#frame-check)). Fix each difference that is not
-   under Known differences.
-   When the frames come from a [lab](../../../docs/agents/design.md#lab) design instead, run
-   `pnpm lab:compare <design ticket>`, open only the mismatches it prints, and record its verdict in
-   `## Evidence`.
+   When the issue has a `## Frames` table, run `pnpm lab:compare <design ticket>`, open only the mismatches it prints, and record its verdict in the PR's `## Evidence`.
    _Done when_ every changed file is read in the diff, every criterion points to code plus its
-   evidence, every sheet of the frame check is opened, and every finding is fixed or rejected with
+   evidence, the frame comparison passes, and every finding is fixed or rejected with
    a one-line reason.
 
 7. **Commit, preflight and verify.** The preflight finds in seconds what would otherwise cost
