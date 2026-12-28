@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-const controls = `a[href], button, input, select, textarea, summary,
+export const controls = `a[href], button, input, select, textarea, summary,
   [role=button], [role=link], [role=checkbox], [role=radio], [role=switch],
   [role=tab], [role=slider], [role=combobox], [role=option], [role=menuitem],
   [role=menuitemcheckbox], [role=menuitemradio]`;
