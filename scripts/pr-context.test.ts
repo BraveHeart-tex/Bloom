@@ -292,7 +292,38 @@ describe("output over the limit", () => {
     );
   });
 
+  test("--show reaches every line of several targets, and names the file a later page continues", () => {
+    const files = {
+      "a.md": numbered(200, "a"),
+      "dir/$id.md": numbered(200, "b"),
+    };
+    const pages = pagesOf(
+      ["7", "--show", "a.md", "dir/$id.md:11-200"],
+      [
+        ...routesFor(""),
+        ...Object.entries(files).map(([path, lines]): Routes[number] => [
+          `git cat-file blob ${head}:${path}`,
+          `${lines.join("\n")}\n`,
+        ]),
+      ],
+    );
+    const shown = (lines: string[], first: number) =>
+      lines
+        .map((line, index) => `${String(index + 1)}\t${line}`)
+        .slice(first - 1)
+        .join("\n");
+
+    expect(joined(pages)).toBe(
+      `==> a.md <==\n${shown(files["a.md"], 1)}\n\n==> dir/$id.md:11-200 <==\n${shown(files["dir/$id.md"], 11)}`,
+    );
+    expect(pages[1]).toMatch(/^Continues a\.md\.\n\n\d+\ta /);
+    expect(pages.at(-1)).toMatch(
+      /^Continues dir\/\$id\.md:11-200\.\n\n\d+\tb /,
+    );
+  });
+
   test.each([
+    { name: "--show without a target", args: ["7", "--show"] },
     { name: "--from without --diff or --show", args: ["7", "--from", "5"] },
     {
       name: "a --from that is no offset",
@@ -937,7 +968,7 @@ const commands = [
   {
     command: "pr:context <pr> --show",
     read: (selector: string, runner: Runner) =>
-      prShow(selector, "notes.md", runner),
+      prShow(selector, ["notes.md"], runner),
   },
 ];
 
@@ -1073,7 +1104,7 @@ describe("in a clone behind the PR's base", () => {
   ])(
     "--show $target prints those lines at the PR's head, not the checkout's (spawns git)",
     ({ target, stdout }) => {
-      expect(prShow("7", target, runnerIn(join(folder, "clone")))).toEqual({
+      expect(prShow("7", [target], runnerIn(join(folder, "clone")))).toEqual({
         status: 0,
         stdout,
       });
@@ -1084,11 +1115,42 @@ describe("in a clone behind the PR's base", () => {
     { target: "gone.md", cause: "path 'gone.md' does not exist in" },
     { target: "notes.md:4-9", cause: "notes.md has 3 lines at" },
   ])("--show $target fails by name (spawns git)", ({ target, cause }) => {
-    const outcome = prShow("7", target, runnerIn(join(folder, "clone")));
+    const outcome = prShow("7", [target], runnerIn(join(folder, "clone")));
 
     expect(outcome.status).toBe(1);
     expect(outcome.stderr).toContain(cause);
     expect(outcome.stderr).toContain(commits.headRefOid);
+  });
+
+  test("--show names each target it cannot read, then prints the others (spawns git)", () => {
+    const { status, stdout } = prShow(
+      "7",
+      ["gone.md", "notes.md:2-3", "main.ts:5-6", "style.css:1-1"],
+      runnerIn(join(folder, "clone")),
+    );
+
+    expect(status).toBe(0);
+    expect(stdout).toMatch(
+      /^Not shown: gone\.md: .*path 'gone\.md' does not exist in/,
+    );
+    expect(stdout).toContain(
+      "\nNot shown: main.ts:5-6: main.ts has 1 lines at",
+    );
+    expect(stdout).toMatch(
+      /\n\n==> notes\.md:2-3 <==\n2\t {2}- b\n3\t {2}- c\n\n==> style\.css:1-1 <==\n1\t\.a\.b \{$/,
+    );
+  });
+
+  test("--show fails and names every cause when it can read no target (spawns git)", () => {
+    const { status, stderr } = prShow(
+      "7",
+      ["gone.md", "notes.md:4-9"],
+      runnerIn(join(folder, "clone")),
+    );
+
+    expect(status).toBe(1);
+    expect(stderr).toContain("path 'gone.md' does not exist in");
+    expect(stderr).toContain("notes.md has 3 lines at");
   });
 
   test("--diff prints only the PR's own changes (spawns git)", () => {
