@@ -98,8 +98,8 @@ every design screenshot in context.
 7. **Record the decisions.** For each decision that settles a spec choice or refines copy,
    rewrite its rule in place in the spec or discovery docs
    ([approval](../../../docs/agents/design.md#approval)). Commit and push as
-   `docs(#<n>): …` and wait for green per implement-issue steps 7-9. Skip when nothing
-   changed.
+   `docs(#<n>): …` and wait for green per implement-issue steps 7-9, then confirm the merge per
+   [after the merge](../../../docs/agents/after-merge.md). Skip when nothing changed.
    _Done when_ every decision sits at its rule on `main` with a green `verify` run, or there is
    no decision.
 

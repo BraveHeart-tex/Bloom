@@ -34,7 +34,7 @@ Only a ruleset change is approved in the session, because no PR contains it. Sho
 `gh api` call and its payload, and make the call only after they approve exactly that. A later edit
 to either needs a fresh approval.
 
-The PR also names each such file under `Guardrail changes:` ([handoff](verification.md#handoff)),
+The PR also names each such file under `Guardrail changes:` ([format](pr-description.md#guardrail-changes)),
 and `commit:check` fails it otherwise. The declaration makes the edit visible; it does not replace
 the review, because the check runs the PR's own code. `scripts/commit-check.ts` keeps its own
 copy of this list, so change both together.

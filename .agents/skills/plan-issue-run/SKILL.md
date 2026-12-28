@@ -48,7 +48,7 @@ implementation sessions.
    ```
    <implement-issue instruction for the first issue>
 
-   Then run, in this same session and in this order, each after closeout closes the previous one:
+   Then run, in this same session and in this order, each after closeout closes the previous one (docs/agents/after-merge.md):
    1. <implement-issue instruction for the next issue>
 
    Rules for the whole run:
