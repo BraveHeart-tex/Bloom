@@ -117,10 +117,11 @@ How `Merge check` and the merge queue work is in
 ## Paste destination for skills
 
 Use the destination the user names. When they give none, use the current client if known.
-Render each issue-run invocation and review handoff for that destination:
+Render each issue-run invocation, design handoff and review handoff for that destination:
 
-- **Claude Code** uses `/implement-issue #123` and `/pr-review <PR URL>`.
-- **Codex CLI, IDE, or desktop** uses `$implement-issue #123` and `$pr-review <PR URL>`.
+- **Claude Code** uses `/implement-issue #123`, `/design-handoff #123` and `/pr-review <PR URL>`.
+- **Codex CLI, IDE, or desktop** uses `$implement-issue #123`, `$design-handoff #123` and
+  `$pr-review <PR URL>`.
 - **Unknown destination** uses a plain-language instruction such as “Use the
   `implement-issue` skill at `.agents/skills/implement-issue/SKILL.md` for issue #123”
   or “Use the `pr-review` skill at `.agents/skills/pr-review/SKILL.md` for `<PR URL>`.”

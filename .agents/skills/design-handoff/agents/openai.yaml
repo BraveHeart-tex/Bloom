@@ -1,0 +1,5 @@
+interface:
+  display_name: "Design handoff"
+  short_description: "Turn an approved Bloom design into its records and build tickets"
+policy:
+  allow_implicit_invocation: false
