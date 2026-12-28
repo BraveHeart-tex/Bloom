@@ -498,21 +498,27 @@ test("a sheet just opened is captured as it looks once its animations finish", a
   expect(captured.equals(finished)).toBe(true);
 });
 
-test("an app that never becomes ready fails its frame by name", async ({
-  browser,
-}) => {
-  const never = () => new Promise<void>(() => undefined);
-  const outcome = await checkFrames(
-    [{ ...signIn, account: "open" }],
-    {
-      ...holdingBack(browser, "**/api/session/status", never),
-      readyWithin: 500,
-    },
-    test.info().outputDir,
-  );
-
-  expect(outcome).toMatchObject({ status: 1, stdout: "" });
-  expect(outcome.stderr).toMatch(
+const neverReady: [string, string, RegExp][] = [
+  [
+    "an app that never becomes ready",
+    "**/api/session/status",
     /^1·A-Sign-in: .*not ready within 500 ms.*\/api\/session\/status/,
-  );
-});
+  ],
+  [
+    "an app whose font never arrives",
+    "**/*.woff2",
+    /^1·A-Sign-in: .*not ready within 500 ms.*the fonts/,
+  ],
+];
+for (const [name, url, problem] of neverReady)
+  test(`${name} fails its frame by name`, async ({ browser }) => {
+    const never = () => new Promise<void>(() => undefined);
+    const outcome = await checkFrames(
+      [{ ...signIn, account: "open" }],
+      { ...holdingBack(browser, url, never), readyWithin: 500 },
+      test.info().outputDir,
+    );
+
+    expect(outcome).toMatchObject({ status: 1, stdout: "" });
+    expect(outcome.stderr).toMatch(problem);
+  });
