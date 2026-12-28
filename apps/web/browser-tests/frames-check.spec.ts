@@ -52,6 +52,21 @@ const holdingBack = (
     }),
   );
 
+const openedOnRequest = (browser: Browser, url: string) =>
+  prepared(browser, (context) =>
+    context.on("page", (page) => {
+      const goto = page.goto.bind(page);
+      page.goto = async (address, options) => {
+        if (address !== signIn.url) return goto(address, options);
+        const [response] = await Promise.all([
+          goto(address, options),
+          page.waitForRequest(url),
+        ]);
+        return response;
+      };
+    }),
+  ).browser;
+
 const deliverTabMessagesLate = () => {
   window.BroadcastChannel = class extends BroadcastChannel {
     constructor(name: string) {
@@ -515,7 +530,10 @@ for (const [name, url, problem] of neverReady)
     const never = () => new Promise<void>(() => undefined);
     const outcome = await checkFrames(
       [{ ...signIn, account: "open" }],
-      { ...holdingBack(browser, url, never), readyWithin: 500 },
+      {
+        ...holdingBack(openedOnRequest(browser, url), url, never),
+        readyWithin: 500,
+      },
       test.info().outputDir,
     );
 
