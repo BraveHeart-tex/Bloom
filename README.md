@@ -16,7 +16,7 @@ Requires Node.js 26.15.1 and pnpm 12.30.1 (see [dependencies](docs/dependencies.
 pnpm verify
 ```
 
-`pnpm verify` is the single verification entry point, and CI runs all its steps on every push to `main` and every pull request that changes more than Markdown, where two concurrent jobs share them. In order: frozen install, formatting check, relative Markdown link check, strict type check, type-aware lint, unused file/export/dependency check, production build, Worker bundle check for health-domain code, tests, WebKit browser tests (the first run downloads Playwright's WebKit).
+`pnpm verify` is the single verification entry point, and CI runs all its steps on every push to `main` and every pull request that changes more than Markdown, where three concurrent jobs share them. In order: frozen install, formatting check, relative Markdown link check, strict type check, type-aware lint, unused file/export/dependency check, production build, Worker bundle check for health-domain code, tests, WebKit browser tests (the first run downloads Playwright's WebKit).
 
 A pull request that only adds or edits regular `.md` files under `docs/` (except `docs/dependencies.md`), at `.agents/skills/<skill>/SKILL.md`, or at the root `README.md`, `GLOSSARY.md` or `AGENTS.md` runs in Markdown mode instead: frozen install, formatting check and relative Markdown link check only. Anything else, a rename or delete included, runs in full ([verify modes](docs/agents/verify-modes.md)).
 

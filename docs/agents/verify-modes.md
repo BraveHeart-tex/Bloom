@@ -14,10 +14,11 @@ job publishes it:
 - **Full mode** runs every step of `pnpm verify` for everything else: a rename, copy, delete, type
   or mode change, any other path, an empty or unreadable diff, a git failure, and every run that is
   not a `pull_request`. A pull request, the merge queue's drafts included, splits the steps between
-  two jobs that run at the same time: `Full verify (browser)` runs the install and
-  `pnpm test:browser`, and `Full verify (non-browser)` runs every other step. `Merge check` requires
-  both. Every other run has one `Full verify` job that runs `pnpm verify` whole. Every push to `main` therefore verifies in
-  full, once, through the `deploy` workflow's call of `verify.yml`
+  three jobs that run at the same time: `Full verify (browser 1/2)` and `Full verify (browser 2/2)`
+  each run the install and one half of `pnpm test:browser` (Playwright's `--shard`), and
+  `Full verify (non-browser)` runs every other step. `Merge check` requires all three.
+  Every other run has one `Full verify` job that runs `pnpm verify` whole. Every push to `main`
+  therefore verifies in full, once, through the `deploy` workflow's call of `verify.yml`
   ([deployment](../deployment.md#pipeline)).
 
 `pnpm verify:markdown` runs the `Markdown checks` steps locally and records a Markdown pass for the

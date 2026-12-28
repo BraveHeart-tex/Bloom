@@ -637,10 +637,10 @@ describe("a failed verify run", () => {
     detailsUrl: `${runs}/${String(run)}/job/${String(run)}1`,
   });
   const redChecks = [
-    verifyJob(4, "Full verify (browser)", "SUCCESS"),
+    verifyJob(4, "Full verify (browser 1/2)", "SUCCESS"),
     verifyJob(5, "Select verify mode", "SUCCESS"),
     verifyJob(5, "Full verify (non-browser)", "FAILURE"),
-    verifyJob(5, "Full verify (browser)", "SUCCESS"),
+    verifyJob(5, "Full verify (browser 1/2)", "SUCCESS"),
   ];
   const jobs = (run: number) =>
     JSON.stringify({
@@ -887,7 +887,7 @@ describe("a failed verify run", () => {
         )
         .join("\n");
     const nonBrowser = "Full verify (non-browser)";
-    const browser = "Full verify (browser)";
+    const browser = "Full verify (browser 1/2)";
     const install = "pnpm install --frozen-lockfile";
     const { stdout } = contextOf(
       [verifyJob(5, nonBrowser, "FAILURE"), verifyJob(5, browser, "FAILURE")],
@@ -932,6 +932,75 @@ describe("a failed verify run", () => {
     );
     expect(stdout).toContain(`${browser}, step "Run ${install}":\n${named}`);
   });
+
+  test.each([
+    {
+      name: "a test failed",
+      mainLines: ["  1) [webkit] › a.spec.ts:2:32 › outer › inner ─────"],
+      first: `also failing on main (${runs}/3)`,
+      second: `not failing on main (${runs}/3)`,
+    },
+    {
+      name: "the run failed outside its tests",
+      mainLines: ["Error: the server did not start"],
+      first: `not failing on main (${runs}/3)`,
+      second: `also failing on main (${runs}/3), a whole check: compare the errors in both logs`,
+    },
+  ])(
+    "compares each browser shard with main's unsharded run where $name",
+    ({ mainLines, first, second }) => {
+      const command =
+        "playwright install webkit && playwright test --config browser-tests";
+      const shards = ["1/2", "2/2"].map((shard, index) => ({
+        shard,
+        name: `Full verify (browser ${shard})`,
+        databaseId: 51 + index,
+        step: `Run pnpm verify --job browser-${String(index + 1)}`,
+      }));
+      const shardLog = (shard: string, line: string) =>
+        log(`$ ${command} --shard=${shard}`, line);
+      const { stdout } = contextOf(
+        shards.map(({ name }) => verifyJob(5, name, "FAILURE")),
+        [
+          [
+            "gh run view 5 ",
+            JSON.stringify({
+              jobs: shards.map(({ name, databaseId, step }) => ({
+                name,
+                databaseId,
+                conclusion: "failure",
+                steps: [{ name: step, conclusion: "failure" }],
+              })),
+            }),
+          ],
+          [
+            "--job 51 --log-failed",
+            shardLog(
+              "1/2",
+              "  1) [webkit] › a.spec.ts:2:32 › outer › inner ──",
+            ),
+          ],
+          [
+            "--job 52 --log-failed",
+            shardLog("2/2", "Error: the server did not start"),
+          ],
+          [
+            "gh run list --workflow deploy.yml",
+            JSON.stringify([mainRun(3, "failure")]),
+          ],
+          ["gh run view 3 ", mainJobs(mainRun(3, "failure"))],
+          ["--job 31 --log-failed", log(`$ ${command}`, ...mainLines)],
+        ],
+      );
+
+      expect(stdout).toContain(
+        `Full verify (browser 1/2), step "Run pnpm verify --job browser-1":\n- \`a.spec.ts > outer > inner\`: ${first}\n`,
+      );
+      expect(stdout).toContain(
+        `Full verify (browser 2/2), step "Run pnpm verify --job browser-2":\n- \`${command}\`: ${second}\n`,
+      );
+    },
+  );
 
   test.each([
     { name: "cannot be read", prLog: new Error("log not found") },

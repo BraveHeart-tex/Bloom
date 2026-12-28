@@ -3,6 +3,7 @@ import type { Runner } from "./runner.ts";
 
 const LOG_LINES = 30;
 const VERIFY = /^node scripts\/verify\.ts(?: --job \S+)?$/;
+const SHARD = / --shard=\S+/;
 const SILENT_FIRST_STEP = "pnpm install --frozen-lockfile";
 const INSTALL_STEP = `##[group]Run ${SILENT_FIRST_STEP}`;
 const STEP_FAILED = "##[error]Process completed with exit code";
@@ -66,7 +67,7 @@ export const commandsRun = (log: readonly string[]) =>
   log
     .map((line) => stripVTControlCharacters(line))
     .filter((line) => line.startsWith("$ "))
-    .map((line) => line.slice(2))
+    .map((line) => line.slice(2).replace(SHARD, ""))
     .map((command) => (VERIFY.test(command) ? SILENT_FIRST_STEP : command));
 
 function failedCommand(lines: readonly string[]) {
