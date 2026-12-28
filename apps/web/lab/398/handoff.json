@@ -1,0 +1,166 @@
+{
+  "designTicket": "398",
+  "baseCommit": "9146bfcae0e8c1c388d90ee4309356e7bb5de2ca",
+  "u1Item": "none",
+  "direction": {
+    "letter": "A",
+    "name": "Tucked under",
+    "compared": [
+      "A \"Tucked under\"",
+      "B \"Inside the day\"",
+      "C \"Week lines\""
+    ],
+    "reviewRounds": "1"
+  },
+  "approval": {
+    "statement": "Asked whether they approve all four Direction A \"Tucked under\" frames, including the period band and today's disc at 32 px, with no new tokens and no spec changes, the product owner chose: \"Approve the whole page\"",
+    "date": "2026-12-28",
+    "source": {
+      "kind": "commit",
+      "version": "ab51493aec1b63c03cac00a03fd8e695116da933",
+      "url": "https://github.com/BraveHeart-tex/Bloom/commit/ab51493aec1b63c03cac00a03fd8e695116da933",
+      "approvedPage": "https://github.com/BraveHeart-tex/Bloom/tree/ab51493aec1b63c03cac00a03fd8e695116da933/apps/web/lab/398"
+    }
+  },
+  "checks": {
+    "render": "pnpm lab:check 398 covered all four frames in WebKit at 402x874 with the installed safe areas; exit code 0, no notes for values without a token",
+    "screenshots": "Opened: the first-run sheet of directions A, B and C (three frames each), the full image of 398·A-Calendar-4-day-buttons, and a 3x capture of the 398·A-Calendar-2-in-period month converted to grayscale. Markers sit under their own numbers with no overlap; drop, dot, band and today's disc stay distinct in grayscale. After B and C were removed, frames 1 to 3 were reported unchanged.",
+    "contrast": [
+      "Spotting drop on card: #c92f60 on #ffffff, 5.17:1, required 3:1",
+      "Logged dot on card: #7d5606 on #ffffff, 6.55:1, required 3:1"
+    ],
+    "notVerified": [
+      "A physical phone, including the reported Oppo Reno 13f",
+      "Assistive technology: the frames keep the production accessible names, but no screen reader was run",
+      "The Safari preset by image: it was measured in WebKit at 402x724 without insets (same grid, all contents inside their buttons, no horizontal scroll) but no screenshot was opened",
+      "Six-week months, and intimacy, estimate and history-gap markers, which Calendar does not draw yet"
+    ]
+  },
+  "frames": [
+    {
+      "id": "398·A-Calendar-1-adjacent-weeks",
+      "sha256": "not applicable",
+      "shows": "Calendar, December 2026: spotting only on 10, 23 and 30, Logged only on 17, both on 24 and 31, so markers in adjacent weeks can be compared; today is 29",
+      "nonColorCue": "Spotting is a drop and Logged is a dot, directly under their own number; the space below a marker is larger than the space above it",
+      "supersedes": "374·D-Calendar-key",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "one period December 1 to 5, 2026; today is December 29, 2026; December 10, 23 and 30 have Spotting noticed; December 17 has Calm logged; December 24 and 31 have Spotting noticed and Calm logged",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "398·A-Calendar-2-in-period",
+      "sha256": "not applicable",
+      "shows": "Calendar, December 2026: markers under period days 1, 3, 5, 26 and 27, and both markers under today, 29, inside a period",
+      "nonColorCue": "Spotting is a drop and Logged is a dot, directly under their own number; the period is a continuous band behind the numbers and today a solid disc",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "one period December 1 to 5, 2026 and one period December 26 to 29, 2026; today is December 29, 2026; December 1, 8 and 29 have Spotting noticed and Calm logged; December 3 and 26 have Spotting noticed; December 5, 22 and 27 have Calm logged",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "398·A-Calendar-3-on-today",
+      "sha256": "not applicable",
+      "shows": "Calendar, December 2026: both markers under today, 24, outside a period, with marked days 10, 17, 23 and 31 around it",
+      "nonColorCue": "Spotting is a drop and Logged is a dot, directly under their own number; today is a solid disc behind the number",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "one period December 1 to 5, 2026; today is December 24, 2026; December 10 and 31 have Spotting noticed; December 23 has Calm logged; December 17 and 24 have Spotting noticed and Calm logged",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "398·A-Calendar-4-day-buttons",
+      "sha256": "not applicable",
+      "shows": "Annotation of 398·A-Calendar-2-in-period: each day button outlined, 50 x 48 CSS px, holding its number and markers",
+      "nonColorCue": "An outline around each button and a caption with its size",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "the same as 398·A-Calendar-2-in-period",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "The outlines and the caption below the key are annotation and are never built"
+      ]
+    }
+  ],
+  "sharedInEveryFrame": "The production shell with its tab bar, the month header with Previous month and Next month, the weekday letters, and the Key naming Period, Spotting, Logged and Today, all unchanged",
+  "tokenDecisions": "none",
+  "decisions": [
+    {
+      "decision": "Day button is 48 px high with 14 px between weeks (62 px per week, was 65). The number sits in the top 32 px and the markers in the 14 px row that starts 2 px below it, inside the button. Marker center is 25 px from its own number and 37 px from the number below, was 33 and 32.",
+      "copy": "not applicable",
+      "rule": "none"
+    },
+    {
+      "decision": "On the main Calendar the period band and today's disc are 32 px high, was 40 and 36, to bring markers closer to the number. The period-picker month in month.tsx keeps its sizes, because it is out of scope.",
+      "copy": "not applicable",
+      "rule": "none"
+    },
+    {
+      "decision": "Marker shapes, colors, key and accessible names do not change. B was not chosen: it turns markers white on filled days. C was not chosen: it adds lines between weeks.",
+      "copy": "not applicable",
+      "rule": "none"
+    },
+    {
+      "decision": "The day button is 44.6 x 48 px at 360 px viewport width, so side padding of the month card must not grow.",
+      "copy": "not applicable",
+      "rule": "none"
+    },
+    {
+      "decision": "app.css now limits its class scan to apps/web/src with source(\"../\") in place of @source not \"../../lab\", which had overridden the lab's own scan and dropped classes only a draft used. Production CSS loses nine utility classes and gains none.",
+      "copy": "not applicable",
+      "rule": "none"
+    }
+  ],
+  "dataNeeds": [
+    {
+      "need": "Which days have spotting and which have other logs: observeLoggedDays already supplies hasSpotting and hasOther",
+      "frames": [
+        "398·A-Calendar-1-adjacent-weeks",
+        "398·A-Calendar-2-in-period",
+        "398·A-Calendar-3-on-today"
+      ]
+    },
+    {
+      "need": "Recorded period days and today's date: observePeriods and today already supply them",
+      "frames": [
+        "398·A-Calendar-1-adjacent-weeks",
+        "398·A-Calendar-2-in-period",
+        "398·A-Calendar-3-on-today"
+      ]
+    }
+  ],
+  "buildTickets": [
+    {
+      "ticket": "486",
+      "frames": [
+        "398·A-Calendar-1-adjacent-weeks",
+        "398·A-Calendar-2-in-period",
+        "398·A-Calendar-3-on-today",
+        "398·A-Calendar-4-day-buttons"
+      ]
+    }
+  ],
+  "openQuestions": "none"
+}

@@ -1,5 +1,4 @@
-@import "tailwindcss";
-@source not "../../lab";
+@import "tailwindcss" source("../");
 
 @font-face {
   font-family: Nunito;
