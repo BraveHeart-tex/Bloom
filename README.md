@@ -30,7 +30,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 
 | Recipe                                 | Purpose                                                                                     |
 | -------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `pnpm issue:context <n>`               | Print an issue with brief parent, siblings, sub-issues and blockers; changes nothing        |
+| `pnpm issue:context <n>`               | Print an issue with brief relations, or chosen issues with `--with <n,n>`; changes nothing  |
 | `pnpm issue:start <n>`                 | Refuse a closed or blocked issue, set Status In Progress, print the issue as JSON           |
 | `pnpm issue:create`                    | Lint a ticket body, create the issue with labels, Project fields and relations              |
 | `pnpm issue:edit <n>`                  | Lint and change an issue's body, title, parent or state, add a comment, read it back        |
