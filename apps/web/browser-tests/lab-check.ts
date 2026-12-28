@@ -42,7 +42,7 @@ see every frame again.`;
 const readyLimit = 5_000;
 const phoneScale = 3;
 
-interface Lab {
+export interface Lab {
   browser: Browser;
   build: string;
   url: string;
@@ -60,10 +60,12 @@ interface Checked extends Findings {
   png?: Buffer;
 }
 
-const messageOf = (error: unknown) => failed(error).stderr ?? "";
-const stemOf = (frame: string) => frame.replace(/^\d+·/, "");
+export const messageOf = (error: unknown) => failed(error).stderr ?? "";
+export const stemOf = (frame: string) => frame.replace(/^\d+·/, "");
 
-async function openLab<T>(
+const clock = "2026-12-22T12:00:00";
+
+export async function openLab<T>(
   lab: Lab,
   params: Record<string, string>,
   use: (page: Page, tokens: Tokens) => Promise<T>,
@@ -78,6 +80,7 @@ async function openLab<T>(
   try {
     const notes: string[] = [];
     const errors: string[] = [];
+    await context.clock.setFixedTime(clock);
     await recordAppActivity(context);
     await context.route("**/*", (route) => {
       const url = route.request().url();
@@ -189,26 +192,37 @@ const drawSheet = (page: Page, frames: { name: string; png: string }[]) =>
 
 const antialiasingNoise = { pixels: 100, channel: 8 };
 
-const cropChange = (page: Page, before: string, after: string) =>
+export const cropChange = (
+  page: Page,
+  before: string,
+  after: string,
+  { sideBySide = false } = {},
+) =>
   page.evaluate(
-    async ({ before, after, noise }) => {
+    async ({ before, after, sideBySide, noise }) => {
       const margin = 24;
-      const draw = async (png: string) => {
+      const gap = 12;
+      const load = async (png: string) => {
         const image = new Image();
         image.src = `data:image/png;base64,${png}`;
         await image.decode();
+        return image;
+      };
+      const images = [await load(before), await load(after)] as const;
+      const width = Math.max(...images.map((image) => image.width));
+      const height = Math.max(...images.map((image) => image.height));
+      const draw = (image: HTMLImageElement) => {
         const canvas = document.createElement("canvas");
-        canvas.width = image.width;
-        canvas.height = image.height;
+        canvas.width = width;
+        canvas.height = height;
         const context = canvas.getContext("2d");
         if (!context) throw new Error("no canvas to compare the frame on");
         context.drawImage(image, 0, 0);
-        const { width, height } = canvas;
         const { data } = context.getImageData(0, 0, width, height);
-        return { canvas, width, height, data };
+        return { canvas, data };
       };
-      const old = await draw(before);
-      const { canvas, width, height, data } = await draw(after);
+      const old = draw(images[0]);
+      const { canvas, data } = draw(images[1]);
       let [left, top, right, bottom] = [width, height, -1, -1];
       let changed = 0;
       let most = 0;
@@ -233,16 +247,34 @@ const cropChange = (page: Page, before: string, after: string) =>
       if (changed <= noise.pixels && most <= noise.channel) return undefined;
       left = Math.max(0, left - margin);
       top = Math.max(0, top - margin);
+      const cropWidth = Math.min(width, right + 1 + margin) - left;
+      const cropHeight = Math.min(height, bottom + 1 + margin) - top;
+      const shown = sideBySide ? [old.canvas, canvas] : [canvas];
       const crop = document.createElement("canvas");
-      crop.width = Math.min(width, right + 1 + margin) - left;
-      crop.height = Math.min(height, bottom + 1 + margin) - top;
-      crop.getContext("2d")?.drawImage(canvas, -left, -top);
+      crop.width = shown.length * (cropWidth + gap) - gap;
+      crop.height = cropHeight;
+      const context = crop.getContext("2d");
+      if (!context) throw new Error("no canvas to draw the crop on");
+      context.fillStyle = "#888";
+      context.fillRect(0, 0, crop.width, crop.height);
+      for (const [index, side] of shown.entries())
+        context.drawImage(
+          side,
+          left,
+          top,
+          cropWidth,
+          cropHeight,
+          index * (cropWidth + gap),
+          0,
+          cropWidth,
+          cropHeight,
+        );
       return crop.toDataURL("image/png").replace(/^.*,/, "");
     },
-    { before, after, noise: antialiasingNoise },
+    { before, after, sideBySide, noise: antialiasingNoise },
   );
 
-function save(file: string, png: Buffer) {
+export function save(file: string, png: Buffer) {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, png);
   return file;
@@ -372,16 +404,22 @@ export async function checkLab(
   };
 }
 
+export const buildLab = (web: string, outDir: string) =>
+  build({
+    root: join(web, "lab"),
+    logLevel: "error",
+    build: { outDir, emptyOutDir: true },
+  });
+
+export const savedFolder = (worktree: string, ticket: string) =>
+  join(tmpdir(), `bloom-lab-${worktree}-${ticket}`);
+
 if (import.meta.main) {
   await runCli(usage, async (args) => {
     const { ticket } = readArgs(args);
     const web = join(import.meta.dirname, "..");
     const outDir = join(web, "node_modules/.tmp/lab-check");
-    await build({
-      root: join(web, "lab"),
-      logLevel: "error",
-      build: { outDir, emptyOutDir: true },
-    });
+    await buildLab(web, outDir);
     const worktree = basename(join(web, "../.."));
     const browser = await webkit.launch();
     try {
@@ -389,7 +427,7 @@ if (import.meta.main) {
         browser,
         build: outDir,
         url: "http://localhost/",
-        saved: join(tmpdir(), `bloom-lab-${worktree}-${ticket}`),
+        saved: savedFolder(worktree, ticket),
       });
     } finally {
       await browser.close();

@@ -54,6 +54,7 @@
     "design:handoff": "node scripts/design-handoff.ts",
     "design:check": "pnpm --filter @bloom/web exec playwright install webkit && node apps/web/browser-tests/design-check.ts",
     "lab:check": "pnpm --filter @bloom/web exec playwright install webkit && node apps/web/browser-tests/lab-check.ts",
+    "lab:compare": "pnpm --filter @bloom/web exec playwright install webkit && node apps/web/browser-tests/lab-compare.ts",
     "frames:check": "pnpm --filter @bloom/web exec playwright install webkit && node apps/web/browser-tests/frames-check.ts",
     "frames:outline": "pnpm --filter @bloom/web exec playwright install webkit && node apps/web/browser-tests/frames-outline.ts",
     "worktree": "node scripts/worktree.ts",

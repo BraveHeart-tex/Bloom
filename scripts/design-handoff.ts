@@ -3,8 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
+import { registeredFrames } from "./lib/lab-approval.ts";
 import { systemRunner } from "./lib/runner.ts";
-import { frameId, stateColumns, stateRowProblems } from "./lib/ticket.ts";
+import { stateColumns, stateRowProblems } from "./lib/ticket.ts";
 
 export const usage = `Usage: pnpm design:handoff <n>
 
@@ -113,13 +114,7 @@ function frameProblems(
   owned: ReadonlyMap<string, ReadonlySet<string>>,
   registry: string,
 ) {
-  const registered = new Set(
-    [...registry.matchAll(/"([^"\n]+)"\s*:/g)]
-      .map(([, key = ""]) => key)
-      .filter(
-        (key) => key.startsWith(`${n}·`) && key.match(frameId)?.[0] === key,
-      ),
-  );
+  const registered = new Set(registeredFrames(registry, n));
   const ids = handoff.frames.map(({ id }) => line(id));
   const problems = handoff.frames.flatMap((frame, index) => {
     const id = line(frame.id);

@@ -1,42 +1,15 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { type Browser, expect, test } from "@playwright/test";
 import { checkLab } from "./lab-check.ts";
+import {
+  type Frames,
+  labOf,
+  labShowing,
+  saved,
+  sizeOf,
+} from "./lab-harness.ts";
 
-const labBuild = join(
-  import.meta.dirname,
-  "../node_modules/.tmp/browser-tests/lab",
-);
-
-const saved = (file = "") => test.info().outputPath("lab", file);
-
-const labOf = (browser: Browser) => ({
-  browser,
-  build: labBuild,
-  url: "http://localhost/local-lab/",
-  saved: saved(),
-});
-
-type Frames = Record<string, Record<string, string>>;
-
-const check = (browser: Browser, frames: Frames, ...options: string[]) => {
-  const withFrames = {
-    newPage: () => browser.newPage(),
-    newContext: async (settings) => {
-      const context = await browser.newContext(settings);
-      await context.addInitScript((frames) => {
-        window.syntheticFramesByDirection = frames;
-      }, frames);
-      return context;
-    },
-  } as Browser;
-  return checkLab(["2", ...options], labOf(withFrames));
-};
-
-const sizeOf = (file: string) => {
-  const png = readFileSync(file);
-  return [png.readUInt32BE(16), png.readUInt32BE(20)];
-};
+const check = (browser: Browser, frames: Frames, ...options: string[]) =>
+  checkLab(["2", ...options], labShowing(browser, frames));
 
 const at = (left: number, top: number, style = "") =>
   `style="position:absolute;left:${String(left)}px;top:${String(top)}px;${style}"`;
