@@ -40,23 +40,23 @@ const job = (name: string, conclusion: string | null = "success") => ({
   conclusion,
 });
 const nonBrowser = "Full verify (non-browser)";
-const browser = "Full verify (browser)";
-const both = (conclusion = "success") => [
+const shards = ["Full verify (browser 1/2)", "Full verify (browser 2/2)"];
+const heavy = (conclusion = "success") => [
   job(nonBrowser, conclusion),
-  job(browser, conclusion),
+  ...shards.map((name) => job(name, conclusion)),
 ];
 const fullJobs: VerifyJob[] = [
   job("Select verify mode"),
   job("Verify mode: full"),
   job("Markdown checks", "skipped"),
-  ...both(),
+  ...heavy(),
   job("Full verify", "skipped"),
 ];
 const markdownJobs: VerifyJob[] = [
   job("Select verify mode"),
   job("Verify mode: markdown"),
   job("Markdown checks"),
-  ...both("skipped"),
+  ...heavy("skipped"),
   job("Full verify", "skipped"),
 ];
 
@@ -103,7 +103,7 @@ test.each<[string, VerifyJob[] | undefined, string]>([
   ["no job list", undefined, "has no job list"],
   [
     "no mode proof, only skipped heavy jobs",
-    [job("Markdown checks", "skipped"), ...both("skipped")],
+    [job("Markdown checks", "skipped"), ...heavy("skipped")],
     "published 0 `Verify mode: ` jobs, not exactly one",
   ],
   [
@@ -113,17 +113,17 @@ test.each<[string, VerifyJob[] | undefined, string]>([
   ],
   [
     "a skipped mode proof",
-    [job("Verify mode: ", "skipped"), ...both("skipped")],
+    [job("Verify mode: ", "skipped"), ...heavy("skipped")],
     "`Verify mode: ` concluded skipped",
   ],
   [
     "an empty mode",
-    [job("Verify mode: "), ...both()],
+    [job("Verify mode: "), ...heavy()],
     'selected unknown mode ""',
   ],
   [
     "an unknown mode",
-    [job("Verify mode: quick"), ...both()],
+    [job("Verify mode: quick"), ...heavy()],
     'selected unknown mode "quick"',
   ],
   [
@@ -133,10 +133,10 @@ test.each<[string, VerifyJob[] | undefined, string]>([
   ],
   [
     "markdown mode with Markdown checks missing",
-    [job("Verify mode: markdown"), ...both("skipped")],
+    [job("Verify mode: markdown"), ...heavy("skipped")],
     "in markdown mode: Markdown checks is missing",
   ],
-  ...[nonBrowser, browser].flatMap((name) => [
+  ...[nonBrowser, ...shards].flatMap((name) => [
     ...["success", "failure", "cancelled"].map(
       (conclusion): [string, VerifyJob[], string] => [
         `markdown mode with ${name} also run: ${conclusion}`,
@@ -153,7 +153,7 @@ test.each<[string, VerifyJob[] | undefined, string]>([
         `full mode with ${name} ${conclusion}`,
         [
           job("Verify mode: full"),
-          ...both().filter((other) => other.name !== name),
+          ...heavy().filter((other) => other.name !== name),
           job(name, conclusion),
         ],
         `in full mode: ${name} concluded ${conclusion}`,
@@ -163,7 +163,7 @@ test.each<[string, VerifyJob[] | undefined, string]>([
       `full mode with ${name} missing`,
       [
         job("Verify mode: full"),
-        ...both().filter((other) => other.name !== name),
+        ...heavy().filter((other) => other.name !== name),
         job("Full verify"),
       ],
       `in full mode: ${name} is missing`,
@@ -171,7 +171,7 @@ test.each<[string, VerifyJob[] | undefined, string]>([
   ]),
   [
     "full mode with Markdown checks also run",
-    [job("Verify mode: full"), ...both(), job("Markdown checks")],
+    [job("Verify mode: full"), ...heavy(), job("Markdown checks")],
     "in full mode: markdown-mode job Markdown checks concluded success, not skipped",
   ],
 ])("fails a green run with %s", (_name, jobs, reason) => {
@@ -248,7 +248,7 @@ describe("the verify workflow", () => {
     });
   });
 
-  test("splits a pull request's full mode into two jobs that need only the mode, with zizmor in the non-browser one", () => {
+  test("splits a pull request's full mode into a non-browser job with zizmor and two browser shards that need only the mode", () => {
     const pullRequest = {
       needs: "select",
       when: "needs.select.outputs.mode == 'full' && github.event_name == 'pull_request'",
@@ -260,11 +260,17 @@ describe("the verify workflow", () => {
       name: nonBrowser,
       steps: [...setup, ...lint, "pnpm verify --job non-browser"],
     });
-    expect(jobs.browser).toEqual({
-      ...pullRequest,
-      name: browser,
-      steps: [...setup, ...webkit, "pnpm verify --job browser"],
-    });
+    expect([jobs.browser_1, jobs.browser_2]).toEqual(
+      shards.map((name, index) => ({
+        ...pullRequest,
+        name,
+        steps: [
+          ...setup,
+          ...webkit,
+          `pnpm verify --job browser-${String(index + 1)}`,
+        ],
+      })),
+    );
   });
 
   test("runs one whole pnpm verify outside pull requests, the only job that sets the artifact hash", () => {

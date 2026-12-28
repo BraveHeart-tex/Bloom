@@ -115,13 +115,16 @@ test("stops before Vitest when files changed while it waited for its turn", asyn
   expect(started).toEqual(order.slice(0, 11));
 });
 
-test("CI's two jobs run every step between them and repeat only the install", () => {
+test("CI's jobs run every step between them, with the browser tests in two shards, and repeat only the install", () => {
   const install = "pnpm install --frozen-lockfile";
-  const { "non-browser": nonBrowser, browser } = jobSteps;
+  const { "non-browser": nonBrowser, ...shards } = jobSteps;
 
-  expect(browser).toEqual([install, "pnpm test:browser"]);
+  expect(shards).toEqual({
+    "browser-1": [install, "pnpm test:browser --shard=1/2"],
+    "browser-2": [install, "pnpm test:browser --shard=2/2"],
+  });
   expect(nonBrowser[0]).toBe(install);
-  expect([...nonBrowser, ...browser.slice(1)].sort()).toEqual(
+  expect([...nonBrowser, "pnpm test:browser"].sort()).toEqual(
     [...fullSteps].sort(),
   );
 });
@@ -140,11 +143,14 @@ const ciSession: Session = {
 test.each([
   { args: [], steps: order, recorded: 1 },
   { args: ["--job", "non-browser"], steps: order.slice(0, -1), recorded: 0 },
-  {
-    args: ["--job", "browser"],
-    steps: ["pnpm install --frozen-lockfile", "pnpm test:browser"],
+  ...["1", "2"].map((shard) => ({
+    args: ["--job", `browser-${shard}`],
+    steps: [
+      "pnpm install --frozen-lockfile",
+      `pnpm test:browser --shard=${shard}/2`,
+    ],
     recorded: 0,
-  },
+  })),
 ])(
   "pnpm verify $args runs its steps and records $recorded full passes",
   async ({ args, steps, recorded }) => {
@@ -166,15 +172,17 @@ test.each([
   },
 );
 
-test.each([[["--job", "lint"]], [["--job", "toString"]], [["browser"]]])(
-  "refuses %j without running a step",
-  async (args) => {
-    const { started, run } = recorder();
+test.each([
+  [["--job", "lint"]],
+  [["--job", "toString"]],
+  [["--job", "browser"]],
+  [["browser-1"]],
+])("refuses %j without running a step", async (args) => {
+  const { started, run } = recorder();
 
-    const { status, stderr } = await verify(args, { run });
+  const { status, stderr } = await verify(args, { run });
 
-    expect(status).toBe(1);
-    expect(stderr).toContain("Usage: pnpm verify");
-    expect(started).toEqual([]);
-  },
-);
+  expect(status).toBe(1);
+  expect(stderr).toContain("Usage: pnpm verify");
+  expect(started).toEqual([]);
+});

@@ -26,9 +26,9 @@ concurrency:
 # `markdown` only for a pull request whose whole diff is allowlisted Markdown; every other run,
 # each push to main included, selects `full`. scripts/merge-check.ts reads the selected mode
 # from the `Verify mode:` job's name and requires that mode's jobs by name; change both together.
-# In full mode a pull request runs the `non_browser` and `browser` jobs. Every other run, each push
-# to main included, runs the one `verify` job, which `pnpm issue:finish` and `pnpm pr:context` read
-# by name (scripts/lib/project.ts).
+# In full mode a pull request runs the `non_browser`, `browser_1` and `browser_2` jobs. Every other
+# run, each push to main included, runs the one `verify` job, which `pnpm issue:finish` and
+# `pnpm pr:context` read by name (scripts/lib/project.ts).
 jobs:
   select:
     name: Select verify mode
@@ -206,8 +206,9 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-  # A pull request's full mode: the two jobs start together, and `pnpm verify --job` splits the
-  # steps of `pnpm verify` between them (scripts/verify.ts).
+  # A pull request's full mode: the three jobs start together, and `pnpm verify --job` splits the
+  # steps of `pnpm verify` between them, with half of the browser tests in each browser job
+  # (scripts/verify.ts).
   non_browser:
     name: Full verify (non-browser)
     needs: select
@@ -223,8 +224,8 @@ jobs:
       - *zizmor_lint
       - run: pnpm verify --job non-browser
 
-  browser:
-    name: Full verify (browser)
+  browser_1:
+    name: Full verify (browser 1/2)
     needs: select
     if: needs.select.outputs.mode == 'full' && github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
@@ -235,4 +236,18 @@ jobs:
       - *setup_pnpm
       - *install
       - *install_webkit_packages
-      - run: pnpm verify --job browser
+      - run: pnpm verify --job browser-1
+
+  browser_2:
+    name: Full verify (browser 2/2)
+    needs: select
+    if: needs.select.outputs.mode == 'full' && github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *setup_node
+      - *setup_pnpm
+      - *install
+      - *install_webkit_packages
+      - run: pnpm verify --job browser-2

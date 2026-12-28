@@ -91,9 +91,11 @@ takes milliseconds and a tooling test under a second. A tier's time is the sum o
 not wall time.
 
 The browser limits are 5 s per test and 30 s of wall time for the tests together, from the first
-start to the last end. Builds, the server start and the warm-up do not count. The Playwright
-reporter in `scripts/lib/test-budget.ts` only warns when `pnpm test:browser` exceeds either limit,
-in CI as a GitHub annotation. A failing assertion still fails the run the first time.
+start to the last end. They apply to each `pnpm test:browser` run: to each half of the suite on a
+pull request, and to the whole suite on `main` and locally. Builds, the server start and the
+warm-up do not count. The Playwright reporter in `scripts/lib/test-budget.ts` only warns when a run
+exceeds either limit, in CI as a GitHub annotation. A failing assertion still fails the run the
+first time.
 
 **One browser timing never fails a run.** The `browser-median` workflow runs
 `pnpm test:browser:median` on `main` every day, and by hand on any branch. It fails when a test's
