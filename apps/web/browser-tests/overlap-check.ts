@@ -115,7 +115,7 @@ export function findOverlaps(page: Page) {
     everyBoxAnswers.textContent = "* { pointer-events: auto !important }";
     document.head.append(everyBoxAnswers);
     for (const { kind, element, box } of items) {
-      if (kind !== "text") continue;
+      if (kind === "artwork") continue;
       const y = (box.top + box.bottom) / 2;
       for (const x of [
         box.left + slack,
@@ -125,6 +125,7 @@ export function findOverlaps(page: Page) {
         for (const above of document.elementsFromPoint(x, y)) {
           if (above.contains(element)) break;
           if (
+            element.contains(above) ||
             !isVisible(above) ||
             !isPainted(above) ||
             floatsOver(above, element)

@@ -64,6 +64,10 @@ const problems = {
     markup: `<p ${at(20, 300)}>Day 3</p><div ${at(0, 290, "width:200px;height:60px;background:#fff")}></div>`,
     line: '<p> "Day 3" is covered by <div> 200x60 at 0,290',
   },
+  "a card over an icon button": {
+    markup: `<button type="button" aria-label="Settings" ${at(20, 300, "width:44px;height:44px")}><svg width="24" height="24"></svg></button><div ${at(0, 290, "width:200px;height:64px;background:#fff")}></div>`,
+    line: '<button> "Settings" is covered by <div> 200x64 at 0,290',
+  },
   "a button over another button": {
     markup: `<button type="button" ${at(20, 300, "width:90px;height:44px")}>Save</button><button type="button" ${at(90, 330, "width:90px;height:44px")}>Undo</button>`,
     line: '<button> "Save" overlaps <button> "Undo"',
