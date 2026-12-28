@@ -168,7 +168,9 @@ function LatestPeriod({ period }: { readonly period: RecordedPeriod }) {
         <span className="mb-1.5 block text-lg font-extrabold tracking-normal text-muted-foreground">
           {end ? "Your last period" : "Your period started"}
         </span>{" "}
-        <span className="block text-6xl">{dateRange(start, end ?? start)}</span>
+        <span className="block text-6xl narrow:text-5xl">
+          {dateRange(start, end ?? start)}
+        </span>
       </h1>
       <p className="leading-[1.45] text-muted-foreground">
         {days === undefined

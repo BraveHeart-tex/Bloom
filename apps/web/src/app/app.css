@@ -111,6 +111,8 @@
 
 @custom-variant short (@media (max-height: 46rem));
 
+@custom-variant narrow (@media (width < 25rem));
+
 @theme inline {
   --color-*: initial;
   --color-background: var(--background);

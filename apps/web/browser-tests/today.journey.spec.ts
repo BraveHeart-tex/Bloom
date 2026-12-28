@@ -280,3 +280,24 @@ test("Today's tiles focus their logging field in view, including the expanded Mo
     await expect(tile).toBeFocused();
   }
 });
+
+test("the date of a recorded period steps down on a narrow phone", async ({
+  page,
+  seed,
+}) => {
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed(async (account) => [
+    await account.recordPeriodStart({ start: "2026-12-01", end: "2026-12-05" }),
+  ]);
+  await page.goto("/");
+  const date = page
+    .getByRole("heading", { name: /^Your last period/ })
+    .getByText(/^Dec/);
+  for (const [width, size] of [
+    [360, "32px"],
+    [402, "36px"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(date).toHaveCSS("font-size", size);
+  }
+});

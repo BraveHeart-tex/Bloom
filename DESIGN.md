@@ -67,7 +67,7 @@ One rose accent on blush and white. Pastels support it and never compete with it
 subject: `secondary` for flow, `butter` for symptoms, `mint` for mood, `sky` for discharge.
 (85·A-Today-3-window, 374·D-Day-6-all-logged-end) In Calendar the drop for
 spotting is `primary` and the dot for other logs is `butter-foreground`.
-(398·A-Calendar-1-adjacent-weeks)
+(414·A-Calendar-1-december)
 
 ### Text
 
@@ -378,19 +378,19 @@ dashed outline. Nothing else in Bloom is hatched or dashed. (85·A-Calendar, 85�
 An estimate written as text, such as Today's headline or a row under "More estimates", has no
 hatching. Its words mark it as an estimate. (85·A-Today-3-window, 85·A-Today-7-secondary, U1)
 
-| Days                           | Look                                                            | Source                                         |
-| ------------------------------ | --------------------------------------------------------------- | ---------------------------------------------- |
-| Recorded period                | Solid `primary` band                                            | 85·A-Calendar                                  |
-| Period may start               | Hatched `secondary` band, dashed `primary` outline              | 85·A-Calendar, 85·A-Today-3-window             |
-| Past estimate                  | Hatched, dashed `past-estimate` outline, numbers struck through | 85·A-Calendar                                  |
-| History gap                    | Dotted `muted-foreground` outline and a "?"                     | 85·A-Calendar                                  |
-| Spotting, other logs, intimacy | A drop, a dot or a heart tucked under its own number            | 85·A-Calendar, 398·A-Calendar-1-adjacent-weeks |
+| Days                           | Look                                                            | Source                                   |
+| ------------------------------ | --------------------------------------------------------------- | ---------------------------------------- |
+| Recorded period                | Solid `primary` band                                            | 85·A-Calendar                            |
+| Period may start               | Hatched `secondary` band, dashed `primary` outline              | 85·A-Calendar, 85·A-Today-3-window       |
+| Past estimate                  | Hatched, dashed `past-estimate` outline, numbers struck through | 85·A-Calendar                            |
+| History gap                    | Dotted `muted-foreground` outline and a "?"                     | 85·A-Calendar                            |
+| Spotting, other logs, intimacy | A drop, a dot or a heart tucked under its own number            | 85·A-Calendar, 414·A-Calendar-1-december |
 
 - In a sheet with a first and a last day, the day that is not being chosen is a solid `primary`
   disc and a plain `secondary` band joins it to the chosen day. (325·B-Add-last-day-1-default,
   343·A-Period-3-edit, 343·A-Period-4-edit-first-day)
 - Consecutive days join into one band, rounded only where it starts and ends. (85·A-Calendar)
-- Calendar has a key that names every marker in words. (398·A-Calendar-1-adjacent-weeks)
+- Calendar has a key that names every marker in words. (414·A-Calendar-1-december)
 - The words are "may start", "Your estimate was" and "More estimates". There is no Estimate badge.
   (U1, 85·A-Today-7-secondary)
 - An average of recorded cycles is a record. Show it solid. (85·A-Insights, spec)
