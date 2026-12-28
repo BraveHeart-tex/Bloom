@@ -88,7 +88,9 @@ refuses an import of it in `apps/web/src/`.
   none, so fix a failure from its text. The first run in which every frame passes prints one half-size
   sheet per direction, and later runs print a crop of what changed. For a thin border, small text or an
   icon, `pnpm lab:check <n> --zoom <frame> <element>` captures that one element. Never take your own
-  screenshots of the lab. A layer meant to cover content is fixed or sticky and has a background.
+  screenshots of the lab. Only the first 874 px of a frame are captured and compared, so `unchanged`
+  says nothing about what is below: open that with `--zoom`. A layer meant to cover content is fixed
+  or sticky and has a background.
 - **Phone.** `pnpm lab:phone` builds the lab and serves only that build on the local network. Open
   the printed network address on a phone on the same network, and stop the command after the review.
   Run it again to show a change. `pnpm lab` refuses `--host`, because the development server would
