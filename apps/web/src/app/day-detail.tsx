@@ -1,6 +1,13 @@
 import type { CalendarDate, Period } from "@bloom/domain";
 import { cn } from "cn";
-import { useRef, useState, useSyncExternalStore } from "react";
+import {
+  type ComponentProps,
+  type RefObject,
+  useImperativeHandle,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { flushSync } from "react-dom";
 import { Button } from "#ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
@@ -9,7 +16,7 @@ import { Toast, Toaster } from "#ui/toast";
 import type { AccountSession } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { dateRange, monthDay, useToday, weekdayDate } from "./dates.ts";
-import { dayAutosave } from "./day-autosave.ts";
+import { type DayAutosave, dayAutosave } from "./day-autosave.ts";
 import {
   DayLogging,
   type LoggingField,
@@ -35,21 +42,77 @@ type PeriodSheet =
 
 type Outcome = "Saved" | "Period deleted";
 
-export function DayDetail({
+interface DayDetailProps {
+  readonly account: AccountSession;
+  readonly periods: readonly RecordedPeriod[];
+  readonly day: CalendarDate;
+  readonly initialField?: LoggingField | undefined;
+}
+
+export function DayDetailDrawer({
+  isOpen,
+  opening,
+  onClose,
+  account,
+  periods,
+  day,
+  initialField,
+  ...focus
+}: DayDetailProps &
+  Pick<
+    ComponentProps<typeof DrawerContent>,
+    "popupRef" | "initialFocus" | "finalFocus"
+  > & {
+    readonly isOpen: boolean;
+    readonly opening: number;
+    readonly onClose: () => void;
+  }) {
+  const autosave = useRef<DayAutosave>(null);
+  const isOperationRunning = () => autosave.current?.isRunning() ?? false;
+  return (
+    <Drawer
+      open={isOpen}
+      onOpenChange={(_, change) => {
+        if (isOperationRunning()) change.cancel();
+        else onClose();
+      }}
+      disablePointerDismissal
+    >
+      <DrawerContent
+        size="full"
+        className="scroll-pt-21 scroll-pb-27.5 pb-[max(1.25rem,var(--inset-bottom))]"
+        {...focus}
+      >
+        <DayDetail
+          key={opening}
+          account={account}
+          periods={periods}
+          day={day}
+          initialField={initialField}
+          autosaveRef={autosave}
+          onDone={() => {
+            if (!isOperationRunning()) onClose();
+          }}
+        />
+      </DrawerContent>
+    </Drawer>
+  );
+}
+
+function DayDetail({
   account,
   periods,
   day,
   onDone,
   initialField,
-}: {
-  readonly account: AccountSession;
-  readonly periods: readonly RecordedPeriod[];
-  readonly day: CalendarDate;
+  autosaveRef,
+}: DayDetailProps & {
   readonly onDone: () => void;
-  readonly initialField?: LoggingField;
+  readonly autosaveRef: RefObject<DayAutosave | null>;
 }) {
   const today = useToday(account);
   const [autosave] = useState(() => dayAutosave(account, day));
+  useImperativeHandle(autosaveRef, () => autosave, [autosave]);
   const seen = useSyncExternalStore(autosave.subscribe, autosave.read);
   const log = seen === "storage-failed" || day > today ? undefined : seen;
   const done = useRef<HTMLButtonElement>(null);

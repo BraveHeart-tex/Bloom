@@ -2,7 +2,6 @@ import { calendarMonth } from "@bloom/domain";
 import type { CalendarDate } from "@bloom/domain";
 import { cn } from "cn";
 import { useCallback, useRef, useState } from "react";
-import { Drawer, DrawerContent } from "#ui/drawer";
 import { LoggedIcon, SpottingIcon } from "#ui/icons";
 import type {
   AccountSession,
@@ -13,7 +12,7 @@ import type {
 } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { useToday } from "./dates.ts";
-import { DayDetail } from "./day-detail.tsx";
+import { DayDetailDrawer } from "./day-detail.tsx";
 import {
   Band,
   dayText,
@@ -96,23 +95,17 @@ function PeriodCalendar({
         />
       </div>
       <Key />
-      <Drawer open={isOpen} onOpenChange={setIsOpen} disablePointerDismissal>
-        <DrawerContent
-          size="full"
-          className="scroll-pt-21 scroll-pb-27.5 pb-[max(1.25rem,var(--inset-bottom))]"
-          finalFocus={returnTo}
-        >
-          <DayDetail
-            key={opening}
-            account={account}
-            periods={periods}
-            day={day}
-            onDone={() => {
-              setIsOpen(false);
-            }}
-          />
-        </DrawerContent>
-      </Drawer>
+      <DayDetailDrawer
+        isOpen={isOpen}
+        opening={opening}
+        onClose={() => {
+          setIsOpen(false);
+        }}
+        finalFocus={returnTo}
+        account={account}
+        periods={periods}
+        day={day}
+      />
     </>
   );
 }

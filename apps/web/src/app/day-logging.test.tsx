@@ -2,11 +2,10 @@ import { parseCalendarDate } from "@bloom/domain";
 import { localClock } from "@bloom/domain/test-support/calendar-dates";
 import { screen, within } from "@testing-library/react";
 import { expect, onTestFinished, test } from "vitest";
-import { Drawer, DrawerContent } from "#ui/drawer";
 import { quotaExceeded } from "../local/test-support/account-stores";
 import { openTestAccount } from "../local/test-support/fake-indexeddb";
 import { renderComponent } from "../test-support/render-component.ts";
-import { DayDetail } from "./day-detail.tsx";
+import { DayDetailDrawer } from "./day-detail.tsx";
 
 async function renderDay(date = "2026-12-05") {
   const device = { failing: false, held: Promise.resolve() };
@@ -23,16 +22,14 @@ async function renderDay(date = "2026-12-05") {
   const day = parseCalendarDate(date);
   if (!day) throw new Error(`${date} is not a date`);
   const rendered = renderComponent(
-    <Drawer open>
-      <DrawerContent size="full">
-        <DayDetail
-          account={account}
-          periods={[]}
-          day={day}
-          onDone={() => undefined}
-        />
-      </DrawerContent>
-    </Drawer>,
+    <DayDetailDrawer
+      isOpen
+      opening={0}
+      account={account}
+      periods={[]}
+      day={day}
+      onClose={() => undefined}
+    />,
   );
   const tap = async (name: string) =>
     rendered.user.click(await screen.findByRole("button", { name }));
@@ -378,22 +375,20 @@ test("a future day offers no logging and says from when it can be logged", async
 test("a day that cannot be read says so instead of showing nothing logged", async () => {
   const { account, day } = await renderDay();
   renderComponent(
-    <Drawer open>
-      <DrawerContent size="full">
-        <DayDetail
-          account={{
-            ...account,
-            observeObservation: (_, listener) => {
-              listener({ kind: "storage-failed", code: "unavailable" });
-              return () => undefined;
-            },
-          }}
-          periods={[]}
-          day={day}
-          onDone={() => undefined}
-        />
-      </DrawerContent>
-    </Drawer>,
+    <DayDetailDrawer
+      isOpen
+      opening={0}
+      account={{
+        ...account,
+        observeObservation: (_, listener) => {
+          listener({ kind: "storage-failed", code: "unavailable" });
+          return () => undefined;
+        },
+      }}
+      periods={[]}
+      day={day}
+      onClose={() => undefined}
+    />,
   );
 
   expect(

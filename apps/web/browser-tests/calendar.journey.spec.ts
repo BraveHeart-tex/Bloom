@@ -1,5 +1,34 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { test } from "./journey.ts";
+
+async function holdStorage(page: Page) {
+  const held = await page.evaluateHandle(async () => {
+    const [account] = (await indexedDB.databases()).filter(({ name }) =>
+      name?.startsWith("bloom-account-"),
+    );
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(account?.name ?? "");
+      request.onsuccess = () => {
+        resolve(request.result);
+      };
+      request.onerror = () => {
+        reject(request.error ?? new Error("IndexedDB request failed"));
+      };
+    });
+    const lock = { isHeld: true };
+    const meta = db.transaction("meta", "readwrite").objectStore("meta");
+    const keepOpen = () => {
+      if (lock.isHeld) meta.count().onsuccess = keepOpen;
+      else db.close();
+    };
+    keepOpen();
+    return lock;
+  });
+  return () =>
+    held.evaluate((lock) => {
+      lock.isHeld = false;
+    });
+}
 
 test("a period added from its day in Calendar keeps the keyboard inside and stays after a reload", async ({
   page,
@@ -87,6 +116,40 @@ test("a swipe closes only the sheet on top, records nothing and returns focus", 
   await expect(detail).toBeHidden();
   await expect(opened).toBeFocused();
   expect(await storage()).toEqual(before);
+});
+
+test("a swipe leaves day detail open while a choice is saving and closes it afterwards", async ({
+  page,
+  seed,
+  swipeDown,
+  checkPage,
+}) => {
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed();
+  await page.goto("/calendar");
+  const opened = page.getByRole("button", { name: /^Friday, December 11/ });
+  const detail = page.getByRole("dialog", { name: "Friday, Dec 11" });
+  const flow = detail.getByRole("group", { name: "Flow" });
+  await opened.tap();
+  await expect(flow).toBeVisible();
+  const releaseStorage = await holdStorage(page);
+
+  await flow.getByRole("button", { name: "Light" }).tap();
+  await expect(detail.getByText("Saving…")).toBeVisible();
+  await checkPage();
+  const before = await detail.boundingBox();
+  await swipeDown(detail);
+  await checkPage();
+  expect(await detail.boundingBox()).toEqual(before);
+
+  await releaseStorage();
+  await expect(
+    detail.getByRole("status").getByText("Saved", { exact: true }),
+  ).toBeVisible();
+  await expect(detail).toBeVisible();
+  await swipeDown(detail);
+  await expect(detail).toBeHidden();
+  await expect(opened).toBeFocused();
 });
 
 test("a period corrected and then deleted from its day keeps the keyboard focus and stays after a reload", async ({
