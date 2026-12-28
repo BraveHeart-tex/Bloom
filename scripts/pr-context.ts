@@ -19,7 +19,7 @@ import { type Runner, systemRunner } from "./lib/runner.ts";
 
 export const usage = `Usage: pnpm pr:context <pr number|url|branch>
        pnpm pr:context <pr number|url|branch> --diff [path...]
-       pnpm pr:context <pr number|url|branch> --show <path>[:from-to]
+       pnpm pr:context <pr number|url|branch> --show <path>[:from-to]...
 
 Prints what a pull request review reads first: the PR's title as a Markdown link, its state, head
 commit, the form of a link to a file line at that commit, and check conclusions; each changed
@@ -44,11 +44,13 @@ to \`[... <characters> cut ...]\`; an added or removed word never is. A path tha
 changed file fails. Excluded: pnpm-lock.yaml, dist/, *.snap, scripts/fixtures/ and generated
 apps/api/worker-configuration.d.ts.
 
---show prints a file, or lines from-to of it, with line numbers at the PR's head commit.
+--show prints files, or lines from-to of them, with line numbers at the PR's head commit. With
+several targets, a \`==> <target> <==\` line comes before each one's lines, and \`Not shown:\` lines
+at the top name the targets that cannot be read. It fails when none can.
 
 --diff and --show print less than 12,000 characters, with the command line pnpm prints above them. A
 longer diff stops after a whole file where it can, and the last line is the command for the rest,
-which adds --from <offset>.
+which adds --from <offset>. A page that starts inside a file names it.
 
 All fetch the PR's head and base commits from origin, so \`git grep <pattern> <head>\` works; no
 branch or file in the working tree changes.`;
@@ -283,37 +285,68 @@ export function prDiff(
   }
 }
 
+function targetLines(target: string, head: string, runner: Runner) {
+  const [, path = target, first = "1", last = "Infinity"] =
+    /^(.+?)(?::(\d+)-(\d+))?$/.exec(target) ?? [];
+  const lines = runner
+    .text("git", ["cat-file", "blob", `${head}:${path}`])
+    .replace(/\n$/, "")
+    .split("\n");
+  const start = Number(first);
+  const shown = lines.slice(Math.max(0, start - 1), Number(last));
+  if (start < 1 || !shown.length)
+    throw new Error(
+      `${path} has ${String(lines.length)} lines at ${head}, none of them in ${first}-${last}.`,
+    );
+  return shown
+    .map((line, index) => `${String(start + index)}\t${line}`)
+    .join("\n");
+}
+
+function continuedTarget(text: string, from: number) {
+  if (!from || /^\n?==> /.test(text.slice(from, from + 5))) return "";
+  const target = [...text.slice(0, from).matchAll(/^==> (.+) <==$/gm)].at(
+    -1,
+  )?.[1];
+  return target ? `Continues ${target}.\n\n` : "";
+}
+
 export function prShow(
   selector: string,
-  target: string,
+  targets: readonly string[],
   runner: Runner,
   from = 0,
 ): Outcome {
   try {
-    const [, path = target, first = "1", last = "Infinity"] =
-      /^(.+?)(?::(\d+)-(\d+))?$/.exec(target) ?? [];
     const [, head] = fetchRange(
       viewPr(selector, "", runner) as Commits,
       runner,
     );
-    const lines = runner
-      .text("git", ["cat-file", "blob", `${head}:${path}`])
-      .replace(/\n$/, "")
-      .split("\n");
-    const start = Number(first);
-    const shown = lines.slice(Math.max(0, start - 1), Number(last));
-    if (start < 1 || !shown.length)
-      throw new Error(
-        `${path} has ${String(lines.length)} lines at ${head}, none of them in ${first}-${last}.`,
-      );
+    const shown: string[] = [];
+    const causes: string[] = [];
+    const notShown: string[] = [];
+    for (const target of targets) {
+      try {
+        const lines = targetLines(target, head, runner);
+        shown.push(targets.length > 1 ? `==> ${target} <==\n${lines}` : lines);
+      } catch (error) {
+        const cause = failed(error).stderr ?? "";
+        causes.push(cause);
+        notShown.push(`Not shown: ${target}: ${cause}`);
+      }
+    }
+    if (!shown.length) return failed(new Error(causes.join("\n")));
+    const text = [
+      ...(notShown.length ? [notShown.join("\n")] : []),
+      ...shown,
+    ].join("\n\n");
     return {
       status: 0,
       stdout: outputPage(
-        shown
-          .map((line, index) => `${String(start + index)}\t${line}`)
-          .join("\n"),
+        text,
         from,
-        contextCommand(selector, "--show", target),
+        contextCommand(selector, "--show", ...targets),
+        continuedTarget(text, from),
       ),
     };
   } catch (error) {
@@ -363,7 +396,7 @@ export function runPrContext(args: string[], runner: Runner): Outcome {
     args,
     options: {
       diff: { type: "boolean", default: false },
-      show: { type: "string" },
+      show: { type: "boolean", default: false },
       from: { type: "string" },
     },
     allowPositionals: true,
@@ -372,9 +405,10 @@ export function runPrContext(args: string[], runner: Runner): Outcome {
   const { diff, show } = values;
   const from = Number(values.from ?? 0);
   if (!selector || !Number.isInteger(from) || from < 0) return failed(usage);
-  if (diff && show === undefined) return prDiff(selector, paths, runner, from);
-  if (diff || paths.length) return failed(usage);
-  if (show !== undefined) return prShow(selector, show, runner, from);
+  if (diff && !show) return prDiff(selector, paths, runner, from);
+  if (show && !diff && paths.length)
+    return prShow(selector, paths, runner, from);
+  if (diff || show || paths.length) return failed(usage);
   return values.from === undefined
     ? prContext(selector, runner)
     : failed(usage);
