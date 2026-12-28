@@ -137,7 +137,7 @@ function MonthDays({
   const recorded = recordedDays(days, periods);
   return (
     <ol
-      className="grid grid-cols-7 gap-y-5.25 pb-4.75"
+      className="grid grid-cols-7 gap-y-3.5 pb-2"
       aria-labelledby="calendar-month"
     >
       {days.map((date, index) => {
@@ -153,7 +153,7 @@ function MonthDays({
             <button
               type="button"
               className={cn(
-                "relative flex h-11 w-full items-center justify-center text-lg font-extrabold focus-visible:z-10",
+                "relative flex h-12 w-full flex-col items-center text-lg font-extrabold focus-visible:z-10",
                 (isRecorded || isToday) && "font-black text-primary-foreground",
               )}
               onClick={({ currentTarget }) => {
@@ -164,10 +164,13 @@ function MonthDays({
                 days={recorded}
                 index={index}
                 column={(blanks + index) % 7}
-                className="inset-y-0 bg-primary"
+                className="inset-y-auto top-0 h-8 bg-primary"
               />
-              {isToday && <Disc className="top-1 size-9 bg-foreground" />}
-              <span aria-hidden="true" className="relative">
+              {isToday && <Disc className="top-0 size-8 bg-foreground" />}
+              <span
+                aria-hidden="true"
+                className="relative flex h-8 items-center"
+              >
                 {index + 1}
               </span>
               <span className="sr-only">
@@ -177,7 +180,7 @@ function MonthDays({
               </span>
               <span
                 aria-hidden="true"
-                className="absolute inset-x-0 top-full mt-0.75 flex h-4 items-center justify-center gap-0.75"
+                className="relative mt-0.5 flex h-3.5 items-center justify-center gap-0.75"
               >
                 {hasSpotting && <SpottingIcon />}
                 {hasOther && <LoggedIcon />}

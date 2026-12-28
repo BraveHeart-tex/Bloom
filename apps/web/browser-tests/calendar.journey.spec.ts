@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { test } from "./journey.ts";
 
 async function holdStorage(page: Page) {
@@ -28,6 +28,25 @@ async function holdStorage(page: Page) {
     held.evaluate((lock) => {
       lock.isHeld = false;
     });
+}
+
+async function expectMarkersInside(day: Locator) {
+  const { button, markers } = await day.evaluate((element) => ({
+    button: element.getBoundingClientRect().toJSON() as DOMRect,
+    markers: Array.from(
+      element.querySelectorAll("svg"),
+      (marker) => marker.getBoundingClientRect().toJSON() as DOMRect,
+    ),
+  }));
+  expect(button.width).toBeGreaterThanOrEqual(44);
+  expect(button.height).toBe(48);
+  expect(markers).toHaveLength(2);
+  for (const marker of markers) {
+    expect(marker.top).toBeGreaterThanOrEqual(button.top + 34);
+    expect(marker.bottom).toBeLessThanOrEqual(button.bottom);
+    expect(marker.left).toBeGreaterThanOrEqual(button.left);
+    expect(marker.right).toBeLessThanOrEqual(button.right);
+  }
 }
 
 test("a period added from its day in Calendar keeps the keyboard inside and stays after a reload", async ({
@@ -311,6 +330,11 @@ test("a logged day is still there after day detail closes and after a reload", a
   await checkPage();
   await detail.getByRole("button", { name: "Done" }).tap();
   await expect(detail).toBeHidden();
+  await expect(opened).toHaveAccessibleName(/, spotting, logged$/);
+  for (const width of [402, 360]) {
+    await page.setViewportSize({ width, height: 874 });
+    await expectMarkersInside(opened);
+  }
   await opened.tap();
   await expect(chosen).toHaveText(logged);
 
