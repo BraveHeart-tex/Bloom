@@ -4,9 +4,15 @@ import { test } from "./journey.ts";
 
 const lookOf = (button: Locator) =>
   button.evaluate(async (element) => {
-    await Promise.allSettled(
-      element.getAnimations().map(({ finished }) => finished),
-    );
+    const animations = element.getAnimations();
+    for (const animation of animations) {
+      if (
+        animation instanceof CSSTransition &&
+        ["scale", "background-color"].includes(animation.transitionProperty)
+      )
+        animation.updatePlaybackRate(100);
+    }
+    await Promise.allSettled(animations.map(({ finished }) => finished));
     const { backgroundColor, scale } = getComputedStyle(element);
     return { fill: backgroundColor, scale };
   });
