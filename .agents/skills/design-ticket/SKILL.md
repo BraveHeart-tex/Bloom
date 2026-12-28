@@ -1,12 +1,13 @@
 ---
 name: design-ticket
-description: Run a Bloom design ticket from directions on a Design canvas to product-owner approval, the frame table and build tickets that cite frames by ID. Use for a design ticket, design directions, a design review round, design approval, or rewriting a build ticket to cite approved frames.
+description: Run a Bloom design ticket from directions on a Design canvas to product-owner approval. Use for a design ticket, design directions, a design review round or design approval.
 user-invocable: true
 ---
 
-A design ticket ends with an approved page on its Design canvas, an approval entry, an
-`## Approved design` table, and build tickets that cite its frames by ID; then it closes. You
-act as the designer. The rules (canvas pages, frame names and IDs, approval, citations) are in
+This skill ends when the product owner approves a page on the ticket's Design canvas and the
+approval is saved to `handoff.json`. The approval entry, frame table and build tickets are
+[design-handoff](../design-handoff/SKILL.md)'s, in a fresh session without the design screenshots
+in context. You act as the designer. The rules (canvas pages, frame names and IDs, approval) are in
 [docs/agents/design.md](../../../docs/agents/design.md); read it once. Invoked without a design
 ticket: ask what to design. Work that needs approval and has no design ticket gets one first,
 from [templates/design-ticket.md](templates/design-ticket.md) and `pnpm issue:create --state
@@ -87,63 +88,14 @@ states`, and copy the winner's frames to it under their `<L>-` stems, adding eve
    version and the `sha256` of each `project/<stem>.dc.html`.
    _Done when_ the product owner has approved the page and its token decisions, every value
    `pnpm design:check` reports on the page has one, the frames on it match the step 2 list, and
-   that one reply's version is saved to `/tmp/bloom-issue-<n>/canvas-version` and its hash of
-   every approved frame to `/tmp/bloom-issue-<n>/frame-hashes`.
+   you have that one reply's version and its hash of every approved frame.
 
-**Before Steps 7–12:** Run `/compact`, or continue in a fresh session using the saved
-`/tmp/bloom-issue-<n>/canvas-version`, `/tmp/bloom-issue-<n>/frame-hashes`, and decisions. This
-keeps the docs PR, `pnpm verify`, `pr:wait`, approval entry, and build-ticket edits from carrying
-every design screenshot in context.
-
-7. **Record the decisions.** For each decision that settles a spec choice or refines copy,
-   rewrite its rule in place in the spec or discovery docs
-   ([approval](../../../docs/agents/design.md#approval)). Commit and push as
-   `docs(#<n>): …` and wait for green per implement-issue steps 7-9, then confirm the merge per
-   [after the merge](../../../docs/agents/after-merge.md). Skip when nothing changed.
-   _Done when_ every decision sits at its rule on `main` with a green `verify` run, or there is
-   no decision.
-
-8. **Post the approval entry** from [templates/approval-entry.md](templates/approval-entry.md)
-   with `pnpm evidence:post <n> --from <file>`; add `--gate U1 --item <i>` when it counts
-   toward U1. Save the printed URL to `/tmp/bloom-issue-<n>/approval-url`.
-   _Done when_ the read-back entry names the canvas version, every approved frame with its
-   non-color cue and every token decision.
-
-9. **Add the frame table** to the design ticket's description as `## Approved design`, from
-   [templates/approved-design.md](templates/approved-design.md), per
-   [changing scope](../../../docs/agents/tickets.md#changing-scope): `pnpm ticket:lint`, edit,
-   read back, comment what changed. A criterion the frames do not meet moves to a follow-up
-   ticket first.
-   Write the hashes from `/tmp/bloom-issue-<n>/frame-hashes`, never newly listed ones: the
-   canvas may have been saved since approval.
-   _Done when_ the read-back description lists every approved frame by ID with what it shows
-   and its saved SHA-256.
-
-10. **List data needs.** Match every frame rule to what supplies it
-    ([data needs](../../../docs/agents/design.md#data-needs)): a domain function, local
-    command or query, spec rule, or an owning ticket's criterion. A need nothing supplies
-    becomes a criterion on its owner, a new ticket, or a question for the product owner.
-    _Done when_ the table (need, frames, met by) is posted on the design ticket and every row
-    names what meets it or the product owner's drop.
-
-11. **Write the build tickets.** Give each ticket that builds approved frames a `## Frames`
-    section from [templates/frames.md](templates/frames.md), fill its
-    [state setup columns](../../../docs/agents/design.md#state-setup), and cite frame IDs in its
-    criteria ([citations](../../../docs/agents/design.md#citations)). Carry over the approval
-    entry's token decisions: a criterion adds each new token to `app.css` with its value, and each
-    accepted difference goes under Known differences of its frames. Split by screen when a
-    ticket would pass eight criteria ([shape](../../../docs/agents/tickets.md#shape)). Rewrite
-    an existing ticket per changing scope; create a new one with `pnpm issue:create`, blocked
-    by what it needs.
-    _Done when_ every approved frame has exactly one owning ticket, every body passes
-    `pnpm ticket:lint`, and every rewritten ticket has its scope comment.
-
-12. **Finish.** No commit in step 7:
-    `pnpm issue:finish <n> --existing-evidence "$(cat /tmp/bloom-issue-<n>/approval-url)"`.
-    Otherwise the decisions PR declares the ticket and links the approval entry in its
-    `## Evidence`, and closeout closes it on merge
-    ([closing](../../../docs/agents/tickets.md#closing)).
-    _Done when_ the issue is closed with ticked criteria and its evidence named.
-
-Report: the canvas and approved-page links, the approval entry, the build tickets and their
-frames, what failed, what's next.
+7. **Save the handoff.** Write `/tmp/bloom-issue-<n>/handoff.json` from its
+   [contract](../../../docs/agents/design-handoff.md) and run the check there. Quote the product
+   owner's approval and take the version and hashes from step 6's reply. The next session sees only
+   this file, so write down every decision and requested change that lives only in this conversation.
+   Then end with the exact command for a fresh session, alone in a `text` code block with the real
+   issue number, for the
+   [paste destination](../../../docs/agents/verification.md#paste-destination-for-skills).
+   _Done when_ the check prints `handoff.json is complete`, and your last message links the canvas and
+   the approved page, says what failed or was not verified, and ends with that command.

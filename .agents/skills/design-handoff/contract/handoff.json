@@ -1,0 +1,89 @@
+{
+  "designTicket": "{{the design ticket's number}}",
+  "baseCommit": "{{full SHA of the origin/main head the design was drawn against}}",
+  "u1Item": "{{the U1 gate item number, or none}}",
+  "direction": {
+    "letter": "{{the chosen direction's letter}}",
+    "name": "{{its name}}",
+    "compared": ["{{every direction compared, as: A \"name\"}}"],
+    "reviewRounds": "{{how many rounds the product owner reviewed}}"
+  },
+  "approval": {
+    "statement": "{{the product owner's own words approving the page, its token decisions and its open spec choices}}",
+    "date": "{{YYYY-MM-DD}}",
+    "source": {
+      "kind": "{{canvas or commit}}",
+      "version": "{{the canvas version from the list_files reply at approval, or the full commit SHA}}",
+      "url": "{{link to the canvas, or to the commit}}",
+      "approvedPage": "{{link to the approved page}}"
+    }
+  },
+  "checks": {
+    "render": "{{what the last pnpm design:check run on the approved page covered, and its exit code}}",
+    "screenshots": "{{which screenshots were opened, and what they showed}}",
+    "contrast": [
+      "none",
+      "{{one new color pair: colors, where used, ratio, required ratio}}"
+    ],
+    "notVerified": [
+      "none",
+      "{{one limit, such as rendering in the app, a device or assistive technology}}"
+    ]
+  },
+  "frames": [
+    {
+      "id": "{{<n>·<stem>, one entry for every approved frame}}",
+      "sha256": "{{the file's hash from the same list_files reply, or not applicable when the source is a commit}}",
+      "shows": "{{screen and state, with key copy in quotes and **actions**}}",
+      "nonColorCue": "{{what tells the state without color}}",
+      "supersedes": "{{the ID of the approved frame it replaces, or none}}",
+      "setup": {
+        "account": "{{the Account column: none, open or revoked}}",
+        "session": "{{the Session column}}",
+        "connection": "{{the Connection column}}",
+        "url": "{{the URL column}}",
+        "data": "{{the Data column, or none}}",
+        "action": "{{the Action column, or none}}"
+      },
+      "knownDifferences": [
+        "none",
+        "{{one accepted difference between the frame and the app}}"
+      ]
+    }
+  ],
+  "sharedInEveryFrame": "{{what each frame repeats, such as the tab bar or header, or none}}",
+  "tokenDecisions": [
+    "none",
+    {
+      "value": "{{a value pnpm design:check reported or that was moved}}",
+      "decision": "{{moved to an existing token, new token with its name and value, or accepted difference with its reason}}",
+      "frames": ["{{the ID of each frame that uses it}}"]
+    }
+  ],
+  "decisions": [
+    "none",
+    {
+      "decision": "{{the spec choice settled or the copy refined, and why}}",
+      "copy": "{{the exact approved copy, or not applicable}}",
+      "rule": "{{file and heading of the rule it rewrites, or none when no rule changes}}"
+    }
+  ],
+  "dataNeeds": [
+    "none",
+    {
+      "need": "{{one thing the app must know or do for a frame to be true}}",
+      "frames": ["{{the ID of each frame that shows it}}"]
+    }
+  ],
+  "buildTickets": [
+    "none",
+    {
+      "ticket": "{{number of an existing ticket that may build approved frames}}",
+      "frames": ["none", "{{the ID of each frame it is expected to own}}"]
+    }
+  ],
+  "openQuestions": [
+    "none",
+    "{{one question left for a build ticket, with its owner}}"
+  ]
+}
