@@ -1,7 +1,7 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { localClock } from "@bloom/domain/test-support/calendar-dates";
 import { act, cleanup, screen, within } from "@testing-library/react";
-import { expect, onTestFinished, test } from "vitest";
+import { expect, onTestFinished, test, vi } from "vitest";
 import { apiClient } from "../api/client";
 import { openLocalStore } from "../local";
 import type { LocalStoreOptions } from "../local";
@@ -46,7 +46,7 @@ async function grantedStorage() {
   return storage;
 }
 
-function renderApp(
+function renderLaunch(
   path: string,
   storeOptions: LocalStoreOptions,
   historyState: unknown = null,
@@ -86,11 +86,7 @@ function renderApp(
     isOnline: () => device.online,
     signInFailure: takeSignInFailure(),
   });
-  const opened = access.open();
-  onTestFinished(async () => {
-    await opened;
-    access.close();
-  });
+  onTestFinished(access.close);
   return {
     ...renderComponent(<App access={access} />),
     access,
@@ -100,6 +96,15 @@ function renderApp(
     leaving: leaving.promise,
     serverSignOut: serverSignOut.promise,
   };
+}
+
+function renderApp(...launch: Parameters<typeof renderLaunch>) {
+  const rendered = renderLaunch(...launch);
+  const opened = rendered.access.open();
+  onTestFinished(async () => {
+    await opened;
+  });
+  return rendered;
 }
 
 async function renderOpened(path: string, historyState?: unknown) {
@@ -247,6 +252,102 @@ test.each(routes)(
     const databases = await storage.indexedDB.databases();
     expect(databases.map(({ name }) => name)).toEqual(["bloom-control"]);
     await expectAccessible();
+  },
+);
+
+function renderOpening(path: string, storage = freshStorage()) {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  return renderLaunch(path, { storage });
+}
+
+const pass = (milliseconds: number) => {
+  act(() => {
+    vi.advanceTimersByTime(milliseconds);
+  });
+};
+
+const visibleWords = () =>
+  screen.queryByText("Opening Bloom", { ignore: ".sr-only" });
+
+test.each(routes)(
+  "a launch on %s shows its words after 1 second and has one status throughout",
+  async (path) => {
+    const { expectAccessible } = renderOpening(path);
+    const status = screen.getByRole("status");
+    const observer = new MutationObserver(vi.fn());
+    onTestFinished(() => {
+      observer.disconnect();
+    });
+    observer.observe(status, {
+      attributes: true,
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    expect(status.textContent).toBe("Opening Bloom");
+
+    pass(999);
+    expect(visibleWords()).toBeNull();
+
+    pass(1);
+    expect(visibleWords()?.closest("[aria-hidden=true]")).not.toBeNull();
+    expect(screen.getAllByRole("status")).toEqual([status]);
+    expect(observer.takeRecords()).toEqual([]);
+    vi.useRealTimers();
+    await expectAccessible();
+  },
+);
+
+test.each(routes)("only a launch on Today opens on blush: %s", (path) => {
+  renderOpening(path);
+
+  const isToday = path === webRoutes.today;
+  expect(document.querySelector(".bg-blush") !== null).toBe(isToday);
+});
+
+test.each([
+  {
+    outcome: "Sign in",
+    title: "Welcome to Bloom",
+    storage: () => Promise.resolve(freshStorage()),
+  },
+  {
+    outcome: "access removed",
+    title: "Your access has ended",
+    storage: async () => {
+      const storage = await grantedStorage();
+      const { access, device } = renderApp(webRoutes.today, { storage });
+      await heading(emptyToday);
+      device.status = "revoked";
+      await access.refresh();
+      cleanup();
+      return storage;
+    },
+  },
+  {
+    outcome: "an open failure",
+    title: "Reload Bloom",
+    storage: async () => {
+      const storage = await grantedStorage();
+      await upgradeControlDatabaseForTest(storage, {});
+      return storage;
+    },
+  },
+])(
+  "$outcome replaces the opening screen within the first second",
+  async ({ title, storage }) => {
+    const { access } = renderOpening(webRoutes.today, await storage());
+    expect(screen.getByRole("status")).toBeDefined();
+
+    await act(access.open);
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: title }),
+    ).toBeDefined();
+    expect(screen.queryByText("Opening Bloom")).toBeNull();
   },
 );
 

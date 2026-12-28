@@ -14,7 +14,7 @@ import {
 } from "./ticket.ts";
 
 type Step =
-  | { readonly kind: "go offline" | "go online" }
+  | { readonly kind: "go offline" | "go online" | "wait 1 second" }
   | { readonly kind: "tap"; readonly name: string };
 
 type LoggedAnswer = "Calm" | "Spotting noticed" | "every field";
@@ -37,6 +37,7 @@ interface Data {
   readonly failsSave: boolean;
   readonly failsSaveAfter?: string;
   readonly stallsSave?: boolean;
+  readonly stallsOpening?: boolean;
   readonly failsDelete?: boolean;
 }
 
@@ -88,7 +89,8 @@ const splitSteps = (action: string) =>
     : action.split(/;(?=(?:[^"]*"[^"]*")*[^"]*$)/).map((step) => step.trim());
 
 function parseStep(text: string): Step | undefined {
-  if (text === "go offline" || text === "go online") return { kind: text };
+  if (text === "go offline" || text === "go online" || text === "wait 1 second")
+    return { kind: text };
   const name = /^tap "([^"]+)"$/.exec(text)?.[1];
   return name === undefined ? undefined : { kind: "tap", name };
 }
@@ -146,6 +148,10 @@ function parseData(text: string): Data | undefined {
     }
     if (part === "the save does not finish") {
       data.stallsSave = true;
+      continue;
+    }
+    if (part === "the account does not finish opening") {
+      data.stallsOpening = true;
       continue;
     }
     const [, saved] = failsAfter.exec(part) ?? [];
@@ -208,7 +214,7 @@ function rowProblems(row: Row): string[] {
     .filter((step) => !parseStep(step))
     .map(
       (step) =>
-        `The frame ${id} has the Action step "${step}", which this command cannot run; it runs go offline, go online and tap "<accessible name>".`,
+        `The frame ${id} has the Action step "${step}", which this command cannot run; it runs go offline, go online, wait 1 second and tap "<accessible name>".`,
     );
   const data = valueOf(row, "Data");
   if (!parseData(data))
