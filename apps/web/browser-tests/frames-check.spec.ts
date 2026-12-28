@@ -1,7 +1,13 @@
 import { mkdirSync, readFileSync } from "node:fs";
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import {
+  type Browser,
+  type BrowserContext,
+  expect,
+  type Page,
+  test,
+} from "@playwright/test";
 import type { Frame } from "../../../scripts/lib/frames.ts";
-import { checkFrames, showApp } from "./frames-check.ts";
+import { capture, checkFrames, showApp } from "./frames-check.ts";
 
 const signIn: Frame = {
   id: "1·A-Sign-in",
@@ -19,6 +25,67 @@ const app = (browser: Browser) => ({
   browser,
   baseURL: test.info().project.use.baseURL ?? "",
 });
+
+const prepared = (
+  browser: Browser,
+  prepare: (context: BrowserContext) => unknown,
+) =>
+  app({
+    newContext: async (options) => {
+      const context = await browser.newContext(options);
+      await prepare(context);
+      return context;
+    },
+  } as Browser);
+
+const holdingBack = (
+  browser: Browser,
+  url: string,
+  until: (page: Page) => Promise<void>,
+) =>
+  prepared(browser, (context) =>
+    context.on("page", (page) => {
+      void page.route(url, async (route) => {
+        await until(page);
+        await route.fallback();
+      });
+    }),
+  );
+
+const deliverTabMessagesLate = () => {
+  window.BroadcastChannel = class extends BroadcastChannel {
+    constructor(name: string) {
+      super(name);
+      const late = new WeakSet<Event>();
+      this.addEventListener("message", (event) => {
+        if (late.has(event)) return;
+        event.stopImmediatePropagation();
+        const again = new MessageEvent("message", {
+          data: event.data as unknown,
+        });
+        late.add(again);
+        let frames = 15;
+        const wait = () => {
+          frames -= 1;
+          if (frames) requestAnimationFrame(wait);
+          else this.dispatchEvent(again);
+        };
+        wait();
+      });
+    }
+  };
+};
+
+const showing = (title: string) => (page: Page) =>
+  page.getByRole("heading", { level: 1, name: title }).waitFor();
+
+const longAfterShowing = (title: string) => async (page: Page) => {
+  await showing(title)(page);
+  await page.evaluate(async () => {
+    for (let frame = 0; frame < 15; frame += 1)
+      await new Promise(requestAnimationFrame);
+  });
+};
 
 const heading = (page: Page) =>
   page.getByRole("heading", { level: 1 }).textContent();
@@ -349,4 +416,103 @@ test("a frame whose control is missing fails, and the others keep their sheets",
   expect(status).toBe(1);
   expect(stdout).toBe(`1·A-Sign-in: ${folder}/A-Sign-in.png`);
   expect(stderr).toContain("1·A-Missing: ");
+});
+
+test("a session answer that arrives after the account opened is shown", async ({
+  browser,
+}) => {
+  const offers = await showApp(
+    holdingBack(browser, "**/api/session/status", longAfterShowing("Settings")),
+    { ...signIn, account: "open", session: "signed-out", url: "/settings" },
+    (page) => page.getByRole("button", { name: /^Sign in again/ }).count(),
+  );
+
+  expect(offers).toBe(1);
+});
+
+test("a period recorded in another tab shows behind the open sheet", async ({
+  browser,
+}) => {
+  const shown = await showApp(
+    prepared(browser, (context) =>
+      context.addInitScript(deliverTabMessagesLate),
+    ),
+    {
+      ...signIn,
+      account: "open",
+      data: {
+        periods: [],
+        today: "2026-12-22",
+        failsSave: false,
+        recordedElsewhere: "2026-12-19",
+      },
+      steps: [{ kind: "tap", name: "Record period" }],
+    },
+    async (page) => [
+      await page.getByRole("dialog").count(),
+      await page.locator("h1").textContent(),
+    ],
+  );
+
+  expect(shown).toEqual([1, "Your period started December 19"]);
+});
+
+test("a font that arrives after the app rendered is loaded", async ({
+  browser,
+}) => {
+  const loaded = await showApp(
+    holdingBack(browser, "**/*.woff2", showing("Welcome to Bloom")),
+    signIn,
+    (page) =>
+      page.evaluate(() =>
+        [...document.fonts].some(
+          ({ family, status }) => family === "Nunito" && status === "loaded",
+        ),
+      ),
+  );
+
+  expect(loaded).toBe(true);
+});
+
+test("a sheet just opened is captured as it looks once its animations finish", async ({
+  browser,
+}) => {
+  const [captured, finished] = await showApp(
+    app(browser),
+    {
+      ...signIn,
+      account: "open",
+      data: { periods: [], today: "2026-12-22", failsSave: false },
+      steps: [{ kind: "tap", name: "Record period" }],
+    },
+    async (page) => {
+      await expect(page.getByRole("dialog")).toBeVisible();
+      const first = await capture(page);
+      await page.evaluate(() =>
+        Promise.all(document.getAnimations().map(({ finished }) => finished)),
+      );
+      return [first, await capture(page)];
+    },
+  );
+
+  expect(captured.equals(finished)).toBe(true);
+});
+
+test("an app that never becomes ready fails its frame by name", async ({
+  browser,
+}) => {
+  const never = () => new Promise<void>(() => undefined);
+  const outcome = await checkFrames(
+    [{ ...signIn, account: "open" }],
+    {
+      ...holdingBack(browser, "**/api/session/status", never),
+      readyWithin: 500,
+    },
+    test.info().outputDir,
+  );
+
+  expect(outcome).toMatchObject({ status: 1, stdout: "" });
+  expect(outcome.stderr).toMatch(
+    /^1·A-Sign-in: .*not ready within 500 ms.*\/api\/session\/status/,
+  );
 });

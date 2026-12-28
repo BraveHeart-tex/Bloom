@@ -15,6 +15,7 @@ import { failed, type Outcome, runCli } from "../../../scripts/lib/cli.ts";
 import { type Frame, readFrames } from "../../../scripts/lib/frames.ts";
 import { systemRunner } from "../../../scripts/lib/runner.ts";
 import { withTurn } from "../../../scripts/test-queue.ts";
+import { changeElsewhere, recordAppActivity, settle } from "./app-readiness.ts";
 import { inBatches, renderFrame, viewport } from "./design-check.ts";
 import { openHarness } from "./harness-page.ts";
 import playwrightConfig from "./playwright.config.ts";
@@ -34,7 +35,7 @@ no insets and only the height between Safari's status bar and toolbar.`;
 
 const insets = { top: "62px", bottom: "34px" };
 const safari = { statusBar: 54, toolbar: 96 };
-const mostNavigations = 5;
+const readyLimit = 5_000;
 const tapTimeout = 1_500;
 const googlePage = "<title>Google</title><h1>Choose an account</h1>";
 const controlRoles = [
@@ -53,6 +54,7 @@ const controlRoles = [
 interface App {
   browser: Browser;
   baseURL: string;
+  readyWithin?: number;
 }
 
 async function seedAccount(
@@ -152,43 +154,6 @@ async function connect(
   };
 }
 
-const waitUntilQuiet = (page: Page) =>
-  page.evaluate(async () => {
-    const quietFor = 500;
-    const longest = 5_000;
-    await new Promise<void>((done) => {
-      const observer = new MutationObserver(() => {
-        clearTimeout(quiet);
-        quiet = setTimeout(finish, quietFor);
-      });
-      const finish = () => {
-        observer.disconnect();
-        done();
-      };
-      let quiet = setTimeout(finish, quietFor);
-      setTimeout(finish, longest);
-      observer.observe(document, {
-        attributes: true,
-        characterData: true,
-        childList: true,
-        subtree: true,
-      });
-    });
-    await document.fonts.ready;
-  });
-
-async function settle(page: Page) {
-  for (let navigations = 0; ; navigations += 1)
-    try {
-      await waitUntilQuiet(page);
-      return;
-    } catch (error) {
-      const navigated = String(error).includes("context was destroyed");
-      if (!navigated || navigations === mostNavigations) throw error;
-      await page.waitForLoadState("networkidle");
-    }
-}
-
 const refuseRecords = (methods: readonly string[]) => {
   for (const method of methods) {
     const native = Object.getOwnPropertyDescriptor(
@@ -222,61 +187,49 @@ const stallSaves = () => {
   };
 };
 
-async function recordElsewhere(context: BrowserContext, start: string) {
-  const harness = await openHarness(context);
+async function recordPeriod(harness: Page, start: string) {
   const kind = await harness.evaluate(async (start) => {
     const account = await window.localHarness.openAccount();
     const recorded = await account.recordPeriodStart({ start });
     account.close();
     return recorded.kind;
   }, start);
-  await harness.close();
   if (kind !== "committed")
     throw new Error(`the period from ${start} in another tab: ${kind}`);
 }
 
-async function changeAndRestoreDayElsewhere(
-  context: BrowserContext,
-  date: string,
-) {
-  const harness = await openHarness(context);
-  try {
-    await harness.evaluate(async (value) => {
-      const date = window.localHarness.parseCalendarDate(value);
-      if (!date) throw new Error(`invalid day ${value}`);
-      const account = await window.localHarness.openAccount();
-      try {
-        const read = await account.readObservation(date);
-        if (read.kind !== "read" || !read.value)
-          throw new Error(`no change was saved on ${date}`);
-        const { energy, revision } = read.value;
-        const added = await account.setObservationField({
-          date,
-          field: "energy",
-          value: energy === "low" ? "high" : "low",
-          expectedRevision: revision,
-        });
-        if (added.kind !== "committed")
-          throw new Error(
-            `the change on ${date} in another tab: ${added.kind}`,
-          );
-        const edit = {
-          date,
-          field: "energy",
-          expectedRevision: added.dataRevision,
-        } as const;
-        const restored = energy
-          ? await account.setObservationField({ ...edit, value: energy })
-          : await account.clearObservationField(edit);
-        if (restored.kind !== "committed")
-          throw new Error(`restoring ${date} in another tab: ${restored.kind}`);
-      } finally {
-        account.close();
-      }
-    }, date);
-  } finally {
-    await harness.close();
-  }
+async function changeAndRestoreDay(harness: Page, date: string) {
+  await harness.evaluate(async (value) => {
+    const date = window.localHarness.parseCalendarDate(value);
+    if (!date) throw new Error(`invalid day ${value}`);
+    const account = await window.localHarness.openAccount();
+    try {
+      const read = await account.readObservation(date);
+      if (read.kind !== "read" || !read.value)
+        throw new Error(`no change was saved on ${date}`);
+      const { energy, revision } = read.value;
+      const added = await account.setObservationField({
+        date,
+        field: "energy",
+        value: energy === "low" ? "high" : "low",
+        expectedRevision: revision,
+      });
+      if (added.kind !== "committed")
+        throw new Error(`the change on ${date} in another tab: ${added.kind}`);
+      const edit = {
+        date,
+        field: "energy",
+        expectedRevision: added.dataRevision,
+      } as const;
+      const restored = energy
+        ? await account.setObservationField({ ...edit, value: energy })
+        : await account.clearObservationField(edit);
+      if (restored.kind !== "committed")
+        throw new Error(`restoring ${date} in another tab: ${restored.kind}`);
+    } finally {
+      account.close();
+    }
+  }, date);
 }
 
 function control(page: Page, name: string) {
@@ -285,8 +238,12 @@ function control(page: Page, name: string) {
     .reduce((all, one) => all.or(one));
 }
 
+export function capture(page: Page) {
+  return page.screenshot({ animations: "disabled" });
+}
+
 export async function showApp<T>(
-  { browser, baseURL }: App,
+  { browser, baseURL, readyWithin = readyLimit }: App,
   frame: Omit<Frame, "id" | "html">,
   use: (page: Page) => Promise<T>,
 ): Promise<T> {
@@ -305,6 +262,7 @@ export async function showApp<T>(
     const { today, failsSave, failsSaveAfter, stallsSave } = frame.data;
     const { failsDelete, recordedElsewhere } = frame.data;
     if (today) await context.clock.setFixedTime(`${today}T12:00:00`);
+    await recordAppActivity(context);
     const accountId = await seedAccount(context, frame);
     const setOnline = await connect(context, frame.session, accountId);
     if (failsSave) await context.addInitScript(refuseRecords, ["add", "put"]);
@@ -320,29 +278,33 @@ export async function showApp<T>(
       }, insets);
     await setOnline(frame.connection === "online");
     const page = await context.newPage();
-    await page.goto(frame.url, { waitUntil: "networkidle" });
-    await settle(page);
+    await page.goto(frame.url, { waitUntil: "commit" });
+    await settle(page, readyWithin);
     let waiting = recordedElsewhere;
     let change = frame.data.dayChangedElsewhere;
     for (const step of frame.steps) {
       if (step.kind === "tap") {
         await control(page, step.name).tap({ timeout: tapTimeout });
       } else await setOnline(step.kind === "go online");
-      await settle(page);
+      await settle(page, readyWithin);
       if (step.kind === "tap" && step.name === failsSaveAfter)
         await page.evaluate(refuseRecords, ["add", "put"]);
       if (change && step.kind === "tap" && step.name === change.after) {
         await expect(
           page.getByRole("button", { name: "Undo", exact: true }),
         ).toBeVisible();
-        await changeAndRestoreDayElsewhere(context, change.date);
+        const { date } = change;
+        await changeElsewhere(page, readyWithin, (harness) =>
+          changeAndRestoreDay(harness, date),
+        );
         change = undefined;
-        await settle(page);
       }
       if (waiting && (await page.getByRole("dialog").isVisible())) {
-        await recordElsewhere(context, waiting);
+        const start = waiting;
+        await changeElsewhere(page, readyWithin, (harness) =>
+          recordPeriod(harness, start),
+        );
         waiting = undefined;
-        await settle(page);
       }
     }
     if (change)
@@ -413,9 +375,7 @@ export async function checkFrames(
         page.screenshot(),
       );
       if (drawn.problems.length) throw new Error(drawn.problems.join("; "));
-      const built = await showApp(app, frame, (page) =>
-        page.screenshot({ animations: "disabled" }),
-      );
+      const built = await showApp(app, frame, capture);
       const sheet = join(folder, `${stem}.png`);
       await saveSheet(
         app.browser,
