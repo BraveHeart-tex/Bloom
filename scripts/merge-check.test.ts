@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import {
   judgeMergeCheck,
@@ -221,10 +221,57 @@ describe("the verify workflow", () => {
     "zizmor fails on the template injection fixture",
     "Lint workflows with zizmor",
   ];
-  const webkit = [
-    "pnpm install --frozen-lockfile",
-    "Install WebKit's system packages",
-  ];
+  const webkit = ["pnpm install --frozen-lockfile"];
+
+  const median = readFileSync(
+    new URL("../.github/workflows/browser-median.yml", import.meta.url),
+    "utf8",
+  );
+  const browserJobs = ["verify", "browser_1", "browser_2"];
+  const blocks = browserJobs.map(
+    (job) => workflow.split(`\n  ${job}:\n`)[1]?.split(/\n {2}\w+:\n/)[0] ?? "",
+  );
+  const image = (text: string) => /image: (.+)/.exec(text)?.[1];
+
+  test("runs every WebKit job in the same digest-pinned container as the median job", () => {
+    expect(image(median)).toMatch(
+      /^mcr\.microsoft\.com\/playwright:v[\d.]+-noble@sha256:[a-f0-9]{64}$/,
+    );
+    for (const block of [...blocks, median]) {
+      expect(image(block)).toBe(image(median));
+      expect(block).toContain("options: --user 1001");
+    }
+    expect(workflow).toContain("shell: bash");
+    expect(median).toContain("shell: bash");
+    expect(
+      workflow.split("\n  non_browser:\n")[1]?.split(/\n {2}\w+:\n/)[0],
+    ).not.toContain("container:");
+  });
+
+  test("keeps every container tag on the workspace's pinned Playwright version", () => {
+    const workspace = readFileSync(
+      new URL("../pnpm-workspace.yaml", import.meta.url),
+      "utf8",
+    );
+    const version = /"@playwright\/test": ([\d.]+)/.exec(workspace)?.[1];
+    expect(version).toBeDefined();
+    for (const block of [...blocks, median])
+      expect(image(block)?.split(":v")[1]?.split("-noble@")[0]).toBe(version);
+  });
+
+  test("no workflow installs system packages with apt", () => {
+    for (const file of readdirSync(
+      new URL("../.github/workflows", import.meta.url),
+    )) {
+      const text = readFileSync(
+        new URL(`../.github/workflows/${file}`, import.meta.url),
+        "utf8",
+      );
+      expect(text, file).not.toMatch(
+        /\bapt(?:-get)?\s|playwright install-deps(?! --dry-run)/,
+      );
+    }
+  });
 
   test("publishes the names Merge check and main's readers require", () => {
     expect(Object.values(jobs).map(({ name }) => name)).toEqual([
@@ -284,6 +331,7 @@ describe("the verify workflow", () => {
         ...lint,
         ...webkit,
         "pnpm verify",
+        "Repeat the frame readiness regression 20 times",
         "Record the deploy artifact's hash",
         "actions/upload-artifact",
       ],
