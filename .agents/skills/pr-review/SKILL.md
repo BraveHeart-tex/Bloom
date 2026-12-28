@@ -6,7 +6,8 @@ disable-model-invocation: true
 
 Review the PR the user passed (a URL or `#n`). None given: list the open PRs whose head commit has
 no `Reviewed` status with the command below. Review the PR when there is only one; otherwise print
-the list and ask which.
+the list and ask which. When this session already reviewed the PR, open
+[second-review.md](second-review.md) first.
 
 ```bash
 scripts/gh.sh pr list --state open --limit 100 --json number,title,url,isDraft,headRefName,headRefOid,statusCheckRollup --jq '.[] | select(.headRefName | startswith("mergify/") | not) | select(any(.statusCheckRollup[]; .context == "Reviewed" and .state == "SUCCESS") | not) | "- [#\(.number) \(.title)](\(.url)) at \(.headRefOid[0:7])\(if .isDraft then ", draft" else "" end)"'
@@ -28,15 +29,29 @@ scripts/gh.sh pr list --state open --limit 100 --json number,title,url,isDraft,h
    files where only the amount of whitespace changed. In Markdown files, `[... <n> cut ...]` stands
    for unchanged text; `--show` prints the whole line. When its last line is a
    `Rest of the output:` command, run that too. Continue until every file not marked `excluded` is
-   read to its end. Read the enclosing function of any hunk whose correctness depends on it, and any
-   unchanged file, at the PR's head commit, never in the checkout, which may be behind:
-   `pnpm -s pr:context <n> --show <path>[:from-to]` to read the lines you need,
-   `git grep <pattern> <head>` to search. Keep separate `--diff` calls for large areas, but batch
-   small `--show` line-range reads into one shell command when they fit within output limits. If the
-   PR head moves while reviewing, refresh the summary and recheck the affected areas at the new head
-   before reporting a verdict on it.
-4. **Report.** Print the [report](#report) in chat, then act on the [reply](#replies). The review
-   itself writes nothing to GitHub.
+   read to its end. Keep separate `--diff` calls for large areas. Read the enclosing function of any
+   hunk whose correctness depends on it, and any unchanged file the review needs, by the
+   [reading rules](#reading-around-the-diff). If the PR head moves while reviewing, refresh the
+   summary and recheck the affected areas at the new head before reporting a verdict on it.
+4. **Report.** Check the head and CI [once more](#judging-ci), print the [report](#report) in chat,
+   then act on the [reply](#replies). The review itself writes nothing to GitHub.
+
+## Reading Around the Diff
+
+These rules limit how much of a file you read, never which files. They cover code and docs, including
+the docs this skill links, but not the files in this skill's own folder: open those directly and whole.
+
+- **Search first** at the PR's head commit: `git grep -n <pattern> <head> -- <path>` finds a function
+  or a caller, and `git grep -n '^#' <head> -- <doc>` lists a doc's headings.
+- **Then read only the matching function or doc section** with
+  `pnpm -s pr:context <n> --show <path>:<from>-<to> <path>:<from>-<to>`, several targets per call.
+  Read a whole file only when it is under about 150 lines or all of it matters.
+- **`--show` is the only way to read a file.** Do not use `git show <sha>:<path>`, and do not read the
+  checkout, which may be behind the PR.
+- **LSP** reads a checkout, so use it only in a review worktree that already exists at the PR's head
+  for a mutation or frame check, with dependencies installed and no hunk reverted. Pass absolute
+  paths in that worktree. Never create a worktree for LSP. Its first answers can leave out callers
+  while it loads, so compare them with `git grep` before you conclude there are no others.
 
 ## Hard Exclusions (Skip to Save Tokens)
 
@@ -78,16 +93,9 @@ scripts/gh.sh pr list --state open --limit 100 --json number,title,url,isDraft,h
    unit test mirroring the new code is not proof of a storage, rendering or device claim.
    Check a claim about an outside tool or service on the page the evidence cites, and open
    another page only when that one does not settle it.
-   When the linked issue's `## Frames` table has the state setup columns (Account, Session, …), save
-   its frames' `.dc.html` files from the canvas to a folder outside the repository. In a detached
-   worktree at the PR's head commit, added and removed as for a
-   [mutation](#judging-that-a-test-goes-red), run `pnpm --dir <worktree> frames:check <n> <folder>`
-   with the issue's number and an absolute folder, and open every sheet it prints
-   ([frame check](../../../docs/agents/design.md#frame-check)). A difference that is not under Known
-   differences is a finding. A sheet you could not make or open goes under `Not checked:`.
-   If both `mutation` and `frames:check` are needed, reuse the same disposable detached worktree
-   for both before tearing it down; do not create, install and remove it twice. Record the reviewed
-   `HEAD` SHA and frame input paths.
+   When the linked issue's `## Frames` table has the state setup columns (Account, Session, …), follow
+   [frame-check.md](frame-check.md). Open it before you create a mutation worktree, because both
+   checks share one.
    Added tests are in the right [tier](../../../docs/agents/testing.md#tiers) and listed under
    `Added tests:`; a raised timeout or budget is a loosened test.
 
@@ -118,14 +126,23 @@ Name the method for each criterion in the report:
 ## Judging CI
 
 This applies to a pending or red `verify` run, whatever the hard exclusions skip. Judge each
-failure under `## Failed verify run` on its own:
+failure under `## Failed verify run` on its own.
 
-| CI                                     | Review                                                                                                      |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Pending                                | Read the checks again before printing the verdict. Still pending: `CI: pending`, named under `Not checked:` |
-| Red, failure also on `main`            | `WARN`, proposed as `file issue`                                                                            |
-| Red, failure caused by the PR          | `BLOCKER`                                                                                                   |
-| Red, neither, such as a runner failure | Named under `Not checked:`                                                                                  |
+Before the verdict, read the head and the checks once more:
+
+```bash
+scripts/gh.sh pr view <n> --json headRefOid,statusCheckRollup --jq '.headRefOid, (.statusCheckRollup[] | "\(.name // .context): \(if (.conclusion // "") != "" then .conclusion else (.state // .status) end)")'
+```
+
+Never wait for CI or poll it. When a check turned red since the summary, read the summary again for
+its failures.
+
+| CI                                     | Review                                                |
+| -------------------------------------- | ----------------------------------------------------- |
+| Still pending at that read             | Report `CI: pending` and name it under `Not checked:` |
+| Red, failure also on `main`            | `WARN`, proposed as `file issue`                      |
+| Red, failure caused by the PR          | `BLOCKER`                                             |
+| Red, neither, such as a runner failure | Named under `Not checked:`                            |
 
 - `also failing on main` for a whole check, such as `eslint`, is the same failure only when both
   logs show the same error. A different error in the PR's log is judged on its own.
@@ -135,19 +152,6 @@ failure under `## Failed verify run` on its own:
 - For `Cause unknown` or `unknown on main`, judge by the log lines and the diff. Never call it
   the same cause as `main`.
 
-## Second Review
-
-A review of a PR this session already reviewed:
-
-- **Numbers are permanent.** Each earlier finding keeps its number and is marked `fixed in <commit>`
-  or `open`. New findings take the next unused numbers.
-- **Read what changed** since the last reviewed commit: `git diff --stat <last> <head>`, then
-  `git diff <last> <head> -- <path>` per file. Read the whole PR again when
-  `git merge-base --is-ancestor <last> <head>` fails, as after a rebase.
-- **Reuse frame evidence:** skip `frames:check` when no file affecting the issue's frames changed
-  since `<last>`. When it does rerun, open only newly changed sheets; never reopen identical
-  screenshot sheets already inspected in this session.
-
 ## Report
 
 Print Markdown that renders in chat, in the shape of the [example](#example-report). A code block
@@ -156,9 +160,15 @@ holds only a command to copy. Print every part, with `none` for an empty one.
 - **Heading:** `APPROVE`, `REQUEST_CHANGES` or `SPLIT_PR`, then the summary's linked PR title. Below
   it the short head commit, `CI: green`, `CI: pending` or `CI: red`, and the finding counts.
 - **Findings:** at most 5, no style nits, severity `BLOCKER` or `WARN` only. Any `BLOCKER` means
-  `REQUEST_CHANGES` or `SPLIT_PR`; `APPROVE` allows only `WARN`s. Each has a bold number, its
-  severity, a link to the file and line at the reviewed commit, at most two sentences of impact and
-  one for the fix.
+  `REQUEST_CHANGES` or `SPLIT_PR`; `APPROVE` allows only `WARN`s. Each is a list item whose first
+  line has its number, severity and label in bold, then a link to the file and line at the reviewed
+  commit. `Problem`, `Impact` and `Fix` follow, each on its own line of one short sentence; `Impact`
+  may take two. End every line but the last with `\`, or the chat joins them.
+  - **Label:** the most serious one that applies of `User`, `Data`, `Privacy/Security`,
+    `Performance`, `Tests`, `Docs/Process` and `Maintenance`. It says what is affected; the severity
+    says how serious the finding is.
+  - **Impact:** who is affected, when, and what happens to them. When users are not affected, say so,
+    then say who or what is.
 - **Proof:** check every acceptance criterion of the linked issue. Print one line with the number
   met and the methods used, then one line for each criterion that is unproven, weak or proven by
   `mutation`. A documentation criterion counts as `reading`.
@@ -182,7 +192,7 @@ instead, because GitHub links `#` and a number to an issue.
   ([issue tracker](../../../docs/agents/issue-tracker.md)), under its proposed title.
 - **`approve`:** run `pnpm pr:approve <n> --head <full reviewed commit>` and report what it printed.
   With a `BLOCKER` still open, name it and ask once first. When the command refuses a moved head,
-  report that and offer a [second review](#second-review). Run `--no-review` only when the
+  report that and offer a [second review](second-review.md). Run `--no-review` only when the
   maintainer asks to skip the review and gives the reason.
 - **`fix all and approve`:** do both, approving the pushed fix commit without asking again. When a
   finding could not be fixed, report it and stop before the approval.
@@ -201,9 +211,10 @@ Everything below is one report as it is printed.
 
 **Findings**
 
-- **#1** WARN [reminders.ts:42](https://github.com/BraveHeart-tex/Bloom/blob/e7c91970c2f1a4b8d3e6f5a7b9c8d1e2f3a4b5c6/apps/web/src/local/reminders.ts#L42):
-  A paused reminder still counts toward the daily limit, so the third active one is refused. Fix:
-  filter paused reminders before the count.
+- **#1 WARN · User** [reminders.ts:42](https://github.com/BraveHeart-tex/Bloom/blob/e7c91970c2f1a4b8d3e6f5a7b9c8d1e2f3a4b5c6/apps/web/src/local/reminders.ts#L42)\
+  **Problem:** A paused reminder still counts toward the daily limit.\
+  **Impact:** Users with two active reminders and a paused one cannot turn on a third.\
+  **Fix:** Filter out paused reminders before the count.
 
 **Proof:** 5 of 6 criteria met, 4 by reading and 1 by mutation.
 
