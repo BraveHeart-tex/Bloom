@@ -35,6 +35,7 @@ import { usage as verifyMode } from "./verify-mode.ts";
 import { usage as verifySeeds } from "./verify-seeds.ts";
 import { usage as verifyTree } from "./verify-tree.ts";
 import { usage as verify } from "./verify.ts";
+import { usage as webkitSetupBenchmark } from "./webkit-setup-benchmark.ts";
 import { usage as worktree } from "./worktree.ts";
 
 const recipes = {
@@ -71,6 +72,7 @@ const recipes = {
   "pnpm verify:seeds": verifySeeds,
   "node scripts/verify-tree.ts": verifyTree,
   "pnpm verify": verify,
+  "pnpm webkit-setup:benchmark": webkitSetupBenchmark,
   "pnpm worktree": worktree,
 };
 
