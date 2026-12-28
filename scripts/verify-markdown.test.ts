@@ -8,7 +8,8 @@ test("runs the steps of the Markdown checks job", () => {
     "utf8",
   );
   const job = /^ {2}markdown:\n(?: {4}.*\n|\n)+/m.exec(workflow)?.[0] ?? "";
-  const runs = [...job.matchAll(/^ +(?:- )?run: (.+)$/gm)].map(
+  const ownSteps = job.replace(/^ {6}- &\w+\n(?: {8}.*\n)+/gm, "");
+  const runs = [...ownSteps.matchAll(/^ +(?:- )?run: (.+)$/gm)].map(
     ([, command]) => command,
   );
 

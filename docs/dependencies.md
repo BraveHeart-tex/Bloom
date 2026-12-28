@@ -4,12 +4,12 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 
 ## Toolchain
 
-| Tool    | Version | Pinned in                                   | Enforcement                                                                             |
-| ------- | ------- | ------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Node.js | 26.15.1 | `.node-version`, `engines.node`             | `engineStrict` fails `pnpm install`, the first `pnpm verify` step, on any other version |
-| pnpm    | 12.30.1 | `packageManager`, `engines.pnpm`            | `pmOnFail: error` fails any other pnpm before it runs; `engineStrict` backs it up       |
-| Actions | SHA     | [.github/workflows/](../.github/workflows/) | Each action is pinned to a full commit SHA with its release tag noted                   |
-| zizmor  | 1.33.1  | `ZIZMOR_*` in `verify.yml`                  | The job that lints workflows fails when the downloaded binary's SHA-256 differs         |
+| Tool    | Version | Pinned in                                                       | Enforcement                                                                                                                                         |
+| ------- | ------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node.js | 26.15.1 | `.node-version`, `engines.node`                                 | `engineStrict` fails `pnpm install`, the first `pnpm verify` step, on any other version                                                             |
+| pnpm    | 12.30.1 | `packageManager`, `engines.pnpm`, `PNPM_SHA256` in `verify.yml` | `pmOnFail: error` fails any other pnpm before it runs; `engineStrict` backs it up; `verify.yml` fails when the downloaded tarball's SHA-256 differs |
+| Actions | SHA     | [.github/workflows/](../.github/workflows/)                     | Each action is pinned to a full commit SHA with its release tag noted                                                                               |
+| zizmor  | 1.33.1  | `ZIZMOR_*` in `verify.yml`                                      | The job that lints workflows fails when the downloaded binary's SHA-256 differs                                                                     |
 
 ## Packages
 

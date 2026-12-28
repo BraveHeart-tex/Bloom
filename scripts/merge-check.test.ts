@@ -215,7 +215,7 @@ describe("the verify workflow", () => {
         },
       ]),
   );
-  const setup = ["actions/checkout", "actions/setup-node", "pnpm/action-setup"];
+  const setup = ["actions/checkout", "actions/setup-node", "Install pnpm"];
   const lint = [
     "Install zizmor",
     "zizmor fails on the template injection fixture",

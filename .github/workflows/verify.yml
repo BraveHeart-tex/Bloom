@@ -41,7 +41,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - &setup_node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           package-manager-cache: false
@@ -70,14 +71,26 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - *setup_node
+      # Every job shares this one step (scripts/verify.test.ts). It downloads the exact pnpm that
+      # package.json's packageManager pins, because pnpm/action-setup first installs the version it
+      # bundles and then switches. The SHA-256 is of that version's npm tarball: change both together.
+      - &setup_pnpm
+        name: Install pnpm
+        env:
+          PNPM_SHA256: a380c12cb70d0f40b1e632ca1d19d9c1be6b95bfa885df284e11b3e04c9eeeef
+        run: |
+          version=$(node -p 'require("./package.json").packageManager.split(/[@+]/)[1]')
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/pnpm.tgz" "https://registry.npmjs.org/@pnpm/exe.linux-x64/-/exe.linux-x64-$version.tgz"
+          echo "$PNPM_SHA256  $RUNNER_TEMP/pnpm.tgz" | sha256sum --check --strict
+          mkdir "$RUNNER_TEMP/pnpm"
+          tar -xzf "$RUNNER_TEMP/pnpm.tgz" -C "$RUNNER_TEMP/pnpm" --strip-components=1 package/pnpm
+          "$RUNNER_TEMP/pnpm/pnpm" --version
+          echo "$RUNNER_TEMP/pnpm" >> "$GITHUB_PATH"
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
       - run: pnpm links:check
@@ -91,17 +104,9 @@ jobs:
     outputs:
       artifact-hash: ${{ steps.artifact.outputs.hash }}
     steps:
-      - &checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - &setup_node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
-      - &setup_pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - *checkout
+      - *setup_node
+      - *setup_pnpm
       # Workflow linting with zizmor (docs/dependencies.md): steps, not a job, so
       # scripts/merge-check.ts needs no job name for it. The release binary is pinned by version and
       # SHA-256 and runs offline.
