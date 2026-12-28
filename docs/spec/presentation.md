@@ -4,6 +4,8 @@
 
 Navigation: bottom navigation Today, Calendar, Insights; Settings via a separate button on Today only, with a link back to Today and no bottom navigation on Settings; nested logging views. No sensitive data in route parameters, query strings, notification URLs or document titles; selected calendar date is local UI state.
 
+Opening Bloom **(product-owner decision, #396, 2026-12-28)**: while the account on this device is being opened, the opening screen says nothing about which account, history or outcome follows. A launch on Today opens on the blush area that Today and the access screens share. A launch on any other path opens on the plain ground. The words "Opening Bloom" become visible after 1 second. When the account is open and its history is still being read, Today, Calendar and Insights show what is already known (the date, titles, weekday letters, Calendar's key and the tab bar) and placeholders for the rest. Settings and the tabs work meanwhile. Placeholders have the same shape for everyone, cannot be pressed or focused, and are hidden from assistive technology, which hears one "Opening Bloom" status for the whole launch. Content, sign-in, access removed and open failures replace them at once.
+
 Today states (each must be demonstrable in U1 review):
 1. No history: empty state with Record period action. This is the onboarding: there is no separate question screen or skip action **(product-owner decision, 2026-12-25)**.
 2. Period recorded, end unknown: start date and Add last day action; no ongoing-bleeding assertion and no "day N of your period" wording. A quieter action records a new period and leaves this one's end unknown **(product-owner decision, 2026-12-25)**.
