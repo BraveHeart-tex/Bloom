@@ -1,0 +1,22 @@
+@import "../src/app/app.css";
+@source "../src";
+@source "./**/*.{ts,tsx}";
+
+:root[data-safe-area] {
+  --inset-top: 0px;
+  --inset-right: 0px;
+  --inset-bottom: 0px;
+  --inset-left: 0px;
+}
+
+:root[data-safe-area="installed"] {
+  --inset-top: 62px;
+  --inset-bottom: 34px;
+
+  @media (orientation: landscape) {
+    --inset-top: 0px;
+    --inset-right: 62px;
+    --inset-bottom: 21px;
+    --inset-left: 62px;
+  }
+}

@@ -13,14 +13,15 @@
       "project": ["src/**/*.ts!", "!src/**/test-support/**!"]
     },
     "apps/web": {
-      "entry": ["src/local/index.ts!", "browser-tests/harness/main.ts"],
+      "entry": ["src/local/index.ts!", "{lab,browser-tests/*}/main.{ts,tsx}"],
       "project": [
         "src/**/*.{ts,tsx,css}!",
-        "browser-tests/**/*.ts",
+        "browser-tests/**/*.{ts,tsx}",
+        "lab/**/*.{ts,tsx,css}",
         "!src/**/test-support/**!"
       ],
       "vite": {
-        "config": ["vite.config.ts", "browser-tests/vite.config.ts"]
+        "config": ["{.,lab,browser-tests,browser-tests/lab}/vite.config.ts"]
       }
     }
   }

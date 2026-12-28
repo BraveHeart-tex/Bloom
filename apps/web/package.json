@@ -7,6 +7,8 @@
   },
   "scripts": {
     "build": "vite build",
+    "lab": "vite lab",
+    "lab:phone": "vite build lab && vite preview lab --host",
     "test:browser": "playwright install webkit && playwright test --config browser-tests"
   },
   "dependencies": {

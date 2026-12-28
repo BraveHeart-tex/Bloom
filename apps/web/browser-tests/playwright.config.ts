@@ -20,7 +20,7 @@ export default defineConfig({
   projects: [{ name: "webkit" }],
   webServer: {
     command:
-      "vite build .. && vite build && pnpm --filter @bloom/api exec wrangler dev --port 0 --inspector-port 0",
+      "vite build .. && vite build && vite build lab && pnpm --filter @bloom/api exec wrangler dev --port 0 --inspector-port 0",
     env: {
       NO_COLOR: "1",
       NODE_NO_WARNINGS: "1",

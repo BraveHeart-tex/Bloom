@@ -54,6 +54,48 @@ product owner. Canvas content uses synthetic data only
   product owner sees a round or the approved page. Frames and screenshots stay outside the
   repository.
 
+## Lab
+
+This section applies only to tickets that name the design lab, starting with
+[#398](https://github.com/BraveHeart-tex/Bloom/issues/398), until
+[#432](https://github.com/BraveHeart-tex/Bloom/issues/432). Every other design ticket uses the
+[canvas](#canvas). For a lab ticket, this section replaces the canvas, its file names and its file
+hashes; the rules for material, copy, contrast, approval and citations still apply.
+
+`apps/web/lab/` is a development-only Vite page. `pnpm lab` starts it on this machine only, and lint
+refuses an import of it in `apps/web/src/`.
+
+- **Frame.** One small TSX module per state, `apps/web/lab/<n>/<L>-<Screen>-<state>.tsx`, built from
+  the production components and `app.css` tokens. `ShellFrame` puts a screen in the production shell. A
+  draft may use plain markup for what no component covers yet. Never copy a token or a font, and never
+  add a prop to a production component for the lab.
+- **ID.** `<n>·<L>-<Screen>-<state>`, written out as a literal key in `apps/web/lab/registry.ts`,
+  under its direction. Each direction has a letter, a name, a pitch and its trade-offs. `S` is the
+  letter of a direction that holds the shared states.
+- **Fixture.** Synthetic data only, built with `accountWith` in `apps/web/lab/fixtures.ts` or typed
+  against the interface the screen takes. The date is part of the fixture. A frame reads no clock,
+  storage or network. Every save in a frame fails, because nothing is stored.
+- **Overview.** `/?ticket=<n>` shows the ticket's directions side by side, each frame in its own
+  402x874 viewport.
+- **Presets.** `/?frame=<ID>` shows one frame filling the screen, with the device's own safe areas.
+  `&size=` takes `402x874`, `360x800` or `800x360`. `&safe-area=` takes `installed`, `none` or
+  `safari`, which has no insets and, with a size, loses the height of Safari's bars. A size or a safe
+  area is never a second frame file. The landscape insets and Safari's height in landscape are
+  approximations: check them on a device.
+- **Phone.** `pnpm lab:phone` builds the lab and serves only that build on the local network. Open
+  the printed network address on a phone on the same network, and stop the command after the review.
+  Run it again to show a change. `pnpm lab` refuses `--host`, because the development server would
+  offer the whole workspace.
+- **Approval commit.** Commit the approved frames and push the commit before recording the approval.
+  The approval names its full SHA, not file hashes. After the squash merge, fetch it with
+  `git fetch origin <full SHA>`.
+- **Handoff file.** `apps/web/lab/<n>/handoff.json` ([fields and check](design-handoff.md)), added in a
+  later commit than the approval commit it names.
+- **Before the merge.** Delete the rejected directions and their registry entries. They stay in the
+  branch's history.
+- **After the build.** The build ticket switches each screen's main frame to the production screen with
+  synthetic data and deletes the other frames.
+
 ## Frame IDs
 
 A frame ID is `<n>·<stem>`: the design ticket's number, a middle dot, and the artboard's file

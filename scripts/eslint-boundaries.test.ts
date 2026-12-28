@@ -188,6 +188,27 @@ describe("ADR 0011: Dexie and local/ internals are used only inside apps/web/src
   ]);
 });
 
+const lab = "apps/web/lab/shell-frame.tsx";
+
+describe("apps/web/src/ never imports the design lab, which follows the web boundaries", () => {
+  expectBlocked("no-restricted-imports", [
+    ...cases(
+      [appShell, shellTest, "apps/web/src/local/runner.ts", reminders],
+      [
+        'import { showLab } from "../../lab/lab.tsx";',
+        'import { tickets } from "../lab/registry";',
+      ],
+    ),
+    [lab, 'import Dexie from "dexie";'],
+    [lab, 'import { run } from "../src/local/runner";'],
+    [lab, 'import { expect } from "vitest";'],
+  ]);
+  expectAllowed([
+    [lab, 'import type { AccountSession } from "../src/local";'],
+    [lab, 'import { Today } from "../src/app/today.tsx";'],
+  ]);
+});
+
 describe("shipped web code imports no test packages or test-support modules", () => {
   const testCode = [
     'import { render } from "@testing-library/react";',
@@ -489,7 +510,7 @@ describe("browser storage and network are used only in the apps/web folder that 
       paths: ["apps/web/src/pwa/service-worker.ts"],
       allowed: [...cacheStorage, ...fetching],
     },
-    { paths: [feature, appShell, backup, reminders], allowed: [] },
+    { paths: [feature, appShell, backup, reminders, lab], allowed: [] },
   ];
   const usesProperty = (source: string) =>
     /\.(?:cookie|sendBeacon)\b/.test(source);
