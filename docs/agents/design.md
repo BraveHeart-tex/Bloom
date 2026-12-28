@@ -25,7 +25,7 @@ that only reuses approved frames needs none.
   created with `pnpm issue:create --state ready-for-human`, blocking each build ticket it feeds.
 - It owns the design, its approval and the frame citations in its build tickets. The build
   tickets own building the frames.
-- [#15](https://github.com/BraveHeart-tex/Bloom/issues/15) (U1 visual concepts) is the worked
+- [#398](https://github.com/BraveHeart-tex/Bloom/issues/398) (Calendar log markers) is the worked
   example.
 
 ## Lab
