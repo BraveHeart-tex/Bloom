@@ -26,6 +26,9 @@ concurrency:
 # `markdown` only for a pull request whose whole diff is allowlisted Markdown; every other run,
 # each push to main included, selects `full`. scripts/merge-check.ts reads the selected mode
 # from the `Verify mode:` job's name and requires that mode's jobs by name; change both together.
+# In full mode a pull request runs the `non_browser` and `browser` jobs. Every other run, each push
+# to main included, runs the one `verify` job, which `pnpm issue:finish` and `pnpm pr:context` read
+# by name (scripts/lib/project.ts).
 jobs:
   select:
     name: Select verify mode
@@ -82,24 +85,28 @@ jobs:
   verify:
     name: Full verify
     needs: select
-    if: needs.select.outputs.mode == 'full'
+    if: needs.select.outputs.mode == 'full' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
       artifact-hash: ${{ steps.artifact.outputs.hash }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - &setup_node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           package-manager-cache: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - &setup_pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       # Workflow linting with zizmor (docs/dependencies.md): steps, not a job, so
-      # scripts/merge-check.ts sees no new job names. The release binary is pinned by version and
+      # scripts/merge-check.ts needs no job name for it. The release binary is pinned by version and
       # SHA-256 and runs offline.
-      - name: Install zizmor
+      - &install_zizmor
+        name: Install zizmor
         env:
           ZIZMOR_VERSION: v1.33.1
           ZIZMOR_SHA256: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
@@ -107,7 +114,8 @@ jobs:
           curl -fsSL --proto '=https' -o "$RUNNER_TEMP/zizmor.tar.gz" "https://github.com/zizmorcore/zizmor/releases/download/$ZIZMOR_VERSION/zizmor-x86_64-unknown-linux-gnu.tar.gz"
           echo "$ZIZMOR_SHA256  $RUNNER_TEMP/zizmor.tar.gz" | sha256sum --check --strict
           tar -xzf "$RUNNER_TEMP/zizmor.tar.gz" -C "$RUNNER_TEMP" zizmor
-      - name: zizmor fails on the template injection fixture
+      - &zizmor_fixture
+        name: zizmor fails on the template injection fixture
         run: |
           set +e
           "$RUNNER_TEMP/zizmor" --offline scripts/fixtures/zizmor-template-injection.yml > "$RUNNER_TEMP/zizmor-fixture.log" 2>&1
@@ -122,20 +130,25 @@ jobs:
             echo "::error::zizmor failed without reporting template-injection"
             exit 1
           }
-      - name: Lint workflows with zizmor
+      - &zizmor_lint
+        name: Lint workflows with zizmor
         run: '"$RUNNER_TEMP/zizmor" --offline .github/workflows'
-      # `pnpm verify` ends with the WebKit tests; WebKit needs system packages the runner lacks.
+      # A step of its own, so `pnpm pr:context` can name a failed install: Playwright, which lists
+      # the packages below, comes from it.
+      - &install
+        run: pnpm install --frozen-lockfile
+      # The browser tests run in WebKit, which needs system packages the runner lacks.
       # The Azure mirror sometimes serves them at a crawl that apt's own timeout never catches, so
       # each attempt has a limit on total time and the second one leaves that mirror out. apt keeps
       # what the first attempt downloaded. The install has no limit of its own: stopping dpkg
       # halfway would leave the runner broken.
-      - name: Install WebKit's system packages
+      - &install_webkit_packages
+        name: Install WebKit's system packages
         timeout-minutes: 6
         env:
           FIRST_ATTEMPT_SECONDS: 90
           SECOND_ATTEMPT_SECONDS: 180
         run: |
-          pnpm install --frozen-lockfile
           playwright=apps/web/node_modules/.bin/playwright
           packages=()
 
@@ -192,3 +205,34 @@ jobs:
             apps/artifact.sha256
           if-no-files-found: error
           retention-days: 90
+
+  # A pull request's full mode: the two jobs start together, and `pnpm verify --job` splits the
+  # steps of `pnpm verify` between them (scripts/verify.ts).
+  non_browser:
+    name: Full verify (non-browser)
+    needs: select
+    if: needs.select.outputs.mode == 'full' && github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *setup_node
+      - *setup_pnpm
+      - *install_zizmor
+      - *zizmor_fixture
+      - *zizmor_lint
+      - run: pnpm verify --job non-browser
+
+  browser:
+    name: Full verify (browser)
+    needs: select
+    if: needs.select.outputs.mode == 'full' && github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *setup_node
+      - *setup_pnpm
+      - *install
+      - *install_webkit_packages
+      - run: pnpm verify --job browser

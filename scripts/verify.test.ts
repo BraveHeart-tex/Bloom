@@ -1,7 +1,13 @@
 import { expect, test } from "vitest";
-import { withTurn } from "./test-queue.ts";
+import { type Session, withTurn } from "./test-queue.ts";
 import { fakeQueue, gate } from "./test-support/fake-queue.ts";
-import { fullSteps, runFullSteps, runSteps } from "./verify.ts";
+import {
+  fullSteps,
+  jobSteps,
+  runQueuedSteps,
+  runSteps,
+  verify,
+} from "./verify.ts";
 
 const order = [
   "pnpm install --frozen-lockfile",
@@ -64,7 +70,9 @@ test("takes one turn for the Vitest and browser steps, which do not wait for it"
     return 0;
   };
 
-  expect(await runFullSteps(unchanged, run, session(1).session)).toBe(0);
+  expect(
+    await runQueuedSteps(fullSteps, unchanged, run, session(1).session),
+  ).toBe(0);
   await Promise.all(others);
 
   expect(started).toEqual([...order, "another session"]);
@@ -78,7 +86,10 @@ test("a step that fails before the tests never joins the queue", async (t) => {
   };
 
   expect(
-    await runFullSteps(unchanged, run, { ...session(1).session, place }),
+    await runQueuedSteps(fullSteps, unchanged, run, {
+      ...session(1).session,
+      place,
+    }),
   ).toBe(1);
 
   expect(started).toEqual(order.slice(0, 6));
@@ -94,7 +105,7 @@ test("stops before Vitest when files changed while it waited for its turn", asyn
     throw new Error("Files changed");
   };
 
-  const verify = runFullSteps(changed, run, {
+  const verify = runQueuedSteps(fullSteps, changed, run, {
     ...waiting,
     progress: holder.open,
   });
@@ -103,3 +114,67 @@ test("stops before Vitest when files changed while it waited for its turn", asyn
   await running;
   expect(started).toEqual(order.slice(0, 11));
 });
+
+test("CI's two jobs run every step between them and repeat only the install", () => {
+  const install = "pnpm install --frozen-lockfile";
+  const { "non-browser": nonBrowser, browser } = jobSteps;
+
+  expect(browser).toEqual([install, "pnpm test:browser"]);
+  expect(nonBrowser[0]).toBe(install);
+  expect([...nonBrowser, ...browser.slice(1)].sort()).toEqual(
+    [...fullSteps].sort(),
+  );
+});
+
+const ciSession: Session = {
+  env: { CI: "true" },
+  pid: 1,
+  place: () => {
+    throw new Error("CI joined the queue");
+  },
+  processStart: () => undefined,
+  clock: { now: () => 0, sleep: () => Promise.resolve() },
+  progress: () => undefined,
+};
+
+test.each([
+  { args: [], steps: order, recorded: 1 },
+  { args: ["--job", "non-browser"], steps: order.slice(0, -1), recorded: 0 },
+  {
+    args: ["--job", "browser"],
+    steps: ["pnpm install --frozen-lockfile", "pnpm test:browser"],
+    recorded: 0,
+  },
+])(
+  "pnpm verify $args runs its steps and records $recorded full passes",
+  async ({ args, steps, recorded }) => {
+    const { started, run } = recorder();
+    let records = 0;
+
+    const outcome = await verify(args, {
+      run,
+      record: async (_cwd, _mode, check) => {
+        records += 1;
+        return { status: await check(unchanged) };
+      },
+      session: ciSession,
+    });
+
+    expect(outcome).toEqual({ status: 0 });
+    expect(started).toEqual(steps);
+    expect(records).toBe(recorded);
+  },
+);
+
+test.each([[["--job", "lint"]], [["--job", "toString"]], [["browser"]]])(
+  "refuses %j without running a step",
+  async (args) => {
+    const { started, run } = recorder();
+
+    const { status, stderr } = await verify(args, { run });
+
+    expect(status).toBe(1);
+    expect(stderr).toContain("Usage: pnpm verify");
+    expect(started).toEqual([]);
+  },
+);

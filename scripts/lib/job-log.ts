@@ -2,8 +2,10 @@ import { stripVTControlCharacters } from "node:util";
 import type { Runner } from "./runner.ts";
 
 const LOG_LINES = 30;
-const VERIFY = "node scripts/verify.ts";
+const VERIFY = /^node scripts\/verify\.ts(?: --job \S+)?$/;
 const SILENT_FIRST_STEP = "pnpm install --frozen-lockfile";
+const INSTALL_STEP = `##[group]Run ${SILENT_FIRST_STEP}`;
+const STEP_FAILED = "##[error]Process completed with exit code";
 
 export function failedJobLog(runner: Runner, repo: string, job: number) {
   try {
@@ -65,9 +67,14 @@ export const commandsRun = (log: readonly string[]) =>
     .map((line) => stripVTControlCharacters(line))
     .filter((line) => line.startsWith("$ "))
     .map((line) => line.slice(2))
-    .map((command) => (command === VERIFY ? SILENT_FIRST_STEP : command));
+    .map((command) => (VERIFY.test(command) ? SILENT_FIRST_STEP : command));
 
 function failedCommand(lines: readonly string[]) {
+  if (
+    lines.some((line) => line.endsWith(INSTALL_STEP)) &&
+    lines.some((line) => line.startsWith(STEP_FAILED))
+  )
+    return SILENT_FIRST_STEP;
   const end = lines.findIndex((line) => line.startsWith("[ELIFECYCLE]"));
   return commandsRun(lines.slice(0, Math.max(end, 0))).at(-1);
 }

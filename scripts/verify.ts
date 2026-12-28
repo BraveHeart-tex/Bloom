@@ -1,21 +1,26 @@
-import { failed, runCli } from "./lib/cli.ts";
+import { parseArgs } from "node:util";
+import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { runCommand, type Session, withTurn } from "./test-queue.ts";
 import { recordVerify } from "./verify-tree.ts";
 
-export const usage = `Usage: pnpm verify
+export const usage = `Usage: pnpm verify [--job non-browser|browser]
 
 The single full verification entry point, which CI runs too. Runs these steps in order, stops at
-the first one that fails and exits with its code. Takes no arguments. When every step passes and
-no file changed meanwhile, it records the tree, so the pre-push hook accepts a commit of it.
+the first one that fails and exits with its code. When every step passes and no file changed
+meanwhile, it records the tree, so the pre-push hook accepts a commit of it.
+--job runs one pull request job's share of the steps and never records the tree: browser runs the
+install and pnpm test:browser, non-browser every other step.
 pnpm test and pnpm test:browser share one turn in the local test queue (scripts/test-queue.ts), and
 verify stops when files changed while it waited for that turn.
 
 `;
 
-const queuedSteps: readonly string[] = ["pnpm test", "pnpm test:browser"];
+const install = "pnpm install --frozen-lockfile";
+const browserTests = "pnpm test:browser";
+const queuedSteps: readonly string[] = ["pnpm test", browserTests];
 
 export const fullSteps: readonly string[] = [
-  "pnpm install --frozen-lockfile",
+  install,
   "pnpm format:check",
   "pnpm links:check",
   "pnpm typecheck",
@@ -28,6 +33,14 @@ export const fullSteps: readonly string[] = [
   "pnpm outbound:check",
   ...queuedSteps,
 ];
+
+export const jobSteps = {
+  "non-browser": fullSteps.filter((step) => step !== browserTests),
+  browser: [install, browserTests],
+} as const satisfies Record<string, readonly string[]>;
+
+const isJob = (name: string): name is keyof typeof jobSteps =>
+  Object.hasOwn(jobSteps, name);
 
 type RunStep = (
   step: string,
@@ -51,30 +64,58 @@ export async function runSteps(
   return 0;
 }
 
-export async function runFullSteps(
+export async function runQueuedSteps(
+  steps: readonly string[],
   assertUnchanged: () => void,
   run = runStep,
   session?: Session,
 ) {
   const status = await runSteps(
-    fullSteps.filter((step) => !queuedSteps.includes(step)),
+    steps.filter((step) => !queuedSteps.includes(step)),
     run,
   );
   if (status !== 0) return status;
   return withTurn(({ waited, env }) => {
     if (waited) assertUnchanged();
-    return runSteps(queuedSteps, run, env);
+    return runSteps(
+      steps.filter((step) => queuedSteps.includes(step)),
+      run,
+      env,
+    );
   }, session);
 }
 
 export const stepsUsage = (text: string, steps: readonly string[]) =>
   text + steps.map((step) => `  ${step}`).join("\n");
 
-if (import.meta.main) {
-  const help = stepsUsage(usage, fullSteps);
-  await runCli(help, (args) =>
-    args.length
-      ? failed(new Error(help))
-      : recordVerify(process.cwd(), "full", runFullSteps),
-  );
+const help = stepsUsage(usage, fullSteps);
+
+export async function verify(
+  args: string[],
+  deps: {
+    run?: RunStep;
+    record?: typeof recordVerify;
+    session?: Session;
+  } = {},
+): Promise<Outcome> {
+  const { run, record = recordVerify, session } = deps;
+  let job: string | undefined;
+  try {
+    ({ job } = parseArgs({
+      args,
+      options: { job: { type: "string" } },
+    }).values);
+  } catch {
+    return failed(new Error(help));
+  }
+  if (job === undefined)
+    return record(process.cwd(), "full", (assertUnchanged) =>
+      runQueuedSteps(fullSteps, assertUnchanged, run, session),
+    );
+  if (!isJob(job)) return failed(new Error(help));
+  return {
+    status: await runQueuedSteps(jobSteps[job], () => undefined, run, session),
+  };
 }
+
+if (import.meta.main) await runCli(help, (args) => verify(args));

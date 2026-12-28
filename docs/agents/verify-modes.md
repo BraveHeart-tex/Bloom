@@ -11,9 +11,12 @@ job publishes it:
   `docs/dependencies.md` is excluded because `scripts/dependency-policy.test.ts` reads it. `.prettierignore` skips most of
   `docs/`, so the format check covers only the Markdown it does not ignore; `pnpm links:check`
   covers the Markdown under `docs/` and `.agents/` and at the root.
-- **Full mode** runs `pnpm verify` unchanged, in the `Full verify` job, for everything else: a
-  rename, copy, delete, type or mode change, any other path, an empty or unreadable diff, a git
-  failure, and every run that is not a `pull_request`. Every push to `main` therefore verifies in
+- **Full mode** runs every step of `pnpm verify` for everything else: a rename, copy, delete, type
+  or mode change, any other path, an empty or unreadable diff, a git failure, and every run that is
+  not a `pull_request`. A pull request, the merge queue's drafts included, splits the steps between
+  two jobs that run at the same time: `Full verify (browser)` runs the install and
+  `pnpm test:browser`, and `Full verify (non-browser)` runs every other step. `Merge check` requires
+  both. Every other run has one `Full verify` job that runs `pnpm verify` whole. Every push to `main` therefore verifies in
   full, once, through the `deploy` workflow's call of `verify.yml`
   ([deployment](../deployment.md#pipeline)).
 
