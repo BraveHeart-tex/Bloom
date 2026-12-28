@@ -257,6 +257,11 @@ test.each([
     "tokenDecisions[0].decision",
   ],
   ["an undecided value", withDecision("TBD"), "tokenDecisions[0].decision"],
+  [
+    "an undecided value with a note",
+    withDecision("TBD - ask the product owner"),
+    "tokenDecisions[0].decision",
+  ],
   ["another ticket's file", { ...complete(), designTicket: "8" }, "#8"],
 ])("refuses a file with %s (runs jq)", async (_, handoff, problem) => {
   const outcome = await designHandoff(["7"], labWith(handoff));
