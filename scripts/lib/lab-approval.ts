@@ -96,6 +96,8 @@ function pairFrames(
     registeredFrames(readFileSync(join(folder, registryFile), "utf8"), ticket);
   const [before, now] = [inLab(tree), inLab(root)];
   const frames = [...new Set([...approved, ...now])];
+  if (!frames.length)
+    throw new Error(`There is no lab frame of ticket ${ticket} to compare.`);
   const missing = frames.flatMap((frame) => [
     ...(before.includes(frame)
       ? []

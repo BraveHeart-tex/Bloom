@@ -105,6 +105,15 @@ test("a frame missing from either side fails and is named (spawns git)", async (
   );
 });
 
+test("a ticket with no lab frame left is refused (spawns git)", async () => {
+  register();
+  approve(approvalCommit);
+
+  await expect(compare(nothing)).rejects.toThrow(
+    "There is no lab frame of ticket 7 to compare",
+  );
+});
+
 test("an approval commit that cannot be found is refused by name (spawns git)", async () => {
   const unknown = "b".repeat(40);
   approve(unknown, today);
