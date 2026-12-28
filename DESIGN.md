@@ -13,12 +13,13 @@ Each fact has one owner. This file holds the rules and names tokens; it holds no
 | The approved direction and why                              | [U1 record](docs/discovery/period-tracker.md#u1-visual-direction-and-remaining-spec-choices) |
 | How a new look is drawn and approved                        | [Design](docs/agents/design.md)                                                              |
 
-The parentheses after a rule name its source. `85·`, `253·`, `325·` and `343·` are
+The parentheses after a rule name its source. `85·`, `253·`, `325·`, `343·` and `396·` are
 [frame IDs](docs/agents/design.md#frame-ids) from the approved design tables of
 [#85](https://github.com/BraveHeart-tex/Bloom/issues/85),
 [#253](https://github.com/BraveHeart-tex/Bloom/issues/253),
-[#325](https://github.com/BraveHeart-tex/Bloom/issues/325) and
-[#343](https://github.com/BraveHeart-tex/Bloom/issues/343); "spec" is Presentation contracts; "U1"
+[#325](https://github.com/BraveHeart-tex/Bloom/issues/325),
+[#343](https://github.com/BraveHeart-tex/Bloom/issues/343) and
+[#396](https://github.com/BraveHeart-tex/Bloom/issues/396); "spec" is Presentation contracts; "U1"
 is the U1 record; "#278" is the product owner's review of this file. When a frame and this file
 seem to disagree, or neither covers your case, ask the product owner. A look no frame shows needs
 a [design ticket](docs/agents/design.md#design-tickets).
@@ -138,6 +139,8 @@ Motion is soft, bouncy and quick: it answers the finger and is over before the n
 - A pressed fill needs room around its label. Line up a `link` Button with the text beside it
   through a negative margin, never by removing its padding.
   ([#360](https://github.com/BraveHeart-tex/Bloom/issues/360))
+- **Placeholders** breathe between full and 55% opacity, 1.6 s each way on `ease-in-out`. With reduced
+  motion they stay still. Content replaces them without a fade. (396·B-Today-pending)
 
 ## Components
 
@@ -292,6 +295,13 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
   then at most one `text-lg` supporting line. **Continue with Google** sits below the blush area
   and is the only action. (253·C-Sign-in-1-default, 253·C-Sign-in-2-refused,
   253·C-Access-removed)
+- **Opening:** a launch on Today opens on the blush area with a `card/75` disc where the companion
+  goes, and a launch on any other path on the plain ground. After 1 second "Opening Bloom" appears as
+  a `text-5xl` line. (396·B-Opening-1-start, 396·B-Opening-2-waiting, 396·B-Opening-3-link)
+- **Placeholders:** while history is read, known text is real and the rest are shapes where the
+  content will be: `muted` on `card` and the ground, `card/75` on `blush`. Cards, the blush area and
+  the tab bar keep their place. (396·B-Today-pending, 396·B-Calendar-pending,
+  396·B-Insights-pending)
 - **Focal point:** each screen has one, and it comes first: Today's headline, the month, the
   average cycle. Everything below it is quieter. (85·A-Today-3-window, 85·A-Calendar,
   85·A-Insights, [Q52](docs/discovery/period-tracker.md#q52-approved-visual-principles-not-a-finalized-design-system))
