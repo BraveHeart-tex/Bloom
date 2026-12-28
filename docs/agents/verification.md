@@ -2,7 +2,7 @@
 
 `pnpm verify` is the single verification entry point; the README lists its steps. CI runs the
 same steps in the `verify` workflow on every push to `main`, in one job, and on every pull request
-outside [Markdown mode](verify-modes.md), split between a non-browser job and two browser jobs
+outside [Markdown mode](verify-modes.md), split between a non-browser job and three browser jobs
 (`pnpm verify --job <name>`, which records no pass for the `pre-push` hook).
 Work lands only through a pull request that the Mergify merge queue squash-merges
 ([ADR 0010](../adr/0010-pr-only-integration-through-a-merge-queue.md)): the `main` ruleset
