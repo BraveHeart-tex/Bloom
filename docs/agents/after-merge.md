@@ -23,7 +23,8 @@ the declared issue's criteria, posts its evidence comment and closes it
 ([closing](tickets.md#closing)). Check its run with
 `scripts/gh.sh run list --workflow closeout.yml --limit 5 --json url,conclusion,displayTitle`.
 A failed run: fix the cause, then replay it with
-`scripts/gh.sh workflow run closeout.yml -f pr=<pr>`.
+`scripts/gh.sh workflow run closeout.yml -f pr=<pr>` or from the Actions tab (`closeout`, Run
+workflow, the PR number). A replay finishes without a duplicate comment.
 
 The work is complete when the merged commit's `verify / Full verify` job and `commit-metadata` run
 on `main` are green, and the issue is closed with ticked criteria and closeout's evidence comment

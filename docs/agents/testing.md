@@ -95,16 +95,12 @@ start to the last end. Builds, the server start and the warm-up do not count. Th
 reporter in `scripts/lib/test-budget.ts` only warns when `pnpm test:browser` exceeds either limit,
 in CI as a GitHub annotation. A failing assertion still fails the run the first time.
 
-**One browser timing never fails a run**, because it measures the runner as much as the test: the
-same test took 3.9 s on one CI runner and 5.7 s on another. A median of repeated runs decides
-instead. The scheduled `browser-median` workflow runs `pnpm test:browser:median` on `main` every
-day, and by hand on any branch. It runs the suite five times and fails when a test's median time is
-over 5 s, naming the test, its median and the limit. Make that test cheaper.
+**One browser timing never fails a run.** The `browser-median` workflow runs
+`pnpm test:browser:median` on `main` every day, and by hand on any branch. It fails when a test's
+median time over five runs is over 5 s. Make that test cheaper.
 
-**Warm-up:** the first page WebKit opens on a fresh CI runner can take seconds, because the runner
-reads WebKit's files from a cold disk. `browser-tests/warm-up.ts` loads the app once before the
-first test, so no test pays for that. Only such one-time startup belongs there, never a test's
-own steps.
+**Warm-up:** `browser-tests/warm-up.ts` loads the app once before the first test. Only one-time
+startup belongs there, never a test's own steps.
 
 Timeouts sit above the budgets and only stop hangs: 15 s per `tooling` or `app` test, 5 s per
 `worker` test, 15 s per browser test and 2 minutes per browser run.

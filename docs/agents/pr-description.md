@@ -21,12 +21,10 @@ A PR carries a `Removed tests:` line followed by a list naming, each with a reas
 `*.test.ts(x)` or `*.spec.ts(x)` file that its diff from the merge base deletes, renames to a
 non-test path, or edits or renames so that it declares fewer tests. An entry is
 `` - `<path>`: <reason> `` or `- <path> - <reason>`, with the old path of a renamed file; a
-maintenance PR puts the list before its closing line. Each `test` or `it` call with a title
-and a body counts once, modifiers included, so a `test.each` table is one test whatever its
-row count. Merging tests into one table or moving one to another file therefore needs an
-entry that says so; a rename or edit that keeps the count needs none. The count misses
-removed table rows, and cases passed to a helper such as `expectBlocked`: review catches those.
-`commit:check` fails the PR naming each file the list omits, with both counts.
+maintenance PR puts the list before its closing line. `pnpm commit:check --help` states how tests
+are counted. Merging tests into one table or moving one to another file needs an entry that says
+so; a rename or edit that keeps the count needs none. The count misses removed table rows, and
+cases passed to a helper such as `expectBlocked`: review catches those.
 
 ## Guardrail changes
 
