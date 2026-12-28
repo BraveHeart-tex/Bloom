@@ -145,6 +145,21 @@ jobs:
       - &zizmor_lint
         name: Lint workflows with zizmor
         run: '"$RUNNER_TEMP/zizmor" --offline .github/workflows'
+      # `pnpm design:handoff` and its tests run jq, which the ubuntu-24.04 runner has and the
+      # Playwright container does not. Both jobs that run those tests install the same release binary,
+      # pinned by version and SHA-256, so a pull request proves what main runs.
+      - &install_jq
+        name: Install jq
+        env:
+          JQ_VERSION: 1.8.2
+          JQ_SHA256: b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f
+        run: |
+          mkdir "$RUNNER_TEMP/jq"
+          curl -fsSL --retry 3 --retry-all-errors --proto '=https' -o "$RUNNER_TEMP/jq/jq" "https://github.com/jqlang/jq/releases/download/jq-$JQ_VERSION/jq-linux-amd64"
+          echo "$JQ_SHA256  $RUNNER_TEMP/jq/jq" | sha256sum --check --strict
+          chmod +x "$RUNNER_TEMP/jq/jq"
+          "$RUNNER_TEMP/jq/jq" --version
+          echo "$RUNNER_TEMP/jq" >> "$GITHUB_PATH"
       # A step of its own, so `pnpm pr:context` can name a failed install.
       - &install
         run: pnpm install --frozen-lockfile
@@ -187,6 +202,7 @@ jobs:
       - *install_zizmor
       - *zizmor_fixture
       - *zizmor_lint
+      - *install_jq
       - run: pnpm verify --job non-browser
 
   browser_1:
