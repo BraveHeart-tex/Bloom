@@ -68,6 +68,8 @@ test("Calendar opens by keyboard", async ({ page, seed, focusByKeyboard }) => {
   state. Call it on each state the journey leaves, such as an open dialog; the final page is
   checked for you. A problem does not stop the journey: the test fails at the end, with a
   screenshot of each checked state that had one.
+  Axe is injected once per document; every call runs a fresh audit, including after mutations
+  and reloads.
   - **Touch targets:** every visible link, button and form control is at least 44x44 CSS px. A
     form control inside a label is measured with its label.
   - **Reduced motion:** with the preference emulated, no CSS animation or transition lasts longer
