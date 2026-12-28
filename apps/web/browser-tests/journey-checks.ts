@@ -107,7 +107,8 @@ export async function watchJourney(
   return {
     problems,
     checkPage: async (page: Page) => {
-      await page.evaluate(axe.source);
+      if (!(await page.evaluate(() => Reflect.has(window, "axe"))))
+        await page.evaluate(axe.source);
       const { violations } = await page.evaluate(
         (context) =>
           (window as unknown as { axe: typeof axe }).axe.run(context),

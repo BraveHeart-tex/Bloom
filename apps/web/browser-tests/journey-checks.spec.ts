@@ -143,3 +143,43 @@ test("a problem on a checked state is still reported after the journey leaves th
     expect.stringContaining('under 44x44: <button id="small"'),
   ]);
 });
+
+test("axe is reused within a document while mutations and reloads are checked afresh", async ({
+  page,
+  context,
+  baseURL,
+  open,
+}) => {
+  const { checkPage } = await watchJourney(context, baseURL);
+  await open("/reuse", accepted);
+  expect(await checkPage(page)).toEqual([]);
+  const injected = await page.evaluateHandle((): unknown =>
+    Reflect.get(window, "axe"),
+  );
+
+  expect(await checkPage(page)).toEqual([]);
+  expect(
+    await page.evaluate(
+      (original) => Reflect.get(window, "axe") === original,
+      injected,
+    ),
+  ).toBe(true);
+
+  await page.locator("main").evaluate((main) => {
+    main.append(document.createElement("img"));
+  });
+  expect(await checkPage(page)).toEqual([
+    expect.stringContaining("accessibility: image-alt"),
+  ]);
+
+  await page.reload();
+  expect(await page.evaluate(() => Reflect.has(window, "axe"))).toBe(false);
+  expect(await checkPage(page)).toEqual([]);
+  await page.locator("main").evaluate((main) => {
+    main.append(document.createElement("img"));
+  });
+  expect(await checkPage(page)).toEqual([
+    expect.stringContaining("accessibility: image-alt"),
+  ]);
+  await injected.dispose();
+});
