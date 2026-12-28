@@ -22,8 +22,6 @@ export interface DayLook {
   readonly today: string;
   readonly number: string;
   readonly markers: string;
-  readonly markersOnFill?: string;
-  readonly weekLine?: string;
 }
 
 const doNothing = () => undefined;
@@ -31,9 +29,11 @@ const doNothing = () => undefined;
 export function DraftCalendar({
   state,
   look,
+  children,
 }: {
   readonly state: CalendarState;
   readonly look: DayLook;
+  readonly children?: ReactNode;
 }) {
   return (
     <ShellFrame account={accountWith(state)} path={webRoutes.calendar}>
@@ -52,6 +52,7 @@ export function DraftCalendar({
         <DraftDays state={state} look={look} />
       </div>
       <DraftKey />
+      {children}
     </ShellFrame>
   );
 }
@@ -79,16 +80,8 @@ function DraftDays({
         return (
           <li
             key={date}
-            className="relative"
             style={index === 0 ? { gridColumnStart: blanks + 1 } : undefined}
           >
-            {look.weekLine !== undefined && column === 0 && index > 0 && (
-              <span
-                aria-hidden="true"
-                className={cn("absolute left-0 h-px bg-border", look.weekLine)}
-                style={{ width: "700%" }}
-              />
-            )}
             <button
               type="button"
               className={cn(
@@ -122,7 +115,6 @@ function DraftDays({
                 className={cn(
                   "relative flex items-center justify-center gap-0.75",
                   look.markers,
-                  (isRecorded || isToday) && look.markersOnFill,
                 )}
               >
                 {hasSpotting && <SpottingIcon />}
