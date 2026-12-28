@@ -9,6 +9,7 @@ import { usage as bundleCheck } from "./bundle-check.ts";
 import { usage as closeoutPr } from "./closeout-pr.ts";
 import { usage as commitCheck } from "./commit-check.ts";
 import { usage as deployGuard } from "./deploy-guard.ts";
+import { usage as designHandoff } from "./design-handoff.ts";
 import { usage as evidencePost } from "./evidence-post.ts";
 import { usage as issueContext } from "./issue-context.ts";
 import { usage as issueCreate } from "./issue-create.ts";
@@ -45,6 +46,7 @@ const recipes = {
   "pnpm closeout:pr": closeoutPr,
   "pnpm commit:check": commitCheck,
   "pnpm deploy:guard": deployGuard,
+  "pnpm design:handoff": designHandoff,
   "pnpm evidence:post": evidencePost,
   "pnpm -s issue:context": issueContext,
   "pnpm issue:create": issueCreate,

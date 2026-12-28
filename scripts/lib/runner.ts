@@ -1,7 +1,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-type Command = "git" | "gh" | "pnpm";
+type Command = "git" | "gh" | "jq" | "pnpm";
 
 export interface Result {
   status: number;

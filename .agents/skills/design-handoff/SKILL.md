@@ -25,10 +25,15 @@ Write `<n>` for the design ticket's number. No number given: ask for it.
    `approval.statement` is not the product owner approving the page.
    Then load the issue and its checkout per implement-issue step 1; a missing `base` there is
    `baseCommit`.
+   For a [lab](../../../docs/agents/design.md#lab) design, then run `pnpm design:handoff <n>`: it
+   refuses a frame that is not registered or has no single build ticket. Assign each frame per step 6,
+   creating a ticket that is still missing without its `## Frames` section, then correct the file's
+   `buildTickets` and commit it. When the command prints the paths of its files, read them and use them
+   in steps 2, 4 and 6 in place of the templates. A canvas design uses the templates.
    _Done when_ the check prints `handoff.json is complete`, the statement approves this ticket's
    page, and the issue is In Progress.
 
-2. **Post the approval entry** from
+2. **Post the approval entry** from the command's `approval-entry.md`, or for a canvas design from
    [approval-entry.md](../design-ticket/templates/approval-entry.md) with
    `pnpm evidence:post <n> --from <file>`; add `--gate U1 --item <i>` when `u1Item` names one. Save
    the printed URL to `/tmp/bloom-issue-<n>/approval-url`.
@@ -42,12 +47,13 @@ Write `<n>` for the design ticket's number. No number given: ask for it.
    none.
 
 4. **Add the frame table** to the design ticket's description as `## Approved design`, from
+   the command's `approved-design.md`, or for a canvas design from
    [approved-design.md](../design-ticket/templates/approved-design.md), per
    [changing scope](../../../docs/agents/tickets.md#changing-scope). A criterion the frames do not
-   meet moves to a follow-up ticket first. Copy the hashes from the file, never newly listed ones:
-   the canvas may have been saved since approval.
-   _Done when_ the read-back description lists every approved frame by ID with what it shows and its
-   SHA-256 from the file.
+   meet moves to a follow-up ticket first. For a canvas design, copy the hashes from the file, never
+   newly listed ones: the canvas may have been saved since approval.
+   _Done when_ the read-back description lists every approved frame by ID with what it shows and,
+   for a canvas design, its SHA-256 from the file.
 
 5. **List data needs.** Match every need in the file, and every frame rule it leaves out, to what
    supplies it ([data needs](../../../docs/agents/design.md#data-needs)): a domain function, local
@@ -57,10 +63,11 @@ Write `<n>` for the design ticket's number. No number given: ask for it.
    what meets it or the product owner's drop.
 
 6. **Write the build tickets.** Start from `buildTickets` and the issues this ticket blocks. Give each
-   ticket that builds approved frames a `## Frames` section from
-   [frames.md](../design-ticket/templates/frames.md), fill its
-   [state setup columns](../../../docs/agents/design.md#state-setup) from each frame's `setup`, and
-   cite frame IDs in its criteria ([citations](../../../docs/agents/design.md#citations)). Carry over
+   ticket that builds approved frames a `## Frames` section: the command's
+   `frames-<ticket>.md`, with each Proof set to the test that proves the frame where there is one. For a
+   canvas design, start from [frames.md](../design-ticket/templates/frames.md) and fill its
+   [state setup columns](../../../docs/agents/design.md#state-setup) from each frame's `setup`. Cite
+   frame IDs in its criteria ([citations](../../../docs/agents/design.md#citations)). Carry over
    the token decisions: a criterion adds each new token to `app.css` with its value, and each accepted
    difference goes under Known differences of its frames. Give each open question to its owner. A
    ticket citing a superseded frame moves to the new ID. Split by screen when a ticket would pass
