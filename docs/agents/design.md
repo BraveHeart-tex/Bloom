@@ -173,5 +173,7 @@ sheet: the command does not judge the difference.
   the one under `## Approved design`, a table without the state setup columns, a missing or unknown
   value, any other Action step and any other Data. The first ticket that builds a frame with such a
   state extends the command.
+- **Captured once the app is ready:** its requests, local reads and saves are finished and rendered,
+  and its fonts are loaded. A frame whose app is not ready within 5 s fails, naming what it waits for.
 - **Never a difference in the app:** the frame draws the phone's status bar, and a canvas
   upload shows as a box labelled "upload".
