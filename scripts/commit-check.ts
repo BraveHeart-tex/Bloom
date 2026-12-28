@@ -18,8 +18,8 @@ its base and head SHAs. --body-file also checks a pull request description, read
 it has no standalone attribution lines, and its "Removed tests:" list names, each with a reason,
 every *.test.ts(x) or *.spec.ts(x) file that, since the merge base, the pull request deletes,
 renames to a non-test path, or edits or renames so that it declares fewer tests. Each test() or
-it() call with a title and a body counts once, so a test.each table is one test
-(docs/agents/verification.md, under Handoff). Its "Added tests:" list names, each with a tier and a
+it() call with a title and a body counts once, modifiers included, so a test.each table is one test
+(docs/agents/pr-description.md, under Removed tests). Its "Added tests:" list names, each with a tier and a
 time in ms, s or min, every such file that the pull request adds, renames from a non-test path, or
 edits or renames so that it declares more tests (docs/agents/testing.md, under Report new tests).
 Its "Guardrail changes:" list names, in the same format as "Removed tests:", every guardrail file
@@ -193,11 +193,11 @@ function removalProblems({ removed, lowered }: ChangedTests, body: string) {
   const problems: string[] = [];
   if (files.length)
     problems.push(
-      `The pull request deletes test files, or renames them to non-test paths, that its description's \`Removed tests:\` section does not name with a reason (docs/agents/verification.md, under Handoff). List each under a \`Removed tests:\` line as \`- <path>: <reason>\`:\n${indent(files.join("\n"))}`,
+      `The pull request deletes test files, or renames them to non-test paths, that its description's \`Removed tests:\` section does not name with a reason (docs/agents/pr-description.md, under Removed tests). List each under a \`Removed tests:\` line as \`- <path>: <reason>\`:\n${indent(files.join("\n"))}`,
     );
   if (counts.length)
     problems.push(
-      `The pull request lowers the number of tests declared in files that its description's \`Removed tests:\` section does not name with a reason (docs/agents/verification.md, under Handoff). Merging tests into one test.each or moving them to another file counts too. List each under a \`Removed tests:\` line as \`- <path>: <reason>\`, by its old path if renamed:\n${indent(counts.join("\n"))}`,
+      `The pull request lowers the number of tests declared in files that its description's \`Removed tests:\` section does not name with a reason (docs/agents/pr-description.md, under Removed tests). Merging tests into one test.each or moving them to another file counts too. List each under a \`Removed tests:\` line as \`- <path>: <reason>\`, by its old path if renamed:\n${indent(counts.join("\n"))}`,
     );
   return problems;
 }

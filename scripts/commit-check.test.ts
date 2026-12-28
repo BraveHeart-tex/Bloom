@@ -286,6 +286,9 @@ test("names each test file a pull request deletes, renames away or lowers the co
   const report = outcome.stderr ?? "";
   expect(report).toContain("    gone.test.ts\n    moved.test.tsx");
   expect(report).toContain("Removed tests:");
+  expect(
+    report.split("(docs/agents/pr-description.md, under Removed tests)"),
+  ).toHaveLength(3);
   expect(report).toContain("    edited.test.ts: 2 -> 1");
   expect(report).toContain("    shrunk.test.ts (now small.spec.ts): 2 -> 1");
   expect(report).toContain("Added tests:");
