@@ -14,7 +14,7 @@ def lacks($contract; $value; $path):
     else range($value | length) as $i | lacks($contract[-1]; $value[$i]; "\($path)[\($i)]")
     end
   elif ($value | type) == "number" then empty
-  elif ($value | type) != "string" or ($value | test("^\\s*$|\\{\\{")) then absent($path)
+  elif ($value | type) != "string" or ($value | test("^\\s*$|\\{\\{|^\\s*todo[.?]?\\s*$|^\\s*(tbd|undecided|to be decided)\\b"; "i")) then absent($path)
   elif ($value | ascii_downcase) as $text
     | ["none", "not applicable"] | any(. as $word | $text == $word and ($contract | contains($word) | not))
   then absent($path)

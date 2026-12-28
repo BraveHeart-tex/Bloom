@@ -44,6 +44,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm test:browser`                    | Run the browser tests in Playwright WebKit, installing it if missing (verify)               |
 | `pnpm test:browser:median`             | Run the browser tests five times; fail on a median over 5 s (a scheduled workflow)          |
 | `pnpm design:check <dir>`              | Render design frames in WebKit; fail on cut text, small targets and low contrast            |
+| `pnpm design:handoff <n>`              | Write the approval entry and frame tables of a lab design from its `handoff.json`           |
 | `pnpm lab`                             | Start the design lab on this machine: frames built from the production components           |
 | `pnpm lab:phone`                       | Build the design lab and serve only that build on the local network, to open on a phone     |
 | `pnpm frames:check <n> <dir>`          | Save each approved frame of build ticket `<n>` beside the built app in the same state       |

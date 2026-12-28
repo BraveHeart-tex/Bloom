@@ -27,6 +27,10 @@ jq -r --slurpfile contract .agents/skills/design-handoff/contract/handoff.json \
   -f .agents/skills/design-handoff/contract/check.jq /tmp/bloom-issue-<n>/handoff.json
 ```
 
+**Paperwork.** For a lab ticket, `pnpm design:handoff <n>` runs this check, compares the frames with
+the lab's registry and the build tickets, and writes the approval entry, the `## Approved design`
+section and each build ticket's `## Frames` section to a temporary folder. It never posts.
+
 **Truth.** The check sees that a field is filled, not that it is true. A value comes from the design
 session: what the product owner said, what a command printed, what a screenshot showed. A gap is
 reported to the product owner and stays a gap until its source fills it: approval, its date and a
