@@ -101,8 +101,9 @@ first time.
 `pnpm test:browser:median` on `main` every day, and by hand on any branch. It fails when a test's
 median time over five runs is over 5 s. Make that test cheaper.
 
-**Warm-up:** `browser-tests/warm-up.ts` loads the app once before the first test. Only one-time
-startup belongs there, never a test's own steps.
+**Warm-up:** `browser-tests/warm-up.ts` renders Today once before the first test, because a fresh CI
+runner compiles WebKit's shaders on the first render, which took longer than a tap may wait. Only
+one-time startup belongs there, never a test's own steps.
 
 Timeouts sit above the budgets and only stop hangs: 15 s per `tooling` or `app` test, 5 s per
 `worker` test, 15 s per browser test and 2 minutes per browser run.
