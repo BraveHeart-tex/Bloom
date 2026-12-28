@@ -45,6 +45,9 @@ type Kind = "color" | "radius" | "shadow";
 export type Tokens = Record<Kind, { name: string; value: string }[]>;
 
 export interface PageTools {
+  isVisible: (element: Element) => boolean;
+  name: (element: Element) => string;
+  place: (element: Element) => string;
   opaque: (color: string) => string;
   corners: (
     element: Element,
@@ -83,11 +86,30 @@ function resolveTokens(declared: typeof declarations): Tokens {
   };
 }
 
-function addPageTools() {
+export function addPageTools() {
   const canvas = document.createElement("canvas").getContext("2d", {
     willReadFrequently: true,
   });
   const tools: PageTools = {
+    isVisible: (element) =>
+      element.checkVisibility({
+        opacityProperty: true,
+        visibilityProperty: true,
+      }),
+    name(element) {
+      const label = element.getAttribute("aria-label") ?? "";
+      const text = (element.textContent.trim() ? element.textContent : label)
+        .trim()
+        .replace(/\s+/g, " ");
+      return `<${element.localName}> "${text.length > 40 ? `${text.slice(0, 40)}…` : text}"`;
+    },
+    place(element) {
+      if (element.textContent.trim() || element.ariaLabel)
+        return tools.name(element);
+      const { x, y, width, height } = element.getBoundingClientRect();
+      const [left, top, wide, high] = [x, y, width, height].map(Math.round);
+      return `<${element.localName}> ${String(wide)}x${String(high)} at ${String(left)},${String(top)}`;
+    },
     opaque(color) {
       if (!canvas) throw new Error("No canvas to compare colors with");
       canvas.fillStyle = `rgb(from ${color} r g b / 1)`;
@@ -130,29 +152,26 @@ function addPageTools() {
   Object.assign(window, { frameTools: tools });
 }
 
-interface Findings {
+export interface Findings {
   problems: string[];
   notes: string[];
 }
 
-async function inspectFrame(tokens: Tokens): Promise<Findings> {
+async function inspectFrame({
+  tokens,
+  isLab,
+}: {
+  tokens: Tokens;
+  isLab: boolean;
+}): Promise<Findings> {
+  const { isVisible, name, place, opaque, corners } = (
+    window as unknown as { frameTools: PageTools }
+  ).frameTools;
   const problems = new Set<string>();
   const belowFold = new Set<string>();
   const uncomputed = new Set<string>();
   const slack = 1;
   const tag = (element: Element) => `<${element.localName}>`;
-  const name = (element: Element) => {
-    const label = element.getAttribute("aria-label") ?? "";
-    const text = (element.textContent.trim() ? element.textContent : label)
-      .trim()
-      .replace(/\s+/g, " ");
-    return `${tag(element)} "${text.length > 40 ? `${text.slice(0, 40)}…` : text}"`;
-  };
-  const isVisible = (element: Element) =>
-    element.checkVisibility({
-      opacityProperty: true,
-      visibilityProperty: true,
-    });
 
   const lineBoxes = (text: Text, element: Element) => {
     const range = document.createRange();
@@ -243,9 +262,9 @@ async function inspectFrame(tokens: Tokens): Promise<Findings> {
       checkText(text, element);
   }
 
-  for (const target of document.querySelectorAll(
-    "button, a, [role=button], [role=link]",
-  )) {
+  for (const target of isLab
+    ? []
+    : document.querySelectorAll("button, a, [role=button], [role=link]")) {
     const { width, height } = target.getBoundingClientRect();
     if (isVisible(target) && (width < 43.99 || height < 43.99))
       problems.add(
@@ -276,19 +295,11 @@ async function inspectFrame(tokens: Tokens): Promise<Findings> {
   for (const { text } of contrastOf(incomplete)) uncomputed.add(text);
 
   const untokened = new Map<string, string>();
-  const place = (element: Element) => {
-    if (element.textContent.trim() || element.ariaLabel) return name(element);
-    const { x, y, width, height } = element.getBoundingClientRect();
-    const [left, top, wide, high] = [x, y, width, height].map(Math.round);
-    return `${tag(element)} ${String(wide)}x${String(high)} at ${String(left)},${String(top)}`;
-  };
   const report = (kind: Kind, value: string, element: Element) => {
     const key = `${kind} ${value}`;
     if (!untokened.has(key)) untokened.set(key, place(element));
   };
 
-  const { opaque, corners } = (window as unknown as { frameTools: PageTools })
-    .frameTools;
   const tokenColors = new Set(tokens.color.map(({ value }) => opaque(value)));
   const isToken = (kind: Kind, value: string) =>
     tokens[kind].some((token) => token.value === value);
@@ -328,6 +339,29 @@ async function inspectFrame(tokens: Tokens): Promise<Findings> {
         report("radius", value, element);
   };
 
+  const checkShadow = (boxShadow: string, element: Element) => {
+    let shadow = boxShadow;
+    if (isLab) {
+      const layers = boxShadow
+        .split(/, (?=[a-z])/)
+        .map((layer) => ({ layer, color: layer.replace(/\).*$/, ")") }))
+        .filter(({ color }) => isPainted(color));
+      const isRing = ({ layer }: { layer: string }) =>
+        / 0px 0px 0px \S+$/.test(layer);
+      checkColors(
+        layers.filter(isRing).map(({ color }) => color),
+        element,
+      );
+      shadow =
+        layers
+          .filter((layer) => !isRing(layer))
+          .map(({ layer }) => layer)
+          .join(", ") || "none";
+    }
+    if (shadow !== "none" && !isToken("shadow", shadow))
+      report("shadow", shadow, element);
+  };
+
   const checkSvg = (svg: Element) => {
     const colors = [...svg.querySelectorAll("*")]
       .filter((shape) => isVisible(shape) && !shape.closest("clipPath, mask"))
@@ -350,8 +384,7 @@ async function inspectFrame(tokens: Tokens): Promise<Findings> {
   for (const element of document.querySelectorAll("html, body, body *")) {
     if (element.parentElement?.closest("svg") || !isVisible(element)) continue;
     const style = getComputedStyle(element);
-    if (style.boxShadow !== "none" && !isToken("shadow", style.boxShadow))
-      report("shadow", style.boxShadow, element);
+    checkShadow(style.boxShadow, element);
     if (style.textShadow !== "none")
       report("shadow", style.textShadow, element);
     checkColors(boxColors(element, style), element);
@@ -367,6 +400,18 @@ async function inspectFrame(tokens: Tokens): Promise<Findings> {
   for (const [value, element] of untokened)
     notes.push(`no token for ${value}: ${element}`);
   return { problems: [...problems], notes };
+}
+
+export const readTokens = (page: Page) =>
+  page.evaluate(resolveTokens, declarations);
+
+export async function inspectPage(
+  page: Page,
+  tokens: Tokens,
+  { isLab }: { isLab: boolean },
+) {
+  await page.evaluate(axe.source);
+  return page.evaluate(inspectFrame, { tokens, isLab });
 }
 
 export async function renderFrame<T>(
@@ -393,7 +438,7 @@ export async function renderFrame<T>(
       );
     await context.route("**/*", answer(html));
     const page = await context.newPage();
-    const tokens = await page.evaluate(resolveTokens, declarations);
+    const tokens = await readTokens(page);
     await page.goto(origin);
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     await page.evaluate(addPageTools);
@@ -413,8 +458,7 @@ async function checkFrame(
     html,
     async (page, tokens) => {
       await page.screenshot({ path: screenshot });
-      await page.evaluate(axe.source);
-      return page.evaluate(inspectFrame, tokens);
+      return inspectPage(page, tokens, { isLab: false });
     },
   );
   return {

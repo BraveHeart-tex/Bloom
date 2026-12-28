@@ -78,7 +78,7 @@ test.each(Object.entries(recipes))("%s has a usage text", (name, usage) => {
   expect(usage.startsWith(`Usage: ${name}`)).toBe(true);
 });
 
-test.each(["design-check", "frames-check", "frames-outline"])(
+test.each(["design-check", "frames-check", "frames-outline", "lab-check"])(
   "browser-tests/%s.ts prints its usage with --help (spawns node)",
   (name) => {
     const stdout = execFileSync(
