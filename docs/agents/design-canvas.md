@@ -96,6 +96,8 @@ sheet: the command does not judge the difference.
 
 - **Action steps** are separated by `;`, as in `go offline; tap "Continue with Google"`:
   - `go offline` and `go online` change the connection of the open app.
+  - `wait 1 second` moves the page's clock by 1 second, in a frame whose Data sets that clock: a
+    `today is` part or an account that does not finish opening.
   - `tap "<accessible name>"` taps the one control with exactly that name, in the topmost sheet when
     one is open.
 - **Data** is `none` or these parts, separated by `; `:
@@ -112,6 +114,9 @@ sheet: the command does not judge the difference.
   - `the save fails`: storage refuses every new or changed period or day
   - `the save fails once Light is saved`: the same, from the end of the tap on that name
   - `the save does not finish`: storage never answers a save
+  - `the account does not finish opening`: storage never answers when the app opens it, and the
+    page's clock stands still. With the Action `none` the frame is captured inside the first second,
+    however long the check takes to get ready
   - `the delete fails`: storage refuses to delete any period
 - **A `-safari` frame** shows the app without insets, in the space between Safari's status bar and
   toolbar.

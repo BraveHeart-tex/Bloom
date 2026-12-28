@@ -77,12 +77,16 @@ test("reads each row's state, its Action steps and its approved frame", () => {
 
 test("a semicolon inside an accessible name does not end the step", () => {
   const [frame] = read([
-    { ...setup, Action: 'tap "Sign out; keep data"; go online' },
+    {
+      ...setup,
+      Action: 'tap "Sign out; keep data"; go online; wait 1 second',
+    },
   ]).frames();
 
   expect(frame?.steps).toEqual([
     { kind: "tap", name: "Sign out; keep data" },
     { kind: "go online" },
+    { kind: "wait 1 second" },
   ]);
 });
 
@@ -126,12 +130,12 @@ test.each([
   [
     "Action",
     'go offline; swipe "Today"',
-    'has the Action step "swipe "Today"", which this command cannot run; it runs go offline, go online and tap "<accessible name>".',
+    'has the Action step "swipe "Today"", which this command cannot run; it runs go offline, go online, wait 1 second and tap "<accessible name>".',
   ],
   [
     "Action",
     "go offline;",
-    'has the Action step "", which this command cannot run; it runs go offline, go online and tap "<accessible name>".',
+    'has the Action step "", which this command cannot run; it runs go offline, go online, wait 1 second and tap "<accessible name>".',
   ],
 ])("a row whose %s is %j is refused before any hash", (column, value, why) => {
   const { frames, calls } = read([{ ...setup, [column]: value }]);
@@ -165,6 +169,10 @@ test.each([
       failsSave: false,
       failsSaveAfter: "Light",
     },
+  ],
+  [
+    "the account does not finish opening",
+    { periods: [], failsSave: false, stallsOpening: true },
   ],
   [
     "the save does not finish",

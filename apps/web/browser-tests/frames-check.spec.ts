@@ -365,6 +365,39 @@ test("the Data can stall a save, or fail those after one that is saved", async (
   ]);
 });
 
+test("the Data can keep the account opening, inside the first second until the Action waits", async ({
+  browser,
+}) => {
+  const visibleWords = await Promise.all(
+    [[], [{ kind: "wait 1 second" } as const]].map((steps) =>
+      showApp(
+        app(browser),
+        {
+          ...signIn,
+          account: "open",
+          data: { periods: [], failsSave: false, stallsOpening: true },
+          steps,
+        },
+        async (page) => {
+          await expect(page.getByRole("status")).toHaveText("Opening Bloom");
+          await page.evaluate(
+            () =>
+              new Promise((next) => {
+                window.appActivity.setTimeout(next, 1_100);
+              }),
+          );
+          return page
+            .getByText("Opening Bloom")
+            .and(page.locator("[aria-hidden=true]"))
+            .count();
+        },
+      ),
+    ),
+  );
+
+  expect(visibleWords).toEqual([0, 1]);
+});
+
 test("the Data can make every delete fail", async ({ browser }) => {
   const refusal = await showApp(
     app(browser),

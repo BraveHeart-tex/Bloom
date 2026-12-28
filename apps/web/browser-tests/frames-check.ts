@@ -187,6 +187,23 @@ const stallSaves = () => {
   };
 };
 
+const stallOpening = () => {
+  const native = Object.getOwnPropertyDescriptor(IDBFactory.prototype, "open")
+    ?.value as IDBFactory["open"];
+  IDBFactory.prototype.open = function (...args) {
+    const request = native.apply(this, args);
+    request.addEventListener("success", (event) => {
+      event.stopImmediatePropagation();
+    });
+    return request;
+  };
+};
+
+async function pauseClock({ clock }: BrowserContext, day: string) {
+  await clock.install({ time: `${day}T11:59:00` });
+  await clock.pauseAt(`${day}T12:00:00`);
+}
+
 async function recordPeriod(harness: Page, start: string) {
   const kind = await harness.evaluate(async (start) => {
     const account = await window.localHarness.openAccount();
@@ -260,13 +277,17 @@ export async function showApp<T>(
   });
   try {
     const { today, failsSave, failsSaveAfter, stallsSave } = frame.data;
-    const { failsDelete, recordedElsewhere } = frame.data;
-    if (today) await context.clock.setFixedTime(`${today}T12:00:00`);
+    const { stallsOpening, failsDelete, recordedElsewhere } = frame.data;
     await recordAppActivity(context);
+    if (today) await context.clock.setFixedTime(`${today}T12:00:00`);
     const accountId = await seedAccount(context, frame);
     const setOnline = await connect(context, frame.session, accountId);
     if (failsSave) await context.addInitScript(refuseRecords, ["add", "put"]);
     if (stallsSave) await context.addInitScript(stallSaves);
+    if (stallsOpening) {
+      await context.addInitScript(stallOpening);
+      await pauseClock(context, today ?? "2026-12-22");
+    }
     if (failsDelete) await context.addInitScript(refuseRecords, ["delete"]);
     if (!isSafari)
       await context.addInitScript(({ top, bottom }) => {
@@ -285,7 +306,8 @@ export async function showApp<T>(
     for (const step of frame.steps) {
       if (step.kind === "tap") {
         await control(page, step.name).tap({ timeout: tapTimeout });
-      } else await setOnline(step.kind === "go online");
+      } else if (step.kind === "wait 1 second") await page.clock.runFor(1_000);
+      else await setOnline(step.kind === "go online");
       await settle(page, readyWithin);
       if (step.kind === "tap" && step.name === failsSaveAfter)
         await page.evaluate(refuseRecords, ["add", "put"]);
