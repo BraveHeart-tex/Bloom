@@ -36,8 +36,9 @@ Write `<n>` for the design ticket's number. No number given: ask for it.
 2. **Post the approval entry** from the command's `approval-entry.md`, or for a canvas design from
    [approval-entry.md](../design-ticket/templates/approval-entry.md) with
    `pnpm evidence:post <n> --from <file>`; add `--gate U1 --item <i>` when `u1Item` names one. Save
-   the printed URL to `/tmp/bloom-issue-<n>/approval-url`.
-   _Done when_ the read-back entry names the source version, every approved frame with its non-color
+   the printed URL to `/tmp/bloom-issue-<n>/approval-url`. The command cannot know the design ticket's
+   acceptance criteria: add the ones the approval proves to the `Covers` line before posting.
+   _Done when_ the read-back entry names the acceptance criteria it covers, the source version, every approved frame with its non-color
    cue, the contrast results, every decision, every token decision and what was not verified.
 
 3. **Write the decisions** that name a `rule`: rewrite each rule in place in the spec or discovery
