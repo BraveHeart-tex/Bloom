@@ -3,8 +3,8 @@ import type { Locator, Page } from "@playwright/test";
 import type { AccountSession } from "../src/local";
 import type { StoreDump } from "../src/local/test-support/account-stores";
 import { findLookalikes } from "./grayscale.ts";
-import { openHarness } from "./harness-page.ts";
 import { type JourneyChecks, watchJourney } from "./journey-checks.ts";
+import { createAccountSeeder } from "./seed-account.ts";
 
 export type Seed = (
   account: AccountSession,
@@ -99,7 +99,16 @@ async function swipeFromGrabber(sheet: Element) {
   await send("touchend", y + 12 + height * 0.8);
 }
 
-export const test = base.extend<JourneyFixtures>({
+export const test = base.extend<
+  JourneyFixtures,
+  { seedAccount: ReturnType<typeof createAccountSeeder> }
+>({
+  seedAccount: [
+    async ({ browser }, use, workerInfo) => {
+      await use(createAccountSeeder(browser, workerInfo.project.use.baseURL));
+    },
+    { scope: "worker" },
+  ],
   journeyChecks: async ({ context, baseURL }, use) => {
     await use(await watchJourney(context, baseURL));
   },
@@ -117,22 +126,8 @@ export const test = base.extend<JourneyFixtures>({
     }
     expect(problems, "automatic journey checks").toEqual([]);
   },
-  seed: async ({ context }, use) => {
-    await use(async (record = () => Promise.resolve([])) => {
-      const harness = await openHarness(context);
-      const account = await harness.evaluateHandle(() =>
-        window.localHarness.openMarkedTestAccount(),
-      );
-      const results = await account.evaluate(record);
-      await account.evaluate((opened) => {
-        opened.close();
-      });
-      await harness.close();
-      expect(
-        results.filter(({ kind }) => kind !== "committed"),
-        "every seed command commits",
-      ).toEqual([]);
-    });
+  seed: async ({ context, seedAccount }, use) => {
+    await use((record) => seedAccount(context, record));
   },
   storage: async ({ page }, use) => {
     await use(() => readEveryDatabase(page));
