@@ -11,6 +11,9 @@ design was drawn:
   `approval.source` has kind `commit` and names the approval commit, which is earlier than the commit
   that adds the file.
 
+For a lab ticket, use the lab path wherever `design-ticket` or `design-handoff` names
+`/tmp/bloom-issue-<n>/handoff.json`. Their other `/tmp/bloom-issue-<n>/` files stay there.
+
 **Fields.** [`handoff.json`](../../.agents/skills/design-handoff/contract/handoff.json) is the
 contract: its shape is the file's shape and each `{{…}}` describes the value that replaces it. Every
 field is required. Write `"none"` or `"not applicable"` only where the description offers it, and
