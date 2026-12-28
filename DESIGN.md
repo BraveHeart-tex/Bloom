@@ -237,7 +237,9 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
   [settings.tsx](apps/web/src/app/settings.tsx): `size="full"` fills the height, the default is as
   tall as its content. It draws the grabber, the dimming and the motion, and a swipe down or a press
   outside closes it like **Cancel**. Day detail ignores a press outside, because its choices save by
-  themselves. `pnpm lint` rejects a native `<dialog>`. (spec)
+  themselves, and stays open while a choice, **Retry** or **Undo** is running: **Done**, Escape and
+  a swipe down work again once it finishes or fails. Closing after a failure discards the unsaved
+  choice. `pnpm lint` rejects a native `<dialog>`. (spec)
 
 ### Alerts
 
