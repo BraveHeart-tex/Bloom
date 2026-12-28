@@ -222,6 +222,29 @@ test("the real exclusions skip a component test but scan the component beside it
   ]);
 });
 
+test("the real browser globs scan the lab's code but not the links in its handoff file", () => {
+  const { runtimes } = JSON.parse(
+    readFileSync(join(import.meta.dirname, "../outbound.json"), "utf8"),
+  ) as ReturnType<typeof config>;
+  const browser = runtimes.find((entry) => entry.runtime === "browser");
+  const probe = "https://probe.example.com";
+  const root = repo(
+    {
+      "apps/web/lab/1/handoff.json": `{ "url": "${probe}/commit/1" }`,
+      "apps/web/lab/1/A-Probe.tsx": `export const url = "${probe}";`,
+      "apps/web/lab/index.html": `<a href="${probe}">Probe</a>`,
+      "apps/web/lab/lab.css": `@import "${probe}/lab.css";`,
+    },
+    config({ browser }),
+  );
+
+  expect(failure(root)).toEqual([
+    `  browser: apps/web/lab/1/A-Probe.tsx:1 ${probe}`,
+    `  browser: apps/web/lab/index.html:1 ${probe}`,
+    `  browser: apps/web/lab/lab.css:1 ${probe}`,
+  ]);
+});
+
 test("refuses an allowlist without exactly the four runtimes", () => {
   const allowlist = config();
   allowlist.runtimes.pop();
