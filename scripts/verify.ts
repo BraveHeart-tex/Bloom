@@ -3,14 +3,14 @@ import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { runCommand, type Session, withTurn } from "./test-queue.ts";
 import { recordVerify } from "./verify-tree.ts";
 
-export const usage = `Usage: pnpm verify [--job non-browser|browser-1|browser-2]
+export const usage = `Usage: pnpm verify [--job non-browser|browser-1|browser-2|browser-3]
 
 The single full verification entry point, which CI runs too. Runs these steps in order, stops at
 the first one that fails and exits with its code. When every step passes and no file changed
 meanwhile, it records the tree, so the pre-push hook accepts a commit of it.
---job runs one pull request job's share of the steps and never records the tree: browser-1 and
-browser-2 each run the install and one half of pnpm test:browser (Playwright's --shard), non-browser
-every other step.
+--job runs one pull request job's share of the steps and never records the tree: browser-1,
+browser-2 and browser-3 each run the install and one third of pnpm test:browser (Playwright's
+--shard), non-browser every other step.
 pnpm test and pnpm test:browser share one turn in the local test queue (scripts/test-queue.ts), and
 verify stops when files changed while it waited for that turn.
 
@@ -41,8 +41,9 @@ export const fullSteps: readonly string[] = [
 
 export const jobSteps = {
   "non-browser": fullSteps.filter((step) => step !== browserTests),
-  "browser-1": [install, `${browserTests} --shard=1/2`],
-  "browser-2": [install, `${browserTests} --shard=2/2`],
+  "browser-1": [install, `${browserTests} --shard=1/3`],
+  "browser-2": [install, `${browserTests} --shard=2/3`],
+  "browser-3": [install, `${browserTests} --shard=3/3`],
 } as const satisfies Record<string, readonly string[]>;
 
 const isJob = (name: string): name is keyof typeof jobSteps =>

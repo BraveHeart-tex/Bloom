@@ -116,13 +116,14 @@ test("stops before Vitest when files changed while it waited for its turn", asyn
   expect(started).toEqual(order.slice(0, 11));
 });
 
-test("CI's jobs run every step between them, with the browser tests in two shards, and repeat only the install", () => {
+test("CI's jobs run every step between them, with the browser tests in three shards, and repeat only the install", () => {
   const install = "pnpm install --frozen-lockfile";
   const { "non-browser": nonBrowser, ...shards } = jobSteps;
 
   expect(shards).toEqual({
-    "browser-1": [install, "pnpm test:browser --shard=1/2"],
-    "browser-2": [install, "pnpm test:browser --shard=2/2"],
+    "browser-1": [install, "pnpm test:browser --shard=1/3"],
+    "browser-2": [install, "pnpm test:browser --shard=2/3"],
+    "browser-3": [install, "pnpm test:browser --shard=3/3"],
   });
   expect(nonBrowser[0]).toBe(install);
   expect([...nonBrowser, "pnpm test:browser"].sort()).toEqual(
@@ -144,11 +145,11 @@ const ciSession: Session = {
 test.each([
   { args: [], steps: order, recorded: 1 },
   { args: ["--job", "non-browser"], steps: order.slice(0, -1), recorded: 0 },
-  ...["1", "2"].map((shard) => ({
+  ...["1", "2", "3"].map((shard) => ({
     args: ["--job", `browser-${shard}`],
     steps: [
       "pnpm install --frozen-lockfile",
-      `pnpm test:browser --shard=${shard}/2`,
+      `pnpm test:browser --shard=${shard}/3`,
     ],
     recorded: 0,
   })),
@@ -234,6 +235,7 @@ test("every CI job installs the pinned Node and pnpm at most once, from one shar
     non_browser: both,
     browser_1: both,
     browser_2: both,
+    browser_3: both,
   });
   expect(provisioning(workflow)).toEqual(both);
   expect(workflow).not.toContain("pnpm/action-setup@");

@@ -40,7 +40,11 @@ const job = (name: string, conclusion: string | null = "success") => ({
   conclusion,
 });
 const nonBrowser = "Full verify (non-browser)";
-const shards = ["Full verify (browser 1/2)", "Full verify (browser 2/2)"];
+const shards = [
+  "Full verify (browser 1/3)",
+  "Full verify (browser 2/3)",
+  "Full verify (browser 3/3)",
+];
 const heavy = (conclusion = "success") => [
   job(nonBrowser, conclusion),
   ...shards.map((name) => job(name, conclusion)),
@@ -227,7 +231,7 @@ describe("the verify workflow", () => {
     new URL("../.github/workflows/browser-median.yml", import.meta.url),
     "utf8",
   );
-  const browserJobs = ["verify", "browser_1", "browser_2"];
+  const browserJobs = ["verify", "browser_1", "browser_2", "browser_3"];
   const blocks = browserJobs.map(
     (job) => workflow.split(`\n  ${job}:\n`)[1]?.split(/\n {2}\w+:\n/)[0] ?? "",
   );
@@ -240,6 +244,7 @@ describe("the verify workflow", () => {
     for (const block of [...blocks, median]) {
       expect(image(block)).toBe(image(median));
       expect(block).toContain("options: --user 1001");
+      expect(block).toContain("runs-on: ubuntu-24.04");
     }
     expect(workflow).toContain("shell: bash");
     expect(median).toContain("shell: bash");
@@ -295,7 +300,7 @@ describe("the verify workflow", () => {
     });
   });
 
-  test("splits a pull request's full mode into a non-browser job with zizmor and two browser shards that need only the mode", () => {
+  test("splits a pull request's full mode into a non-browser job with zizmor and three browser shards that need only the mode", () => {
     const pullRequest = {
       needs: "select",
       when: "needs.select.outputs.mode == 'full' && github.event_name == 'pull_request'",
@@ -307,7 +312,7 @@ describe("the verify workflow", () => {
       name: nonBrowser,
       steps: [...setup, ...lint, "pnpm verify --job non-browser"],
     });
-    expect([jobs.browser_1, jobs.browser_2]).toEqual(
+    expect([jobs.browser_1, jobs.browser_2, jobs.browser_3]).toEqual(
       shards.map((name, index) => ({
         ...pullRequest,
         name,
