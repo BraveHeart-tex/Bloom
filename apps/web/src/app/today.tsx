@@ -18,19 +18,29 @@ import { linkClassName } from "./class-names.ts";
 import { dateRange, monthDay, useToday } from "./dates.ts";
 import { DayDetailDrawer } from "./day-detail.tsx";
 import type { LoggingField } from "./day-logging.tsx";
+import type { History } from "./history.ts";
 import { PeriodDateForm, type RecordedPeriod } from "./period-date-form.tsx";
-import { useProjection } from "./use-projection.ts";
 
-export function Today({ account }: { readonly account: AccountSession }) {
-  const history = useProjection(account.observePeriods);
-  switch (history.kind) {
+export function Today({
+  account,
+  history,
+}: {
+  readonly account: AccountSession;
+  readonly history: Pick<History, "periods">;
+}) {
+  switch (history.periods.kind) {
     case "loading":
     case "fenced":
       return null;
     case "storage-failed":
       return <FailureMessage failure="storage-failed" />;
     case "read":
-      return <PeriodToday account={account} periods={history.value.periods} />;
+      return (
+        <PeriodToday
+          account={account}
+          periods={history.periods.value.periods}
+        />
+      );
   }
 }
 

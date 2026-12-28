@@ -10,6 +10,7 @@ import {
 } from "./access-screens.tsx";
 import type { AccessState, OpenedProps } from "./access-state.ts";
 import { Calendar } from "./calendar.tsx";
+import { useHistory } from "./history.ts";
 import { Insights, Log } from "./placeholders.tsx";
 import { Settings } from "./settings.tsx";
 import { Shell } from "./shell.tsx";
@@ -41,18 +42,19 @@ export function App({ access }: { readonly access: AccessState }) {
 }
 
 function ShellRoutes({ access, view }: OpenedProps) {
+  const history = useHistory(view.account);
   return (
     <BrowserRouter useTransitions={false}>
       <Routes>
         <Route element={<Shell access={access} view={view} />}>
           <Route
             path={webRoutes.today}
-            element={<Today account={view.account} />}
+            element={<Today account={view.account} history={history} />}
           />
           <Route path={webRoutes.log} element={<Log />} />
           <Route
             path={webRoutes.calendar}
-            element={<Calendar account={view.account} />}
+            element={<Calendar account={view.account} history={history} />}
           />
           <Route path={webRoutes.insights} element={<Insights />} />
         </Route>

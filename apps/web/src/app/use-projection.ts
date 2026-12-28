@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import type { QueryResult } from "../local";
 
-type Observe<T> = (listener: (result: QueryResult<T>) => void) => () => void;
+export type Observe<T> = (
+  listener: (result: QueryResult<T>) => void,
+) => () => void;
 
 export function useProjection<T>(
-  observe: Observe<T>,
+  observe: Observe<T> | undefined,
 ): QueryResult<T> | { readonly kind: "loading" } {
   const [seen, setSeen] = useState<{
     readonly observe: Observe<T>;
@@ -12,10 +14,10 @@ export function useProjection<T>(
   }>();
   useEffect(
     () =>
-      observe((result) => {
+      observe?.((result) => {
         setSeen({ observe, result });
       }),
     [observe],
   );
-  return seen?.observe === observe ? seen.result : { kind: "loading" };
+  return seen && seen.observe === observe ? seen.result : { kind: "loading" };
 }

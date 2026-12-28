@@ -1,7 +1,7 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
-import { Calendar } from "../../src/app/calendar.tsx";
 import { accountWith, date } from "../fixtures.ts";
 import { ShellFrame } from "../shell-frame.tsx";
+import { CalendarTab } from "../tabs.tsx";
 
 const account = accountWith({
   today: date("2026-12-22"),
@@ -16,7 +16,7 @@ const account = accountWith({
 export function CalendarLogged() {
   return (
     <ShellFrame account={account} path={webRoutes.calendar}>
-      <Calendar account={account} />
+      <CalendarTab account={account} />
     </ShellFrame>
   );
 }

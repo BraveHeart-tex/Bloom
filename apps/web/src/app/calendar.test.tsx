@@ -4,6 +4,7 @@ import {
 } from "@bloom/domain/test-support/calendar-dates";
 import { screen, within } from "@testing-library/react";
 import { expect, onTestFinished, test } from "vitest";
+import type { AccountSession } from "../local";
 import { quotaExceeded } from "../local/test-support/account-stores";
 import {
   commitForTest,
@@ -13,6 +14,11 @@ import {
 } from "../local/test-support/fake-indexeddb";
 import { renderComponent } from "../test-support/render-component.ts";
 import { Calendar } from "./calendar.tsx";
+import { useHistory } from "./history.ts";
+
+function CalendarTab({ account }: { readonly account: AccountSession }) {
+  return <Calendar account={account} history={useHistory(account)} />;
+}
 
 async function renderCalendar(...periods: PeriodDates[]) {
   const device = { failing: false };
@@ -26,7 +32,7 @@ async function renderCalendar(...periods: PeriodDates[]) {
   });
   onTestFinished(close);
   for (const period of periods) await recordPeriodForTest(account, period);
-  const rendered = renderComponent(<Calendar account={account} />);
+  const rendered = renderComponent(<CalendarTab account={account} />);
   await screen.findByRole("heading", { level: 1 });
   const tap = (name: string) =>
     rendered.user.click(screen.getByRole("button", { name }));
@@ -130,7 +136,7 @@ test("a failed read shows its message, never an empty month", async () => {
   const { account, close } = await openTestAccount();
   onTestFinished(close);
   const { expectAccessible } = renderComponent(
-    <Calendar
+    <CalendarTab
       account={{
         ...account,
         observePeriods: (listener) => {
@@ -206,7 +212,7 @@ test("a failed read of the logged days shows its message, never a month without 
   const { account, close } = await openTestAccount();
   onTestFinished(close);
   renderComponent(
-    <Calendar
+    <CalendarTab
       account={{
         ...account,
         observeLoggedDays: (listener) => {
@@ -894,7 +900,7 @@ test("leaving day detail or switching account ends the undo", async () => {
     clock: localClock("2026-12-22", "12:00", "UTC"),
   });
   onTestFinished(other.close);
-  rerender(<Calendar account={other.account} />);
+  rerender(<CalendarTab account={other.account} />);
   await screen.findByRole("heading", { level: 1 });
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
 });
