@@ -187,9 +187,11 @@ const drawSheet = (page: Page, frames: { name: string; png: string }[]) =>
     { frames, width: viewport.width / 2, height: viewport.height / 2 },
   );
 
+const antialiasingNoise = { pixels: 100, channel: 8 };
+
 const cropChange = (page: Page, before: string, after: string) =>
   page.evaluate(
-    async ([before, after]) => {
+    async ({ before, after, noise }) => {
       const margin = 24;
       const draw = async (png: string) => {
         const image = new Image();
@@ -203,13 +205,24 @@ const cropChange = (page: Page, before: string, after: string) =>
         context.drawImage(image, 0, 0);
         const { width, height } = canvas;
         const { data } = context.getImageData(0, 0, width, height);
-        return { canvas, width, height, pixels: new Uint32Array(data.buffer) };
+        return { canvas, width, height, data };
       };
       const old = await draw(before);
-      const { canvas, width, height, pixels } = await draw(after);
+      const { canvas, width, height, data } = await draw(after);
       let [left, top, right, bottom] = [width, height, -1, -1];
-      for (let index = 0; index < pixels.length; index += 1) {
-        if (pixels[index] === old.pixels[index]) continue;
+      let changed = 0;
+      let most = 0;
+      for (let index = 0; index < width * height; index += 1) {
+        const start = index * 4;
+        let difference = 0;
+        for (let channel = start; channel < start + 4; channel += 1)
+          difference = Math.max(
+            difference,
+            Math.abs((data[channel] ?? 0) - (old.data[channel] ?? 0)),
+          );
+        if (!difference) continue;
+        changed += 1;
+        most = Math.max(most, difference);
         const x = index % width;
         const y = Math.floor(index / width);
         left = Math.min(left, x);
@@ -217,7 +230,7 @@ const cropChange = (page: Page, before: string, after: string) =>
         top = Math.min(top, y);
         bottom = Math.max(bottom, y);
       }
-      if (right < 0) return undefined;
+      if (changed <= noise.pixels && most <= noise.channel) return undefined;
       left = Math.max(0, left - margin);
       top = Math.max(0, top - margin);
       const crop = document.createElement("canvas");
@@ -226,7 +239,7 @@ const cropChange = (page: Page, before: string, after: string) =>
       crop.getContext("2d")?.drawImage(canvas, -left, -top);
       return crop.toDataURL("image/png").replace(/^.*,/, "");
     },
-    [before, after] as const,
+    { before, after, noise: antialiasingNoise },
   );
 
 function save(file: string, png: Buffer) {
