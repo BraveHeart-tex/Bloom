@@ -65,22 +65,24 @@ function PeriodCalendar({
     return <FailureMessage failure="storage-failed" />;
   return (
     <>
-      <div className="-mr-2 -mb-1 flex h-14 items-center gap-2.5 self-stretch">
+      <div className="-mr-2 -mb-1 flex min-h-14 flex-wrap items-center gap-2.5 self-stretch">
         <h1
           id="calendar-month"
-          className="flex-1"
+          className="flex-auto narrow:text-4xl"
           aria-live="polite"
           aria-atomic="true"
         >
           <MonthName shown={shown} yearClassName="font-extrabold" />
         </h1>
-        <MonthTurns
-          shown={shown}
-          onTurn={setShown}
-          className="bg-card text-card-foreground shadow-control"
-        />
+        <div className="ml-auto flex gap-2.5">
+          <MonthTurns
+            shown={shown}
+            onTurn={setShown}
+            className="bg-card text-card-foreground shadow-control"
+          />
+        </div>
       </div>
-      <div className="-mx-2.5 flex flex-col gap-2 self-stretch rounded-3xl bg-card px-2.5 pt-3.5 pb-2 text-card-foreground shadow-card">
+      <div className="-mx-2.5 flex flex-col gap-2 self-stretch rounded-3xl bg-card px-[clamp(0px,(100%+1.25rem-308px)/2,0.625rem)] pt-3.5 pb-2 text-card-foreground shadow-card">
         <WeekdayLetters />
         <MonthDays
           shown={shown}
@@ -213,11 +215,11 @@ function Key() {
       <h2 id="calendar-key" className="mb-3 text-md font-black">
         Key
       </h2>
-      <ul className="grid grid-cols-2 gap-x-2.5 gap-y-3">
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(8.25rem,1fr))] gap-x-2.5 gap-y-3">
         {markers.map(({ name, drawing }) => (
           <li
             key={name}
-            className="flex items-center gap-2.5 text-sm font-bold"
+            className="flex items-center gap-2.5 text-base font-bold"
           >
             <span aria-hidden="true" className="flex w-7.5 justify-center">
               {drawing}

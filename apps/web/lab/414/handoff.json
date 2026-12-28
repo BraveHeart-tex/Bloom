@@ -60,38 +60,6 @@
       "knownDifferences": "none"
     },
     {
-      "id": "414·A-Calendar-2-long-month",
-      "sha256": "not applicable",
-      "shows": "Calendar, stress string \"September 2026\", the longest month heading in the app: one line beside the controls at 360x800 and 402x874",
-      "nonColorCue": "Period is a band, today a disc, Spotting a drop and Logged a dot, each named in the Key",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "one period September 8 to 12, 2026; today is September 22, 2026; September 16 has Spotting noticed; September 24 has another field logged; September 25 has both",
-        "action": "none"
-      },
-      "knownDifferences": "none"
-    },
-    {
-      "id": "414·A-Calendar-3-enlarged-text",
-      "sha256": "not applicable",
-      "shows": "Calendar, \"September 2026\" with text at 150%: both month controls move together below the heading, days stay at least 44 px wide and the Key is one column",
-      "nonColorCue": "Period is a band, today a disc, Spotting a drop and Logged a dot, each named in the Key",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "one period September 8 to 12, 2026; today is September 22, 2026; September 16 has Spotting noticed; September 24 has another field logged; September 25 has both; root font size 150%",
-        "action": "none"
-      },
-      "knownDifferences": "none"
-    },
-    {
       "id": "414·A-Today-3-window",
       "sha256": "not applicable",
       "shows": "Today 3, possible-start window: \"Your period may start December 24 to 28\" with **How this is estimated**, the week, **Log period** and the log tiles; the date is 32 px and on one line at 360x800, 36 px at 402x874",

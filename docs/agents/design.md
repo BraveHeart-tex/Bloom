@@ -94,8 +94,8 @@ refuses an import of it in `apps/web/src/`.
 ## Frame IDs
 
 A frame ID is `<n>·<stem>`: the design ticket's number, a middle dot, and the frame's file name
-without its extension. `398·A-Calendar-1-adjacent-weeks` is
-`apps/web/lab/398/A-Calendar-1-adjacent-weeks.tsx`. Link a frame as that file at the approval commit.
+without its extension. `414·A-Calendar-1-december` is
+`apps/web/lab/414/A-Calendar-1-december.tsx`. Link a frame as that file at the approval commit.
 
 Approved frames are frozen. A change to one is a new design ticket, whose approved frame gets
 that ticket's number and names the frame it supersedes; build tickets citing the old ID move to

@@ -49,6 +49,45 @@ async function expectMarkersInside(day: Locator) {
   }
 }
 
+async function measureCalendar(page: Page) {
+  return page.getByRole("main").evaluate((main) => {
+    const all = (selector: string) => [
+      ...main.querySelectorAll<HTMLElement>(selector),
+    ];
+    const box = (element: Element | undefined) => {
+      if (!element) throw new Error("Calendar part not found");
+      const { top, bottom, left, right } = element.getBoundingClientRect();
+      return { top, bottom, left, right };
+    };
+    const heading = all("h1")[0];
+    const days = all("ol button");
+    const labels = all("section li");
+    return {
+      heading: box(heading),
+      headingLines:
+        box(heading).bottom - box(heading).top <
+        1.5 * parseFloat(getComputedStyle(heading ?? main).fontSize)
+          ? "one"
+          : "several",
+      previous: box(all('[aria-label="Previous month"]')[0]),
+      next: box(all('[aria-label="Next month"]')[0]),
+      firstDay: box(days[0]),
+      narrowestDay: Math.min(
+        ...days.map((day) => day.getBoundingClientRect().width),
+      ),
+      keyColumns: new Set(labels.map((label) => box(label).left)).size,
+      keyFontSize: labels[0] && getComputedStyle(labels[0]).fontSize,
+      clipped: [main, ...all("h1, section, section li")]
+        .filter((element) => element.scrollWidth > element.clientWidth)
+        .map((element) => element.textContent),
+      pageOverflow:
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+      width: document.documentElement.clientWidth,
+    };
+  });
+}
+
 test("a period added from its day in Calendar keeps the keyboard inside and stays after a reload", async ({
   page,
   seed,
@@ -460,4 +499,68 @@ test("undo returns the day to its previous answers after a reload", async ({
   await expect(light).toHaveAttribute("aria-pressed", "true");
   await expect(headache).toHaveAttribute("aria-pressed", "false");
   await expect(undo).toBeHidden();
+});
+
+const phones = [
+  { width: 360, height: 800 },
+  { width: 402, height: 874 },
+];
+
+test("the month and both controls share a line, days stay 44 px wide and the key has two columns on narrow phones", async ({
+  page,
+  seed,
+}) => {
+  await page.clock.setFixedTime("2026-09-22T12:00:00");
+  await seed();
+  await page.goto("/calendar");
+  for (const { month, turns } of [
+    { month: "September 2026", turns: 0 },
+    { month: "December 2026", turns: 3 },
+  ]) {
+    for (let turn = 0; turn < turns; turn += 1)
+      await page.getByRole("button", { name: "Next month" }).tap();
+    await expect(page.getByRole("heading", { name: month })).toBeVisible();
+    for (const phone of phones) {
+      await page.setViewportSize(phone);
+      const shown = await measureCalendar(page);
+      expect(shown.headingLines).toBe("one");
+      expect(shown.previous.left).toBeGreaterThanOrEqual(shown.heading.right);
+      expect(shown.previous.top).toBeLessThan(shown.heading.bottom);
+      expect(shown.next.top).toBe(shown.previous.top);
+      expect(shown.next.right).toBeLessThanOrEqual(shown.width);
+      expect(shown.narrowestDay).toBeGreaterThanOrEqual(44);
+      expect(shown.keyColumns).toBe(2);
+      expect(shown.keyFontSize).toBe("16px");
+      expect(shown.clipped).toEqual([]);
+      expect(shown.pageOverflow).toBe(0);
+    }
+  }
+});
+
+test("with text at 150% both month controls move below the month and the key has one column", async ({
+  page,
+  seed,
+}) => {
+  await page.clock.setFixedTime("2026-09-22T12:00:00");
+  await seed();
+  await page.goto("/calendar");
+  await expect(
+    page.getByRole("heading", { name: "September 2026" }),
+  ).toBeVisible();
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty("font-size", "150%");
+  });
+  for (const phone of phones) {
+    await page.setViewportSize(phone);
+    const shown = await measureCalendar(page);
+    expect(shown.previous.top).toBeGreaterThanOrEqual(shown.heading.bottom);
+    expect(shown.next.top).toBe(shown.previous.top);
+    expect(shown.next.left).toBeGreaterThanOrEqual(shown.previous.right);
+    expect(shown.next.right).toBeLessThanOrEqual(shown.width);
+    expect(shown.firstDay.top).toBeGreaterThanOrEqual(shown.next.bottom);
+    expect(shown.narrowestDay).toBeGreaterThanOrEqual(44);
+    expect(shown.keyColumns).toBe(1);
+    expect(shown.clipped).toEqual([]);
+    expect(shown.pageOverflow).toBe(0);
+  }
 });
