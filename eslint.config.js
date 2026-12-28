@@ -82,6 +82,14 @@ const localStore = [
   },
 ];
 
+const designLab = [
+  {
+    regex: String.raw`(^|/)lab(/|$)`,
+    message:
+      "The design lab in apps/web/lab/ is development-only; apps/web/src/ never imports it.",
+  },
+];
+
 const testCode = [
   {
     regex: String.raw`(^|/)test-support(/|$)`,
@@ -430,8 +438,12 @@ export default defineConfig(
       files: "apps/web/src/**",
       ignores: ["apps/web/src/local/**", "apps/web/src/reminders/**"],
     },
-    [...reminderInstructions, ...localStore],
+    [...reminderInstructions, ...localStore, ...designLab],
   ),
+  webImports("web-lab-boundary", { files: "apps/web/lab/**" }, [
+    ...reminderInstructions,
+    ...localStore,
+  ]),
   {
     name: "bloom/web-component-test-boundary",
     files: ["apps/web/src/**/*.test.tsx"],
@@ -442,6 +454,7 @@ export default defineConfig(
         {
           patterns: [
             ...reminderInstructions,
+            ...designLab,
             ...localStore.map((pattern) =>
               pattern.regex === undefined
                 ? pattern
@@ -455,16 +468,14 @@ export default defineConfig(
       ],
     },
   },
-  webImports(
-    "web-local-boundary",
-    { files: "apps/web/src/local/**" },
-    reminderInstructions,
-  ),
-  webImports(
-    "web-reminders-boundary",
-    { files: "apps/web/src/reminders/**" },
-    localStore,
-  ),
+  webImports("web-local-boundary", { files: "apps/web/src/local/**" }, [
+    ...reminderInstructions,
+    ...designLab,
+  ]),
+  webImports("web-reminders-boundary", { files: "apps/web/src/reminders/**" }, [
+    ...localStore,
+    ...designLab,
+  ]),
   {
     name: "bloom/composition-roots",
     files: ["apps/**"],
@@ -558,12 +569,12 @@ export default defineConfig(
   },
   {
     name: "bloom/web-global-objects",
-    files: ["apps/web/src/**"],
+    files: ["apps/web/src/**", "apps/web/lab/**"],
     languageOptions: { globals: { window: "readonly", self: "readonly" } },
   },
   {
     name: "bloom/web-storage-and-network",
-    files: ["apps/web/src/**"],
+    files: ["apps/web/src/**", "apps/web/lab/**"],
     ignores: ["apps/web/src/local/**"],
     rules: {
       ...webGlobals(webStorage, cacheStorage, fetching, otherTransports),

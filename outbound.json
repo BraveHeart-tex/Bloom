@@ -16,6 +16,7 @@
       "files": [
         "apps/web/index.html",
         "apps/web/public/**",
+        "apps/web/lab/**/*.{ts,tsx,css,html}",
         "apps/web/src/**",
         "packages/*/src/**"
       ],

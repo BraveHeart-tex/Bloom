@@ -1,0 +1,113 @@
+import { join } from "node:path";
+import { expect, type Page, test } from "@playwright/test";
+
+const labPath = "/local-lab/";
+const labBuild = join(
+  import.meta.dirname,
+  "../node_modules/.tmp/browser-tests/lab",
+);
+
+async function openLab(page: Page, params: Record<string, string>) {
+  const outside: string[] = [];
+  await page.context().route("**", (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (!pathname.startsWith(labPath)) {
+      outside.push(route.request().url());
+      return route.abort();
+    }
+    const file = pathname.slice(labPath.length) || "index.html";
+    return route.fulfill({ path: join(labBuild, file) });
+  });
+  await page.goto(`${labPath}?${new URLSearchParams(params).toString()}`);
+  return outside;
+}
+
+test("the production Today and Calendar render from synthetic data, using only the lab's own files", async ({
+  page,
+}) => {
+  const outside = await openLab(page, { ticket: "428" });
+  const today = page.frameLocator('iframe[title="428·A-Today-recorded"]');
+  const calendar = page.frameLocator('iframe[title="428·A-Calendar-logged"]');
+
+  await expect(today.getByText("Tuesday, December 22")).toBeVisible();
+  await expect(
+    today.getByRole("heading", { name: "December 1 to 5" }),
+  ).toBeVisible();
+  await expect(
+    calendar.getByRole("heading", { name: "December 2026" }),
+  ).toBeVisible();
+  await expect(
+    calendar.getByRole("button", { name: /December 18.*spotting, logged/ }),
+  ).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(outside).toEqual([]);
+});
+
+test("the overview shows each direction beside the others and a frame opens alone", async ({
+  page,
+}) => {
+  await openLab(page, { ticket: "1" });
+  const boxes = [];
+  for (const letter of ["A", "B", "C"]) {
+    const direction = page.getByRole("region", {
+      name: `Direction ${letter} “Name ${letter}”`,
+    });
+    await expect(direction).toContainText(`Pitch ${letter}`);
+    await expect(direction).toContainText(`Trade-offs: cost ${letter}`);
+    const box = await direction.locator("iframe").boundingBox();
+    boxes.push(box);
+    expect(box).toMatchObject({ width: 402, height: 874, y: boxes[0]?.y });
+  }
+  const [first = 0, ...others] = boxes.map((box) => box?.x ?? 0);
+  expect(others).toEqual([first + 442, first + 884]);
+
+  await page.getByRole("link", { name: "1·B-Draft-empty" }).click();
+  await expect(page.getByRole("heading", { name: "Draft B" })).toBeVisible();
+  await expect(page.locator("iframe")).toHaveCount(0);
+});
+
+const presets = [
+  { size: "402x874", safeArea: "installed", viewport: [402, 874], bottom: 34 },
+  { size: "360x800", safeArea: "none", viewport: [360, 800], bottom: 0 },
+  { size: "402x874", safeArea: "safari", viewport: [402, 724], bottom: 0 },
+  { size: "800x360", safeArea: "installed", viewport: [800, 360], bottom: 21 },
+];
+
+for (const { size, safeArea, viewport, bottom } of presets) {
+  test(`the ${size} ${safeArea} preset sets the frame's viewport and safe areas`, async ({
+    page,
+  }) => {
+    await openLab(page, {
+      frame: "428·A-Calendar-logged",
+      size,
+      "safe-area": safeArea,
+    });
+    const frame = page.frameLocator("iframe");
+    await expect(
+      frame.getByRole("heading", { name: "December 2026" }),
+    ).toBeVisible();
+    const seen = await frame.locator("html").evaluate((html) => ({
+      viewport: [window.innerWidth, window.innerHeight],
+      bottom: parseFloat(
+        getComputedStyle(html).getPropertyValue("--inset-bottom"),
+      ),
+    }));
+    expect(seen).toEqual({ viewport, bottom });
+  });
+}
+
+for (const [size, gap] of [
+  ["402x874", "14px"],
+  ["800x360", "12px"],
+] as const) {
+  test(`the period editor in a ${size} frame has a ${gap} gap, ${gap === "12px" ? "the app's short layout" : "its usual layout"}`, async ({
+    page,
+  }) => {
+    await openLab(page, { frame: "428·A-Calendar-logged", size });
+    const frame = page.frameLocator("iframe");
+    await frame.getByRole("button", { name: /December 3,/ }).click();
+    await frame.getByRole("button", { name: "Edit" }).click();
+    const editor = frame.getByRole("dialog", { name: "Edit period" });
+    await expect(editor.locator("> div")).toHaveCSS("row-gap", gap);
+  });
+}
