@@ -82,7 +82,7 @@
         },
         {
           "reference": "https://github.com",
-          "purpose": "Pinned zizmor release download in the Full verify job of .github/workflows/verify.yml, checked against its SHA-256; GitHub redirects it to the release asset host",
+          "purpose": "Pinned zizmor release download in the Full verify and Full verify (non-browser) jobs of .github/workflows/verify.yml, checked against its SHA-256; GitHub redirects it to the release asset host",
           "resolves": [
             "https://github.com",
             "https://release-assets.githubusercontent.com"

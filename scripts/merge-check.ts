@@ -8,7 +8,7 @@ export const POLL = 15_000;
 const METADATA_JOB = "commit-metadata";
 export const MODE_PROOF = "Verify mode: ";
 export const MODE_JOBS = {
-  full: ["Full verify"],
+  full: ["Full verify (non-browser)", "Full verify (browser)"],
   markdown: ["Markdown checks"],
 } as const satisfies Record<string, readonly string[]>;
 const minutes = (ms: number) => String(ms / 60_000);

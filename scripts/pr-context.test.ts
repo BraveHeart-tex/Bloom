@@ -637,21 +637,25 @@ describe("a failed verify run", () => {
     detailsUrl: `${runs}/${String(run)}/job/${String(run)}1`,
   });
   const redChecks = [
-    verifyJob(4, "Full verify", "SUCCESS"),
+    verifyJob(4, "Full verify (browser)", "SUCCESS"),
     verifyJob(5, "Select verify mode", "SUCCESS"),
-    verifyJob(5, "Full verify", "FAILURE"),
+    verifyJob(5, "Full verify (non-browser)", "FAILURE"),
+    verifyJob(5, "Full verify (browser)", "SUCCESS"),
   ];
   const jobs = (run: number) =>
     JSON.stringify({
       jobs: [
         { name: "Select verify mode", databaseId: 1, conclusion: "success" },
         {
-          name: "Full verify",
+          name: "Full verify (non-browser)",
           databaseId: run * 10 + 1,
           conclusion: "failure",
           steps: [
             { name: "Set up job", conclusion: "success" },
-            { name: "Run pnpm verify", conclusion: "failure" },
+            {
+              name: "Run pnpm verify --job non-browser",
+              conclusion: "failure",
+            },
             { name: "Upload", conclusion: "skipped" },
           ],
         },
@@ -736,7 +740,7 @@ describe("a failed verify run", () => {
       [
         `## Failed verify run\n${runs}/5`,
         [
-          'Full verify, step "Run pnpm verify":',
+          'Full verify (non-browser), step "Run pnpm verify --job non-browser":',
           `- \`${budgetName}\`: not failing on main (${runs}/3)`,
         ].join("\n"),
         [
@@ -868,6 +872,67 @@ describe("a failed verify run", () => {
     ]);
   });
 
+  test("names what failed in each of the two jobs, a failed install step included", () => {
+    const job = (name: string, databaseId: number, step: string) => ({
+      name,
+      databaseId,
+      conclusion: "failure",
+      steps: [{ name: step, conclusion: "failure" }],
+    });
+    const stepLog = (name: string, step: string, lines: string[]) =>
+      lines
+        .map(
+          (line, index) =>
+            `${name}\t${step}\t${index ? "" : "\uFEFF"}2026-12-24T21:44:49.1200991Z ${line}`,
+        )
+        .join("\n");
+    const nonBrowser = "Full verify (non-browser)";
+    const browser = "Full verify (browser)";
+    const install = "pnpm install --frozen-lockfile";
+    const { stdout } = contextOf(
+      [verifyJob(5, nonBrowser, "FAILURE"), verifyJob(5, browser, "FAILURE")],
+      [
+        [
+          "gh run view 5 ",
+          JSON.stringify({
+            jobs: [
+              job(nonBrowser, 51, "Run pnpm verify --job non-browser"),
+              job(browser, 52, `Run ${install}`),
+            ],
+          }),
+        ],
+        [
+          "--job 51 --log-failed",
+          stepLog(nonBrowser, "Run pnpm verify --job non-browser", [
+            "##[group]Run pnpm verify --job non-browser",
+            "$ node scripts/verify.ts --job non-browser",
+            "Error: ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION",
+            "[ELIFECYCLE] Command failed with exit code 1.",
+          ]),
+        ],
+        [
+          "--job 52 --log-failed",
+          stepLog(browser, `Run ${install}`, [
+            `##[group]Run ${install}`,
+            "Error: ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION",
+            "##[error]Process completed with exit code 1.",
+          ]),
+        ],
+        [
+          "gh run list --workflow deploy.yml",
+          JSON.stringify([mainRun(3, "success")]),
+        ],
+        ["gh run view 3 ", mainJobs(mainRun(3, "success"))],
+      ],
+    );
+
+    const named = `- \`${install}\`: not failing on main (${runs}/3)`;
+    expect(stdout).toContain(
+      `${nonBrowser}, step "Run pnpm verify --job non-browser":\n${named}`,
+    );
+    expect(stdout).toContain(`${browser}, step "Run ${install}":\n${named}`);
+  });
+
   test.each([
     { name: "cannot be read", prLog: new Error("log not found") },
     {
@@ -883,7 +948,7 @@ describe("a failed verify run", () => {
     );
 
     expect(stdout).toContain(
-      'Full verify, step "Run pnpm verify":\nCause unknown',
+      'Full verify (non-browser), step "Run pnpm verify --job non-browser":\nCause unknown',
     );
     expect(stdout).not.toContain("on main (");
   });

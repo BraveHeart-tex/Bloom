@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import {
   judgeMergeCheck,
   MISSING_AFTER,
@@ -39,16 +39,24 @@ const job = (name: string, conclusion: string | null = "success") => ({
   name,
   conclusion,
 });
+const nonBrowser = "Full verify (non-browser)";
+const browser = "Full verify (browser)";
+const both = (conclusion = "success") => [
+  job(nonBrowser, conclusion),
+  job(browser, conclusion),
+];
 const fullJobs: VerifyJob[] = [
   job("Select verify mode"),
   job("Verify mode: full"),
   job("Markdown checks", "skipped"),
-  job("Full verify"),
+  ...both(),
+  job("Full verify", "skipped"),
 ];
 const markdownJobs: VerifyJob[] = [
   job("Select verify mode"),
   job("Verify mode: markdown"),
   job("Markdown checks"),
+  ...both("skipped"),
   job("Full verify", "skipped"),
 ];
 
@@ -75,7 +83,7 @@ test("passes when metadata and the exact-head full verify run both succeeded", (
   });
 });
 
-test("passes a markdown run whose mode proof and Markdown checks succeeded and full job skipped", () => {
+test("passes a markdown run whose mode proof and Markdown checks succeeded and full jobs skipped", () => {
   expect(judgeJobs(markdownJobs)).toEqual({
     result: "passed",
     run: run(),
@@ -91,11 +99,11 @@ test("passes when the other mode's jobs are absent rather than skipped", () => {
 
 const url = "https://github.com/BraveHeart-tex/Bloom/actions/runs/10";
 
-test.each([
+test.each<[string, VerifyJob[] | undefined, string]>([
   ["no job list", undefined, "has no job list"],
   [
     "no mode proof, only skipped heavy jobs",
-    [job("Markdown checks", "skipped"), job("Full verify", "skipped")],
+    [job("Markdown checks", "skipped"), ...both("skipped")],
     "published 0 `Verify mode: ` jobs, not exactly one",
   ],
   [
@@ -105,17 +113,17 @@ test.each([
   ],
   [
     "a skipped mode proof",
-    [job("Verify mode: ", "skipped"), job("Full verify", "skipped")],
+    [job("Verify mode: ", "skipped"), ...both("skipped")],
     "`Verify mode: ` concluded skipped",
   ],
   [
     "an empty mode",
-    [job("Verify mode: "), job("Full verify")],
+    [job("Verify mode: "), ...both()],
     'selected unknown mode ""',
   ],
   [
     "an unknown mode",
-    [job("Verify mode: quick"), job("Full verify")],
+    [job("Verify mode: quick"), ...both()],
     'selected unknown mode "quick"',
   ],
   [
@@ -125,22 +133,45 @@ test.each([
   ],
   [
     "markdown mode with Markdown checks missing",
-    [job("Verify mode: markdown"), job("Full verify", "skipped")],
+    [job("Verify mode: markdown"), ...both("skipped")],
     "in markdown mode: Markdown checks is missing",
   ],
-  [
-    "markdown mode with the full job also run",
-    [job("Verify mode: markdown"), job("Markdown checks"), job("Full verify")],
-    "in markdown mode: full-mode job Full verify concluded success, not skipped",
-  ],
-  [
-    "full mode with the full job skipped",
-    [job("Verify mode: full"), job("Full verify", "skipped")],
-    "in full mode: Full verify concluded skipped",
-  ],
+  ...[nonBrowser, browser].flatMap((name) => [
+    ...["success", "failure", "cancelled"].map(
+      (conclusion): [string, VerifyJob[], string] => [
+        `markdown mode with ${name} also run: ${conclusion}`,
+        [
+          job("Verify mode: markdown"),
+          job("Markdown checks"),
+          job(name, conclusion),
+        ],
+        `in markdown mode: full-mode job ${name} concluded ${conclusion}, not skipped`,
+      ],
+    ),
+    ...["skipped", "cancelled", "failure"].map(
+      (conclusion): [string, VerifyJob[], string] => [
+        `full mode with ${name} ${conclusion}`,
+        [
+          job("Verify mode: full"),
+          ...both().filter((other) => other.name !== name),
+          job(name, conclusion),
+        ],
+        `in full mode: ${name} concluded ${conclusion}`,
+      ],
+    ),
+    [
+      `full mode with ${name} missing`,
+      [
+        job("Verify mode: full"),
+        ...both().filter((other) => other.name !== name),
+        job("Full verify"),
+      ],
+      `in full mode: ${name} is missing`,
+    ] satisfies [string, VerifyJob[], string],
+  ]),
   [
     "full mode with Markdown checks also run",
-    [job("Verify mode: full"), job("Full verify"), job("Markdown checks")],
+    [job("Verify mode: full"), ...both(), job("Markdown checks")],
     "in full mode: markdown-mode job Markdown checks concluded success, not skipped",
   ],
 ])("fails a green run with %s", (_name, jobs, reason) => {
@@ -151,47 +182,109 @@ test.each([
   });
 });
 
-test("names the jobs the verify workflow publishes", () => {
+describe("the verify workflow", () => {
   const workflow = readFileSync(
     new URL("../.github/workflows/verify.yml", import.meta.url),
     "utf8",
   );
-  const names = [...workflow.matchAll(/^ {4}name: (.+)$/gm)].map(
-    ([, name = ""]) => name,
-  );
-
-  expect(names).toEqual([
-    "Select verify mode",
-    `"${MODE_PROOF}\${{ needs.select.outputs.mode }}"`,
-    ...MODE_JOBS.markdown,
-    ...MODE_JOBS.full,
-  ]);
+  const anchors = new Map<string, string>();
+  const label = (step: string) => {
+    const [, sigil, anchor = ""] = /^([&*])(\w+)$/m.exec(step) ?? [];
+    if (sigil === "*") return anchors.get(anchor) ?? `unknown *${anchor}`;
+    const [, key, value = ""] =
+      /^ *(name|run|uses): (.+)$/m.exec(step.replace(/^id: .+\n/, "")) ?? [];
+    const text = key === "uses" ? value.replace(/@.*/, "") : value;
+    if (sigil === "&") anchors.set(anchor, text);
+    return text;
+  };
   const jobs = Object.fromEntries(
-    workflow
+    (workflow.split(/^jobs:$/m)[1] ?? "")
       .split(/^ {2}(?=\w+:$)/m)
       .slice(1)
       .map((block) => [
         block.slice(0, block.indexOf(":")),
         {
+          name: /^ {4}name: (.+)$/m.exec(block)?.[1],
+          needs: /^ {4}needs: (.+)$/m.exec(block)?.[1],
           when: /^ {4}if: (.+)$/m.exec(block)?.[1],
-          runs: [...block.matchAll(/^ {6}- run: (.+)$/gm)].map(
-            ([, command = ""]) => command,
-          ),
+          hash: block.includes("\n      artifact-hash: "),
+          steps: block
+            .split(/^ {6}- /m)
+            .slice(1)
+            .map(label),
         },
       ]),
   );
+  const setup = ["actions/checkout", "actions/setup-node", "pnpm/action-setup"];
+  const lint = [
+    "Install zizmor",
+    "zizmor fails on the template injection fixture",
+    "Lint workflows with zizmor",
+  ];
+  const webkit = [
+    "pnpm install --frozen-lockfile",
+    "Install WebKit's system packages",
+  ];
 
-  expect(jobs.markdown).toEqual({
-    when: "needs.select.outputs.mode == 'markdown'",
-    runs: [
-      "pnpm install --frozen-lockfile",
-      "pnpm format:check",
-      "pnpm links:check",
-    ],
+  test("publishes the names Merge check and main's readers require", () => {
+    expect(Object.values(jobs).map(({ name }) => name)).toEqual([
+      "Select verify mode",
+      `"${MODE_PROOF}\${{ needs.select.outputs.mode }}"`,
+      ...MODE_JOBS.markdown,
+      "Full verify",
+      ...MODE_JOBS.full,
+    ]);
   });
-  expect(jobs.verify).toEqual({
-    when: "needs.select.outputs.mode == 'full'",
-    runs: ["pnpm verify"],
+
+  test("runs only the Markdown steps in Markdown mode", () => {
+    expect(jobs.markdown).toMatchObject({
+      when: "needs.select.outputs.mode == 'markdown'",
+      steps: [
+        ...setup,
+        "pnpm install --frozen-lockfile",
+        "pnpm format:check",
+        "pnpm links:check",
+      ],
+    });
+  });
+
+  test("splits a pull request's full mode into two jobs that need only the mode, with zizmor in the non-browser one", () => {
+    const pullRequest = {
+      needs: "select",
+      when: "needs.select.outputs.mode == 'full' && github.event_name == 'pull_request'",
+      hash: false,
+    };
+
+    expect(jobs.non_browser).toEqual({
+      ...pullRequest,
+      name: nonBrowser,
+      steps: [...setup, ...lint, "pnpm verify --job non-browser"],
+    });
+    expect(jobs.browser).toEqual({
+      ...pullRequest,
+      name: browser,
+      steps: [...setup, ...webkit, "pnpm verify --job browser"],
+    });
+  });
+
+  test("runs one whole pnpm verify outside pull requests, the only job that sets the artifact hash", () => {
+    expect(jobs.verify).toEqual({
+      name: "Full verify",
+      needs: "select",
+      when: "needs.select.outputs.mode == 'full' && github.event_name != 'pull_request'",
+      hash: true,
+      steps: [
+        ...setup,
+        ...lint,
+        ...webkit,
+        "pnpm verify",
+        "Record the deploy artifact's hash",
+        "actions/upload-artifact",
+      ],
+    });
+    expect(workflow).toContain(
+      "value: ${{ jobs.verify.outputs.artifact-hash }}",
+    );
   });
 });
 
