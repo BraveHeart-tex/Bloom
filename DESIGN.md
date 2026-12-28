@@ -13,13 +13,14 @@ Each fact has one owner. This file holds the rules and names tokens; it holds no
 | The approved direction and why                              | [U1 record](docs/discovery/period-tracker.md#u1-visual-direction-and-remaining-spec-choices) |
 | How a new look is drawn and approved                        | [Design](docs/agents/design.md)                                                              |
 
-The parentheses after a rule name its source. `85·`, `253·`, `325·`, `343·` and `396·` are
+The parentheses after a rule name its source. `85·`, `253·`, `325·`, `343·`, `396·` and `414·` are
 [frame IDs](docs/agents/design.md#frame-ids) from the approved design tables of
 [#85](https://github.com/BraveHeart-tex/Bloom/issues/85),
 [#253](https://github.com/BraveHeart-tex/Bloom/issues/253),
 [#325](https://github.com/BraveHeart-tex/Bloom/issues/325),
-[#343](https://github.com/BraveHeart-tex/Bloom/issues/343) and
-[#396](https://github.com/BraveHeart-tex/Bloom/issues/396); "spec" is Presentation contracts; "U1"
+[#343](https://github.com/BraveHeart-tex/Bloom/issues/343),
+[#396](https://github.com/BraveHeart-tex/Bloom/issues/396) and
+[#414](https://github.com/BraveHeart-tex/Bloom/issues/414); "spec" is Presentation contracts; "U1"
 is the U1 record; "#278" is the product owner's review of this file. When a frame and this file
 seem to disagree, or neither covers your case, ask the product owner. A look no frame shows needs
 a [design ticket](docs/agents/design.md#design-tickets).
@@ -91,6 +92,13 @@ Nunito is the only typeface (U1). Size and weight make the hierarchy:
 - `font-black` marks headings, focal text and the chosen option; `font-extrabold` actions, tabs
   and day numbers; `font-bold` row names, unchosen options and supporting lines; `font-semibold`
   running text. (85·A-Day-saved, 85·A-Today-3-window, 85·A-Settings)
+- **Narrow phones** (the `narrow` variant, under 400 px wide): the titles of Calendar and Insights
+  step down from `text-5xl` to `text-4xl`, and Today's date from `text-6xl` to `text-5xl`. From
+  400 px up they keep their size. (414·A-Calendar-1-december, 414·A-Insights,
+  414·A-Today-3-window)
+- Calendar's day numbers stay `text-lg` and the labels of its key `text-base` at every width. The key
+  has two columns while two of 8.25rem fit, and one column otherwise. (414·A-Calendar-1-december,
+  414·A-Calendar-3-enlarged-text)
 - Only group headings are in capitals. (85·A-Settings, 85·A-Encounter)
 - Center text in the focal area of Today and of the access screens. Align it to the start
   everywhere else. (85·A-Today-3-window, 253·C-Sign-in-1-default, 85·A-Dialog-delete)
@@ -298,6 +306,11 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
 - **Header:** Today shows the date and the round Settings button. Calendar and Insights show a
   large title. Settings shows a small centered title and a link back to Today.
   (85·A-Today-3-window, 85·A-Calendar, 85·A-Insights, 85·A-Settings)
+- **Calendar's header** keeps the month, the year and both month controls on one line while they all
+  fit. Otherwise the two controls move together to the end of the next line, never one alone, and the
+  heading wraps only when it does not fit a full line. The header has no fixed height and is at least
+  56 px high. (414·A-Calendar-1-december, 414·A-Calendar-2-long-month,
+  414·A-Calendar-3-enlarged-text)
 - **Access screens** (sign-in, its refused, failed and no-connection states, and access removed)
   have no header. The blush area holds the companion, then the message as a `text-5xl` headline,
   then at most one `text-lg` supporting line. **Continue with Google** sits below the blush area
