@@ -86,7 +86,8 @@ Put the biggest impact first. Claims that checked out share one "Confirmed" line
    [commits](../../../docs/agents/commits.md),
    [validation order](../../../docs/agents/verification.md#validation-order) and
    [handoff](../../../docs/agents/verification.md#handoff). Its PR says it completes no issue: a
-   completion line would close this ticket.
+   completion line would close this ticket. Skip `pnpm pr:evidence`, which requires that line, and
+   validate with handoff's `pnpm commit:check`.
    _Done when_ every approved write succeeded; report any failure rather than changing scope.
 
 ## Recipes
