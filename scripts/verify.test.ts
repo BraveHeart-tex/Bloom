@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { type Session, withTurn } from "./test-queue.ts";
 import { fakeQueue, gate } from "./test-support/fake-queue.ts";
@@ -185,4 +186,65 @@ test.each([
   expect(status).toBe(1);
   expect(stderr).toContain("Usage: pnpm verify");
   expect(started).toEqual([]);
+});
+
+const provisioners = {
+  node: /actions\/setup-node@|pnpm\/setup@/g,
+  pnpm: /registry\.npmjs\.org\/@pnpm\/|pnpm\/(?:action-)?setup@|corepack|self-update|\bnpm (?:i|install|add)\b.*\bpnpm\b/g,
+};
+
+function provisioning(text: string) {
+  return {
+    node: text.match(provisioners.node)?.length ?? 0,
+    pnpm: text.match(provisioners.pnpm)?.length ?? 0,
+  };
+}
+
+test("every CI job installs the pinned Node and pnpm at most once, from one shared definition of each", () => {
+  const workflow = readFileSync(
+    new URL("../.github/workflows/verify.yml", import.meta.url),
+    "utf8",
+  ).replace(/^ *#.*\n/gm, "");
+  const anchors = new Map(
+    [...workflow.matchAll(/^ {6}- &(\w+)\n((?: {8}.*\n|\n)+)/gm)].map(
+      ([, name, step]) => [name, step] as const,
+    ),
+  );
+  const jobs = Object.fromEntries(
+    (workflow.split(/^jobs:$/m)[1] ?? "")
+      .split(/^ {2}(?=\w+:$)/m)
+      .slice(1)
+      .map((block) => [
+        block.slice(0, block.indexOf(":")),
+        provisioning(
+          block.replace(
+            /^ {6}- \*(\w+)$/gm,
+            (alias, name: string) => anchors.get(name) ?? alias,
+          ),
+        ),
+      ]),
+  );
+  const both = { node: 1, pnpm: 1 };
+
+  expect(jobs).toEqual({
+    select: { node: 1, pnpm: 0 },
+    mode: { node: 0, pnpm: 0 },
+    markdown: both,
+    verify: both,
+    non_browser: both,
+    browser_1: both,
+    browser_2: both,
+  });
+  expect(provisioning(workflow)).toEqual(both);
+  expect(workflow).not.toContain("pnpm/action-setup@");
+});
+
+test("the pnpm download retries a failed request", () => {
+  const workflow = readFileSync(
+    new URL("../.github/workflows/verify.yml", import.meta.url),
+    "utf8",
+  );
+  const download = /^ *(curl .*registry\.npmjs\.org.*)$/m.exec(workflow)?.[1];
+
+  expect(download).toMatch(/ --retry [1-9]\d* --retry-all-errors /);
 });
