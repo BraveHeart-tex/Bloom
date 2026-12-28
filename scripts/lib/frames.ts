@@ -213,7 +213,7 @@ function rowProblems(row: Row): string[] {
   const data = valueOf(row, "Data");
   if (!parseData(data))
     problems.push(
-      `The frame ${id} has the Data "${data}", which this command cannot set up; docs/agents/design.md, Frame check, lists what it can.`,
+      `The frame ${id} has the Data "${data}", which this command cannot set up; docs/agents/design-canvas.md, Frame check, lists what it can.`,
     );
   return problems;
 }

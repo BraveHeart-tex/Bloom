@@ -8,6 +8,6 @@ A review of a PR this session already reviewed. The steps, stops and report of
 - **Read what changed** since the last reviewed commit: `git diff --stat <last> <head>`, then
   `git diff <last> <head> -- <path>` per file. Read the whole PR again when
   `git merge-base --is-ancestor <last> <head>` fails, as after a rebase.
-- **Reuse frame evidence:** skip `frames:check` when no file affecting the issue's frames changed
-  since `<last>`. When it does rerun, open only newly changed sheets; never reopen identical
-  screenshot sheets already inspected in this session.
+- **Reuse frame evidence:** skip the frame check when no file affecting the issue's frames changed
+  since `<last>`. When it does rerun, open only new or changed images; never reopen
+  an identical image already inspected in this session.

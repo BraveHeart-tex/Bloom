@@ -34,7 +34,7 @@ Before writing a component or browser test, read its section in
 Local sessions, one per worktree, take turns to run the heavy tests, because tests that run at the
 same time push each other past their timeouts. `pnpm test` and `pnpm test:browser` queue with any
 arguments, `pnpm verify` takes one turn for both, and
-[`pnpm frames:check`](design.md#frame-check) queues before it builds the app. The queue (`scripts/test-queue.ts`) is a
+[`pnpm frames:check`](design-canvas.md#frame-check) queues before it builds the app. The queue (`scripts/test-queue.ts`) is a
 SQLite file in the shared git folder. Turns go in arrival order, and a session whose process is
 gone loses its place. CI does not queue.
 

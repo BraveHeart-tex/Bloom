@@ -121,7 +121,7 @@ test.each([
   [
     "Data",
     "two eligible cycles",
-    'has the Data "two eligible cycles", which this command cannot set up; docs/agents/design.md, Frame check, lists what it can.',
+    'has the Data "two eligible cycles", which this command cannot set up; docs/agents/design-canvas.md, Frame check, lists what it can.',
   ],
   [
     "Action",
