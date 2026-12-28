@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import type { Page, Request } from "@playwright/test";
+import type { Locator, Page, Request } from "@playwright/test";
 import { type Seed, test } from "./journey.ts";
 
 const views = [
@@ -128,14 +128,48 @@ test("the shell keeps clear of the installed app's insets and sits at the Safari
     page.getByRole("heading", { name: "Hi, I’m Bloom" }),
   ).toBeVisible();
 
-  expect(await spacing()).toEqual({ aboveSettings: 12, belowTabBar: 12 });
+  expect(await spacing()).toEqual({ aboveSettings: 12, belowTabBar: 16 });
 
   await page.evaluate(() => {
     const { style } = document.documentElement;
     style.setProperty("--inset-top", "62px");
     style.setProperty("--inset-bottom", "34px");
   });
-  expect(await spacing()).toEqual({ aboveSettings: 66, belowTabBar: 24 });
+  expect(await spacing()).toEqual({ aboveSettings: 66, belowTabBar: 34 });
+});
+
+test("on a short window, focused controls and the end of Today stay clear of the tab bar", async ({
+  page,
+  seed,
+  focusByKeyboard,
+}) => {
+  await page.setViewportSize({ width: 800, height: 360 });
+  await page.clock.setFixedTime("2026-06-20T12:00:00");
+  await seed(seedStart);
+  await page.goto("/");
+  const tabBar = page.getByRole("navigation");
+  const mood = page.getByRole("button", { name: "Mood" });
+  const spaceAboveTabBar = async (item: Locator) => {
+    const box = await item.boundingBox();
+    const bar = await tabBar.boundingBox();
+    if (!box || !bar) throw new Error("The item or the tab bar is not visible");
+    return bar.y - box.y - box.height;
+  };
+
+  for (const name of ["Add last day", "Record a new period", "Flow", "Mood"]) {
+    const control = page.getByRole("button", { name });
+    await focusByKeyboard(control);
+    expect(await spaceAboveTabBar(control), name).toBeGreaterThanOrEqual(0);
+  }
+
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+  expect(await spaceAboveTabBar(mood)).toBeLessThan(0);
+  await page.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+  });
+  expect(await spaceAboveTabBar(mood)).toBeGreaterThanOrEqual(0);
 });
 
 test("on a desktop window, the page and its sheet share one centered column", async ({

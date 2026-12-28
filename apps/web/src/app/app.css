@@ -102,7 +102,7 @@
   --inset-bottom: env(safe-area-inset-bottom, 0px);
   --inset-left: env(safe-area-inset-left, 0px);
   --header-gap: max(0.5rem, var(--inset-top));
-  --tab-bar-gap: max(0.75rem, calc(var(--inset-bottom) - 0.625rem));
+  --tab-bar-gap: max(1rem, var(--inset-bottom));
 
   color-scheme: light;
   line-height: normal;
