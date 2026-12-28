@@ -14,9 +14,16 @@ permissions:
 concurrency:
   group: browser-median-${{ github.ref }}
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   browser-median:
     runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+      options: --user 1001
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,9 +35,12 @@ jobs:
           package-manager-cache: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - run: pnpm install --frozen-lockfile
-      # Without verify.yml's retry for a slow package mirror: that would only fail this run,
-      # which blocks no pull request and can be started again by hand.
-      - name: Install WebKit's system packages
-        timeout-minutes: 8
-        run: pnpm --filter @bloom/web exec playwright install-deps webkit
       - run: pnpm test:browser:median
+
+  # Manual branch runs also prove main's full verify and deploy artifact in the container.
+  # Calling the reusable workflow uploads an artifact but never deploys it.
+  verify:
+    if: github.event_name == 'workflow_dispatch'
+    uses: $/.github/workflows/verify.yml
+    with:
+      artifact: true
