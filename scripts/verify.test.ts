@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { expect, test } from "vitest";
 import { type Session, withTurn } from "./test-queue.ts";
 import { fakeQueue, gate } from "./test-support/fake-queue.ts";
@@ -249,4 +250,62 @@ test("the pnpm download retries a failed request", () => {
   const download = /^ *(curl .*registry\.npmjs\.org.*)$/m.exec(workflow)?.[1];
 
   expect(download).toMatch(/ --retry [1-9]\d* --retry-all-errors /);
+});
+
+test("main requires all browser shards before producing its artifact (spawns bash)", () => {
+  const workflow = readFileSync(
+    new URL("../.github/workflows/verify.yml", import.meta.url),
+    "utf8",
+  );
+  const job = (name: string) =>
+    workflow.split(`\n  ${name}:\n`)[1]?.split(/\n {2}\w+:\n/)[0] ?? "";
+
+  for (const shard of ["1", "2", "3"]) {
+    const browser = job(`browser_${shard}`);
+    expect(browser).toContain("if: needs.select.outputs.mode == 'full'\n");
+    expect(browser).toContain(`pnpm verify --job browser-${shard}`);
+  }
+  const main = job("verify");
+  expect(main).toContain("needs: [select, browser_1, browser_2, browser_3]");
+  expect(main).toContain("!cancelled()");
+  expect(main).toContain("github.event_name != 'pull_request'");
+  for (const shard of ["1", "2", "3"]) {
+    expect(main).toContain(
+      `BROWSER_${shard}: \u0024{{ needs.browser_${shard}.result }}`,
+    );
+    expect(main).toContain(`"$BROWSER_${shard}" == success`);
+  }
+  expect(main.indexOf("Confirm browser shards passed")).toBeLessThan(
+    main.indexOf("pnpm verify --job non-browser"),
+  );
+  expect(main.indexOf("pnpm verify --job non-browser")).toBeLessThan(
+    main.indexOf("Record the deploy artifact's hash"),
+  );
+  expect(main).not.toMatch(/- run: pnpm verify\n/);
+  expect(main).toContain("uses: actions/upload-artifact@");
+
+  const gate = /run: \|\n((?: {10}.+\n)+)/.exec(main)?.[1] ?? "";
+  expect(gate).not.toBe("");
+  const result = spawnSync(
+    "bash",
+    [
+      "-c",
+      `check_shards() {\n${gate}\n}
+      for BROWSER_1 in success failure skipped cancelled; do
+        for BROWSER_2 in success failure skipped cancelled; do
+          for BROWSER_3 in success failure skipped cancelled; do
+            expected=1
+            if [[ "$BROWSER_1/$BROWSER_2/$BROWSER_3" == success/success/success ]]; then
+              expected=0
+            fi
+            check_shards > /dev/null
+            actual=$?
+            if [[ "$actual" != "$expected" ]]; then exit 1; fi
+          done
+        done
+      done`,
+    ],
+    { encoding: "utf8" },
+  );
+  expect(result.status, result.stderr).toBe(0);
 });

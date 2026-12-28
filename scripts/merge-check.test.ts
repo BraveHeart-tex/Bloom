@@ -301,7 +301,7 @@ describe("the verify workflow", () => {
     });
   });
 
-  test("splits a pull request's full mode into a non-browser job with zizmor and three browser shards that need only the mode", () => {
+  test("runs PR non-browser checks alongside the three browser shards shared with main", () => {
     const pullRequest = {
       needs: "select",
       when: "needs.select.outputs.mode == 'full' && github.event_name == 'pull_request'",
@@ -316,6 +316,7 @@ describe("the verify workflow", () => {
     expect([jobs.browser_1, jobs.browser_2, jobs.browser_3]).toEqual(
       shards.map((name, index) => ({
         ...pullRequest,
+        when: "needs.select.outputs.mode == 'full'",
         name,
         steps: [
           ...setup,
@@ -326,18 +327,19 @@ describe("the verify workflow", () => {
     );
   });
 
-  test("runs one whole pnpm verify outside pull requests, the only job that sets the artifact hash", () => {
+  test("main gates its non-browser verification and artifact hash on every browser shard", () => {
     expect(jobs.verify).toEqual({
       name: "Full verify",
-      needs: "select",
-      when: "needs.select.outputs.mode == 'full' && github.event_name != 'pull_request'",
+      needs: "[select, browser_1, browser_2, browser_3]",
+      when: "${{ !cancelled() && needs.select.outputs.mode == 'full' && github.event_name != 'pull_request' }}",
       hash: true,
       steps: [
+        "Confirm browser shards passed",
         ...setup,
         ...lint,
         jq,
         ...webkit,
-        "pnpm verify",
+        "pnpm verify --job non-browser",
         "Repeat the frame readiness regression 20 times",
         "Record the deploy artifact's hash",
         "actions/upload-artifact",

@@ -92,7 +92,7 @@ not wall time.
 
 The browser limits are 5 s per test and 30 s of wall time for the tests together, from the first
 start to the last end. They apply to each `pnpm test:browser` run: to each third of the suite on a
-pull request, and to the whole suite on `main` and locally. Builds, the server start and the
+pull request and on `main`, and to the whole suite locally. Builds, the server start and the
 warm-up do not count. The Playwright reporter in `scripts/lib/test-budget.ts` only warns when a run
 exceeds either limit, in CI as a GitHub annotation. A failing assertion still fails the run the
 first time.
