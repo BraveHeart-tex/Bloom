@@ -1,7 +1,7 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
-import { Today } from "../../src/app/today.tsx";
 import { accountWith, date } from "../fixtures.ts";
 import { ShellFrame } from "../shell-frame.tsx";
+import { TodayTab } from "../tabs.tsx";
 
 const account = accountWith({
   today: date("2026-12-22"),
@@ -11,7 +11,7 @@ const account = accountWith({
 export function TodayRecorded() {
   return (
     <ShellFrame account={account} path={webRoutes.today}>
-      <Today account={account} />
+      <TodayTab account={account} />
     </ShellFrame>
   );
 }

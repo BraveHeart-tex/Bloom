@@ -1,18 +1,14 @@
 import { calendarMonth } from "@bloom/domain";
 import type { CalendarDate } from "@bloom/domain";
 import { cn } from "cn";
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { LoggedIcon, SpottingIcon } from "#ui/icons";
-import type {
-  AccountSession,
-  LoggedDay,
-  LoggedDays,
-  PeriodHistory,
-  QueryResult,
-} from "../local";
+import type { AccountSession, LoggedDay, PeriodHistory } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { useToday } from "./dates.ts";
 import { DayDetailDrawer } from "./day-detail.tsx";
+import { useLoggedDays } from "./history.ts";
+import type { History } from "./history.ts";
 import {
   Band,
   dayText,
@@ -22,12 +18,16 @@ import {
   recordedDays,
   WeekdayLetters,
 } from "./month.tsx";
-import { useProjection } from "./use-projection.ts";
 
-export function Calendar({ account }: { readonly account: AccountSession }) {
+export function Calendar({
+  account,
+  history,
+}: {
+  readonly account: AccountSession;
+  readonly history: History;
+}) {
   const today = useToday(account);
-  const history = useProjection(account.observePeriods);
-  switch (history.kind) {
+  switch (history.periods.kind) {
     case "loading":
     case "fenced":
       return null;
@@ -39,7 +39,8 @@ export function Calendar({ account }: { readonly account: AccountSession }) {
           key={account.accountId}
           account={account}
           today={today}
-          periods={history.value.periods}
+          periods={history.periods.value.periods}
+          loggedThisMonth={history.logged}
         />
       );
   }
@@ -54,12 +55,18 @@ function PeriodCalendar({
   account,
   today,
   periods,
-}: PeriodCalendarProps & { readonly account: AccountSession }) {
+  loggedThisMonth,
+}: PeriodCalendarProps & {
+  readonly account: AccountSession;
+  readonly loggedThisMonth: History["logged"];
+}) {
   const [shown, setShown] = useState(today);
   const [isOpen, setIsOpen] = useState(false);
   const [{ day, opening }, setOpened] = useState({ day: today, opening: 0 });
   const returnTo = useRef<HTMLButtonElement>(null);
-  const logged = useLoggedDays(account, shown);
+  const isThisMonth = shown.slice(0, 7) === today.slice(0, 7);
+  const loggedOther = useLoggedDays(account, isThisMonth ? undefined : shown);
+  const logged = isThisMonth ? loggedThisMonth : loggedOther;
   if (logged.kind === "fenced") return null;
   if (logged.kind === "storage-failed")
     return <FailureMessage failure="storage-failed" />;
@@ -110,18 +117,6 @@ function PeriodCalendar({
       />
     </>
   );
-}
-
-function useLoggedDays(account: AccountSession, shown: CalendarDate) {
-  const { days } = calendarMonth(shown);
-  const [from = shown] = days;
-  const to = days.at(-1) ?? shown;
-  const observe = useCallback(
-    (listener: (result: QueryResult<LoggedDays>) => void) =>
-      account.observeLoggedDays(listener, { from, to }),
-    [account, from, to],
-  );
-  return useProjection(observe);
 }
 
 function MonthDays({

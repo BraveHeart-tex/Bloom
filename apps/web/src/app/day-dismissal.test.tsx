@@ -5,6 +5,7 @@ import {
 import { screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { expect, onTestFinished, test } from "vitest";
+import type { AccountSession } from "../local";
 import { quotaExceeded } from "../local/test-support/account-stores";
 import {
   openTestAccount,
@@ -12,12 +13,23 @@ import {
 } from "../local/test-support/fake-indexeddb";
 import { renderComponent } from "../test-support/render-component.ts";
 import { Calendar } from "./calendar.tsx";
+import { useHistory } from "./history.ts";
 import { Today } from "./today.tsx";
 
 const views = {
   Today: { View: Today, opener: "Flow" },
   Calendar: { View: Calendar, opener: /^Tuesday, December 22, / },
 };
+
+interface OpenedTabProps {
+  readonly from: keyof typeof views;
+  readonly account: AccountSession;
+}
+
+function OpenedTab({ from, account }: OpenedTabProps) {
+  const { View } = views[from];
+  return <View account={account} history={useHistory(account)} />;
+}
 
 async function openDay(from: keyof typeof views) {
   const device = { failing: false, held: Promise.resolve() };
@@ -32,10 +44,10 @@ async function openDay(from: keyof typeof views) {
   });
   onTestFinished(close);
   await recordPeriodForTest(account, ["2026-11-20", "2026-11-24"]);
-  const { View, opener } = views[from];
+  const { opener } = views[from];
   const { user } = renderComponent(
     <MemoryRouter>
-      <View account={account} />
+      <OpenedTab from={from} account={account} />
     </MemoryRouter>,
   );
   const tap = async (name: string | RegExp) =>

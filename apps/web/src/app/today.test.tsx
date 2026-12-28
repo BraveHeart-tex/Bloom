@@ -3,6 +3,7 @@ import { localClock } from "@bloom/domain/test-support/calendar-dates";
 import { screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { expect, onTestFinished, test } from "vitest";
+import type { AccountSession } from "../local";
 import { quotaExceeded } from "../local/test-support/account-stores";
 import {
   commitForTest,
@@ -11,7 +12,12 @@ import {
   recordPeriodForTest,
 } from "../local/test-support/fake-indexeddb";
 import { renderComponent } from "../test-support/render-component.ts";
+import { useHistory } from "./history.ts";
 import { Today } from "./today.tsx";
+
+function TodayTab({ account }: { readonly account: AccountSession }) {
+  return <Today account={account} history={useHistory(account)} />;
+}
 
 async function renderToday({
   today = "2026-12-19",
@@ -34,7 +40,7 @@ async function renderToday({
   const rendered = renderComponent(
     <MemoryRouter>
       <main>
-        <Today account={account} />
+        <TodayTab account={account} />
       </main>
     </MemoryRouter>,
   );
@@ -428,7 +434,7 @@ test("a failed read shows its message, never an empty history", async () => {
   const { account, close } = await openTestAccount();
   onTestFinished(close);
   const { expectAccessible } = renderComponent(
-    <Today
+    <TodayTab
       account={{
         ...account,
         observePeriods: (listener) => {
