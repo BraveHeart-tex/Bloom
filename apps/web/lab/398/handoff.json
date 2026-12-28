@@ -151,6 +151,16 @@
       ]
     }
   ],
-  "buildTickets": "none",
+  "buildTickets": [
+    {
+      "ticket": "486",
+      "frames": [
+        "398·A-Calendar-1-adjacent-weeks",
+        "398·A-Calendar-2-in-period",
+        "398·A-Calendar-3-on-today",
+        "398·A-Calendar-4-day-buttons"
+      ]
+    }
+  ],
   "openQuestions": "none"
 }
