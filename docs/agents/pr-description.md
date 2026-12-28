@@ -12,7 +12,8 @@ cannot be split carries a `Size exception: <reason>` line.
 ## Maintenance PRs
 
 A maintenance PR under #84 carries no completion line or Evidence section and ends
-`Maintenance under #84, which stays open.`; validate it with `--maintenance` added.
+`Maintenance under #84, which stays open.`; validate it with
+`pnpm pr:evidence --maintenance --title "<title>" --body-file <path>`.
 
 ## Removed tests
 
