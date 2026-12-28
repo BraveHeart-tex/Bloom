@@ -90,9 +90,7 @@ posts one evidence comment naming the PR, the merged commit, the PR's exact-head
 that `Merge check` accepted and the PR's Evidence links, closes it as completed and reads each
 write back. When that run is being rerun at the merge, closeout waits up to 40 minutes for it. The Project's Item closed workflow sets Done. A PR with no line closes nothing; two
 lines, a malformed line or a missing or empty Evidence section fail the run and close nothing.
-After a failed run, fix the cause and replay it from the Actions tab (`closeout`, Run workflow,
-the PR number) or with `gh workflow run closeout.yml -f pr=<pr>`. A replay finishes without a
-duplicate comment.
+After a failed run, fix the cause and [replay it](after-merge.md#closeout).
 
 Work with no PR closes through `pnpm issue:finish`:
 

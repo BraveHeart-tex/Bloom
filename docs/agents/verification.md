@@ -110,23 +110,8 @@ maintainer's approval comes after, on the PR (step 6). An agent never marks a PR
 7. **Closeout closes the issue** once the queue merges the PR
    ([after the merge](after-merge.md)).
 
-The PR's checks: `verify` runs in the mode its diff selects ([verify modes](verify-modes.md)) on
-each push and a newer push cancels the older head's run; `commit-metadata` checks the commits,
-the description and the title, and its `Merge check` job passes only when that check and the
-`verify` run for the PR's exact head both succeeded, with exactly one successful
-`Verify mode: <mode>` job, every job of that mode succeeded and the other mode's job skipped
-(`pnpm merge:check`). A missing, failed or contradictory mode fails it, so skipped jobs alone
-never pass. Editing the title or description reruns only `commit-metadata`, never `verify`, and
-an edit after the PR is merged or closed skips both `commit-metadata` jobs.
-`Merge check` reads the runs and their jobs with the default token's `actions: read` and fails
-when no `verify` run appears within 10 minutes or one has not finished after 40.
-
-Mergify tests a queued PR through its own draft on a `mergify/merge-queue/` branch. There the
-metadata check passes without validation (`pnpm commit:check --event-file`), because the
-queued PR's own `Merge check` validated the metadata `main` receives, while `verify`, in the
-mode the draft's own diff selects, and `Merge check` run as on any PR. An edit to that draft
-runs in its own concurrency group and skips both `commit-metadata` jobs, so it neither cancels
-the queue's gate nor publishes a skipped `Merge check`.
+How `Merge check` and the merge queue work is in
+[ADR 0010](../adr/0010-pr-only-integration-through-a-merge-queue.md).
 
 ## Paste destination for skills
 
