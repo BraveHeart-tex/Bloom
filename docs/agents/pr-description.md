@@ -1,8 +1,8 @@
 # PR description rules
 
 The rules most PRs never need. The ones every PR needs are in
-[handoff](verification.md#handoff) step 2. `pnpm commit:check` with `--body-file` names each file a
-list omits, so read only the section it points to.
+[handoff](verification.md#handoff) step 2. `pnpm commit:check` with `--body-file` names the list
+that fails and each file it omits, so read only the section for that list.
 
 ## Size exception
 
