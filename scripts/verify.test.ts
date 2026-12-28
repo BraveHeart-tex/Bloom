@@ -238,3 +238,13 @@ test("every CI job installs the pinned Node and pnpm at most once, from one shar
   expect(provisioning(workflow)).toEqual(both);
   expect(workflow).not.toContain("pnpm/action-setup@");
 });
+
+test("the pnpm download retries a failed request", () => {
+  const workflow = readFileSync(
+    new URL("../.github/workflows/verify.yml", import.meta.url),
+    "utf8",
+  );
+  const download = /^ *(curl .*registry\.npmjs\.org.*)$/m.exec(workflow)?.[1];
+
+  expect(download).toMatch(/ --retry [1-9]\d* --retry-all-errors /);
+});
