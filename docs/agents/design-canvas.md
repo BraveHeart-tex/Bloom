@@ -68,13 +68,15 @@ exist. The same change removes what only canvas frames use: `pnpm design:check`,
   `pnpm frames:check <n> /tmp/bloom-issue-<n>/frames`, on the affected frames only when possible. Open
   every sheet it prints and fix each difference that is not under Known differences. Record the frame
   inputs and the verdict in the PR's `## Evidence`, so the review can reuse them.
-- **In a review,** save the files the same way and run `pnpm --dir <worktree> frames:check <n> <folder>`,
-  with an absolute folder, in a detached worktree at the PR's head commit. Share that worktree with a
+- **In a review,** when the table has those columns, save the files the same way and run
+  `pnpm --dir <worktree> frames:check <n> <folder>`, with an absolute folder, in a detached worktree at the PR's head commit. Share that worktree with a
   [mutation](../../.agents/skills/pr-review/SKILL.md#judging-that-a-test-goes-red) when the review needs
   one. Open every sheet. A difference that is not under Known differences is a finding, and a sheet you
   could not make or open goes under `Not checked:`. Record the reviewed `HEAD` SHA and the frame input
   paths. In a [second review](../../.agents/skills/pr-review/second-review.md), its frame rule can skip
   this.
+- **A table without those columns** is the old format, which `frames:check` refuses. Skip the check
+  after the build and in the review, and prove each frame as its Proof column says.
 
 ## Frame outline
 
