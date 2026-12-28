@@ -91,6 +91,15 @@ refuses an import of it in `apps/web/src/`.
   screenshots of the lab. Only the first 874 px of a frame are captured and compared, so `unchanged`
   says nothing about what is below: open that with `--zoom`. A layer meant to cover content is fixed
   or sticky and has a background.
+- **Compare.** `pnpm lab:compare <n>` proves that the built screens still look like the approved design.
+  It renders every frame of design ticket `<n>` in the working tree and at the approval commit in
+  `handoff.json`, over the full height of the page and of any drawer that scrolls, and never touches
+  the checkout. **A match needs no image:** it prints `match` and there is nothing to open. A note
+  names scrolled content it could not compare; check that part yourself. **Open every mismatch it reports**, once
+  each: one crop of the area that differs, approved on the left and built on the right. Fix it, or
+  settle it on the ticket as a token or scope decision; the command accepts no difference. A frame
+  missing from either side fails. Both sides use the installed packages, so a look that only a
+  dependency update changed is not found.
 - **Phone.** `pnpm lab:phone` builds the lab and serves only that build on the local network. Open
   the printed network address on a phone on the same network, and stop the command after the review.
   Run it again to show a change. `pnpm lab` refuses `--host`, because the development server would
@@ -103,7 +112,8 @@ refuses an import of it in `apps/web/src/`.
 - **Before the merge.** Delete the rejected directions and their registry entries. They stay in the
   branch's history.
 - **After the build.** The build ticket switches each screen's main frame to the production screen with
-  synthetic data and deletes the other frames.
+  synthetic data and deletes the other frames, with their entries under `frames` in `handoff.json`.
+  Then `pnpm lab:compare <n>` passes.
 
 ## Frame IDs
 

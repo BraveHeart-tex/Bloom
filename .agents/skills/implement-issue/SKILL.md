@@ -124,6 +124,9 @@ Work **lean** throughout:
    and verdict in the PR's `## Evidence` section so `pr-review` can reuse that result
    ([frame check](../../../docs/agents/design.md#frame-check)). Fix each difference that is not
    under Known differences.
+   When the frames come from a [lab](../../../docs/agents/design.md#lab) design instead, run
+   `pnpm lab:compare <design ticket>`, open only the mismatches it prints, and record its verdict in
+   `## Evidence`.
    _Done when_ every changed file is read in the diff, every criterion points to code plus its
    evidence, every sheet of the frame check is opened, and every finding is fixed or rejected with
    a one-line reason.
