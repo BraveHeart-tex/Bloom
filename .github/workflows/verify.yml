@@ -26,9 +26,10 @@ concurrency:
 # `markdown` only for a pull request whose whole diff is allowlisted Markdown; every other run,
 # each push to main included, selects `full`. scripts/merge-check.ts reads the selected mode
 # from the `Verify mode:` job's name and requires that mode's jobs by name; change both together.
-# In full mode a pull request runs `non_browser`, `browser_1`, `browser_2` and `browser_3`. Every
-# other run, each push to main included, runs the one `verify` job, which `pnpm issue:finish` and
-# `pnpm pr:context` read by name (scripts/lib/project.ts).
+# Full mode always runs the three browser shards. A pull request runs `non_browser` alongside
+# them. Every other run, each push to main included, then runs `verify` for the remaining steps
+# and the deploy artifact. `pnpm issue:finish` and `pnpm pr:context` read it by name
+# (scripts/lib/project.ts); a failed shard must fail that job too.
 defaults:
   run:
     shell: bash
@@ -101,8 +102,8 @@ jobs:
 
   verify:
     name: Full verify
-    needs: select
-    if: needs.select.outputs.mode == 'full' && github.event_name != 'pull_request'
+    needs: [select, browser_1, browser_2, browser_3]
+    if: ${{ !cancelled() && needs.select.outputs.mode == 'full' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-24.04
     container:
       image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
@@ -111,6 +112,14 @@ jobs:
     outputs:
       artifact-hash: ${{ steps.artifact.outputs.hash }}
     steps:
+      - name: Confirm browser shards passed
+        env:
+          BROWSER_1: ${{ needs.browser_1.result }}
+          BROWSER_2: ${{ needs.browser_2.result }}
+          BROWSER_3: ${{ needs.browser_3.result }}
+        run: |
+          echo "Browser shards: 1/3=$BROWSER_1, 2/3=$BROWSER_2, 3/3=$BROWSER_3"
+          [[ "$BROWSER_1" == success && "$BROWSER_2" == success && "$BROWSER_3" == success ]]
       - *checkout
       - *setup_node
       - *setup_pnpm
@@ -163,7 +172,7 @@ jobs:
       # A step of its own, so `pnpm pr:context` can name a failed install.
       - &install
         run: pnpm install --frozen-lockfile
-      - run: pnpm verify
+      - run: pnpm verify --job non-browser
       - name: Repeat the frame readiness regression 20 times
         if: github.event_name == 'workflow_dispatch'
         run: pnpm test:browser frames-check.spec.ts --grep 'an app that never becomes ready' --repeat-each=20
@@ -186,9 +195,8 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-  # A pull request's full mode: the four jobs start together, and `pnpm verify --job` splits the
-  # steps of `pnpm verify` between them, with one third of the browser tests in each browser job
-  # (scripts/verify.ts).
+  # A pull request's non-browser checks run alongside the shards. Main uses `verify` above,
+  # after the shards, to keep its checked build and deploy artifact in one job.
   non_browser:
     name: Full verify (non-browser)
     needs: select
@@ -208,7 +216,7 @@ jobs:
   browser_1:
     name: Full verify (browser 1/3)
     needs: select
-    if: needs.select.outputs.mode == 'full' && github.event_name == 'pull_request'
+    if: needs.select.outputs.mode == 'full'
     runs-on: ubuntu-24.04
     container:
       image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
@@ -224,7 +232,7 @@ jobs:
   browser_2:
     name: Full verify (browser 2/3)
     needs: select
-    if: needs.select.outputs.mode == 'full' && github.event_name == 'pull_request'
+    if: needs.select.outputs.mode == 'full'
     runs-on: ubuntu-24.04
     container:
       image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
@@ -240,7 +248,7 @@ jobs:
   browser_3:
     name: Full verify (browser 3/3)
     needs: select
-    if: needs.select.outputs.mode == 'full' && github.event_name == 'pull_request'
+    if: needs.select.outputs.mode == 'full'
     runs-on: ubuntu-24.04
     container:
       image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
