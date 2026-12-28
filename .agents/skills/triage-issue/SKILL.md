@@ -100,6 +100,7 @@ recipe.
 - [Rescope](../../../docs/agents/tickets.md#changing-scope), comment: `pnpm issue:edit <n> [--body-file <f>] [--parent-ticket] [--title <t>] [--parent <n>] [--state <label>] [--comment-file <f>]`
 - State only: `pnpm issue:status <n> <label>`
 - [Split](../../../docs/agents/tickets.md#splitting): `pnpm issue:split <manifest.json>`
+- Any other write, such as closing: [conventions](../../../docs/agents/issue-tracker.md#conventions)
 
 After a failure, fix the cause and rerun: `issue:create` with `--resume <n>` if the issue exists,
 `issue:split` unchanged.
