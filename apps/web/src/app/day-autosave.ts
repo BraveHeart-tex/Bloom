@@ -272,6 +272,7 @@ export function dayAutosave(account: AccountSession, date: CalendarDate) {
 
   return {
     read: () => log,
+    isRunning: () => isSaving,
     undo,
     endUndo: () => {
       outcome = undefined;

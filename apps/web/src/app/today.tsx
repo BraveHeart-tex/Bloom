@@ -16,7 +16,7 @@ import type { AccountSession, PeriodHistory } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { linkClassName } from "./class-names.ts";
 import { dateRange, monthDay, useToday } from "./dates.ts";
-import { DayDetail } from "./day-detail.tsx";
+import { DayDetailDrawer } from "./day-detail.tsx";
 import type { LoggingField } from "./day-logging.tsx";
 import { PeriodDateForm, type RecordedPeriod } from "./period-date-form.tsx";
 import { useProjection } from "./use-projection.ts";
@@ -283,34 +283,28 @@ function TodayLogging({
           </div>
         </section>
       )}
-      <Drawer open={isOpen} onOpenChange={setIsOpen} disablePointerDismissal>
-        <DrawerContent
-          size="full"
-          className="scroll-pt-21 scroll-pb-27.5 pb-[max(1.25rem,var(--inset-bottom))]"
-          popupRef={popup}
-          initialFocus={() =>
-            popup.current?.contains(document.activeElement)
-              ? false
-              : popup.current
-          }
-          finalFocus={() =>
-            returnTo.current?.isConnected
-              ? returnTo.current
-              : fallbackFocus.current
-          }
-        >
-          <DayDetail
-            key={opening}
-            account={account}
-            periods={periods}
-            day={day}
-            initialField={field}
-            onDone={() => {
-              setIsOpen(false);
-            }}
-          />
-        </DrawerContent>
-      </Drawer>
+      <DayDetailDrawer
+        isOpen={isOpen}
+        opening={opening}
+        onClose={() => {
+          setIsOpen(false);
+        }}
+        popupRef={popup}
+        initialFocus={() =>
+          popup.current?.contains(document.activeElement)
+            ? false
+            : popup.current
+        }
+        finalFocus={() =>
+          returnTo.current?.isConnected
+            ? returnTo.current
+            : fallbackFocus.current
+        }
+        account={account}
+        periods={periods}
+        day={day}
+        initialField={field}
+      />
     </>
   );
 }
