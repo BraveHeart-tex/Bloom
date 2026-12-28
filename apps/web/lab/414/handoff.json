@@ -237,6 +237,14 @@
   ],
   "buildTickets": [
     {
+      "ticket": "497",
+      "frames": [
+        "414·A-Calendar-1-december",
+        "414·A-Calendar-2-long-month",
+        "414·A-Calendar-3-enlarged-text"
+      ]
+    },
+    {
       "ticket": "43",
       "frames": ["414·A-Today-3-window"]
     },
@@ -246,8 +254,7 @@
     }
   ],
   "openQuestions": [
-    "The three Calendar frames have no build ticket yet: design-handoff creates one that owns them",
-    "Owner: the Calendar build ticket. Record the original device's CSS viewport, browser and version, zoom, Android font size and display size with the built screen, because the product owner's check did not state them",
-    "Owner: design-handoff. #43 and #40 cite 85·A-Today-3-window and 85·A-Insights and must move to the frames that supersede them; #386 cites 85·A-Calendar and needs a look for the new header"
+    "Owner: #497. Record the original device's CSS viewport, browser and version, zoom, Android font size and display size with the built screen, because the product owner's check did not state them",
+    "Owner: #386. The place of the Today button beside the month controls needs a look in the new header, which reflows on narrow phones"
   ]
 }
