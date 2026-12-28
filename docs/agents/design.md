@@ -93,8 +93,9 @@ refuses an import of it in `apps/web/src/`.
   or sticky and has a background.
 - **Compare.** `pnpm lab:compare <n>` proves that the built screens still look like the approved design.
   It renders every frame of design ticket `<n>` in the working tree and at the approval commit in
-  `handoff.json`, over the full height of the page, and never touches the checkout. **A match needs no
-  image:** it prints `match` and there is nothing to open. **Open every mismatch it reports**, once
+  `handoff.json`, over the full height of the page and of any drawer that scrolls, and never touches
+  the checkout. **A match needs no image:** it prints `match` and there is nothing to open. A note
+  names scrolled content it could not compare; check that part yourself. **Open every mismatch it reports**, once
   each: one crop of the area that differs, approved on the left and built on the right. Fix it, or
   settle it on the ticket as a token or scope decision; the command accepts no difference. A frame
   missing from either side fails. Both sides use the installed packages, so a look that only a

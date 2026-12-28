@@ -1,14 +1,16 @@
 import { basename, join } from "node:path";
-import { type Browser, webkit } from "@playwright/test";
+import { type Browser, type Page, webkit } from "@playwright/test";
 import { type Outcome, runCli } from "../../../scripts/lib/cli.ts";
 import { withApproval } from "../../../scripts/lib/lab-approval.ts";
-import { inBatches } from "./design-check.ts";
+import { settle } from "./app-readiness.ts";
+import { inBatches, viewport } from "./design-check.ts";
 import {
   buildLab,
   cropChange,
   type Lab,
   messageOf,
   openLab,
+  readyLimit,
   save,
   savedFolder,
   stemOf,
@@ -18,7 +20,8 @@ const usage = `Usage: pnpm lab:compare <n>
 
 Compares each lab frame of design ticket <n> in the working tree with the same frame at the approval
 commit that apps/web/lab/<n>/handoff.json names. Both are built with the installed packages and
-rendered in Playwright WebKit with the same clock, 402 px wide, over the full height of the page.
+rendered in Playwright WebKit with the same clock, 402 px wide, over the full height of the page and
+of any drawer that scrolls.
 
 - A frame that looks the same prints "match" and no path: there is nothing to open.
 - A frame that differs fails and prints one image of the area that differs, with the approved design
@@ -30,16 +33,52 @@ export interface Sides {
   built: Lab;
 }
 
+const hiddenHeight = (page: Page) =>
+  page.evaluate(() =>
+    Math.max(
+      0,
+      ...[...document.body.querySelectorAll("*")]
+        .filter((area) => /auto|scroll/.test(getComputedStyle(area).overflowY))
+        .map((area) => area.scrollHeight - area.clientHeight),
+    ),
+  );
+
+async function showScrolledContent(page: Page) {
+  let hidden = await hiddenHeight(page);
+  let height = viewport.height;
+  while (hidden > 0) {
+    height += hidden;
+    await page.setViewportSize({ ...viewport, height });
+    await settle(page, readyLimit);
+    const left = await hiddenHeight(page);
+    if (left >= hidden) return left;
+    hidden = left;
+  }
+  return 0;
+}
+
 async function captureWhole(side: keyof Sides, lab: Lab, frame: string) {
   try {
     const { result, notes } = await openLab(
       lab,
       { frame, "safe-area": "installed" },
-      (page) => page.screenshot({ animations: "disabled", fullPage: true }),
+      async (page) => {
+        const hidden = await showScrolledContent(page);
+        const png = await page.screenshot({
+          animations: "disabled",
+          fullPage: true,
+        });
+        return { png, hidden };
+      },
     );
     return {
-      png: result.toString("base64"),
-      notes: notes.map((note) => `${side}: ${note}`),
+      png: result.png.toString("base64"),
+      notes: [
+        ...notes,
+        ...(result.hidden
+          ? [`${String(result.hidden)} px of a scroll area were not compared`]
+          : []),
+      ].map((note) => `${side}: ${note}`),
     };
   } catch (error) {
     throw new Error(`${side}: ${messageOf(error)}`, { cause: error });

@@ -39,7 +39,7 @@ Only the first 874 px of a frame are captured and compared: a note names the con
 Images are kept in bloom-lab-<worktree>-<n> in the system's temporary folder. Delete that folder to
 see every frame again.`;
 
-const readyLimit = 5_000;
+export const readyLimit = 5_000;
 const phoneScale = 3;
 
 export interface Lab {
