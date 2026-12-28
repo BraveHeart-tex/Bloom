@@ -7,7 +7,9 @@ posted, or when later work waits for the merge. The run that opened the PR ends 
 
 The queue's squash commit runs `deploy` and `commit-metadata` on
 `main`. The commit's one full verify is the `verify / Full verify` job inside `deploy`
-([pipeline](../deployment.md#pipeline)). Find the run with
+([pipeline](../deployment.md#pipeline)). Get the squash commit with
+`sha=$(gh pr view <pr> --json mergeCommit --jq .mergeCommit.oid)`, which is empty until the PR
+merges, then find the run with
 `gh run list --workflow deploy.yml --commit "$sha" --json databaseId` and read the job with
 `gh run view <run> --json jobs`: a failed deploy after it is not a failed verify. No
 merge cancels another's verify, but an older commit's deploy is refused as superseded once a
