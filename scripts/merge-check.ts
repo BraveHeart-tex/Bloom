@@ -10,8 +10,9 @@ export const MODE_PROOF = "Verify mode: ";
 export const MODE_JOBS = {
   full: [
     "Full verify (non-browser)",
-    "Full verify (browser 1/2)",
-    "Full verify (browser 2/2)",
+    "Full verify (browser 1/3)",
+    "Full verify (browser 2/3)",
+    "Full verify (browser 3/3)",
   ],
   markdown: ["Markdown checks"],
 } as const satisfies Record<string, readonly string[]>;
