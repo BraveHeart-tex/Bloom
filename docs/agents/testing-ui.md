@@ -58,8 +58,10 @@ test("Calendar opens by keyboard", async ({ page, seed, focusByKeyboard }) => {
   free port, so routes and CSP match production. It needs no earlier build or running server.
 - **`seed`** marks the synthetic account for offline access and runs the callback in the page
   against the real local commands. Return every command result: one that did not commit fails
-  the test. Seed before `page.goto`. Omit the callback for an empty account; skip `seed` for a
-  device without a marker.
+  the test. Seed before `page.goto`. Without a callback, it restores a pristine IndexedDB
+  snapshot initialized lazily once per Playwright worker, into the test's fresh context. The
+  snapshot stays in memory; callbacks always use the real-command harness. Seeding preserves
+  the page's fixed clock. Skip `seed` for a device without a marker.
 - **`storage()`** returns the records of every database, by database and store name.
 - **`focusByKeyboard(target)`** tabs to the control and fails unless its focus is visible.
 - **`expectKeyboardInside(sheet)`** fails unless Tab wraps inside the sheet that just opened.
