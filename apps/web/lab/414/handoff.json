@@ -1,0 +1,260 @@
+{
+  "designTicket": "414",
+  "baseCommit": "2f3e8247bb10b017b50c99d079879d8a6c82dc1e",
+  "u1Item": "none",
+  "direction": {
+    "letter": "A",
+    "name": "Fits the phone",
+    "compared": [
+      "A \"Fits the phone\"",
+      "B \"One smaller title\"",
+      "C \"Quiet year\""
+    ],
+    "reviewRounds": "2: the pick between directions, then the completed frames"
+  },
+  "approval": {
+    "statement": "Asked whether they approve all five Direction A \"Fits the phone\" frames at commit dd3ed29 with the narrow width rule, 16 px key labels, heading reflow, 44 px days, the text-7xl token, dark numbers on possible days, and the accepted pale Insights bars and enlarged corners, the product owner chose: \"Approve all\". Asked how to handle the original Oppo Reno 13f check, they answered: \"i checked and it looks clean!\"",
+    "date": "2026-12-29",
+    "source": {
+      "kind": "commit",
+      "version": "dd3ed29d6f05f46ca3cd212a1cc16e84f0ee5e7c",
+      "url": "https://github.com/BraveHeart-tex/Bloom/commit/dd3ed29d6f05f46ca3cd212a1cc16e84f0ee5e7c",
+      "approvedPage": "https://github.com/BraveHeart-tex/Bloom/tree/dd3ed29d6f05f46ca3cd212a1cc16e84f0ee5e7c/apps/web/lab/414"
+    }
+  },
+  "checks": {
+    "render": "pnpm lab:check 414 covered all five frames in WebKit at 402x874 with the installed safe areas; exit code 0. A temporary, uncommitted copy of the same check with the viewport set to 360x800 also covered all five; exit code 0. Notes: radius 42px and 36px in the enlarged frame, content below the fold, and contrast it could not compute.",
+    "screenshots": "Opened: the first-run sheets of directions A, B and C at 402x874 and at 360x800, crops of the changed Today and Insights details at both sizes, and a zoom of the enlarged Key at 402 px. Month and year share one line beside the controls at 360 px; at 150% text the heading and controls stack without clipping or covering; the week hatching is visible with readable numbers. Sheets are half size.",
+    "contrast": [
+      "Possible-day number on a hatch stripe: #2e1a22 on #eda1b9, 8.08:1, required 4.5:1 (was #a11e4c, 3.71:1)",
+      "Dashed outline of possible days on their fill: #c92f60 on #ffdce7, 4.10:1, required 3:1",
+      "Year in the Calendar heading: #6d5560 on #fff7f8, 6.38:1, required 4.5:1",
+      "Current cycle bar on the chart ground: #c92f60 on #fff7f9, 4.91:1, required 3:1",
+      "Other cycle bars on the chart ground: #eebac9 on #fff7f9, 1.59:1, below 3:1 and accepted: every bar has its number above it",
+      "Hatch stripe on its fill: #eda1b9 on #ffdce7, 1.60:1, below 3:1; the dashed outline carries the state at 4.10:1"
+    ],
+    "notVerified": [
+      "The settings of the original-device check: the product owner reported that it looks clean, but the actual CSS viewport, browser and version, zoom, Android font size and display size were not recorded, nor which frames were opened",
+      "Android's own font size setting: 150% text was simulated with a root font size of 150%, which also enlarges rem spacing",
+      "The Safari preset by image: heading and controls were measured in WebKit without insets, but no screenshot was opened",
+      "Assistive technology: no screen reader was run",
+      "Grayscale rendering of the frames",
+      "Today and Insights are draft markup, because production does not have these states yet"
+    ]
+  },
+  "frames": [
+    {
+      "id": "414·A-Calendar-1-december",
+      "sha256": "not applicable",
+      "shows": "Calendar, December 2026: month and year on one line beside **Previous month** and **Next month** at 360x800 (26 px title) and 402x874 (32 px title); 17 px day numbers and 16 px Key labels",
+      "nonColorCue": "Period is a band, today a disc, Spotting a drop and Logged a dot, each named in the Key",
+      "supersedes": "398·A-Calendar-1-adjacent-weeks",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "one period December 1 to 5, 2026; today is December 22, 2026; December 10 has Spotting noticed; December 17 has another field logged; December 18 has both",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "414·A-Calendar-2-long-month",
+      "sha256": "not applicable",
+      "shows": "Calendar, stress string \"September 2026\", the longest month heading in the app: one line beside the controls at 360x800 and 402x874",
+      "nonColorCue": "Period is a band, today a disc, Spotting a drop and Logged a dot, each named in the Key",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "one period September 8 to 12, 2026; today is September 22, 2026; September 16 has Spotting noticed; September 24 has another field logged; September 25 has both",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "414·A-Calendar-3-enlarged-text",
+      "sha256": "not applicable",
+      "shows": "Calendar, \"September 2026\" with text at 150%: both month controls move together below the heading, days stay at least 44 px wide and the Key is one column",
+      "nonColorCue": "Period is a band, today a disc, Spotting a drop and Logged a dot, each named in the Key",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "one period September 8 to 12, 2026; today is September 22, 2026; September 16 has Spotting noticed; September 24 has another field logged; September 25 has both; root font size 150%",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "414·A-Today-3-window",
+      "sha256": "not applicable",
+      "shows": "Today 3, possible-start window: \"Your period may start December 24 to 28\" with **How this is estimated**, the week, **Log period** and the log tiles; the date is 32 px and on one line at 360x800, 36 px at 402x874",
+      "nonColorCue": "Possible days are hatched with a dashed outline and today is a solid disc; the headline says it in words",
+      "supersedes": "85·A-Today-3-window",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 22, 2026; possible start December 24 to 28, 2026",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "The app has no info icon component yet; the frame draws the icon from 85·A-Today-3-window inline"
+      ]
+    },
+    {
+      "id": "414·A-Insights",
+      "sha256": "not applicable",
+      "shows": "Insights: \"29 days on average\", \"Average of 5 recorded cycles, from 26 to 33 days\", cycle bars, Period length, Periods logged and \"Not counted\"; the title is 26 px at 360x800 and 32 px at 402x874",
+      "nonColorCue": "Each bar has its number and month; excluded entries have a dotted outline and a written reason",
+      "supersedes": "85·A-Insights",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/insights",
+        "data": "five eligible cycles of 27, 30, 26, 33 and 29 days, one interval that spans a history gap, one period with an unknown end",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    }
+  ],
+  "sharedInEveryFrame": "The production shell with its current tab bar, whose position #415 owns, not this design",
+  "tokenDecisions": [
+    {
+      "value": "viewport narrower than 25rem (400 px)",
+      "decision": "new custom variant narrow, @media (width < 25rem), declared in lab.css and to be moved to app.css; covers 360, 375, 390 and 393 px phones",
+      "frames": [
+        "414·A-Calendar-1-december",
+        "414·A-Calendar-2-long-month",
+        "414·A-Calendar-3-enlarged-text",
+        "414·A-Today-3-window",
+        "414·A-Insights"
+      ]
+    },
+    {
+      "value": "52 px number on Insights",
+      "decision": "new token text-7xl: 3.25rem, line height 1, letter spacing -0.02em, declared in lab.css and to be moved to app.css; the size comes from 85·A-Insights",
+      "frames": ["414·A-Insights"]
+    },
+    {
+      "value": "title sizes on narrow phones",
+      "decision": "moved to existing tokens: text-5xl to text-4xl for the Calendar and Insights titles, text-6xl to text-5xl for Today's date",
+      "frames": [
+        "414·A-Calendar-1-december",
+        "414·A-Calendar-2-long-month",
+        "414·A-Calendar-3-enlarged-text",
+        "414·A-Today-3-window",
+        "414·A-Insights"
+      ]
+    },
+    {
+      "value": "Key labels, 14 px",
+      "decision": "moved to the existing token text-base, 16 px, at every width",
+      "frames": [
+        "414·A-Calendar-1-december",
+        "414·A-Calendar-2-long-month",
+        "414·A-Calendar-3-enlarged-text"
+      ]
+    },
+    {
+      "value": "other cycle bars, #f6b5c8 in 85·A-Insights",
+      "decision": "moved to the existing token primary at 35%",
+      "frames": ["414·A-Insights"]
+    },
+    {
+      "value": "radius 42px and 36px",
+      "decision": "accepted difference: radius-3xl and radius-2xl enlarged with the text at 150%",
+      "frames": ["414·A-Calendar-3-enlarged-text"]
+    },
+    {
+      "value": "hatching, 2 px stripes of primary at 34%",
+      "decision": "accepted difference: a drawn pattern built from the primary token, as in 85·A-Today-3-window",
+      "frames": ["414·A-Today-3-window"]
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Under 400 px the titles of Calendar and Insights and Today's date step down one size. At 402 px they keep their approved sizes. Measured cause: at 360 px the heading had 212 px of room, December 2026 needs about 238 px at 32 px.",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Text"
+    },
+    {
+      "decision": "Calendar header reflow: heading and controls share a line while the whole month and year fit beside both controls. Otherwise the two controls move together to the end of the next line, never one alone; the heading wraps only when it does not fit a full line. No fixed header height, minimum 56 px. Measured at 150% text: September 2026 wraps to two lines at 360 px and at 402 px, and stays on one line at 375, 390 and 393 px.",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Screens"
+    },
+    {
+      "decision": "The lab frames keep the controls together with paired margins on the production markup, because a production component cannot change for the lab. The build uses one wrapper around the two controls.",
+      "copy": "not applicable",
+      "rule": "none"
+    },
+    {
+      "decision": "The month card's side padding shrinks, from 10 px towards 0, before a day gets narrower than 44 px (44.6 px at 360 px with default text).",
+      "copy": "not applicable",
+      "rule": "none"
+    },
+    {
+      "decision": "Day numbers stay at 17 px. Key labels are 16 px, in two columns while two of 8.25rem fit and one column otherwise.",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Text"
+    },
+    {
+      "decision": "Possible days in Today's week use foreground for their numbers in place of accent-foreground, because the hatching lowered the contrast to 3.71:1.",
+      "copy": "not applicable",
+      "rule": "none"
+    },
+    {
+      "decision": "B was not chosen: it changes the approved 402 px look. C was not chosen: Today's date still breaks onto a second line at 360 px and September 2026 fits with about 3 px to spare.",
+      "copy": "not applicable",
+      "rule": "none"
+    }
+  ],
+  "dataNeeds": [
+    {
+      "need": "Recorded periods, logged days and today's date: observePeriods, observeLoggedDays and today already supply them",
+      "frames": [
+        "414·A-Calendar-1-december",
+        "414·A-Calendar-2-long-month",
+        "414·A-Calendar-3-enlarged-text"
+      ]
+    },
+    {
+      "need": "The possible-start window dates: not in the app yet, a criterion of #43",
+      "frames": ["414·A-Today-3-window"]
+    },
+    {
+      "need": "Average, range, count, cycle lengths and exclusions with reasons: not in the app yet, criteria of #40",
+      "frames": ["414·A-Insights"]
+    }
+  ],
+  "buildTickets": [
+    {
+      "ticket": "497",
+      "frames": [
+        "414·A-Calendar-1-december",
+        "414·A-Calendar-2-long-month",
+        "414·A-Calendar-3-enlarged-text"
+      ]
+    },
+    {
+      "ticket": "43",
+      "frames": ["414·A-Today-3-window"]
+    },
+    {
+      "ticket": "40",
+      "frames": ["414·A-Insights"]
+    }
+  ],
+  "openQuestions": [
+    "Owner: #497. Record the original device's CSS viewport, browser and version, zoom, Android font size and display size with the built screen, because the product owner's check did not state them",
+    "Owner: #386. The place of the Today button beside the month controls needs a look in the new header, which reflows on narrow phones"
+  ]
+}
