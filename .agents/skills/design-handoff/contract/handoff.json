@@ -38,7 +38,7 @@
       "nonColorCue": "{{what tells the state without color}}",
       "supersedes": "{{the ID of the approved frame it replaces, or none}}",
       "setup": {
-        "account": "{{the Account column}}",
+        "account": "{{the Account column: none, open or revoked}}",
         "session": "{{the Session column}}",
         "connection": "{{the Connection column}}",
         "url": "{{the URL column}}",
