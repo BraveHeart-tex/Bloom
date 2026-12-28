@@ -1,6 +1,6 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { cn } from "cn";
-import { CalendarIcon, SpottingIcon } from "#ui/icons";
+import { CalendarIcon, MediumFlowIcon } from "#ui/icons";
 import { accountWith, date } from "../fixtures.ts";
 import { ShellFrame } from "../shell-frame.tsx";
 
@@ -19,7 +19,7 @@ const summaries = [
     name: "Period length",
     value: "5 days",
     note: "Average of 4",
-    icon: <SpottingIcon />,
+    icon: <MediumFlowIcon />,
     color: "bg-butter text-butter-foreground",
   },
   {
@@ -95,7 +95,7 @@ export function DraftInsights({ title }: { readonly title: string }) {
             <span
               aria-hidden="true"
               className={cn(
-                "flex size-9 items-center justify-center rounded-sm",
+                "flex size-9 items-center [&_svg]:size-5 justify-center rounded-sm",
                 color,
               )}
             >

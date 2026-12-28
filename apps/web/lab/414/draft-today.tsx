@@ -13,6 +13,9 @@ import { ShellFrame } from "../shell-frame.tsx";
 
 const account = accountWith({ today: date("2026-12-22") });
 
+const possibleHatching =
+  "repeating-linear-gradient(135deg, color-mix(in srgb, var(--primary) 34%, transparent) 0 2px, transparent 2px 6px)";
+
 const week = [
   { letter: "T", day: "22" },
   { letter: "W", day: "23" },
@@ -71,11 +74,11 @@ function WeekDay({ letter, day }: { readonly letter: string; day: string }) {
         {letter}
       </span>
       <span
+        style={isPossible ? { backgroundImage: possibleHatching } : undefined}
         className={cn(
           "flex h-10 items-center justify-center font-black",
           isToday && "mx-auto w-10 rounded-full bg-foreground text-card",
-          isPossible &&
-            "border-y-2 border-dashed border-primary bg-accent text-accent-foreground",
+          isPossible && "border-y-2 border-dashed border-primary bg-accent",
           day === "24" && "rounded-l-full border-l-2",
           day === "28" && "rounded-r-full border-r-2",
         )}
