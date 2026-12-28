@@ -8,6 +8,9 @@ declare global {
       sent: number;
       received: number;
       awaited: number;
+      readonly setTimeout: typeof window.setTimeout;
+      readonly clearTimeout: typeof window.clearTimeout;
+      readonly requestAnimationFrame: typeof window.requestAnimationFrame;
     };
   }
 }
@@ -16,7 +19,15 @@ const mostNavigations = 5;
 
 const recordActivity = () => {
   const unfinished = new Set<{ readonly name: string }>();
-  const activity = { unfinished, sent: 0, received: 0, awaited: 0 };
+  const activity = {
+    unfinished,
+    sent: 0,
+    received: 0,
+    awaited: 0,
+    setTimeout: window.setTimeout.bind(window),
+    clearTimeout: window.clearTimeout.bind(window),
+    requestAnimationFrame: window.requestAnimationFrame.bind(window),
+  };
   window.appActivity = activity;
 
   const begin = (name: string) => {
@@ -101,7 +112,7 @@ const waitUntilReady = (page: Page, limit: number) =>
     const { appActivity: activity } = window;
     const seen = { changes: 0, limit: false };
     const reached = Promise.withResolvers<undefined>();
-    const timer = setTimeout(() => {
+    const timer = activity.setTimeout(() => {
       seen.limit = true;
       reached.resolve(undefined);
     }, limit);
@@ -127,7 +138,7 @@ const waitUntilReady = (page: Page, limit: number) =>
       while (idleTurns < turnsToRenderAndReadAgain) {
         const { changes } = seen;
         const turn = new Promise((next) => {
-          setTimeout(() => requestAnimationFrame(next), 0);
+          activity.setTimeout(() => activity.requestAnimationFrame(next), 0);
         });
         await Promise.race([turn, reached.promise]);
         const waiting = unfinished();
@@ -140,7 +151,7 @@ const waitUntilReady = (page: Page, limit: number) =>
           );
       }
     } finally {
-      clearTimeout(timer);
+      activity.clearTimeout(timer);
       observer.disconnect();
     }
   }, limit);

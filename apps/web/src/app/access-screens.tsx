@@ -1,4 +1,6 @@
-import type { ComponentType, ReactNode } from "react";
+import { webRoutes } from "@bloom/contracts/web-routes";
+import { type ComponentType, type ReactNode, useEffect, useState } from "react";
+import { cn } from "cn";
 import { Button } from "#ui/button";
 import { Companion, type CompanionPose } from "#ui/companion";
 import googleLogo from "../ui/google-logo.png?no-inline";
@@ -10,6 +12,8 @@ import {
 } from "#ui/icons";
 import type { SignInProblem } from "./access-state.ts";
 import { mainClassName, pageClassName } from "./class-names.ts";
+
+const wordsAfterMs = 1_000;
 
 const failures = {
   "reload-required": {
@@ -38,10 +42,43 @@ function AccessScreen({ children }: { readonly children: ReactNode }) {
 }
 
 export function OpeningScreen() {
+  const [hasWords, setHasWords] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setHasWords(true);
+    }, wordsAfterMs);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, []);
+  const isToday = window.location.pathname === webRoutes.today;
   return (
-    <AccessScreen>
-      <p role="status">Opening Bloom</p>
-    </AccessScreen>
+    <main className="mx-auto min-h-dvh w-full max-w-2xl">
+      <div
+        className={cn(
+          "relative flex min-h-[calc(21.375rem+var(--header-gap)+min(2.25rem,var(--inset-top)))] flex-col items-center gap-[calc(1.875rem+min(0.25rem,var(--inset-top)))] overflow-hidden rounded-b-5xl px-6 pt-[calc(4.5rem+var(--header-gap)+min(0.25rem,var(--inset-top)))] pb-6 text-center",
+          isToday && "bg-blush",
+        )}
+      >
+        {isToday && (
+          <div className="absolute -top-22.5 -left-15 size-65 rounded-full bg-card/40" />
+        )}
+        <div
+          className={cn(
+            "relative size-[calc(6.75rem+min(1.25rem,var(--inset-top)))] rounded-full",
+            isToday && "bg-card/75",
+          )}
+        />
+        <p role="status" className="sr-only">
+          Opening Bloom
+        </p>
+        {hasWords && (
+          <p aria-hidden="true" className="relative text-5xl font-black">
+            Opening Bloom
+          </p>
+        )}
+      </div>
+    </main>
   );
 }
 
