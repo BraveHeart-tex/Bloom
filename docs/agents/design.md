@@ -82,6 +82,15 @@ refuses an import of it in `apps/web/src/`.
   `safari`, which has no insets and, with a size, loses the height of Safari's bars. A size or a safe
   area is never a second frame file. The landscape insets and Safari's height in landscape are
   approximations: check them on a device.
+- **Check.** Run `pnpm lab:check <n>` after each round of changes and before asking for review. It
+  fails on cut-off text, small targets, low contrast and overlapping content, and notes each value
+  without a token. **Open only the paths it prints**, once each: `unchanged` and `failed` frames have
+  none, so fix a failure from its text. The first run in which every frame passes prints one half-size
+  sheet per direction, and later runs print a crop of what changed. For a thin border, small text or an
+  icon, `pnpm lab:check <n> --zoom <frame> <element>` captures that one element. Never take your own
+  screenshots of the lab. Only the first 874 px of a frame are captured and compared, so `unchanged`
+  says nothing about what is below: open that with `--zoom`. A layer meant to cover content is fixed
+  or sticky and has a background.
 - **Phone.** `pnpm lab:phone` builds the lab and serves only that build on the local network. Open
   the printed network address on a phone on the same network, and stop the command after the review.
   Run it again to show a change. `pnpm lab` refuses `--host`, because the development server would
