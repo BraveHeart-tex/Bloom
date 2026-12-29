@@ -196,3 +196,19 @@ export function RefusedBadge({ className }: { readonly className: string }) {
     </span>
   );
 }
+
+export function SavingStatus() {
+  return (
+    <span className="flex h-5 items-center gap-1.5 text-muted-foreground">
+      <span
+        aria-hidden="true"
+        className="flex gap-0.75 *:size-1.25 *:rounded-full *:bg-current"
+      >
+        <span />
+        <span className="opacity-60" />
+        <span className="opacity-30" />
+      </span>
+      <span>Saving…</span>
+    </span>
+  );
+}
