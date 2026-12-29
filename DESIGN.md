@@ -50,7 +50,7 @@ One rose accent on blush and white. Pastels support it and never compete with it
 | `card`                                      | Cards, tiles, list groups, round header buttons and dialog sheets                                            | 85·A-Settings, 85·A-Dialog-delete                                                               |
 | `card-muted`                                | Panels inside a dialog sheet, and an unchosen choice in day detail                                           | 85·A-Dialog-delete, 513·G-Day-1-empty                                                           |
 | `muted-foreground`                          | Supporting text, inactive tabs and the outline of a history gap                                              | 85·A-Insights, 85·A-Calendar                                                                    |
-| `muted`                                     | The fill of a disabled button                                                                                | 85·A-Dialog-gap-resolution                                                                      |
+| `muted`                                     | The fill of a disabled button                                                                                | 516·S-Split-1-unanswered                                                                        |
 | `primary`                                   | The primary action, recorded period days, a switch that is on, the latest cycle bar                          | 85·A-Calendar, 85·A-Insights, 85·A-Settings                                                     |
 | `secondary`                                 | The secondary action, and the icon square for flow                                                           | 85·A-Today-4-passed, 85·A-Today-3-window                                                        |
 | `accent`, `accent-foreground`               | The current tab; `accent-foreground` also colors links and text actions                                      | 85·A-Today-1-no-history                                                                         |
@@ -226,7 +226,7 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
 - Protection methods are wider tiles, two to a row, with the icon before the label, under their
   group's heading. (85·A-Encounter, U1)
 - A choice between two or three words is a segmented control, not tiles. (85·A-Encounter,
-  85·A-Dialog-gap-resolution) Energy is the exception: a row of tiles, on `lilac` when chosen.
+  516·S-Split-1-unanswered) Energy is the exception: a row of tiles, on `lilac` when chosen.
   (513·G-Day-5-discharge-several)
 
 ### Sheets
@@ -377,7 +377,7 @@ Every state carries a cue besides color: a shape, an icon or words. (spec)
 | Future day in a date sheet                  | Lighter number in `muted-foreground`                                                                                                           | 325·B-Record-period-1-default                                                                  |
 | Current tab                                 | Filled pill behind the icon and label                                                                                                          | 85·A-Calendar                                                                                  |
 | Switch                                      | Position of the knob                                                                                                                           | 85·A-Settings                                                                                  |
-| Disabled action                             | Flat fill, and a line below that says what is missing                                                                                          | 85·A-Dialog-gap-resolution                                                                     |
+| Disabled action                             | Flat fill. The unanswered choices above it show what is missing                                                                                | 516·S-Split-1-unanswered                                                                       |
 | Saving                                      | Nothing for 1 second, then three dots and "Saving…" (spec)                                                                                     | 513·G-Day-6-slow                                                                               |
 | Saved                                       | The chosen answer, and "Saved" for screen readers; an **Undo** toast when one tap erases two or more answers (spec)                            | 513·G-Day-8-undo                                                                               |
 | Not saved                                   | "!" and "Not saved"; the failed tile or segment has a `destructive` outline and "!"; an alert names it and offers **Retry**                    | 513·G-Day-7-failed, 374·D-Day-12-spotting-not-saved                                            |
@@ -396,13 +396,13 @@ dashed outline. Nothing else in Bloom is hatched or dashed. (85·A-Calendar, 85�
 An estimate written as text, such as Today's headline or a row under "More estimates", has no
 hatching. Its words mark it as an estimate. (85·A-Today-3-window, 85·A-Today-7-secondary, U1)
 
-| Days                           | Look                                                            | Source                                   |
-| ------------------------------ | --------------------------------------------------------------- | ---------------------------------------- |
-| Recorded period                | Solid `primary` band                                            | 85·A-Calendar                            |
-| Period may start               | Hatched `secondary` band, dashed `primary` outline              | 85·A-Calendar, 85·A-Today-3-window       |
-| Past estimate                  | Hatched, dashed `past-estimate` outline, numbers struck through | 85·A-Calendar                            |
-| History gap                    | Dotted `muted-foreground` outline and a "?"                     | 85·A-Calendar                            |
-| Spotting, other logs, intimacy | A drop, a dot or a heart tucked under its own number            | 85·A-Calendar, 414·A-Calendar-1-december |
+| Days                           | Look                                                                                        | Source                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Recorded period                | Solid `primary` band                                                                        | 85·A-Calendar                            |
+| Period may start               | Hatched `secondary` band, dashed `primary` outline                                          | 85·A-Calendar, 85·A-Today-3-window       |
+| Past estimate                  | Hatched, dashed `past-estimate` outline, numbers struck through                             | 85·A-Calendar                            |
+| History gap                    | Dotted `muted-foreground` outline along each week, one "?" under its first day in the month | 516·S-Calendar-1-whole-month             |
+| Spotting, other logs, intimacy | A drop, a dot or a heart tucked under its own number                                        | 85·A-Calendar, 414·A-Calendar-1-december |
 
 - In a sheet with a first and a last day, the day that is not being chosen is a solid `primary`
   disc and a plain `secondary` band joins it to the chosen day. (325·B-Add-last-day-1-default,
