@@ -649,3 +649,118 @@ test("with text at 150% Flow and Symptoms take two tiles per row and Discharge o
     });
   }
 });
+
+async function openDischarge(page: Page) {
+  await page.getByRole("button", { name: "Saturday, December 5" }).tap();
+  return page.getByRole("region", { name: "Discharge", exact: true });
+}
+
+test("the discharge textures show four photos that the app serves itself", async ({
+  page,
+  seed,
+  baseURL,
+}) => {
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed();
+  await page.goto("/calendar");
+  const photos = (await openDischarge(page)).locator("img");
+  await expect(photos).toHaveCount(4);
+
+  const shown = await photos.evaluateAll((images) =>
+    Promise.all(
+      images.map(async (image) => {
+        const photo = image as HTMLImageElement;
+        await photo.decode();
+        const { width, height } = photo.getBoundingClientRect();
+        return { url: photo.currentSrc, size: [width, height] };
+      }),
+    ),
+  );
+  expect(new Set(shown.map(({ url }) => url)).size).toBe(4);
+  expect(shown).toEqual(
+    shown.map(({ url }) => ({
+      url: new URL(new URL(url).pathname, baseURL).href,
+      size: [64, 64],
+    })),
+  );
+});
+
+test("a chosen discharge photo differs from the same photo when not chosen in grayscale", async ({
+  page,
+  seed,
+  expectDistinctInGrayscale,
+}) => {
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed();
+  await page.goto("/calendar");
+  const card = await openDischarge(page);
+  const creamy = card.getByRole("button", { name: "Creamy Like lotion" });
+  await creamy.tap();
+  await expect(creamy).toHaveAttribute("aria-pressed", "true");
+  await creamy.evaluate((chosen) => {
+    const other = chosen.cloneNode(true) as Element;
+    other.removeAttribute("data-pressed");
+    other.setAttribute("aria-pressed", "false");
+    chosen.nextElementSibling?.replaceWith(other);
+  });
+
+  await expectDistinctInGrayscale({
+    chosen: creamy.and(page.locator("[aria-pressed=true]")),
+    other: creamy.and(page.locator("[aria-pressed=false]")),
+  });
+});
+
+test("None noticed with its check or its ! fits its segment at 360 px with 150% text", async ({
+  page,
+  seed,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed();
+  await page.goto("/calendar");
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty("font-size", "150%");
+  });
+  const card = await openDischarge(page);
+  const chosen = card.getByRole("button", { name: "None noticed" });
+  const measure = () =>
+    chosen.evaluate((segment) => {
+      const pill = segment.firstElementChild;
+      const mark = pill?.firstElementChild;
+      const label = [...(pill?.childNodes ?? [])].find(
+        (node) => node instanceof Text,
+      );
+      if (!pill || !mark || !label) throw new Error("no mark or label");
+      const text = document.createRange();
+      text.selectNodeContents(label);
+      const bounds = pill.getBoundingClientRect();
+      return {
+        mark: mark.textContent,
+        lines: text.getClientRects().length,
+        isInside:
+          mark.getBoundingClientRect().left >= bounds.left &&
+          text.getBoundingClientRect().right <= bounds.right,
+      };
+    });
+
+  const restore = await page.evaluateHandle(() => {
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- put back unchanged below
+    const { put } = IDBObjectStore.prototype;
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException("Full", "QuotaExceededError");
+    };
+    return () => {
+      IDBObjectStore.prototype.put = put;
+    };
+  });
+  await chosen.tap();
+  await expect(chosen).toHaveAccessibleName(/not saved$/);
+  expect(await measure()).toEqual({ mark: "!", lines: 1, isInside: true });
+
+  await restore.evaluate((putBack) => {
+    putBack();
+  });
+  await page.getByRole("button", { name: "Retry" }).tap();
+  await expect(chosen).toHaveAccessibleName("None noticed");
+  expect(await measure()).toEqual({ mark: "", lines: 1, isInside: true });
+});

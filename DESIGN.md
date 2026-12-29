@@ -219,10 +219,11 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
 - Discharge textures are tiles two to a row: a 64 px photo (`size-16`, `rounded-xl`), the label and a
   line that says what it is like. The photo is never smaller, because Sticky and Creamy look alike
   at 48 px. The two answers that replace the textures are a segmented control below.
-  (513·G-Day-5-discharge-several, 513·G-Day-12-none-noticed)
+  When a texture is not saved, the outline goes around the whole tile and the "!" takes the check
+  badge's place. (513·G-Day-5-discharge-several, 513·G-Day-12-none-noticed)
 - When enlarged text leaves a day-detail card less than `17rem` of content width, Flow and Symptoms
   take two tiles per row and Discharge one, Spotting's control goes under its name, and the
-  severity pointer hides. ([#513](https://github.com/BraveHeart-tex/Bloom/issues/513))
+  severity pointer hides. The two answers below the textures use `text-xs` there. ([#513](https://github.com/BraveHeart-tex/Bloom/issues/513))
 - Protection methods are wider tiles, two to a row, with the icon before the label, under their
   group's heading. (85·A-Encounter, U1)
 - A choice between two or three words is a segmented control, not tiles. (85·A-Encounter,
