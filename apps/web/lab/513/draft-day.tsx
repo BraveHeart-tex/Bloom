@@ -317,7 +317,7 @@ function PhotoTile({
         "relative items-stretch gap-0 rounded-xl bg-card-muted data-pressed:bg-sky data-pressed:font-extrabold",
         isLarge
           ? "flex-col outline-offset-2 outline-ring data-pressed:outline-[2.5px]"
-          : "narrow:flex-col",
+          : direction !== "G" && "narrow:flex-col",
       )}
       onPressedChange={onPress}
     >
@@ -326,13 +326,21 @@ function PhotoTile({
         alt=""
         className={cn(
           "shrink-0 rounded-xl object-cover",
-          isLarge ? "aspect-square w-full" : "size-21",
+          isLarge
+            ? "aspect-square w-full"
+            : direction === "G"
+              ? "size-16"
+              : "size-21",
         )}
       />
       <span
         className={cn(
           "flex min-w-0 flex-col justify-center gap-0.5 text-sm leading-tight",
-          isLarge ? "px-3 py-2" : "px-2 narrow:py-2",
+          isLarge
+            ? "px-3 py-2"
+            : direction === "G"
+              ? "px-2"
+              : "px-2 narrow:py-2",
         )}
       >
         <span>
