@@ -40,13 +40,24 @@ const subjectColors = {
   symptoms: "text-butter-foreground group-data-pressed/toggle:bg-butter",
   mood: "text-mint-foreground group-data-pressed/toggle:bg-mint",
   energy: "text-muted-foreground group-data-pressed/toggle:bg-lilac",
-  discharge: "text-sky-foreground group-data-pressed/toggle:bg-sky",
 };
+
+function CheckBadge({ className }: { readonly className: string }) {
+  return (
+    <span
+      className={cn(
+        "absolute hidden size-5.5 items-center justify-center rounded-full border-2 border-card bg-ring text-card group-data-pressed/toggle:flex",
+        className,
+      )}
+    >
+      <CheckIcon className="size-3" strokeWidth="3.6" />
+    </span>
+  );
+}
 
 export function Tile({
   value,
   label,
-  note,
   detail,
   icon,
   subject,
@@ -54,7 +65,6 @@ export function Tile({
   ref,
   onPressedChange,
 }: Choice<string> & {
-  readonly note?: string;
   readonly detail?: string | undefined;
   readonly icon: ReactNode;
   readonly subject: keyof typeof subjectColors;
@@ -65,7 +75,7 @@ export function Tile({
   return (
     <ToggleGroupItem
       ref={ref}
-      variant={note ? "wide-tile" : "tile"}
+      variant="tile"
       value={value}
       onPressedChange={onPressedChange}
     >
@@ -80,22 +90,12 @@ export function Tile({
         {isUnsaved ? (
           <RefusedBadge className="absolute -top-2.25 -right-2.25 size-5 text-xs" />
         ) : (
-          <span className="absolute -top-2 -right-2 hidden size-5.5 items-center justify-center rounded-full border-2 border-card bg-ring text-card group-data-pressed/toggle:flex">
-            <CheckIcon className="size-3" strokeWidth="3.6" />
-          </span>
+          <CheckBadge className="-top-2 -right-2" />
         )}
       </span>
       <span>
         {label}
         {isUnsaved && unsavedName}
-        {note && (
-          <>
-            {" "}
-            <span className="mt-0.5 block text-xs font-semibold text-muted-foreground">
-              {note}
-            </span>
-          </>
-        )}
         {detail && (
           <>
             {" "}
@@ -103,6 +103,53 @@ export function Tile({
           </>
         )}
       </span>
+    </ToggleGroupItem>
+  );
+}
+
+export function PhotoTile({
+  value,
+  label,
+  note,
+  photo,
+  isUnsaved,
+  onPressedChange,
+}: Choice<string> & {
+  readonly note: string;
+  readonly photo: string;
+  readonly isUnsaved: boolean;
+  readonly onPressedChange: (isPressed: boolean) => void;
+}) {
+  return (
+    <ToggleGroupItem
+      variant="wide-tile"
+      value={value}
+      className={cn(
+        "relative items-stretch gap-0 rounded-xl bg-card-muted data-pressed:bg-sky",
+        isUnsaved &&
+          "before:absolute before:inset-0 before:rounded-xl before:outline-[2.5px] before:outline-destructive",
+      )}
+      onPressedChange={onPressedChange}
+    >
+      <img
+        src={photo}
+        alt=""
+        className="size-16 shrink-0 rounded-xl object-cover"
+      />
+      <span className="flex min-w-0 flex-col justify-center gap-0.5 px-2 text-sm leading-tight">
+        <span>
+          {label}
+          {isUnsaved && unsavedName}
+        </span>{" "}
+        <span className="text-xs font-semibold text-muted-foreground group-data-pressed/toggle:text-foreground">
+          {note}
+        </span>
+      </span>
+      {isUnsaved ? (
+        <RefusedBadge className="absolute -top-1.75 -right-1.75 size-5 text-xs" />
+      ) : (
+        <CheckBadge className="-top-1.5 -right-1.5" />
+      )}
     </ToggleGroupItem>
   );
 }
@@ -134,13 +181,14 @@ export function Segments<Value extends string>({
           key={value}
           variant="segment"
           value={value}
+          className="@max-[17rem]:px-0"
           onPressedChange={(isPressed) => {
             onChoose(isPressed ? value : undefined);
           }}
         >
           <span
             className={cn(
-              "flex h-9 w-full items-center justify-center gap-1 rounded-full px-2 group-data-pressed/toggle:bg-card group-data-pressed/toggle:shadow-control",
+              "flex h-9 w-full items-center justify-center gap-1 rounded-full px-2 @max-[17rem]:gap-0.5 @max-[17rem]:px-0.5 group-data-pressed/toggle:bg-card group-data-pressed/toggle:shadow-control",
               unsaved === value &&
                 "outline-[2.5px] -outline-offset-1 outline-destructive group-data-pressed/toggle:shadow-none",
             )}

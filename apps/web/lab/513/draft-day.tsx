@@ -28,16 +28,12 @@ import { RefusedBadge } from "../../src/app/period-saving.tsx";
 import { accountWith, date } from "../fixtures.ts";
 import { ShellFrame } from "../shell-frame.tsx";
 import { TodayTab } from "../tabs.tsx";
-import creamy from "./creamy.webp";
 import {
   BatteryIcon,
   OneDropIcon,
   ThreeDropsIcon,
   TwoDropsIcon,
 } from "./draft-icons.tsx";
-import sticky from "./sticky.webp";
-import stretchy from "./stretchy.webp";
-import watery from "./watery.webp";
 
 type Field = "Flow" | "Symptoms" | "Mood" | "Energy" | "Discharge";
 type Subject = "flow" | "symptoms" | "mood" | "energy" | "discharge";
@@ -114,13 +110,6 @@ const intensities = [
   { value: "moderate", label: "Moderate" },
   { value: "severe", label: "Severe" },
 ] as const;
-
-const photos: Readonly<Record<string, string>> = {
-  sticky,
-  creamy,
-  watery,
-  "stretchy-egg-white-like": stretchy,
-};
 
 export const moodFace =
   "[&>svg>circle:first-child]:fill-mood-face [&>svg>circle:first-child]:[fill-opacity:1]";
@@ -213,11 +202,13 @@ function PhotoTile({
   value,
   label,
   note,
+  photo,
   onPress,
 }: {
   readonly value: string;
   readonly label: string;
   readonly note: string;
+  readonly photo: string;
   readonly onPress: () => void;
 }) {
   return (
@@ -228,7 +219,7 @@ function PhotoTile({
       onPressedChange={onPress}
     >
       <img
-        src={photos[value]}
+        src={photo}
         alt=""
         className="size-16 shrink-0 rounded-xl object-cover"
       />
@@ -484,12 +475,13 @@ function Editor({
             className="gap-y-2 @max-[17rem]:grid-cols-1"
             value={chosen}
           >
-            {textures.map(({ value, label, note }) => (
+            {textures.map(({ value, label, note, photo }) => (
               <PhotoTile
                 key={value}
                 value={value}
                 label={label}
                 note={note}
+                photo={photo}
                 onPress={() => {
                   setAnswers({
                     ...answers,

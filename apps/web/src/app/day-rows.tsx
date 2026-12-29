@@ -4,14 +4,10 @@ import {
   AnxiousIcon,
   BatteryIcon,
   CalmIcon,
-  CreamyIcon,
   HappyIcon,
   IrritableIcon,
   NeutralIcon,
   SadIcon,
-  StickyIcon,
-  StretchyIcon,
-  WateryIcon,
 } from "#ui/icons";
 import { ToggleGroup } from "#ui/toggle-group";
 import {
@@ -20,7 +16,17 @@ import {
   type Mood,
   unsavedAnswer,
 } from "./day-autosave.ts";
-import { Card, type Choice, Segments, Tile } from "./day-choices.tsx";
+import {
+  Card,
+  type Choice,
+  PhotoTile,
+  Segments,
+  Tile,
+} from "./day-choices.tsx";
+import creamy from "./discharge-photos/creamy.webp";
+import sticky from "./discharge-photos/sticky.webp";
+import stretchy from "./discharge-photos/stretchy.webp";
+import watery from "./discharge-photos/watery.webp";
 
 type DischargeValue = Discharge[number];
 type NoTexture = "none-noticed" | "not-sure";
@@ -43,31 +49,31 @@ const energies: readonly Choice<NonNullable<DailyObservation["energy"]>>[] = [
 
 export const textures: readonly (Choice<Texture> & {
   readonly note: string;
-  readonly icon: ReactNode;
+  readonly photo: string;
 })[] = [
   {
     value: "sticky",
     label: "Sticky",
     note: "Like glue",
-    icon: <StickyIcon />,
+    photo: sticky,
   },
   {
     value: "creamy",
     label: "Creamy",
     note: "Like lotion",
-    icon: <CreamyIcon />,
+    photo: creamy,
   },
   {
     value: "watery",
     label: "Watery",
     note: "Like water",
-    icon: <WateryIcon />,
+    photo: watery,
   },
   {
     value: "stretchy-egg-white-like",
     label: "Stretchy",
     note: "Like egg white",
-    icon: <StretchyIcon />,
+    photo: stretchy,
   },
 ];
 
@@ -181,15 +187,14 @@ export function DischargeCard({
         multiple
         variant="wide-tile"
         aria-label="Discharge"
-        className="@max-[17rem]:grid-cols-1"
+        className="gap-y-2 @max-[17rem]:grid-cols-1"
         value={discharge}
       >
         {textures.map(({ value, ...tile }) => (
-          <Tile
+          <PhotoTile
             key={value}
             value={value}
             {...tile}
-            subject="discharge"
             isUnsaved={unsaved.includes(value)}
             onPressedChange={(isPressed) => {
               chooseDischarge(value, isPressed);
@@ -202,7 +207,7 @@ export function DischargeCard({
         choices={noTextures}
         chosen={chosenNoTexture}
         unsaved={noTextures.find(({ value }) => unsaved.includes(value))?.value}
-        className="text-md @max-[17rem]:text-sm"
+        className="text-md @max-[17rem]:text-xs"
         onChoose={(value) => {
           const changed = value ?? chosenNoTexture;
           if (changed) chooseDischarge(changed, value !== undefined);
