@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import type { ReactNode, Ref } from "react";
+import { type ReactNode, type Ref, useId } from "react";
 import { CheckIcon } from "#ui/icons";
 import { ToggleGroup, ToggleGroupItem } from "#ui/toggle-group";
 import { RefusedBadge } from "./period-saving.tsx";
@@ -7,6 +7,30 @@ import { RefusedBadge } from "./period-saving.tsx";
 export interface Choice<Value extends string> {
   readonly value: Value;
   readonly label: string;
+}
+
+export function Card({
+  title,
+  ref,
+  children,
+}: {
+  readonly title: string;
+  readonly ref?: Ref<HTMLElement> | undefined;
+  readonly children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <section
+      ref={ref}
+      aria-labelledby={id}
+      className="@container flex flex-col gap-3.5 rounded-2xl bg-card p-4 text-card-foreground shadow-card"
+    >
+      <h3 id={id} className="text-xl leading-5.5 font-black">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
 }
 
 const unsavedName = <span className="sr-only">, not saved</span>;

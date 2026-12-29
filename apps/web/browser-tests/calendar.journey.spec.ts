@@ -359,7 +359,9 @@ test("a logged day is still there after day detail closes and after a reload", a
   const logged = ["Medium", "Noticed", "Cramps or pain", "Moderate"];
 
   await opened.tap();
-  await focusByKeyboard(detail.getByRole("button", { name: "None" }));
+  await focusByKeyboard(
+    detail.getByRole("button", { name: "None", exact: true }),
+  );
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");
@@ -384,7 +386,7 @@ test("a logged day is still there after day detail closes and after a reload", a
   await expect(chosen).toHaveText(reopened);
 });
 
-test("a logged mood, energy and discharge are still there after day detail closes and after a reload", async ({
+test("a logged day opens at the top with its mood, energy and discharge, also after a reload", async ({
   page,
   seed,
   checkPage,
@@ -395,34 +397,29 @@ test("a logged mood, energy and discharge are still there after day detail close
   await page.goto("/calendar");
   const opened = page.getByRole("button", { name: "Saturday, December 5" });
   const detail = page.getByRole("dialog", { name: "Saturday, Dec 5" });
-  const row = (name: string) =>
-    detail.getByRole("button", { name, exact: true, expanded: false });
-  const expectLogged = async () => {
-    await expect(row("Mood")).toHaveAccessibleDescription("Calm, Sad");
-    await expect(row("Energy")).toHaveAccessibleDescription("High");
-    await expect(row("Discharge")).toHaveAccessibleDescription("Watery");
+  const logged = ["Calm", "Sad", "High", "Watery Like water"];
+  const expectLoggedAtTop = async () => {
+    await expect(detail.getByRole("button", { pressed: true })).toHaveText(
+      logged,
+    );
+    await expect(
+      detail.getByRole("heading", { name: "Period" }),
+    ).toBeInViewport({ ratio: 1 });
   };
 
   await opened.tap();
-  for (const [field, ...answers] of [
-    ["Mood", "Calm", "Sad"],
-    ["Energy", "High"],
-    ["Discharge", "Watery Like water"],
-  ] as const) {
-    await row(field).tap();
-    for (const name of answers)
-      await detail.getByRole("button", { name, exact: true }).tap();
-    await expect(detail.getByRole("status")).toHaveText("Saved");
-    await checkPage();
-  }
+  for (const name of logged)
+    await detail.getByRole("button", { name, exact: true }).tap();
+  await expect(detail.getByRole("status")).toHaveText("Saved");
+  await checkPage();
   await detail.getByRole("button", { name: "Done" }).tap();
   await expect(detail).toBeHidden();
   await opened.tap();
-  await expectLogged();
+  await expectLoggedAtTop();
 
   await page.reload();
   await opened.tap();
-  await expectLogged();
+  await expectLoggedAtTop();
 });
 
 test("a choice that storage refuses stays as not saved, and Retry saves it", async ({
@@ -572,7 +569,7 @@ test("with text at 150% both month controls move below the month and the key has
   }
 });
 
-test("with text at 150% Flow and Symptoms take two tiles per row, Spotting goes under its name and the severity pointer hides", async ({
+test("with text at 150% Flow and Symptoms take two tiles per row and Discharge one, Spotting goes under its name and the severity pointer hides", async ({
   page,
   seed,
 }) => {
@@ -606,7 +603,7 @@ test("with text at 150% Flow and Symptoms take two tiles per row, Spotting goes 
       );
       if (!pointer) throw new Error("no severity pointer");
       return {
-        columns: [columns("Flow"), columns("Symptoms")],
+        columns: [columns("Flow"), columns("Symptoms"), columns("Discharge")],
         isSpottingUnderName:
           spotting.getBoundingClientRect().top >=
           name.getBoundingClientRect().bottom,
@@ -616,6 +613,10 @@ test("with text at 150% Flow and Symptoms take two tiles per row, Spotting goes 
           "Spotting",
           "Symptoms",
           "Headache, intensity",
+          "Mood",
+          "Energy",
+          "Discharge",
+          "Discharge, no texture",
         ].filter((name) => {
           const section = group(name).closest("section");
           if (!section) throw new Error(`no ${name} card`);
@@ -630,7 +631,7 @@ test("with text at 150% Flow and Symptoms take two tiles per row, Spotting goes 
     });
 
   expect(await measure()).toEqual({
-    columns: [4, 4],
+    columns: [4, 4, 2],
     isSpottingUnderName: false,
     isPointerShown: true,
     overflowing: [],
@@ -641,7 +642,7 @@ test("with text at 150% Flow and Symptoms take two tiles per row, Spotting goes 
   for (const phone of phones) {
     await page.setViewportSize(phone);
     expect(await measure()).toEqual({
-      columns: [2, 2],
+      columns: [2, 2, 1],
       isSpottingUnderName: true,
       isPointerShown: false,
       overflowing: [],

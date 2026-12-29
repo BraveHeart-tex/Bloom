@@ -15,8 +15,13 @@ async function finishQueuedReactWork() {
   await passiveEffectsTurn();
 }
 
+function addScrollMissingInJsdom() {
+  Object.assign(Element.prototype, { scrollIntoView: () => undefined });
+}
+
 if (expect.getState().testPath?.endsWith(".test.tsx")) {
   const { teardown } = await builtinEnvironments.jsdom.setup(globalThis, {});
+  addScrollMissingInJsdom();
   afterAll(async () => {
     await finishQueuedReactWork();
     await teardown(globalThis);
