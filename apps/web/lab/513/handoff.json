@@ -1,0 +1,544 @@
+{
+  "designTicket": "513",
+  "baseCommit": "6c05fa6b57ce913de593cff44d2bae574a8f1f91",
+  "u1Item": "none",
+  "direction": {
+    "letter": "G",
+    "name": "Open cards",
+    "compared": [
+      "A \"One list\"",
+      "B \"Own cards\"",
+      "C \"Docked editor\"",
+      "D \"Day list\"",
+      "E \"Day at a glance\"",
+      "F \"Week and day\"",
+      "G \"Open cards\""
+    ],
+    "reviewRounds": "12: A to C; D to F (rejected as noisy and out of place); back to A to C; A with a full-day stress test; G added; then G's photo size, first icons, icon colors, solid upright drops, big drop first, stacked small drops; and the completed frames"
+  },
+  "approval": {
+    "statement": "Asked \"Do you approve all 15 frames at 0ae7062 with the decisions above, and may I push the branch, including the four discharge photos, to the public Bloom repository?\", with a table of the layout, chosen-answer cue, blank sections, clearing copy, message band, 64 px photos, four new icon colors and Energy tiles, the product owner answered: \"approved\". Earlier they chose the direction: \"Yes, G is ready to be the chosen direction, with the new Flow and Mood icons on Today's tiles as well.\"",
+    "date": "2026-12-29",
+    "source": {
+      "kind": "commit",
+      "version": "0ae7062adc4b0c5629f37c116155c098976b7eed",
+      "url": "https://github.com/BraveHeart-tex/Bloom/commit/0ae7062adc4b0c5629f37c116155c098976b7eed",
+      "approvedPage": "https://github.com/BraveHeart-tex/Bloom/tree/0ae7062adc4b0c5629f37c116155c098976b7eed/apps/web/lab/513"
+    }
+  },
+  "checks": {
+    "render": "pnpm lab:check 513 covered all 15 frames in WebKit at 402x874 with the installed safe areas; exit code 0. It reported no value without a token. Its notes were content below the fold and contrast it could not compute. A separate WebKit script measured eight frames (Day-1, 4, 7, 8, 9, 10, 14 and Today-tiles) for text overflow, sideways scroll and buttons under 44 px: clean at 360x800, and with the Safari preset at 402x724 and 360x650. At 150% root text size, 402x874 was clean and 360x800 had two overflows, listed under notVerified.",
+    "screenshots": "Opened: the first sheet of G at half size, later crops of every changed area, full-size zooms of the Flow icons, and the five frames added last. They showed all cards readable, the check badge clear of the photos, the four textures distinct at 64 px, and Retry, Undo and Not undone clear of the control in use.",
+    "contrast": [
+      "Energy red bar: #dc3b36 on card-muted #fff5f7, 4.16:1; on lilac #ece3ff, 3.60:1; required 3:1",
+      "Energy orange bar: #cf6209 on card-muted #fff5f7, 3.64:1; on lilac #ece3ff, 3.15:1; required 3:1",
+      "Energy green bar: #2b8f58 on card-muted #fff5f7, 3.80:1; on lilac #ece3ff, 3.29:1; required 3:1",
+      "Battery outline: muted-foreground #6d5560 on lilac #ece3ff, 5.45:1, required 3:1",
+      "Face lines: butter-foreground #7d5606 on face yellow #ffd54a, 4.64:1; on mint #d9f2e6, 5.55:1; on card-muted #fff5f7, 6.13:1; required 3:1",
+      "Drops: #a11e4c on secondary #ffdce7, 5.93:1; on card-muted #fff5f7, 7.01:1; required 3:1",
+      "Check badge #a11e4c on its white rim, 7.49:1, required 3:1",
+      "Photo note when chosen: foreground #2e1a22 on sky #dcebff, 13.50:1, required 4.5:1",
+      "Photo ground, about #B48C85, on card #ffffff, 2.99:1, and on sky #dcebff, 2.47:1: below 3:1 and not needed, because the photo illustrates the label beside it"
+    ],
+    "notVerified": [
+      "At 360 px with 150% text, \"Symptoms\" on Today's existing tile is 5 px too wide and \"None noticed\" 2 px too wide",
+      "Enlarged text, 360 px and the Safari preset were measured, not looked at",
+      "iOS's own text size setting: 150% was simulated with the root font size, which also enlarges rem spacing",
+      "Which frames the product owner opened, and on which device",
+      "A real iPhone, the installed app and a screen reader",
+      "Grayscale rendering, which #515 asks for",
+      "Landscape and a 200% text size"
+    ]
+  },
+  "frames": [
+    {
+      "id": "513·G-Day-1-empty",
+      "sha256": "not applicable",
+      "shows": "Day detail, empty day: Period row \"None recorded\" with **Record period**, then open cards Flow (with Spotting), Symptoms, Mood, Energy and Discharge; nothing expands or collapses and blank sections have no \"Not logged\"",
+      "nonColorCue": "Every choice has an icon and a label; no tile has a check badge",
+      "supersedes": "374·D-Day-1-nothing-logged",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; one period December 1 to 5, 2026; opened day December 22, with nothing logged",
+        "action": "tap December 22"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "513·G-Day-2-logged",
+      "sha256": "not applicable",
+      "shows": "A logged day inside a recorded period: \"Dec 1 to 5\" with **Edit**; Medium flow, Not noticed, Cramps or pain \"Moderate\", Headache, Calm, Sad, Creamy; the day opens at the top",
+      "nonColorCue": "A chosen tile has a check badge at its top right corner as well as its fill; a chosen segment is raised with a check",
+      "supersedes": "374·D-Day-5-all-logged",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "one period December 1 to 5, 2026; today is December 22, 2026; December 3 has medium flow, no spotting noticed, cramps or pain moderate, headache without severity, calm, sad and creamy discharge",
+        "action": "tap December 3"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "513·G-Day-3-from-today",
+      "sha256": "not applicable",
+      "shows": "Opened from Today's **Mood** tile: scrolled to the Mood card, its first choice focused",
+      "nonColorCue": "A chosen tile has a check badge at its top right corner as well as its fill; a chosen segment is raised with a check; focus is an outline around the whole tile",
+      "supersedes": "374·D-Day-2-mood-open",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 22, 2026; one period December 1 to 5, 2026; opened day December 22, with light flow",
+        "action": "tap **Mood** on Today"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "513·G-Day-4-symptoms",
+      "sha256": "not applicable",
+      "shows": "Three symptoms chosen, Headache tapped last: one severity line \"Headache\" with **Remove** and \"Mild\", \"Moderate\", \"Severe\"; the others show \"Moderate\" and \"Severe\" under their tiles; Period row \"Started Dec 21\" and \"Last day not recorded yet.\"",
+      "nonColorCue": "A chosen tile has a check badge at its top right corner as well as its fill; a chosen segment is raised with a check; a pointer on the severity line and the symptom's name show which one is edited",
+      "supersedes": "374·D-Day-7-intensity",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; one period from December 21, 2026 without a last day; December 22 has medium flow, cramps or pain moderate, headache mild, breast tenderness severe",
+        "action": "tap December 22, tap Headache"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "513·G-Day-5-discharge-several",
+      "sha256": "not applicable",
+      "shows": "Discharge as a 2x2 grid of photo tiles with \"Like glue\", \"Like lotion\", \"Like water\", \"Like egg white\": Watery and Stretchy chosen; Energy \"Usual\"",
+      "nonColorCue": "A chosen tile has a check badge at its top right corner as well as its fill; a chosen segment is raised with a check",
+      "supersedes": "374·D-Day-4-discharge-open",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; one period December 1 to 5, 2026; opened day December 22, with usual energy, watery and stretchy discharge",
+        "action": "tap December 22, scroll to Discharge"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "513·G-Day-6-slow",
+      "sha256": "not applicable",
+      "shows": "A slow save: \"Saving…\" under the date, Light already shown as chosen",
+      "nonColorCue": "Three dots and the word \"Saving…\"",
+      "supersedes": "374·D-Day-9-saving",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; one period December 1 to 5, 2026; opened day December 22, with nothing logged; the save stays pending for more than 1 second",
+        "action": "tap December 22, tap Light"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "513·G-Day-7-failed",
+      "sha256": "not applicable",
+      "shows": "A failed save: \"Flow wasn’t saved\" with **Retry** in a band at the bottom, below the scrolling content; Light is marked",
+      "nonColorCue": "The failed tile has an outline and a \"!\" badge; the message has a \"!\" and names the field",
+      "supersedes": "374·D-Day-11-not-saved",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; one period December 1 to 5, 2026; opened day December 22, with nothing logged; saving fails",
+        "action": "tap December 22, tap Light"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "513·G-Day-8-undo",
+      "sha256": "not applicable",
+      "shows": "\"Discharge set to None noticed\" with **Undo** in the bottom band, clear of the control just used",
+      "nonColorCue": "The message names the change; None noticed is raised with a check",
+      "supersedes": "374·D-Day-10-saved and 374·D-Day-10-saved-safari",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; one period December 1 to 5, 2026; opened day December 22, with usual energy, watery and stretchy discharge",
+        "action": "tap December 22, tap None noticed"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "513·G-Day-9-full",
+      "sha256": "not applicable",
+      "shows": "The busiest day Bloom can record, at the top: all four symptoms with their severity under the tiles, heavy flow, Not noticed, every mood",
+      "nonColorCue": "A chosen tile has a check badge at its top right corner as well as its fill; a chosen segment is raised with a check",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; one period from December 14, 2026 without a last day; December 16 has heavy flow, no spotting noticed, cramps or pain severe, headache moderate, bloating mild, breast tenderness moderate, all six moods, usual energy and all four textures",
+        "action": "tap December 16"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "513·G-Day-10-full-end",
+      "sha256": "not applicable",
+      "shows": "The same day scrolled to the end, with \"To clear an answer, tap it again.\" once below the cards",
+      "nonColorCue": "A chosen tile has a check badge at its top right corner as well as its fill; a chosen segment is raised with a check",
+      "supersedes": "374·D-Day-6-all-logged-end",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "the same as 513·G-Day-9-full",
+        "action": "tap December 16, scroll to the end"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "513·G-Day-11-discharge-one",
+      "sha256": "not applicable",
+      "shows": "One texture chosen: Creamy",
+      "nonColorCue": "A chosen tile has a check badge at its top right corner as well as its fill; a chosen segment is raised with a check",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; one period December 1 to 5, 2026; opened day December 22, with usual energy and creamy discharge",
+        "action": "tap December 22, scroll to Discharge"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "513·G-Day-12-none-noticed",
+      "sha256": "not applicable",
+      "shows": "None noticed chosen; no texture chosen",
+      "nonColorCue": "A chosen tile has a check badge at its top right corner as well as its fill; a chosen segment is raised with a check",
+      "supersedes": "374·D-Day-8-none-noticed",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; one period December 1 to 5, 2026; opened day December 22, with usual energy and None noticed",
+        "action": "tap December 22, scroll to Discharge"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "513·G-Day-13-undo-refused",
+      "sha256": "not applicable",
+      "shows": "A refused Undo: \"Not undone\", \"This day changed in another tab.\" and a **Close** button in the bottom band",
+      "nonColorCue": "A \"!\" badge and the headline",
+      "supersedes": "374·D-Day-14-undo-refused",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; one period December 1 to 5, 2026; opened day December 22, with usual energy and creamy discharge; the day changed in another tab after the change that offered Undo",
+        "action": "tap December 22, tap Undo"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "513·G-Day-14-future",
+      "sha256": "not applicable",
+      "shows": "A future day: \"None recorded\" and \"You can log this day or record a period from December 24.\"; no Record period and no cards",
+      "nonColorCue": "Text",
+      "supersedes": "374·D-Day-15-future",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; one period December 1 to 5, 2026",
+        "action": "tap December 24"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "513·G-Today-tiles",
+      "sha256": "not applicable",
+      "shows": "Today with a recorded period: Log today tiles with the new two-drop Flow icon and yellow Mood face",
+      "nonColorCue": "Every tile has a label",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 22, 2026; one period December 1 to 5, 2026",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "Only the Flow and Mood icons are new. The rest is draft markup of the production screen, which stays as built"
+      ]
+    }
+  ],
+  "sharedInEveryFrame": "Every Day frame: the full-height sheet with its grabber, date and **Done**, over a dimmed Today. In the app the sheet opens over Calendar or Today. The status line under the date keeps its height when empty.",
+  "tokenDecisions": [
+    {
+      "value": "#ffd54a, the fill of mood faces",
+      "decision": "new token --color-mood-face, declared in lab.css and to be moved to app.css; for mood icons only",
+      "frames": [
+        "513·G-Day-1-empty",
+        "513·G-Day-2-logged",
+        "513·G-Day-3-from-today",
+        "513·G-Day-4-symptoms",
+        "513·G-Day-5-discharge-several",
+        "513·G-Day-6-slow",
+        "513·G-Day-7-failed",
+        "513·G-Day-8-undo",
+        "513·G-Day-9-full",
+        "513·G-Day-10-full-end",
+        "513·G-Day-11-discharge-one",
+        "513·G-Day-12-none-noticed",
+        "513·G-Day-13-undo-refused",
+        "513·G-Today-tiles"
+      ]
+    },
+    {
+      "value": "#dc3b36, #cf6209 and #2b8f58, the battery fills",
+      "decision": "new tokens --color-energy-low, --color-energy-usual and --color-energy-high, declared in lab.css and to be moved to app.css; for energy icons only. The red is not destructive, which stays for failures and erasing",
+      "frames": [
+        "513·G-Day-1-empty",
+        "513·G-Day-2-logged",
+        "513·G-Day-3-from-today",
+        "513·G-Day-4-symptoms",
+        "513·G-Day-5-discharge-several",
+        "513·G-Day-6-slow",
+        "513·G-Day-7-failed",
+        "513·G-Day-8-undo",
+        "513·G-Day-9-full",
+        "513·G-Day-10-full-end",
+        "513·G-Day-11-discharge-one",
+        "513·G-Day-12-none-noticed",
+        "513·G-Day-13-undo-refused"
+      ]
+    },
+    {
+      "value": "fill of a chosen Energy tile",
+      "decision": "existing token lilac, new to day detail, with the battery outline in muted-foreground",
+      "frames": [
+        "513·G-Day-1-empty",
+        "513·G-Day-2-logged",
+        "513·G-Day-3-from-today",
+        "513·G-Day-4-symptoms",
+        "513·G-Day-5-discharge-several",
+        "513·G-Day-6-slow",
+        "513·G-Day-7-failed",
+        "513·G-Day-8-undo",
+        "513·G-Day-9-full",
+        "513·G-Day-10-full-end",
+        "513·G-Day-11-discharge-one",
+        "513·G-Day-12-none-noticed",
+        "513·G-Day-13-undo-refused"
+      ]
+    },
+    {
+      "value": "64 px discharge photo",
+      "decision": "existing spacing size-16 with rounded-xl; the product owner asked for smaller than 84 px",
+      "frames": [
+        "513·G-Day-5-discharge-several",
+        "513·G-Day-11-discharge-one",
+        "513·G-Day-12-none-noticed"
+      ]
+    },
+    {
+      "value": "cards under 17rem of content width",
+      "decision": "accepted as a container query, @max-[17rem], so enlarged text reflows; no token",
+      "frames": [
+        "513·G-Day-1-empty",
+        "513·G-Day-2-logged",
+        "513·G-Day-3-from-today",
+        "513·G-Day-4-symptoms",
+        "513·G-Day-5-discharge-several",
+        "513·G-Day-6-slow",
+        "513·G-Day-7-failed",
+        "513·G-Day-8-undo",
+        "513·G-Day-9-full",
+        "513·G-Day-10-full-end",
+        "513·G-Day-11-discharge-one",
+        "513·G-Day-12-none-noticed",
+        "513·G-Day-13-undo-refused"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Every section is its own card and always open: Period, Flow with Spotting, Symptoms, Mood, Energy, Discharge. Nothing expands or collapses. This replaces the #502 decisions that day detail opens as a summary with one field open at a time, that an empty day opens on Flow and that a logged day opens fully collapsed. The product owner asked for it because other period trackers group sections in cards and let people scroll to see what can be logged. #502, #513 and #514 still state the old behavior.",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts, Logging in day detail; DESIGN.md, Tiles"
+    },
+    {
+      "decision": "From a Today tile, day detail scrolls to that field's card and focuses its first choice. Otherwise it opens at the top.",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts, Today logging"
+    },
+    {
+      "decision": "A blank section shows only its unchosen tiles. \"Not logged\" is gone.",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts, Logging in day detail"
+    },
+    {
+      "decision": "One line replaces \"Tap a choice again to clear it.\". It shows once, below the last card, when any answer other than a symptom is logged. Symptoms are cleared with **Remove**.",
+      "copy": "To clear an answer, tap it again.",
+      "rule": "docs/spec/presentation.md, Presentation contracts, Logging in day detail"
+    },
+    {
+      "decision": "A chosen tile has its fill and one non-color cue, a check badge with a white rim at the tile's top right corner. The ring outline and the heavier label are gone. A chosen segment keeps its raised fill and check, without the heavier label. On a discharge tile the badge sits on the tile's corner, off the photo. An outline was not chosen because it looks like keyboard focus.",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, States"
+    },
+    {
+      "decision": "One severity line for the symptom last tapped, with a small pointer to its tile. On opening a logged day no symptom is being edited, so the line is hidden and each severity shows under its tile.",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts, Logging in day detail"
+    },
+    {
+      "decision": "Retry, Undo and the refused Undo sit in a band at the bottom with its own ground, below the scrolling content, instead of floating over it. The control in use scrolls clear of the band.",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Alerts"
+    },
+    {
+      "decision": "Discharge photos are 64 px, below the ticket's \"about 84 px or larger\". The four textures stay distinct at 64 px; the critique found Sticky looks like Creamy at 48 px, so do not go smaller.",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Tiles"
+    },
+    {
+      "decision": "Flow counts drops: Light one, Medium a big and a small one, Heavy a big one with two small ones stacked on its right. Drops are solid, upright and share a baseline, and the big drop has one size. None stays the crossed-out outline.",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Icons"
+    },
+    {
+      "decision": "Energy is a row of tiles instead of a segmented control: a battery filled a third in red for Low, about half in orange for Usual, nearly full in green for High. The fill level is the non-color cue. This is an exception to \"a choice between two or three words is a segmented control\".",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Tiles"
+    },
+    {
+      "decision": "Mood faces have a solid yellow fill with butter-foreground lines, like emoji. A chosen one stays on mint.",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Icons"
+    },
+    {
+      "decision": "Today's Flow tile uses the Medium drops and its Mood tile the yellow Happy face, so an icon means the same in both places.",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Tiles"
+    },
+    {
+      "decision": "When text is enlarged and a card's content is narrower than 17rem, Flow and Symptoms take two tiles per row, Discharge one column, Spotting's control goes under its name and the severity pointer hides.",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Tiles"
+    },
+    {
+      "decision": "The four photos are the product owner's own files, now in apps/web/lab/513 as 512x512 WebP without metadata. The product owner approved publishing them in the public repository.",
+      "copy": "not applicable",
+      "rule": "none"
+    },
+    {
+      "decision": "A was not chosen: opening each section hides what can be logged. B: its outline looks like focus. C: a second panel over the sheet. D, E and F moved the day under Calendar's month and were rejected as noisy and out of place.",
+      "copy": "not applicable",
+      "rule": "none"
+    }
+  ],
+  "dataNeeds": [
+    {
+      "need": "The day's answers for flow, spotting, symptoms with severity, mood, energy and discharge, and the period that covers the day",
+      "frames": [
+        "513·G-Day-1-empty",
+        "513·G-Day-2-logged",
+        "513·G-Day-3-from-today",
+        "513·G-Day-4-symptoms",
+        "513·G-Day-5-discharge-several",
+        "513·G-Day-6-slow",
+        "513·G-Day-7-failed",
+        "513·G-Day-8-undo",
+        "513·G-Day-9-full",
+        "513·G-Day-10-full-end",
+        "513·G-Day-11-discharge-one",
+        "513·G-Day-12-none-noticed",
+        "513·G-Day-13-undo-refused",
+        "513·G-Day-14-future"
+      ]
+    },
+    {
+      "need": "Which symptom was tapped last in this opening of the sheet; not stored",
+      "frames": ["513·G-Day-4-symptoms"]
+    },
+    {
+      "need": "Whether a save is still running after 1 second (#512)",
+      "frames": ["513·G-Day-6-slow"]
+    },
+    {
+      "need": "Which answer failed to save, and Retry",
+      "frames": ["513·G-Day-7-failed"]
+    },
+    {
+      "need": "Whether one tap erased two or more answers (#512), and Undo that can be refused",
+      "frames": ["513·G-Day-8-undo", "513·G-Day-13-undo-refused"]
+    },
+    {
+      "need": "The Today tile that opened day detail",
+      "frames": ["513·G-Day-3-from-today"]
+    },
+    {
+      "need": "The four photos available offline in the installed app",
+      "frames": [
+        "513·G-Day-5-discharge-several",
+        "513·G-Day-11-discharge-one",
+        "513·G-Day-12-none-noticed"
+      ]
+    }
+  ],
+  "buildTickets": [
+    {
+      "ticket": "514",
+      "frames": [
+        "513·G-Day-1-empty",
+        "513·G-Day-2-logged",
+        "513·G-Day-3-from-today",
+        "513·G-Day-4-symptoms",
+        "513·G-Day-6-slow",
+        "513·G-Day-7-failed",
+        "513·G-Day-8-undo",
+        "513·G-Day-9-full",
+        "513·G-Day-10-full-end",
+        "513·G-Day-13-undo-refused",
+        "513·G-Day-14-future",
+        "513·G-Today-tiles"
+      ]
+    },
+    {
+      "ticket": "515",
+      "frames": [
+        "513·G-Day-5-discharge-several",
+        "513·G-Day-11-discharge-one",
+        "513·G-Day-12-none-noticed"
+      ]
+    }
+  ],
+  "openQuestions": [
+    "#514's title, summary and criteria on collapsing, one open field and an empty day opening on Flow contradict the approved design: design-handoff rescopes #514, and #502's Preserve list needs the product owner's edit",
+    "Which approved frame now covers 374·D-Day-3-energy-open, 374·D-Day-12-spotting-not-saved and 374·D-Day-13-undone: they have no direct replacement frame. Owner: design-handoff, with the product owner",
+    "#514 and #515 both touch the Discharge card: until #515 lands, whether #514 shows the present icons there. Owner: design-handoff"
+  ]
+}
