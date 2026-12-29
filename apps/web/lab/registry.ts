@@ -36,6 +36,8 @@ import { SplitToday } from "./516/S-Split-4-today.tsx";
 import { InTheDayMarkedBefore } from "./516/A-Day-3-marked-before.tsx";
 import { InTheDayMarkedLatest } from "./516/A-Day-4-marked-latest.tsx";
 import { InTheDayRemoveFailed } from "./516/A-Remove-2-failed.tsx";
+import { InTheDayEmptyMonth } from "./516/A-Calendar-1-empty-month.tsx";
+import { InTheDayEmptyMonthQuestion } from "./516/A-Calendar-2-question.tsx";
 
 export const tickets: LabTickets = {
   414: {
@@ -108,10 +110,12 @@ export const tickets: LabTickets = {
         letter: "A",
         name: "In the day",
         pitch:
-          "Day detail of a day outside a period gets one quiet line, “Don’t remember the dates?”, under Record period. It asks once, says what a mark does, and the marked time then shows in the same place with Remove mark.",
+          "Day detail of a day outside a period gets one quiet line, “Don’t remember the dates?”, under Record period. Calendar shows the same line under a past month with no recorded period. Both open one short question, and the marked time is removed in day detail.",
         tradeOffs:
-          "Someone who never opens an older day does not find it, and marking takes two taps after the day is open.",
+          "Someone with long cycles sees the Calendar line when nothing is missing, and a stretch without a whole empty month is offered only in day detail.",
         frames: {
+          "516·A-Calendar-1-empty-month": InTheDayEmptyMonth,
+          "516·A-Calendar-2-question": InTheDayEmptyMonthQuestion,
           "516·A-Day-1-start": InTheDayStart,
           "516·A-Mark-1-between": InTheDayMarkBetween,
           "516·A-Mark-2-before": InTheDayMarkBefore,

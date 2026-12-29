@@ -1,8 +1,9 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
-import { calendarMonth } from "@bloom/domain";
+import { calendarMonth, formatCalendarDate } from "@bloom/domain";
 import type { CalendarDate } from "@bloom/domain";
 import { cn } from "cn";
 import { type ReactNode, useState } from "react";
+import { Button } from "#ui/button";
 import { LoggedIcon, SpottingIcon } from "#ui/icons";
 import {
   Band,
@@ -54,9 +55,36 @@ export function DraftCalendar({
         <WeekdayLetters />
         <Days shown={shown} marked={marked} />
       </div>
+      {offersMark(shown, marked) && (
+        <div className="flex flex-col items-center self-stretch text-center">
+          <p className="text-md font-semibold text-muted-foreground">
+            No period recorded in {formatCalendarDate(shown, { month: "long" })}
+            .
+          </p>
+          <Button
+            variant="link"
+            size="compact"
+            className="font-black underline"
+          >
+            Don’t remember the dates?
+          </Button>
+        </div>
+      )}
       <Key />
       {children}
     </ShellFrame>
+  );
+}
+
+const isMarked = (day: CalendarDate, marked: readonly Stretch[]) =>
+  marked.some(({ from, to }) => (!from || from <= day) && day <= to);
+
+function offersMark(shown: CalendarDate, marked: readonly Stretch[]) {
+  const { days } = calendarMonth(shown);
+  return (
+    shown.slice(0, 7) < today.slice(0, 7) &&
+    !recordedDays(days, periods).includes(true) &&
+    !days.some((day) => isMarked(day, marked))
   );
 }
 
@@ -69,9 +97,7 @@ function Days({
 }) {
   const { days, blanks } = calendarMonth(shown);
   const recorded = recordedDays(days, periods);
-  const inGap = days.map((day) =>
-    marked.some(({ from, to }) => (!from || from <= day) && day <= to),
-  );
+  const inGap = days.map((day) => isMarked(day, marked));
   return (
     <ol
       className="grid grid-cols-7 gap-y-3.5 pb-2"
