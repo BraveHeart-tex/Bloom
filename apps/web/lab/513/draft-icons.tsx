@@ -25,9 +25,17 @@ function DraftIcon({ children }: { readonly children: ReactNode }) {
 
 const baseline = 19;
 
-function Drop({ x, scale }: { readonly x: number; readonly scale: number }) {
+function Drop({
+  x,
+  scale,
+  bottom = baseline,
+}: {
+  readonly x: number;
+  readonly scale: number;
+  readonly bottom?: number;
+}) {
   const left = x - dropCenter * scale;
-  const top = baseline - dropBottom * scale;
+  const top = bottom - dropBottom * scale;
   return (
     <path
       d={drop}
@@ -41,7 +49,7 @@ function Drop({ x, scale }: { readonly x: number; readonly scale: number }) {
 export function OneDropIcon() {
   return (
     <DraftIcon>
-      <Drop x={12} scale={0.86} />
+      <Drop x={12} scale={0.9} />
     </DraftIcon>
   );
 }
@@ -49,7 +57,7 @@ export function OneDropIcon() {
 export function TwoDropsIcon() {
   return (
     <DraftIcon>
-      <Drop x={8.2} scale={0.86} />
+      <Drop x={8.2} scale={0.9} />
       <Drop x={17.9} scale={0.52} />
     </DraftIcon>
   );
@@ -58,9 +66,9 @@ export function TwoDropsIcon() {
 export function ThreeDropsIcon() {
   return (
     <DraftIcon>
-      <Drop x={5.6} scale={0.78} />
-      <Drop x={14} scale={0.42} />
-      <Drop x={20.4} scale={0.42} />
+      <Drop x={8.4} scale={0.9} />
+      <Drop x={17.6} scale={0.4} bottom={11} />
+      <Drop x={17.6} scale={0.4} />
     </DraftIcon>
   );
 }
