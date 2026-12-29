@@ -101,14 +101,6 @@ export function ChevronIcon() {
   );
 }
 
-export function ChevronDownIcon({ className }: { className?: string }) {
-  return (
-    <Icon className={className} strokeWidth="2.6">
-      <path d="m6 9 6 6 6-6" />
-    </Icon>
-  );
-}
-
 export function SignInIcon() {
   return (
     <Icon className="size-4.5" strokeWidth="2">

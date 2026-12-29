@@ -4,7 +4,7 @@ import type {
   Symptom,
   SymptomIntensity,
 } from "@bloom/domain";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { Button } from "#ui/button";
 import {
   BloatingIcon,
@@ -20,9 +20,11 @@ import {
 import { ToggleGroup } from "#ui/toggle-group";
 import type { AnswerKey, DayAutosave, DayLog } from "./day-autosave.ts";
 import { unsavedAnswer } from "./day-autosave.ts";
-import { type Choice, Segments, Tile } from "./day-choices.tsx";
+import { Card, type Choice, Segments, Tile } from "./day-choices.tsx";
 import {
-  DayRows,
+  DischargeCard,
+  EnergyCard,
+  MoodCard,
   moods,
   noTextures,
   textures,
@@ -105,9 +107,13 @@ const narrowTiles = "@max-[17rem]:grid-cols-2";
 
 export type LoggingField = "flow" | "symptoms" | "mood";
 
-function focusChoices(group: HTMLElement | null) {
-  group?.querySelector<HTMLButtonElement>("button")?.focus();
+function showCard(card: HTMLElement | null) {
+  card?.querySelector("button")?.focus({ preventScroll: true });
+  card?.scrollIntoView({ block: "nearest" });
 }
+
+const isClearedByTap = (key: string) =>
+  !symptomTiles.some(({ value }) => value === key);
 
 export function DayLogging({
   initialField,
@@ -122,12 +128,13 @@ export function DayLogging({
 }) {
   const { answers, recorded } = log;
   const unsaved = <Key extends AnswerKey>(key: Key) => unsavedAnswer(log, key);
+  const cardRef = (field: LoggingField) =>
+    field === initialField ? showCard : undefined;
   return (
     <>
-      <Card title="Flow">
+      <Card title="Flow" ref={cardRef("flow")}>
         <ToggleGroup
           variant="tile"
-          ref={initialField === "flow" ? focusChoices : undefined}
           aria-label="Flow"
           className={narrowTiles}
           value={answers.flow ? [answers.flow] : []}
@@ -159,20 +166,15 @@ export function DayLogging({
           />
         </div>
       </Card>
-      <SymptomsCard
-        log={log}
-        choose={choose}
-        groupRef={initialField === "symptoms" ? focusChoices : undefined}
-      />
-      <DayRows
-        log={log}
-        choose={choose}
-        chooseDischarge={chooseDischarge}
-        moodFocus={initialField === "mood" ? focusChoices : undefined}
-      />
-      {Object.values(recorded).some((answer) => answer !== undefined) && (
+      <SymptomsCard log={log} choose={choose} ref={cardRef("symptoms")} />
+      <MoodCard log={log} choose={choose} ref={cardRef("mood")} />
+      <EnergyCard log={log} choose={choose} />
+      <DischargeCard log={log} chooseDischarge={chooseDischarge} />
+      {Object.entries(recorded).some(
+        ([key, answer]) => answer !== undefined && isClearedByTap(key),
+      ) && (
         <p className="mx-4 text-sm leading-[1.4] text-muted-foreground">
-          Tap a choice again to clear it.
+          To clear an answer, tap it again.
         </p>
       )}
     </>
@@ -182,11 +184,11 @@ export function DayLogging({
 function SymptomsCard({
   log,
   choose,
-  groupRef,
+  ref,
 }: {
   readonly log: DayLog;
   readonly choose: DayAutosave["choose"];
-  readonly groupRef: typeof focusChoices | undefined;
+  readonly ref: Ref<HTMLElement> | undefined;
 }) {
   const { answers, recorded, failed } = log;
   const [tapped, setTapped] = useState<Symptom>();
@@ -203,11 +205,10 @@ function SymptomsCard({
     return unsaved === "unspecified" ? recorded[symptom] : unsaved;
   };
   return (
-    <Card title="Symptoms">
+    <Card title="Symptoms" ref={ref}>
       <ToggleGroup
         multiple
         variant="tile"
-        ref={groupRef}
         aria-label="Symptoms"
         className={narrowTiles}
         value={symptomTiles
@@ -282,21 +283,6 @@ function SymptomsCard({
         </div>
       )}
     </Card>
-  );
-}
-
-function Card({
-  title,
-  children,
-}: {
-  readonly title: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <section className="@container flex flex-col gap-3.5 rounded-2xl bg-card p-4 text-card-foreground shadow-card">
-      <h3 className="text-xl leading-5.5 font-black">{title}</h3>
-      {children}
-    </section>
   );
 }
 

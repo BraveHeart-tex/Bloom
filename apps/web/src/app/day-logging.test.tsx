@@ -60,6 +60,8 @@ const chosen = (group: string) =>
     .queryAllByRole("button", { pressed: true })
     .map(({ textContent }) => textContent);
 
+const clearingLine = "To clear an answer, tap it again.";
+
 test("tapping the chosen spotting answer again returns it to not recorded", async () => {
   const { stored, tap, expectAccessible } = await renderDay();
 
@@ -67,14 +69,14 @@ test("tapping the chosen spotting answer again returns it to not recorded", asyn
   await status("Saved");
   expect(chosen("Spotting")).toEqual(["Not noticed"]);
   expect(await stored()).toEqual({ spotting: "no-spotting-noticed" });
-  screen.getByText("Tap a choice again to clear it.");
+  screen.getByText(clearingLine);
   await expectAccessible();
 
   await tap("Not noticed");
   await status("Saved");
   expect(chosen("Spotting")).toEqual([]);
   expect(await stored()).toEqual({});
-  expect(screen.queryByText("Tap a choice again to clear it.")).toBeNull();
+  expect(screen.queryByText(clearingLine)).toBeNull();
 });
 
 const symptomTile = (name: string | RegExp) =>
@@ -284,7 +286,6 @@ test("quick changes end on the last choice of each field, on screen and in stora
 
 test("Energy choices replace each other and tapping the chosen tile clears it", async () => {
   const { stored, tap, expectAccessible } = await renderDay();
-  await tap("Energy");
   for (const [label, value] of [
     ["Low", "low"],
     ["Usual", "usual"],
@@ -302,37 +303,54 @@ test("Energy choices replace each other and tapping the chosen tile clears it", 
   expect(await stored()).toEqual({});
 });
 
-test("a row opens in place, one at a time, and closed it shows what was logged", async () => {
-  const { tap, expectAccessible } = await renderDay();
-  const row = (name: string, expanded: boolean, description: string) =>
-    screen.getByRole("button", { name, expanded, description });
-  await screen.findByRole("button", { name: "Mood" });
-  row("Mood", false, "Not logged");
-  row("Energy", false, "Not logged");
-  row("Discharge", false, "Not logged");
+test("every field is its own card with its choices in view and nothing to expand", async () => {
+  const { expectAccessible } = await renderDay();
+  await screen.findByRole("region", { name: "Flow" });
 
-  await tap("Mood");
-  row("Mood", true, "Not logged");
-  await tap("Irritable");
-  await tap("Calm");
+  expect(
+    screen.getAllByRole("region").map((card) => [
+      within(card).getByRole("heading").textContent,
+      within(card)
+        .getAllByRole("button")
+        .map(({ textContent }) => textContent),
+    ]),
+  ).toEqual([
+    ["Period", ["Record period"]],
+    ["Flow", ["None", "Light", "Medium", "Heavy", "Noticed", "Not noticed"]],
+    [
+      "Symptoms",
+      ["Cramps or pain", "Headache", "Bloating", "Breast tenderness"],
+    ],
+    ["Mood", ["Happy", "Calm", "Neutral", "Irritable", "Anxious", "Sad"]],
+    ["Energy", ["Low", "Usual", "High"]],
+    [
+      "Discharge",
+      [
+        "Sticky Like glue",
+        "Creamy Like lotion",
+        "Watery Like water",
+        "Stretchy Like egg white",
+        "None noticed",
+        "Not sure",
+      ],
+    ],
+  ]);
+  expect(screen.queryByRole("button", { expanded: true })).toBeNull();
+  expect(screen.queryByRole("button", { expanded: false })).toBeNull();
+  expect(screen.queryByText("Not logged")).toBeNull();
   await expectAccessible();
+});
 
-  await tap("Energy");
-  row("Mood", false, "Calm, Irritable");
-  row("Energy", true, "Not logged");
-  expect(screen.queryByRole("group", { name: "Mood" })).toBeNull();
-  await tap("Low");
-
-  await tap("Discharge");
-  row("Energy", false, "Low");
-  await tap("Stretchy Like egg white");
-  await tap("Discharge");
-  row("Discharge", false, "Stretchy");
+test("the line about clearing stays away while only symptoms are logged", async () => {
+  const { stored, tap } = await renderDay();
+  await tap("Headache");
+  await status("Saved");
+  expect(await stored()).toEqual({ symptoms: { headache: "unspecified" } });
+  expect(screen.queryByText(clearingLine)).toBeNull();
 });
 
 test("None noticed and Not sure replace the textures, and a texture replaces them", async () => {
   const { stored, tap } = await renderDay();
-  await tap("Discharge");
 
   await tap("Creamy Like lotion");
   await tap("Sticky Like glue");
@@ -356,39 +374,37 @@ test("None noticed and Not sure replace the textures, and a texture replaces the
 });
 
 test.each([
-  ["Mood", "Calm", { mood: ["calm"] }],
-  ["Energy", "Usual", { energy: "usual" }],
-  ["Discharge", "Not sure", { discharge: ["not-sure"] }],
+  ["Calm", { mood: ["calm"] }],
+  ["Usual", { energy: "usual" }],
+  ["Not sure", { discharge: ["not-sure"] }],
 ])(
   "the line about clearing shows only while %s is logged",
-  async (row, answer, logged) => {
+  async (answer, logged) => {
     const { stored, tap } = await renderDay();
-    const line = "Tap a choice again to clear it.";
-    await tap(row);
-    expect(screen.queryByText(line)).toBeNull();
+    await screen.findByRole("region", { name: "Discharge" });
+    expect(screen.queryByText(clearingLine)).toBeNull();
 
     await tap(answer);
     await status("Saved");
-    screen.getByText(line);
+    screen.getByText(clearingLine);
     expect(await stored()).toEqual(logged);
 
     await tap(answer);
     await status("Saved");
-    expect(screen.queryByText(line)).toBeNull();
+    expect(screen.queryByText(clearingLine)).toBeNull();
     expect(await stored()).toEqual({});
   },
 );
 
 test.each([
-  ["Mood", "Calm", "Calm, not saved", "Calm"],
-  ["Energy", "Low", "Low, not saved", "Energy"],
-  ["Discharge", "Sticky Like glue", "Sticky, not saved Like glue", "Sticky"],
-  ["Discharge", "None noticed", "None noticed, not saved", "Discharge"],
+  ["Calm", "Calm, not saved", "Calm"],
+  ["Low", "Low, not saved", "Energy"],
+  ["Sticky Like glue", "Sticky, not saved Like glue", "Sticky"],
+  ["None noticed", "None noticed, not saved", "Discharge"],
 ])(
-  "a failed save under %s marks %s and names it",
-  async (row, answer, marked, named) => {
+  "a failed save of %s marks it as %s and names %s",
+  async (answer, marked, named) => {
     const { device, stored, tap } = await renderDay();
-    await tap(row);
     device.failing = true;
     await tap(answer);
     await status("Not saved");
@@ -397,7 +413,7 @@ test.each([
       `!${named} wasn’t savedRetry`,
     );
     expect(await stored()).toEqual({});
-    expect(screen.queryByText("Tap a choice again to clear it.")).toBeNull();
+    expect(screen.queryByText(clearingLine)).toBeNull();
   },
 );
 
@@ -408,7 +424,6 @@ test.each([
   "retrying $change Sticky keeps Creamy logged in another tab",
   async ({ wasLogged, expected }) => {
     const { account, day, device, stored, tap } = await renderDay();
-    await tap("Discharge");
     if (wasLogged) {
       await tap("Sticky Like glue");
       await status("Saved");
@@ -470,6 +485,11 @@ test("a future day offers no logging and says from when it can be logged", async
   expect(
     screen.getAllByRole("button").map(({ textContent }) => textContent),
   ).toEqual(["Done"]);
+  expect(screen.getAllByRole("region").map((card) => card.textContent)).toEqual(
+    [
+      "PeriodNone recordedYou can log this day or record a period from December 24.",
+    ],
+  );
 });
 
 test("a day that cannot be read says so instead of showing nothing logged", async () => {
@@ -498,18 +518,13 @@ test("a day that cannot be read says so instead of showing nothing logged", asyn
 
 test.each([
   {
-    taps: ["Discharge", "Sticky Like glue", "Creamy Like lotion"],
+    taps: ["Sticky Like glue", "Creamy Like lotion"],
     erase: "None noticed",
     message: "Discharge set to None noticed",
     logged: { discharge: ["sticky", "creamy"] },
   },
   {
-    taps: [
-      "Discharge",
-      "Sticky Like glue",
-      "Creamy Like lotion",
-      "Watery Like water",
-    ],
+    taps: ["Sticky Like glue", "Creamy Like lotion", "Watery Like water"],
     erase: "Not sure",
     message: "Discharge set to Not sure",
     logged: { discharge: ["sticky", "creamy", "watery"] },
@@ -552,29 +567,24 @@ test.each([
     change: "a symptom without severity",
     taps: ["Headache", "Remove Headache"],
   },
-  { change: "a removed mood", taps: ["Mood", "Calm", "Sad", "Calm"] },
+  { change: "a removed mood", taps: ["Calm", "Sad", "Calm"] },
   {
     change: "one of two textures",
-    taps: [
-      "Discharge",
-      "Sticky Like glue",
-      "Creamy Like lotion",
-      "Sticky Like glue",
-    ],
+    taps: ["Sticky Like glue", "Creamy Like lotion", "Sticky Like glue"],
   },
   {
     change: "one texture replaced by None noticed",
-    taps: ["Discharge", "Sticky Like glue", "None noticed"],
+    taps: ["Sticky Like glue", "None noticed"],
   },
   {
     change: "None noticed replaced by a texture",
-    taps: ["Discharge", "None noticed", "Sticky Like glue"],
+    taps: ["None noticed", "Sticky Like glue"],
   },
 ])("$change offers no Undo", async ({ taps }) => {
   const { tap } = await renderDay();
   for (const name of taps) {
     await tap(name);
-    if (name !== "Mood" && name !== "Discharge") await status("Saved");
+    await status("Saved");
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   }
 });

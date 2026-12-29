@@ -240,7 +240,7 @@ test("a sheet slides, but opens and closes without a transition under reduced mo
   expect(await openAndClose()).toEqual([]);
 });
 
-test("Today's tiles focus their logging field in view, including the expanded Mood row", async ({
+test("Today's tiles scroll to their field's card and focus its first choice", async ({
   page,
   seed,
   checkPage,
@@ -264,16 +264,13 @@ test("Today's tiles focus their logging field in view, including the expanded Mo
     });
     const target = sheet.getByRole("button", { name: choice, exact: true });
     await expect(target).toBeFocused();
-    const targetBox = await target.boundingBox();
-    const headerBox = await button(page, "Done").boundingBox();
-    expect(
-      targetBox && headerBox && targetBox.y >= headerBox.y + headerBox.height,
-    ).toBeTruthy();
-    expect(targetBox && targetBox.y + targetBox.height < 874).toBeTruthy();
-    if (field === "Mood")
-      await expect(
-        sheet.getByRole("button", { name: "Mood", exact: true }),
-      ).toHaveAttribute("aria-expanded", "true");
+    const card = await sheet
+      .getByRole("region", { name: field, exact: true })
+      .boundingBox();
+    const header = await button(page, "Done").boundingBox();
+    if (!card || !header) throw new Error("The card or Done is not visible");
+    expect(card.y).toBeGreaterThanOrEqual(header.y + header.height);
+    expect(card.y + card.height).toBeLessThan(874);
     await checkPage();
     await button(page, "Done").tap();
     await expect(sheet).toBeHidden();
