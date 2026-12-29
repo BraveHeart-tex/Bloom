@@ -37,16 +37,24 @@ function ignoreSkippedSlide() {
   return undefined;
 }
 
-export function Shell({ access, view }: OpenedProps) {
+export function Shell({
+  access,
+  view,
+  onReopenTab,
+}: OpenedProps & { readonly onReopenTab: () => void }) {
   const isToday = useMatch(webRoutes.today) !== null;
   const today = useToday(view.account);
   const navigate = useNavigate();
   const waitingSlides = useRef(0);
   const slideTo = (path: string) => (event: MouseEvent) => {
     const isCurrent = event.currentTarget.hasAttribute("aria-current");
-    if (!opensHere(event) || !canSlide()) return;
+    if (!opensHere(event)) return;
     const anotherTabWillOpen = waitingSlides.current > 0;
-    if (isCurrent && !anotherTabWillOpen) return;
+    if (isCurrent && !anotherTabWillOpen) {
+      onReopenTab();
+      return;
+    }
+    if (!canSlide()) return;
     event.preventDefault();
     waitingSlides.current += 1;
     const { ready } = document.startViewTransition(() => {

@@ -1,8 +1,13 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { localClock } from "@bloom/domain/test-support/calendar-dates";
-import { act, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { expect, onTestFinished, test } from "vitest";
-import type { AccountSession, LoggedDays, PeriodHistory } from "../local";
+import type {
+  AccountSession,
+  LocalStoreOptions,
+  LoggedDays,
+  PeriodHistory,
+} from "../local";
 import {
   commitForTest,
   openTestAccount,
@@ -38,10 +43,16 @@ function watchedReads<T>() {
   };
 }
 
-async function testAccount(...periods: PeriodDates[]) {
-  const { account, close } = await openTestAccount({
-    clock: localClock("2026-12-22", "12:00", "UTC"),
-  });
+const testAccount = (...periods: PeriodDates[]) => accountOn({}, ...periods);
+
+async function accountOn(
+  {
+    clock = localClock("2026-12-22", "12:00", "UTC"),
+    ...options
+  }: LocalStoreOptions & { readonly accountId?: string },
+  ...periods: PeriodDates[]
+) {
+  const { account, close } = await openTestAccount({ clock, ...options });
   onTestFinished(close);
   for (const period of periods) await recordPeriodForTest(account, period);
   await commitForTest(
@@ -140,18 +151,36 @@ test("returning to Today from another tab or Settings shows its history at once"
   }
 });
 
-test("returning to Calendar shows its periods and markers at once, also after another month was open", async () => {
-  const { account, launched } = await testAccount(december);
+test("returning to Calendar shows the month the user left, with its periods and markers at once", async () => {
+  const { account, loggedDays, launched } = await testAccount(
+    ["2026-11-20", "2026-11-24"],
+    december,
+  );
+  await commitForTest(
+    account.setObservationField({
+      date: "2026-11-10",
+      field: "spotting",
+      value: "spotting-noticed",
+    }),
+  );
   renderTabs(webRoutes.calendar, account);
   await launched();
+  const leaveAndReturn = (...away: string[]) => {
+    for (const name of [...away, "Calendar"]) pressBeforeAnyRead("link", name);
+  };
+
+  leaveAndReturn("Insights");
+  expect(title()).toBe("December 2026");
+  expect(day(inPeriod)).not.toBeNull();
+  expect(day(withSpotting)).not.toBeNull();
 
   pressBeforeAnyRead("button", "Previous month");
+  await loggedDays.until(({ days }) => days[0]?.date === "2026-11-10");
   for (const away of [["Insights"], ["Today", "Settings", "Today"]]) {
-    for (const name of away) pressBeforeAnyRead("link", name);
-    pressBeforeAnyRead("link", "Calendar");
-    expect(title()).toBe("December 2026");
-    expect(day(inPeriod)).not.toBeNull();
-    expect(day(withSpotting)).not.toBeNull();
+    leaveAndReturn(...away);
+    expect(title()).toBe("November 2026");
+    expect(day("Saturday, November 21, period")).not.toBeNull();
+    expect(day("Tuesday, November 10, spotting")).not.toBeNull();
   }
 });
 
@@ -295,4 +324,94 @@ test("a failed read of the logged days shows only on Calendar", async () => {
   expect(title()).toBe(failureTitle);
   pressBeforeAnyRead("link", "Today");
   expect(title()).toBe(todayTitle);
+});
+
+const page = document.documentElement;
+
+function scrollDown() {
+  page.scrollTop = 120;
+  fireEvent.scroll(document);
+}
+
+async function calendarOnNewYearsEve() {
+  const device = { clock: localClock("2026-12-31", "12:00", "UTC") };
+  const { account, launched } = await accountOn({
+    clock: {
+      epochMilliseconds: () => device.clock.epochMilliseconds(),
+      timeZone: () => "UTC",
+    },
+  });
+  renderTabs(webRoutes.calendar, account);
+  await launched();
+  return {
+    startNewYear: () => {
+      device.clock = localClock("2027-01-01", "08:00", "UTC");
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+    },
+  };
+}
+
+test("tapping Calendar while it is open returns to today's month at the top, and tapping another open tab keeps Calendar's month", async () => {
+  const { account, launched } = await testAccount();
+  renderTabs(webRoutes.calendar, account);
+  await launched();
+
+  pressBeforeAnyRead("button", "Previous month");
+  scrollDown();
+  pressBeforeAnyRead("link", "Calendar");
+  expect(title()).toBe("December 2026");
+  expect(page.scrollTop).toBe(0);
+
+  pressBeforeAnyRead("button", "Previous month");
+  for (const name of ["Insights", "Insights", "Calendar"])
+    pressBeforeAnyRead("link", name);
+  expect(title()).toBe("November 2026");
+});
+
+test("when the date changed since the user left Calendar, it opens on today's month at the top", async () => {
+  const { startNewYear } = await calendarOnNewYearsEve();
+  pressBeforeAnyRead("button", "Previous month");
+  scrollDown();
+  pressBeforeAnyRead("link", "Insights");
+  startNewYear();
+
+  pressBeforeAnyRead("link", "Calendar");
+
+  expect(title()).toBe("January 2027");
+  expect(page.scrollTop).toBe(0);
+});
+
+test("when the date changes while Calendar is on screen, the shown month stays, also after leaving that day", async () => {
+  const { startNewYear } = await calendarOnNewYearsEve();
+
+  startNewYear();
+  expect(title()).toBe("December 2026");
+
+  pressBeforeAnyRead("link", "Insights");
+  pressBeforeAnyRead("link", "Calendar");
+  expect(title()).toBe("December 2026");
+});
+
+test("after an account change, every tab starts at its start", async () => {
+  const first = await testAccount(december);
+  const second = await accountOn({ accountId: "account-test-2" });
+  const show = renderTabs(webRoutes.today, first.account);
+  await first.launched();
+  for (const name of ["Insights", "Today", "Calendar"]) {
+    pressBeforeAnyRead("link", name);
+    scrollDown();
+  }
+  pressBeforeAnyRead("button", "Previous month");
+
+  show(opened(second.account));
+  await second.launched();
+
+  expect(title()).toBe("December 2026");
+  expect(page.scrollTop).toBe(0);
+  for (const name of ["Insights", "Today", "Calendar"]) {
+    pressBeforeAnyRead("link", name);
+    expect(page.scrollTop, name).toBe(0);
+  }
 });

@@ -14,6 +14,7 @@ import { useHistory } from "./history.ts";
 import { Insights, Log } from "./placeholders.tsx";
 import { Settings } from "./settings.tsx";
 import { Shell } from "./shell.tsx";
+import { useTabPlaces } from "./tab-places.ts";
 import { Today } from "./today.tsx";
 
 export function App({ access }: { readonly access: AccessState }) {
@@ -25,7 +26,15 @@ export function App({ access }: { readonly access: AccessState }) {
     case "opening":
       return <OpeningScreen />;
     case "opened":
-      return <ShellRoutes access={access} view={view} />;
+      return (
+        <BrowserRouter useTransitions={false}>
+          <ShellRoutes
+            key={view.account.accountId}
+            access={access}
+            view={view}
+          />
+        </BrowserRouter>
+      );
     case "sign-in":
       return (
         <SignIn
@@ -43,26 +52,29 @@ export function App({ access }: { readonly access: AccessState }) {
 
 function ShellRoutes({ access, view }: OpenedProps) {
   const history = useHistory(view.account);
+  const { returnToStart } = useTabPlaces(view.account, history);
   return (
-    <BrowserRouter useTransitions={false}>
-      <Routes>
-        <Route element={<Shell access={access} view={view} />}>
-          <Route
-            path={webRoutes.today}
-            element={<Today account={view.account} history={history} />}
-          />
-          <Route path={webRoutes.log} element={<Log />} />
-          <Route
-            path={webRoutes.calendar}
-            element={<Calendar account={view.account} history={history} />}
-          />
-          <Route path={webRoutes.insights} element={<Insights />} />
-        </Route>
+    <Routes>
+      <Route
+        element={
+          <Shell access={access} view={view} onReopenTab={returnToStart} />
+        }
+      >
         <Route
-          path={webRoutes.settings}
-          element={<Settings access={access} view={view} />}
+          path={webRoutes.today}
+          element={<Today account={view.account} history={history} />}
         />
-      </Routes>
-    </BrowserRouter>
+        <Route path={webRoutes.log} element={<Log />} />
+        <Route
+          path={webRoutes.calendar}
+          element={<Calendar account={view.account} history={history} />}
+        />
+        <Route path={webRoutes.insights} element={<Insights />} />
+      </Route>
+      <Route
+        path={webRoutes.settings}
+        element={<Settings access={access} view={view} />}
+      />
+    </Routes>
   );
 }

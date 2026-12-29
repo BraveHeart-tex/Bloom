@@ -1,6 +1,6 @@
 import { calendarMonth } from "@bloom/domain";
 import type { CalendarDate } from "@bloom/domain";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { AccountSession, LoggedDays, PeriodHistory } from "../local";
 import { useToday } from "./dates.ts";
 import { useProjection } from "./use-projection.ts";
@@ -13,14 +13,22 @@ export function useHistory(account: AccountSession) {
   const { observePeriods } = account;
   const observe = useMemo(() => untilFailed(observePeriods), [observePeriods]);
   const periods = useProjection(observe);
-  const logged = useLoggedDays(
+  const [shown, setShown] = useState(today);
+  const isThisMonth = shown.slice(0, 7) === today.slice(0, 7);
+  const loggedThisMonth = useLoggedDays(
     account,
     periods.kind === "read" ? today : undefined,
   );
-  return { periods, logged };
+  const loggedOther = useLoggedDays(account, isThisMonth ? undefined : shown);
+  return {
+    periods,
+    logged: isThisMonth ? loggedThisMonth : loggedOther,
+    shown,
+    setShown,
+  };
 }
 
-export function useLoggedDays(
+function useLoggedDays(
   account: AccountSession,
   month: CalendarDate | undefined,
 ) {
