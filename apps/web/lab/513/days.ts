@@ -120,3 +120,19 @@ export const fullMood: DraftDay = { ...fullDay, open: "Mood" };
 export const fullDischarge: DraftDay = { ...fullDay, open: "Discharge" };
 
 export const fullFlow: DraftDay = { ...fullDay, open: "Flow" };
+
+export const moodFromToday: DraftDay = { ...fromToday, open: "Mood" };
+
+export const cardsSymptoms: DraftDay = {
+  day: symptoms.day,
+  period: { dates: "Started Dec 21", note: "Last day not recorded yet." },
+  editing: "headache",
+  answers: {
+    flow: "medium",
+    symptoms: {
+      "cramps-pain": "moderate",
+      headache: "mild",
+      "breast-tenderness": "severe",
+    },
+  },
+};

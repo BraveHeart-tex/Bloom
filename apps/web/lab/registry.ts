@@ -40,6 +40,16 @@ import { OneListFullSymptoms } from "./513/A-Day-12-full-symptoms.tsx";
 import { OneListFullMood } from "./513/A-Day-13-full-mood.tsx";
 import { OneListFullDischarge } from "./513/A-Day-14-full-discharge.tsx";
 import { OneListFullFlow } from "./513/A-Day-15-full-flow.tsx";
+import { OpenCardsEmpty } from "./513/G-Day-1-empty.tsx";
+import { OpenCardsLogged } from "./513/G-Day-2-logged.tsx";
+import { OpenCardsFromToday } from "./513/G-Day-3-from-today.tsx";
+import { OpenCardsSymptoms } from "./513/G-Day-4-symptoms.tsx";
+import { OpenCardsDischargeSeveral } from "./513/G-Day-5-discharge-several.tsx";
+import { OpenCardsSlow } from "./513/G-Day-6-slow.tsx";
+import { OpenCardsFailed } from "./513/G-Day-7-failed.tsx";
+import { OpenCardsUndo } from "./513/G-Day-8-undo.tsx";
+import { OpenCardsFull } from "./513/G-Day-9-full.tsx";
+import { OpenCardsFullEnd } from "./513/G-Day-10-full-end.tsx";
 
 export const tickets: LabTickets = {
   414: {
@@ -78,6 +88,26 @@ export const tickets: LabTickets = {
   513: {
     title: "Calmer day detail",
     directions: [
+      {
+        letter: "G",
+        name: "Open cards",
+        pitch:
+          "Every section is its own card and always open, so everything that can be logged is in view by scrolling. Nothing expands or collapses.",
+        tradeOffs:
+          "The day no longer has a short summary, and Energy and Discharge are below the first screen.",
+        frames: {
+          "513·G-Day-1-empty": OpenCardsEmpty,
+          "513·G-Day-2-logged": OpenCardsLogged,
+          "513·G-Day-3-from-today": OpenCardsFromToday,
+          "513·G-Day-4-symptoms": OpenCardsSymptoms,
+          "513·G-Day-5-discharge-several": OpenCardsDischargeSeveral,
+          "513·G-Day-6-slow": OpenCardsSlow,
+          "513·G-Day-7-failed": OpenCardsFailed,
+          "513·G-Day-8-undo": OpenCardsUndo,
+          "513·G-Day-9-full": OpenCardsFull,
+          "513·G-Day-10-full-end": OpenCardsFullEnd,
+        },
+      },
       {
         letter: "A",
         name: "One list",

@@ -48,7 +48,10 @@ import sticky from "./sticky.webp";
 import stretchy from "./stretchy.webp";
 import watery from "./watery.webp";
 
-export type Direction = "A" | "B" | "C";
+export type Direction = "A" | "B" | "C" | "G";
+
+const hasBadge = (direction: Direction) =>
+  direction === "A" || direction === "G";
 type Field = "Flow" | "Symptoms" | "Mood" | "Energy" | "Discharge";
 type Subject = "flow" | "symptoms" | "mood" | "discharge";
 type DischargeValue = Discharge[number];
@@ -277,7 +280,7 @@ function ChoiceTile({
         {isUnsaved ? (
           <RefusedBadge className="absolute -top-2.25 -right-2.25 size-5 text-xs" />
         ) : (
-          direction === "A" && <Badge className="absolute -top-2 -right-2" />
+          hasBadge(direction) && <Badge className="absolute -top-2 -right-2" />
         )}
       </span>
       <span>
@@ -340,13 +343,17 @@ function PhotoTile({
           {note}
         </span>
       </span>
-      {direction === "A" && <Badge className="absolute top-1.5 left-1.5" />}
+      {hasBadge(direction) && <Badge className="absolute top-1.5 left-1.5" />}
     </ToggleGroupItem>
   );
 }
 
 const showWhole = (element: HTMLElement | null) => {
   element?.scrollIntoView({ block: "end" });
+};
+
+const showCard = (element: HTMLElement | null) => {
+  element?.scrollIntoView({ block: "nearest" });
 };
 
 const segmentWeight = "[&_[data-pressed]]:font-bold";
@@ -378,7 +385,7 @@ function Editor({
   readonly setEditing: (symptom: Symptom | undefined) => void;
   readonly unsaved: string | undefined;
 }) {
-  const hint = linesOf(field, answers).length > 0 && (
+  const hint = direction !== "G" && linesOf(field, answers).length > 0 && (
     <Hint>To clear an answer, tap it again.</Hint>
   );
   switch (field) {
@@ -462,7 +469,7 @@ function Editor({
           </ToggleGroup>
           {editing && symptoms[editing] && (
             <div className="relative flex flex-col gap-1 border-t border-border pt-1.5">
-              {direction === "A" && (
+              {hasBadge(direction) && (
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 16 8"
@@ -614,7 +621,9 @@ function Editor({
             }}
           />
           {hint}
-          {direction !== "C" && <span ref={showWhole} aria-hidden="true" />}
+          {(direction === "A" || direction === "B") && (
+            <span ref={showWhole} aria-hidden="true" />
+          )}
         </>
       );
     }
@@ -739,7 +748,7 @@ export function DraftDayDetail({
           size="full"
           className={cn(
             "scroll-pt-21",
-            direction === "A" && card ? "scroll-pb-32" : "scroll-pb-10",
+            hasBadge(direction) && card ? "scroll-pb-32" : "scroll-pb-10",
             direction !== "C" && "pb-[max(1.25rem,var(--inset-bottom))]",
           )}
           {...(focusOpen && { initialFocus: focusFirst })}
@@ -767,7 +776,49 @@ export function DraftDayDetail({
               {...(period && { period })}
               {...(future && { future })}
             />
-            {!future && direction !== "C" && (
+            {!future && direction === "G" && (
+              <>
+                {fields.map((field) => (
+                  <section
+                    key={field}
+                    aria-labelledby={`draft-${field}`}
+                    ref={field === opened ? showCard : undefined}
+                    className={cn(
+                      "flex scroll-mt-24 rounded-2xl bg-card text-card-foreground shadow-card",
+                      field === "Energy"
+                        ? "items-center justify-between gap-3 px-4 py-2.5"
+                        : "flex-col gap-3.5 p-4",
+                    )}
+                  >
+                    <h3
+                      id={`draft-${field}`}
+                      className="text-xl leading-5.5 font-black"
+                    >
+                      {field}
+                    </h3>
+                    <div
+                      ref={field === opened ? editor : undefined}
+                      className={
+                        field === "Energy"
+                          ? "w-56.5 narrow:w-52"
+                          : "flex flex-col gap-3.5"
+                      }
+                    >
+                      {editorOf(field)}
+                    </div>
+                  </section>
+                ))}
+                {fields.some(
+                  (field) =>
+                    field !== "Symptoms" && linesOf(field, answers).length > 0,
+                ) && (
+                  <div className="px-4">
+                    <Hint>To clear an answer, tap it again.</Hint>
+                  </div>
+                )}
+              </>
+            )}
+            {!future && (direction === "A" || direction === "B") && (
               <Accordion
                 value={open ? [open] : []}
                 onValueChange={(value: unknown[]) => {
@@ -852,7 +903,7 @@ export function DraftDayDetail({
               </section>
             )}
           </div>
-          {direction === "A" && card && (
+          {hasBadge(direction) && card && (
             <div className="sticky bottom-[calc(-1*max(1.25rem,var(--inset-bottom)))] z-10 mt-auto -mb-[max(1.25rem,var(--inset-bottom))] border-t border-border bg-background px-5 pt-3 pb-[max(0.75rem,var(--inset-bottom))]">
               {card}
             </div>
