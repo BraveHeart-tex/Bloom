@@ -156,6 +156,10 @@
   --color-mint-foreground: var(--mint-foreground);
   --color-sky: var(--sky);
   --color-sky-foreground: var(--sky-foreground);
+  --color-mood-face: #ffd54a;
+  --color-energy-low: #dc3b36;
+  --color-energy-usual: #cf6209;
+  --color-energy-high: #2b8f58;
   --color-lilac: var(--lilac);
   --color-lilac-foreground: var(--lilac-foreground);
   --color-notice-foreground: var(--notice-foreground);

@@ -2,12 +2,7 @@ import { webRoutes } from "@bloom/contracts/web-routes";
 import { cn } from "cn";
 import { Button } from "#ui/button";
 import { Companion } from "#ui/companion";
-import {
-  MediumFlowIcon,
-  MoodTileIcon,
-  PlusIcon,
-  SymptomsIcon,
-} from "#ui/icons";
+import { MediumFlowIcon, HappyIcon, PlusIcon, SymptomsIcon } from "#ui/icons";
 import { accountWith, date } from "../fixtures.ts";
 import { ShellFrame } from "../shell-frame.tsx";
 
@@ -39,7 +34,7 @@ const tiles = [
   },
   {
     label: "Mood",
-    icon: <MoodTileIcon />,
+    icon: <HappyIcon />,
     color: "bg-mint text-mint-foreground",
   },
 ];

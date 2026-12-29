@@ -244,6 +244,26 @@ test("quick changes end on the last choice of each field, on screen and in stora
   });
 });
 
+test("Energy choices replace each other and tapping the chosen tile clears it", async () => {
+  const { stored, tap, expectAccessible } = await renderDay();
+  await tap("Energy");
+  for (const [label, value] of [
+    ["Low", "low"],
+    ["Usual", "usual"],
+    ["High", "high"],
+  ] as const) {
+    await tap(label);
+    await status("Saved");
+    expect(chosen("Energy")).toEqual([label]);
+    expect(await stored()).toEqual({ energy: value });
+  }
+  await expectAccessible();
+  await tap("High");
+  await status("Saved");
+  expect(chosen("Energy")).toEqual([]);
+  expect(await stored()).toEqual({});
+});
+
 test("a row opens in place, one at a time, and closed it shows what was logged", async () => {
   const { tap, expectAccessible } = await renderDay();
   const row = (name: string, expanded: boolean, description: string) =>
