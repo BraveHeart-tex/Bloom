@@ -74,9 +74,9 @@ export function ThreeDropsIcon() {
 }
 
 const levels = {
-  low: { width: 4, className: "fill-(--draft-energy-low)" },
-  usual: { width: 7.8, className: "fill-(--draft-energy-usual)" },
-  high: { width: 11.6, className: "fill-(--draft-energy-high)" },
+  low: { width: 4, className: "fill-energy-low" },
+  usual: { width: 7.8, className: "fill-energy-usual" },
+  high: { width: 11.6, className: "fill-energy-high" },
 } as const;
 
 export function BatteryIcon({

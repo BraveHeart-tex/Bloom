@@ -19,28 +19,6 @@ export const logged: DraftDay = {
   },
 };
 
-export const fromToday: DraftDay = {
-  day: today,
-  open: "Symptoms",
-  focusOpen: true,
-  answers: { flow: "light" },
-};
-
-export const symptoms: DraftDay = {
-  day: today,
-  period: { dates: "Started Dec 21", note: "Last day not recorded yet." },
-  open: "Symptoms",
-  editing: "headache",
-  answers: {
-    flow: "medium",
-    symptoms: {
-      "cramps-pain": "moderate",
-      headache: "mild",
-      "breast-tenderness": "severe",
-    },
-  },
-};
-
 export const dischargeOne: DraftDay = {
   day: today,
   open: "Discharge",
@@ -109,22 +87,17 @@ const fullDay = {
 
 export const full: DraftDay = fullDay;
 
-export const fullSymptoms: DraftDay = {
-  ...fullDay,
-  open: "Symptoms",
-  editing: "breast-tenderness",
-};
-
-export const fullMood: DraftDay = { ...fullDay, open: "Mood" };
-
 export const fullDischarge: DraftDay = { ...fullDay, open: "Discharge" };
 
-export const fullFlow: DraftDay = { ...fullDay, open: "Flow" };
+export const fromToday: DraftDay = {
+  day: today,
+  open: "Mood",
+  focusOpen: true,
+  answers: { flow: "light" },
+};
 
-export const moodFromToday: DraftDay = { ...fromToday, open: "Mood" };
-
-export const cardsSymptoms: DraftDay = {
-  day: symptoms.day,
+export const symptoms: DraftDay = {
+  day: today,
   period: { dates: "Started Dec 21", note: "Last day not recorded yet." },
   editing: "headache",
   answers: {
@@ -135,4 +108,9 @@ export const cardsSymptoms: DraftDay = {
       "breast-tenderness": "severe",
     },
   },
+};
+
+export const undoRefused: DraftDay = {
+  ...dischargeOne,
+  message: { kind: "undo-refused" },
 };

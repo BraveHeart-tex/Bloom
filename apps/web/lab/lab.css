@@ -3,6 +3,10 @@
 @source "./**/*.{ts,tsx}";
 
 @theme inline {
+  --color-mood-face: #ffd54a;
+  --color-energy-low: #dc3b36;
+  --color-energy-usual: #cf6209;
+  --color-energy-high: #2b8f58;
   --text-7xl: 3.25rem;
   --text-7xl--line-height: 1;
   --text-7xl--letter-spacing: -0.02em;
@@ -25,11 +29,4 @@
     --inset-bottom: 21px;
     --inset-left: 62px;
   }
-}
-
-:root {
-  --draft-mood-face: #ffd54a;
-  --draft-energy-low: #dc3b36;
-  --draft-energy-usual: #cf6209;
-  --draft-energy-high: #2b8f58;
 }
