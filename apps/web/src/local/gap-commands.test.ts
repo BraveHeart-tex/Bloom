@@ -200,19 +200,6 @@ const splits: readonly SplitCase[] = [
     later: (id) => between(id, "period-1"),
   },
   {
-    name: "recording the day after the latest period",
-    periods: [march],
-    marked: [afterLatest("period-1")],
-    change: (account, gapAnswers) =>
-      account.recordPeriodStart({ start: "2026-03-15", gapAnswers }),
-    sides: {
-      earlier: { afterDay: "2026-03-14", beforeDay: "2026-03-15" },
-      later: { afterDay: "2026-03-15" },
-    },
-    earlier: (id) => between("period-1", id),
-    later: afterLatest,
-  },
-  {
     name: "correcting a period past a later one",
     periods: [january, march, may],
     marked: [between("period-1", "period-2"), between("period-2", "period-3")],
@@ -356,6 +343,182 @@ describe("a period change that splits a gap", () => {
       sides: { earlier: { afterDay: "2026-02-10" } },
     });
   });
+});
+
+interface OneSidedCase {
+  readonly name: string;
+  readonly marked: Anchor;
+  readonly change: SplitCase["change"];
+  readonly asked: "earlier" | "later";
+  readonly dates: object;
+  readonly left: (savedId: string) => Anchor;
+}
+
+const oneSided: readonly OneSidedCase[] = [
+  {
+    name: "recording from the day after the earlier period",
+    marked: between("period-1", "period-2"),
+    change: (account, gapAnswers) =>
+      account.recordPeriodStart({
+        start: "2026-01-15",
+        end: "2026-01-18",
+        gapAnswers,
+      }),
+    asked: "later",
+    dates: { afterDay: "2026-01-18", beforeDay: "2026-03-10" },
+    left: (id) => between(id, "period-2"),
+  },
+  {
+    name: "recording up to the day before the later period",
+    marked: between("period-1", "period-2"),
+    change: (account, gapAnswers) =>
+      account.recordPeriodStart({
+        start: "2026-03-06",
+        end: "2026-03-09",
+        gapAnswers,
+      }),
+    asked: "earlier",
+    dates: { afterDay: "2026-01-14", beforeDay: "2026-03-06" },
+    left: (id) => between("period-1", id),
+  },
+  {
+    name: "recording the day after a latest period whose last day is unknown",
+    marked: afterLatest("period-3"),
+    change: (account, gapAnswers) =>
+      account.recordPeriodStart({ start: "2026-05-11", gapAnswers }),
+    asked: "later",
+    dates: { afterDay: "2026-05-11" },
+    left: afterLatest,
+  },
+  {
+    name: "recording the day before the earliest period",
+    marked: beforeEarliest("period-1"),
+    change: (account, gapAnswers) =>
+      account.recordPeriodStart({ start: "2026-01-09", gapAnswers }),
+    asked: "earlier",
+    dates: { beforeDay: "2026-01-09" },
+    left: beforeEarliest,
+  },
+  {
+    name: "correcting to the day after the earlier period",
+    marked: between("period-1", "period-2"),
+    change: (account, gapAnswers) =>
+      account.correctPeriodDates({
+        id: "period-3",
+        expectedRevision: 1,
+        start: "2026-01-15",
+        gapAnswers,
+      }),
+    asked: "later",
+    dates: { afterDay: "2026-01-15", beforeDay: "2026-03-10" },
+    left: (id) => between(id, "period-2"),
+  },
+  {
+    name: "correcting to the day before the later period",
+    marked: between("period-1", "period-2"),
+    change: (account, gapAnswers) =>
+      account.correctPeriodDates({
+        id: "period-3",
+        expectedRevision: 1,
+        start: "2026-03-09",
+        gapAnswers,
+      }),
+    asked: "earlier",
+    dates: { afterDay: "2026-01-14", beforeDay: "2026-03-09" },
+    left: (id) => between("period-1", id),
+  },
+];
+
+describe("a split that leaves a side without days", () => {
+  test.each(oneSided)(
+    "$name asks only about the $asked side, and the other keeps no gap",
+    async ({ marked, change, asked: side, dates, left }) => {
+      for (const answer of ["still-incomplete", "complete"] as const) {
+        const { account, dump, anchors } = await accountWith(
+          [january, march, may],
+          [marked],
+        );
+        const before = await dump();
+
+        const asked = await change(account);
+
+        expect(asked).toStrictEqual({
+          kind: "resolution-required",
+          gapId: expect.any(String) as string,
+          sides: { [side]: dates },
+        });
+        expect(await dump()).toEqual(before);
+        if (asked.kind !== "resolution-required") throw new Error(asked.kind);
+
+        const saved = await change(account, {
+          gapId: asked.gapId,
+          [side]: answer,
+        });
+        if (saved.kind !== "committed") throw new Error(saved.kind);
+        sameAnchors(
+          await anchors(),
+          answer === "still-incomplete" ? [left(saved.value.id)] : [],
+        );
+      }
+    },
+  );
+
+  test("dates changed after answering ask again when the unanswered side now has days", async () => {
+    const { account, dump } = await accountWith(
+      [january, march],
+      [between("period-1", "period-2")],
+    );
+    const before = await dump();
+    const asked = await account.recordPeriodStart({ start: "2026-01-15" });
+    if (asked.kind !== "resolution-required") throw new Error(asked.kind);
+
+    expect(
+      await account.recordPeriodStart({
+        start: "2026-01-16",
+        gapAnswers: { gapId: asked.gapId, later: "complete" },
+      }),
+    ).toMatchObject({
+      kind: "resolution-required",
+      sides: {
+        earlier: { afterDay: "2026-01-14", beforeDay: "2026-01-16" },
+        later: { afterDay: "2026-01-16", beforeDay: "2026-03-10" },
+      },
+    });
+    expect(await dump()).toEqual(before);
+  });
+
+  const filled = { start: "2026-01-15", end: "2026-03-09" };
+  test.each<{
+    readonly name: string;
+    readonly change: (
+      account: AccountSession,
+    ) => Promise<CommandResult<StoredPeriod>>;
+  }>([
+    {
+      name: "recording",
+      change: (account) => account.recordPeriodStart(filled),
+    },
+    {
+      name: "correcting",
+      change: (account) =>
+        account.correctPeriodDates({
+          id: "period-3",
+          expectedRevision: 1,
+          ...filled,
+        }),
+    },
+  ])(
+    "$name a period that fills the marked time saves without a question and removes the gap",
+    async ({ change }) => {
+      const { account, anchors } = await accountWith(
+        [january, march, may],
+        [between("period-1", "period-2")],
+      );
+
+      expect(await change(account)).toMatchObject({ kind: "committed" });
+      expect(await anchors()).toEqual([]);
+    },
+  );
 });
 
 describe("a period change that splits no gap", () => {

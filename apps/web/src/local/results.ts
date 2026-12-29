@@ -18,7 +18,7 @@ export type Conflict =
       readonly periods: readonly StoredPeriod[];
     };
 
-interface GapSide {
+export interface GapSide {
   readonly afterDay?: CalendarDate;
   readonly beforeDay?: CalendarDate;
 }
@@ -26,7 +26,7 @@ interface GapSide {
 export interface ResolutionRequired {
   readonly kind: "resolution-required";
   readonly gapId: string;
-  readonly sides: { readonly earlier: GapSide; readonly later: GapSide };
+  readonly sides: { readonly earlier?: GapSide; readonly later?: GapSide };
 }
 
 export interface Fenced {
