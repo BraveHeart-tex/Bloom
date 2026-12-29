@@ -180,14 +180,35 @@ const joined = (chosen: readonly { readonly label: string }[]) =>
     ? [{ answer: chosen.map(({ label }) => label).join(", ") }]
     : [];
 
-function Summary({ lines }: { readonly lines: readonly Line[] }) {
+function Summary({
+  lines,
+  isColumn = false,
+}: {
+  readonly lines: readonly Line[];
+  readonly isColumn?: boolean;
+}) {
   return (
-    <span className="flex flex-col gap-0.5 text-right text-md leading-tight font-extrabold">
+    <span
+      className={cn(
+        "flex flex-col text-md leading-tight",
+        isColumn
+          ? "gap-1.5 py-2.5 font-bold"
+          : "gap-0.5 text-right font-extrabold",
+      )}
+    >
       {lines.map(({ answer, detail }) => (
         <span key={answer}>
           {answer}
           {detail && (
-            <span className="font-bold text-muted-foreground"> {detail}</span>
+            <span
+              className={cn(
+                "text-muted-foreground",
+                isColumn ? "font-semibold" : "font-bold",
+              )}
+            >
+              {" "}
+              {detail}
+            </span>
           )}
         </span>
       ))}
@@ -440,7 +461,25 @@ function Editor({
             ))}
           </ToggleGroup>
           {editing && symptoms[editing] && (
-            <div className="flex flex-col gap-1 border-t border-border pt-1.5">
+            <div className="relative flex flex-col gap-1 border-t border-border pt-1.5">
+              {direction === "A" && (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 16 8"
+                  className="absolute -top-2 w-4 -translate-x-1/2 fill-ring"
+                  style={{
+                    left: `${String(
+                      (symptomTiles.findIndex(
+                        ({ value }) => value === editing,
+                      ) +
+                        0.5) *
+                        25,
+                    )}%`,
+                  }}
+                >
+                  <path d="M8 0 16 8H0Z" />
+                </svg>
+              )}
               <div className="flex items-center justify-between leading-[1.15] font-extrabold">
                 {editingLabel}
                 <Button
@@ -755,13 +794,21 @@ export function DraftDayDetail({
                       <AccordionTrigger
                         className="font-black aria-expanded:text-xl"
                         aside={
-                          <span className="group-data-open/accordion-item:hidden">
+                          <span
+                            className={cn(
+                              "group-data-open/accordion-item:hidden",
+                              direction === "A" && "flex-1",
+                            )}
+                          >
                             {lines.length === 0 && direction === "B" ? (
                               <span className="text-md font-extrabold text-accent-foreground">
                                 Add
                               </span>
                             ) : (
-                              <Summary lines={lines} />
+                              <Summary
+                                lines={lines}
+                                isColumn={direction === "A"}
+                              />
                             )}
                           </span>
                         }

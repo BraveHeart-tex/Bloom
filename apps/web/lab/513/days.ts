@@ -86,3 +86,35 @@ export const future: DraftDay = {
   day: "2026-12-24",
   future: "You can log this day or record a period from December 24.",
 };
+
+const everything: DraftDay["answers"] = {
+  flow: "heavy",
+  spotting: "no-spotting-noticed",
+  symptoms: {
+    "cramps-pain": "severe",
+    headache: "moderate",
+    bloating: "mild",
+    "breast-tenderness": "moderate",
+  },
+  mood: ["happy", "calm", "neutral", "irritable", "anxious", "sad"],
+  energy: "usual",
+  discharge: ["sticky", "creamy", "watery", "stretchy-egg-white-like"],
+};
+
+const fullDay = {
+  day: "2026-12-16",
+  period: { dates: "Started Dec 14", note: "Last day not recorded yet." },
+  answers: everything,
+} as const;
+
+export const full: DraftDay = fullDay;
+
+export const fullSymptoms: DraftDay = {
+  ...fullDay,
+  open: "Symptoms",
+  editing: "breast-tenderness",
+};
+
+export const fullMood: DraftDay = { ...fullDay, open: "Mood" };
+
+export const fullDischarge: DraftDay = { ...fullDay, open: "Discharge" };
