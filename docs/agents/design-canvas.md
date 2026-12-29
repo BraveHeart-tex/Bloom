@@ -114,6 +114,7 @@ sheet: the command does not judge the difference.
   - `the save fails`: storage refuses every new or changed period or day
   - `the save fails once Light is saved`: the same, from the end of the tap on that name
   - `the save does not finish`: storage never answers a save
+  - `the history does not finish reading`: storage never answers a history read
   - `the account does not finish opening`: storage never answers when the app opens it, and the
     page's clock stands still. With the Action `none` the frame is captured inside the first second,
     however long the check takes to get ready

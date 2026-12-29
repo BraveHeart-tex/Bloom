@@ -96,9 +96,11 @@ const opened = (account: AccountSession): ReturnType<AccessState["view"]> => ({
   attempt: 0,
 });
 
-function renderTabs(path: string, account: AccountSession) {
+function renderTabs(path: string, account: AccountSession, opening = false) {
   window.history.replaceState(null, "", path);
-  let view = opened(account);
+  let view: ReturnType<AccessState["view"]> = opening
+    ? { kind: "opening" }
+    : opened(account);
   const listeners = new Set<() => void>();
   const access: AccessState = {
     view: () => view,
@@ -137,6 +139,87 @@ const todayTitle = "Your last period December 4 to 8";
 const inPeriod = "Saturday, December 5, period";
 const withSpotting = "Tuesday, December 15, spotting";
 const failureTitle = "Bloom could not open its storage";
+
+async function pendingTabs(path: string) {
+  const { account } = await testAccount(december);
+  let sendPeriods: Parameters<AccountSession["observePeriods"]>[0] = doNothing;
+  let sendLogged: Parameters<AccountSession["observeLoggedDays"]>[0] =
+    doNothing;
+  const waiting: AccountSession = {
+    ...account,
+    observePeriods: (listener) => {
+      sendPeriods = listener;
+      return doNothing;
+    },
+    observeLoggedDays: (listener) => {
+      sendLogged = listener;
+      return doNothing;
+    },
+  };
+  const show = renderTabs(path, waiting, true);
+  expect(screen.getAllByRole("status")).toHaveLength(1);
+  expect(screen.getByRole("status").textContent).toBe("Opening Bloom");
+  show(opened(waiting));
+  const main = screen.getByRole("main");
+  const shapes = () => main.querySelectorAll(".history-placeholder");
+  const hiddenAndInert = () => {
+    expect(shapes().length).toBeGreaterThan(0);
+    for (const shape of shapes()) {
+      expect(shape.closest('[aria-hidden="true"]')).not.toBeNull();
+      expect(shape.querySelector("button, a, input, [tabindex]")).toBeNull();
+      expect(shape.matches("button, a, input, [tabindex]")).toBe(false);
+    }
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(day("Tuesday, December 22, today")).toBeNull();
+  };
+  hiddenAndInert();
+  expect(screen.getByRole("navigation", { name: "Main" })).toBeDefined();
+  return {
+    shapes,
+    hiddenAndInert,
+    readPeriods: () => {
+      act(() => {
+        sendPeriods({
+          kind: "read",
+          value: { accountId: account.accountId, dataRevision: 0, periods: [] },
+        });
+      });
+    },
+    readLogged: () => {
+      act(() => {
+        sendLogged({
+          kind: "read",
+          value: { accountId: account.accountId, dataRevision: 0, days: [] },
+        });
+      });
+    },
+  };
+}
+
+test("Today shows known text and inert, hidden placeholders until history arrives, adding no launch status", async () => {
+  const { shapes, readPeriods } = await pendingTabs(webRoutes.today);
+  expect(screen.getByText("Tuesday, December 22")).toBeDefined();
+  expect(screen.getByRole("link", { name: "Settings" })).toBeDefined();
+  expect(screen.getByRole("heading", { name: "Log today" })).toBeDefined();
+  expect(screen.queryByRole("button")).toBeNull();
+  readPeriods();
+  expect(title()).toBe("Hi, I’m Bloom");
+  expect(screen.queryByRole("heading", { name: "Log today" })).toBeNull();
+  expect(shapes()).toHaveLength(0);
+});
+
+test("Calendar keeps inert, hidden placeholders until periods and logged days arrive, adding no launch status", async () => {
+  const { shapes, hiddenAndInert, readPeriods, readLogged } = await pendingTabs(
+    webRoutes.calendar,
+  );
+  expect(title()).toBe("December 2026");
+  expect(screen.getByRole("region", { name: "Key" })).toBeDefined();
+  readPeriods();
+  hiddenAndInert();
+  readLogged();
+  expect(day("Tuesday, December 22, today")).not.toBeNull();
+  expect(shapes()).toHaveLength(0);
+});
 
 test("returning to Today from another tab or Settings shows its history at once", async () => {
   const { account, launched } = await testAccount(december);

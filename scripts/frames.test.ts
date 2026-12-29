@@ -179,6 +179,10 @@ test.each([
     { periods: [], failsSave: false, stallsSave: true },
   ],
   [
+    "the history does not finish reading",
+    { periods: [], failsSave: false, stallsHistory: true },
+  ],
+  [
     "one period from December 4, 2026, last day unknown; today is December 23, 2026; a period from December 19 is recorded in another tab once the sheet is open",
     {
       periods: [{ start: "2026-12-04" }],

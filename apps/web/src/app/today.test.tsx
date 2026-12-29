@@ -44,7 +44,7 @@ async function renderToday({
       </main>
     </MemoryRouter>,
   );
-  await screen.findByRole("heading", { level: 1 });
+  await screen.findByRole("button", { name: /^Record (a new )?period$/ });
   const starts = async () => {
     const read = await account.readPeriods();
     return read.kind === "read"
