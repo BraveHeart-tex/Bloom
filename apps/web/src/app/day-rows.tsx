@@ -9,6 +9,7 @@ import {
 } from "#ui/accordion";
 import {
   AnxiousIcon,
+  BatteryIcon,
   CalmIcon,
   CreamyIcon,
   HappyIcon,
@@ -156,16 +157,26 @@ export function DayRows({
         name="Energy"
         logged={energies.filter(({ value }) => value === answers.energy)}
       >
-        <Segments
-          name="Energy"
-          choices={energies}
-          chosen={answers.energy}
-          unsaved={unsavedAnswer(log, "energy")}
-          className="text-md"
-          onChoose={(value) => {
-            choose("energy", value);
-          }}
-        />
+        <ToggleGroup
+          variant="tile"
+          aria-label="Energy"
+          className="grid-cols-3"
+          value={answers.energy ? [answers.energy] : []}
+        >
+          {energies.map(({ value, label }) => (
+            <Tile
+              key={value}
+              value={value}
+              label={label}
+              icon={<BatteryIcon level={value} />}
+              subject="energy"
+              isUnsaved={unsavedAnswer(log, "energy") === value}
+              onPressedChange={(isPressed) => {
+                choose("energy", isPressed ? value : undefined);
+              }}
+            />
+          ))}
+        </ToggleGroup>
       </Row>
       <Row
         name="Discharge"

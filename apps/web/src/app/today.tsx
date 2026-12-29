@@ -7,12 +7,7 @@ import { Button } from "#ui/button";
 import { Companion, type CompanionPose } from "#ui/companion";
 import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
 import { HistoryPlaceholder } from "#ui/history-placeholder";
-import {
-  MediumFlowIcon,
-  MoodTileIcon,
-  PlusIcon,
-  SymptomsIcon,
-} from "#ui/icons";
+import { MediumFlowIcon, HappyIcon, PlusIcon, SymptomsIcon } from "#ui/icons";
 import type { AccountSession, PeriodHistory } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { linkClassName } from "./class-names.ts";
@@ -68,7 +63,10 @@ function TodayPending() {
         <h2 id="pending-log-today" className="text-xl font-black">
           Log today
         </h2>
-        <div aria-hidden="true" className="grid grid-cols-3 gap-2.5">
+        <div
+          aria-hidden="true"
+          className="grid grid-cols-[minmax(0,1fr)_minmax(max-content,1fr)_minmax(0,1fr)] gap-2.5"
+        >
           {[0, 1, 2].map((tile) => (
             <div
               key={tile}
@@ -276,7 +274,7 @@ const loggingTiles = [
   {
     field: "mood",
     label: "Mood",
-    icon: <MoodTileIcon />,
+    icon: <HappyIcon />,
     color: "bg-mint text-mint-foreground",
   },
 ] as const;
@@ -309,7 +307,7 @@ function TodayLogging({
           <h2 id="today-logging" className="text-2xl font-black">
             Log today
           </h2>
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(max-content,1fr)_minmax(0,1fr)] gap-2.5">
             {loggingTiles.map(({ field, label, icon, color }) => (
               <Button
                 key={field}

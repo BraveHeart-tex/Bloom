@@ -256,3 +256,27 @@ test("Bloom asks for the session status at start and again on reconnect", async 
   await context.setOffline(false);
   await onReconnect;
 });
+
+test("Today labels fit their tiles at 360 px with 150% text", async ({
+  page,
+  seed,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.clock.setFixedTime("2026-06-20T12:00:00");
+  await seed(seedStart);
+  await page.goto("/");
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty("font-size", "150%");
+  });
+  const symptoms = page.getByRole("button", { name: "Symptoms", exact: true });
+  await expect(symptoms).toBeVisible();
+  const fits = await symptoms.evaluate((tile) => {
+    const label = tile.querySelector("span:last-child");
+    if (!label) throw new Error("Missing Symptoms label");
+    const text = label.getBoundingClientRect();
+    const bounds = tile.getBoundingClientRect();
+    return { left: text.left - bounds.left, right: bounds.right - text.right };
+  });
+  expect(fits.left).toBeGreaterThanOrEqual(0);
+  expect(fits.right).toBeGreaterThanOrEqual(0);
+});

@@ -14,7 +14,7 @@ const toggleGroupVariants = cva("", {
 });
 
 const toggleGroupItemVariants = cva(
-  "group/toggle flex items-center font-bold select-none data-pressed:font-black [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "group/toggle flex items-center font-bold select-none [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {

@@ -15,6 +15,7 @@ const subjectColors = {
   flow: "text-secondary-foreground group-data-pressed/toggle:bg-secondary",
   symptoms: "text-butter-foreground group-data-pressed/toggle:bg-butter",
   mood: "text-mint-foreground group-data-pressed/toggle:bg-mint",
+  energy: "text-muted-foreground group-data-pressed/toggle:bg-lilac",
   discharge: "text-sky-foreground group-data-pressed/toggle:bg-sky",
 };
 
@@ -41,17 +42,17 @@ export function Tile({
     >
       <span
         className={cn(
-          "relative flex size-12 shrink-0 items-center justify-center rounded-md bg-card-muted outline-offset-2 outline-ring group-data-pressed/toggle:outline-[2.5px]",
+          "relative flex size-12 shrink-0 items-center justify-center rounded-md bg-card-muted",
           subjectColors[subject],
-          isUnsaved && "outline-[2.5px] outline-destructive",
+          isUnsaved && "outline-[2.5px] outline-offset-2 outline-destructive",
         )}
       >
         {icon}
         {isUnsaved ? (
           <RefusedBadge className="absolute -top-2.25 -right-2.25 size-5 text-xs" />
         ) : (
-          <span className="absolute -top-2.25 -right-2.25 hidden size-5 items-center justify-center rounded-full bg-ring text-card group-data-pressed/toggle:flex">
-            <CheckIcon className="size-3.5" strokeWidth="3.2" />
+          <span className="absolute -top-2 -right-2 hidden size-5.5 items-center justify-center rounded-full border-2 border-card bg-ring text-card group-data-pressed/toggle:flex">
+            <CheckIcon className="size-3" strokeWidth="3.6" />
           </span>
         )}
       </span>
