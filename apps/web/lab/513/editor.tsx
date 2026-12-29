@@ -4,22 +4,13 @@ import type {
   Symptom,
   SymptomIntensity,
 } from "@bloom/domain";
-import { webRoutes } from "@bloom/contracts/web-routes";
 import { cn } from "cn";
-import { type ReactNode, useRef, useState } from "react";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "#ui/accordion";
+import type { ReactNode } from "react";
 import { Button } from "#ui/button";
-import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
 import {
   BloatingIcon,
   BreastTendernessIcon,
   CheckIcon,
-  ChevronDownIcon,
   CrampsIcon,
   HeadacheIcon,
   HeavyFlowIcon,
@@ -37,23 +28,17 @@ import {
   noTextures,
   textures,
 } from "../../src/app/day-rows.tsx";
-import { SaveStatus } from "../../src/app/day-logging.tsx";
-import { weekdayDate } from "../../src/app/dates.ts";
 import { RefusedBadge } from "../../src/app/period-saving.tsx";
-import { accountWith, date } from "../fixtures.ts";
-import { ShellFrame } from "../shell-frame.tsx";
-import { TodayTab } from "../tabs.tsx";
 import creamy from "./creamy.webp";
 import sticky from "./sticky.webp";
 import stretchy from "./stretchy.webp";
 import watery from "./watery.webp";
 
-export type Direction = "A" | "B" | "C";
-type Field = "Flow" | "Symptoms" | "Mood" | "Energy" | "Discharge";
+export type Field = "Flow" | "Symptoms" | "Mood" | "Energy" | "Discharge";
 type Subject = "flow" | "symptoms" | "mood" | "discharge";
 type DischargeValue = Discharge[number];
 
-interface Answers {
+export interface Answers {
   readonly flow?: DailyObservation["flow"] | undefined;
   readonly spotting?: DailyObservation["spotting"] | undefined;
   readonly symptoms?: Partial<
@@ -64,24 +49,7 @@ interface Answers {
   readonly discharge?: readonly DischargeValue[];
 }
 
-type Message =
-  | { readonly kind: "slow" }
-  | { readonly kind: "failed"; readonly text: string }
-  | { readonly kind: "undo"; readonly text: string };
-
-export interface DraftDay {
-  readonly day: string;
-  readonly period?: { readonly dates: string; readonly note?: string };
-  readonly future?: string;
-  readonly answers?: Answers;
-  readonly open?: Field;
-  readonly editing?: Symptom;
-  readonly focusOpen?: boolean;
-  readonly unsaved?: string;
-  readonly message?: Message;
-}
-
-const fields: readonly Field[] = [
+export const fields: readonly Field[] = [
   "Flow",
   "Symptoms",
   "Mood",
@@ -118,7 +86,7 @@ const intensities = [
   { value: "severe", label: "Severe" },
 ] as const;
 
-const photos: Readonly<Record<string, string>> = {
+export const photos: Readonly<Record<string, string>> = {
   sticky,
   creamy,
   watery,
@@ -132,11 +100,6 @@ const subjectColors: Readonly<Record<Subject, string>> = {
   discharge: "text-sky-foreground group-data-pressed/toggle:bg-sky",
 };
 
-const account = accountWith({
-  today: date("2026-12-22"),
-  periods: [{ start: date("2026-12-01"), end: date("2026-12-05") }],
-});
-
 const labelOf = (
   choices: readonly { readonly value: string; readonly label: string }[],
   value: string | undefined,
@@ -147,7 +110,7 @@ interface Line {
   readonly detail?: string | undefined;
 }
 
-function linesOf(field: Field, answers: Answers): readonly Line[] {
+export function linesOf(field: Field, answers: Answers): readonly Line[] {
   switch (field) {
     case "Flow": {
       const flow = labelOf(flows, answers.flow);
@@ -180,21 +143,6 @@ const joined = (chosen: readonly { readonly label: string }[]) =>
     ? [{ answer: chosen.map(({ label }) => label).join(", ") }]
     : [];
 
-function Summary({ lines }: { readonly lines: readonly Line[] }) {
-  return (
-    <span className="flex flex-col gap-0.5 text-right text-md leading-tight font-extrabold">
-      {lines.map(({ answer, detail }) => (
-        <span key={answer}>
-          {answer}
-          {detail && (
-            <span className="font-bold text-muted-foreground"> {detail}</span>
-          )}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 function Badge({ className }: { readonly className?: string }) {
   return (
     <span
@@ -208,17 +156,7 @@ function Badge({ className }: { readonly className?: string }) {
   );
 }
 
-function LabelCheck() {
-  return (
-    <CheckIcon
-      className="mr-0.5 hidden size-3 align-[-0.05em] text-ring group-data-pressed/toggle:inline"
-      strokeWidth="4"
-    />
-  );
-}
-
 function ChoiceTile({
-  direction,
   value,
   label,
   detail,
@@ -227,7 +165,6 @@ function ChoiceTile({
   isUnsaved,
   onPress,
 }: {
-  readonly direction: Direction;
   readonly value: string;
   readonly label: string;
   readonly detail?: string | undefined;
@@ -247,8 +184,6 @@ function ChoiceTile({
         className={cn(
           "relative flex size-12 shrink-0 items-center justify-center rounded-md bg-card-muted",
           subjectColors[subject],
-          direction === "B" &&
-            "outline-offset-2 outline-ring group-data-pressed/toggle:outline-[2.5px]",
           isUnsaved && "outline-[2.5px] outline-offset-2 outline-destructive",
         )}
       >
@@ -256,11 +191,10 @@ function ChoiceTile({
         {isUnsaved ? (
           <RefusedBadge className="absolute -top-2.25 -right-2.25 size-5 text-xs" />
         ) : (
-          direction === "A" && <Badge className="absolute -top-2 -right-2" />
+          <Badge className="absolute -top-2 -right-2" />
         )}
       </span>
       <span>
-        {direction === "C" && !isUnsaved && <LabelCheck />}
         {label}
         {isUnsaved && <span className="sr-only">, not saved</span>}
         {detail && (
@@ -272,61 +206,46 @@ function ChoiceTile({
 }
 
 function PhotoTile({
-  direction,
   value,
   label,
   note,
   onPress,
 }: {
-  readonly direction: Direction;
   readonly value: string;
   readonly label: string;
   readonly note: string;
   readonly onPress: () => void;
 }) {
-  const isLarge = direction === "B";
   return (
     <ToggleGroupItem
       variant="wide-tile"
       value={value}
       className={cn(
         "relative items-stretch gap-0 rounded-xl bg-card-muted data-pressed:bg-sky data-pressed:font-extrabold",
-        isLarge
-          ? "flex-col outline-offset-2 outline-ring data-pressed:outline-[2.5px]"
-          : "narrow:flex-col",
+        "narrow:flex-col",
       )}
       onPressedChange={onPress}
     >
       <img
         src={photos[value]}
         alt=""
-        className={cn(
-          "shrink-0 rounded-xl object-cover",
-          isLarge ? "aspect-square w-full" : "size-21",
-        )}
+        className={cn("shrink-0 rounded-xl object-cover", "size-21")}
       />
       <span
         className={cn(
           "flex min-w-0 flex-col justify-center gap-0.5 text-sm leading-tight",
-          isLarge ? "px-3 py-2" : "px-2 narrow:py-2",
+          "px-2 narrow:py-2",
         )}
       >
-        <span>
-          {direction === "C" && <LabelCheck />}
-          {label}
-        </span>
+        <span>{label}</span>
         <span className="text-xs font-semibold text-muted-foreground group-data-pressed/toggle:text-foreground">
           {note}
         </span>
       </span>
-      {direction === "A" && <Badge className="absolute top-1.5 left-1.5" />}
+      <Badge className="absolute top-1.5 left-1.5" />
     </ToggleGroupItem>
   );
 }
-
-const showWhole = (element: HTMLElement | null) => {
-  element?.scrollIntoView({ block: "end" });
-};
 
 const segmentWeight = "[&_[data-pressed]]:font-bold";
 
@@ -340,9 +259,8 @@ function without<Value>(values: readonly Value[], value: Value) {
   return values.filter((other) => other !== value);
 }
 
-function Editor({
+export function Editor({
   field,
-  direction,
   answers,
   setAnswers,
   editing,
@@ -350,7 +268,6 @@ function Editor({
   unsaved,
 }: {
   readonly field: Field;
-  readonly direction: Direction;
   readonly answers: Answers;
   readonly setAnswers: (answers: Answers) => void;
   readonly editing: Symptom | undefined;
@@ -372,7 +289,6 @@ function Editor({
             {flows.map(({ value, ...tile }) => (
               <ChoiceTile
                 key={value}
-                direction={direction}
                 value={value}
                 {...tile}
                 subject="flow"
@@ -418,7 +334,6 @@ function Editor({
             {symptomTiles.map(({ value, ...tile }) => (
               <ChoiceTile
                 key={value}
-                direction={direction}
                 value={value}
                 {...tile}
                 detail={
@@ -494,7 +409,6 @@ function Editor({
             {moods.map(({ value, ...tile }) => (
               <ChoiceTile
                 key={value}
-                direction={direction}
                 value={value}
                 {...tile}
                 subject="mood"
@@ -547,7 +461,6 @@ function Editor({
             {textures.map(({ value, label, note }) => (
               <PhotoTile
                 key={value}
-                direction={direction}
                 value={value}
                 label={label}
                 note={note}
@@ -575,264 +488,58 @@ function Editor({
             }}
           />
           {hint}
-          {direction !== "C" && <span ref={showWhole} aria-hidden="true" />}
         </>
       );
     }
   }
 }
 
-function MessageCard({ message }: { readonly message: Message }) {
-  if (message.kind === "slow") return null;
-  if (message.kind === "undo")
-    return (
-      <div
-        role="status"
-        className="flex min-h-14 items-center justify-between gap-3 rounded-full bg-foreground py-1.5 pr-1.5 pl-5 text-card"
-      >
-        <p className="font-extrabold">{message.text}</p>
-        <Button
-          variant="link"
-          size="compact"
-          className="min-w-11 px-4 font-black text-inverse-accent active:bg-transparent"
-        >
-          Undo
-        </Button>
-      </div>
-    );
-  return (
-    <div
-      role="alert"
-      className="flex min-h-14 items-center gap-3 rounded-2xl bg-card py-1.5 pr-3 pl-3.5 text-card-foreground ring-2 ring-destructive"
-    >
-      <RefusedBadge className="size-8 text-base" />
-      <p className="min-w-0 flex-1 leading-[1.3] font-extrabold">
-        {message.text}
-      </p>
-      <Button size="compact" className="px-5 font-black shadow-none">
-        Retry
-      </Button>
-    </div>
-  );
-}
+const photoIcon = (value: string) => (
+  <img src={photos[value]} alt="" className="size-full object-cover" />
+);
 
-function PeriodRow({ period, future }: Pick<DraftDay, "period" | "future">) {
-  return (
-    <section
-      aria-labelledby="draft-period"
-      className="flex flex-col rounded-2xl bg-card px-4 py-1.5 text-card-foreground shadow-card"
-    >
-      <div className="flex min-h-11 items-center justify-between gap-3">
-        <h3 id="draft-period" className="font-black">
-          Period
-        </h3>
-        <div className="flex items-center gap-1">
-          <p
-            className={cn(
-              "text-md",
-              period ? "font-extrabold" : "font-bold text-muted-foreground",
-            )}
-          >
-            {period?.dates ?? "None recorded"}
-          </p>
-          {!future && (
-            <Button
-              variant="link"
-              size="compact"
-              className="-mr-3.5 font-black underline"
-            >
-              {period ? "Edit" : "Record period"}
-            </Button>
-          )}
-        </div>
-      </div>
-      {(future ?? period?.note) && (
-        <p className="pb-2 text-sm leading-[1.45] text-muted-foreground">
-          {future ?? period?.note}
-        </p>
-      )}
-    </section>
-  );
-}
-
-export function DraftDayDetail({
-  direction,
-  day,
-  period,
-  future,
-  answers: logged = {},
-  open: opened,
-  editing: tapped,
-  focusOpen = false,
-  unsaved,
-  message,
-}: DraftDay & { readonly direction: Direction }) {
-  const [answers, setAnswers] = useState(logged);
-  const [open, setOpen] = useState(opened);
-  const [editing, setEditing] = useState(tapped);
-  const editor = useRef<HTMLDivElement>(null);
-  const card = message && message.kind !== "slow" && (
-    <MessageCard message={message} />
-  );
-  const inHeader = direction === "B" ? card : undefined;
-  const editorOf = (field: Field) => (
-    <Editor
-      field={field}
-      direction={direction}
-      answers={answers}
-      setAnswers={setAnswers}
-      editing={editing}
-      setEditing={setEditing}
-      unsaved={unsaved}
-    />
-  );
-  const toggle = (field: Field | undefined) => {
-    setOpen(field);
-    setEditing(undefined);
-  };
-  const focusFirst = () =>
-    editor.current?.querySelector<HTMLButtonElement>("button") ?? null;
-  return (
-    <ShellFrame account={account} path={webRoutes.today}>
-      <TodayTab account={account} />
-      <Drawer open disablePointerDismissal>
-        <DrawerContent
-          size="full"
-          className={cn(
-            "scroll-pt-21",
-            direction === "A" && card ? "scroll-pb-32" : "scroll-pb-10",
-            direction !== "C" && "pb-[max(1.25rem,var(--inset-bottom))]",
-          )}
-          {...(focusOpen && { initialFocus: focusFirst })}
-        >
-          <div className="sticky top-0 z-10 shrink-0 rounded-t-3xl border-b border-border bg-background pt-3.5 pr-4 pb-1 pl-6">
-            <div className="flex items-center justify-between gap-3">
-              <DrawerTitle>{weekdayDate(date(day), "short")}</DrawerTitle>
-              <Button
-                variant="secondary"
-                size="compact"
-                className="px-5 font-black"
-              >
-                Done
-              </Button>
-            </div>
-            <div role="status" className="mt-0.5 h-5 text-sm font-extrabold">
-              {message?.kind === "slow" && <SaveStatus status="saving" />}
-            </div>
-            {inHeader && (
-              <div className="-mr-0 -ml-2 pt-1 pb-2">{inHeader}</div>
-            )}
-          </div>
-          <div className="flex flex-col gap-3 px-5 pt-3 pb-5">
-            <PeriodRow
-              {...(period && { period })}
-              {...(future && { future })}
-            />
-            {!future && direction !== "C" && (
-              <Accordion
-                value={open ? [open] : []}
-                onValueChange={(value: unknown[]) => {
-                  toggle(fields.find((field) => field === value[0]));
-                }}
-                render={<section aria-label="Log" />}
-                className={cn(
-                  direction === "A"
-                    ? "rounded-2xl bg-card text-card-foreground shadow-card"
-                    : "flex flex-col gap-2",
-                )}
-              >
-                {fields.map((field) => {
-                  const lines = linesOf(field, answers);
-                  return (
-                    <AccordionItem
-                      key={field}
-                      value={field}
-                      className={cn(
-                        direction === "B" &&
-                          "rounded-2xl bg-card text-card-foreground shadow-card not-last:border-b-0",
-                      )}
-                    >
-                      <AccordionTrigger
-                        className="font-black aria-expanded:text-xl"
-                        aside={
-                          <span className="group-data-open/accordion-item:hidden">
-                            {lines.length === 0 && direction === "B" ? (
-                              <span className="text-md font-extrabold text-accent-foreground">
-                                Add
-                              </span>
-                            ) : (
-                              <Summary lines={lines} />
-                            )}
-                          </span>
-                        }
-                      >
-                        {field}
-                      </AccordionTrigger>
-                      <AccordionContent
-                        ref={field === open ? editor : undefined}
-                      >
-                        {editorOf(field)}
-                      </AccordionContent>
-                    </AccordionItem>
-                  );
-                })}
-              </Accordion>
-            )}
-            {!future && direction === "C" && (
-              <section
-                aria-label="Log"
-                className="rounded-2xl bg-card text-card-foreground shadow-card"
-              >
-                {fields.map((field) => (
-                  <button
-                    key={field}
-                    type="button"
-                    aria-expanded={field === open}
-                    className={cn(
-                      "flex min-h-13 w-full items-center justify-between gap-3 border-border px-4 py-1.5 text-left not-last:border-b first:rounded-t-2xl last:rounded-b-2xl aria-expanded:bg-accent",
-                      linesOf(field, answers).length > 0 || field === open
-                        ? "font-black"
-                        : "font-bold text-muted-foreground",
-                    )}
-                    onClick={() => {
-                      toggle(field === open ? undefined : field);
-                    }}
-                  >
-                    {field}
-                    <Summary lines={linesOf(field, answers)} />
-                  </button>
-                ))}
-              </section>
-            )}
-          </div>
-          {direction === "A" && card && (
-            <div className="sticky bottom-[calc(-1*max(1.25rem,var(--inset-bottom)))] z-10 mt-auto -mb-[max(1.25rem,var(--inset-bottom))] border-t border-border bg-background px-5 pt-3 pb-[max(0.75rem,var(--inset-bottom))]">
-              {card}
-            </div>
-          )}
-          {direction === "C" && open && (
-            <div className="sticky bottom-0 z-10 mt-auto flex flex-col gap-3 rounded-t-3xl bg-card px-5 pt-2 pb-[max(1.25rem,var(--inset-bottom))] text-card-foreground shadow-floating">
-              {card}
-              <div className="flex min-h-11 items-center justify-between">
-                <h3 className="text-xl font-black">{open}</h3>
-                <Button
-                  variant="secondary"
-                  size="icon"
-                  aria-label={`Close ${open}`}
-                  onClick={() => {
-                    toggle(undefined);
-                  }}
-                >
-                  <ChevronDownIcon className="size-5" />
-                </Button>
-              </div>
-              <div ref={editor} className="flex flex-col gap-4">
-                {editorOf(open)}
-              </div>
-            </div>
-          )}
-        </DrawerContent>
-      </Drawer>
-    </ShellFrame>
-  );
+export function iconsOf(
+  field: Field,
+  answers: Answers,
+): readonly {
+  readonly key: string;
+  readonly icon: ReactNode;
+  readonly className: string;
+}[] {
+  switch (field) {
+    case "Flow":
+      return flows
+        .filter(({ value }) => value === answers.flow)
+        .map(({ value, icon }) => ({
+          key: value,
+          icon,
+          className: "bg-secondary text-secondary-foreground",
+        }));
+    case "Symptoms":
+      return symptomTiles
+        .filter(({ value }) => answers.symptoms?.[value])
+        .map(({ value, icon }) => ({
+          key: value,
+          icon,
+          className: "bg-butter text-butter-foreground",
+        }));
+    case "Mood":
+      return moods
+        .filter(({ value }) => answers.mood?.includes(value))
+        .map(({ value, icon }) => ({
+          key: value,
+          icon,
+          className: "bg-mint text-mint-foreground",
+        }));
+    case "Energy":
+      return [];
+    case "Discharge":
+      return textures
+        .filter(({ value }) => answers.discharge?.includes(value))
+        .map(({ value }) => ({
+          key: value,
+          icon: photoIcon(value),
+          className: "",
+        }));
+  }
 }
