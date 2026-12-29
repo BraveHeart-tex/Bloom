@@ -516,15 +516,9 @@
         "513·G-Day-1-empty",
         "513·G-Day-2-logged",
         "513·G-Day-3-from-today",
-        "513·G-Day-4-symptoms",
-        "513·G-Day-6-slow",
-        "513·G-Day-7-failed",
-        "513·G-Day-8-undo",
         "513·G-Day-9-full",
         "513·G-Day-10-full-end",
-        "513·G-Day-13-undo-refused",
-        "513·G-Day-14-future",
-        "513·G-Today-tiles"
+        "513·G-Day-14-future"
       ]
     },
     {
@@ -533,6 +527,23 @@
         "513·G-Day-5-discharge-several",
         "513·G-Day-11-discharge-one",
         "513·G-Day-12-none-noticed"
+      ]
+    },
+    {
+      "ticket": "521",
+      "frames": ["513·G-Today-tiles"]
+    },
+    {
+      "ticket": "522",
+      "frames": ["513·G-Day-4-symptoms"]
+    },
+    {
+      "ticket": "523",
+      "frames": [
+        "513·G-Day-6-slow",
+        "513·G-Day-7-failed",
+        "513·G-Day-8-undo",
+        "513·G-Day-13-undo-refused"
       ]
     }
   ],
