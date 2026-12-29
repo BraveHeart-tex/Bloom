@@ -4,7 +4,7 @@ import type {
   Symptom,
   SymptomIntensity,
 } from "@bloom/domain";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "#ui/button";
 import {
   BloatingIcon,
@@ -101,6 +101,8 @@ export function undoableChangeText({
     : undefined;
 }
 
+const narrowTiles = "@max-[17rem]:grid-cols-2";
+
 export type LoggingField = "flow" | "symptoms" | "mood";
 
 function focusChoices(group: HTMLElement | null) {
@@ -118,13 +120,8 @@ export function DayLogging({
   readonly choose: DayAutosave["choose"];
   readonly chooseDischarge: DayAutosave["chooseDischarge"];
 }) {
-  const { answers, recorded, failed } = log;
+  const { answers, recorded } = log;
   const unsaved = <Key extends AnswerKey>(key: Key) => unsavedAnswer(log, key);
-  const present = symptomTiles.filter(({ value }) => answers[value]);
-  const isPresenceUnsaved = (symptom: Symptom) =>
-    failed.includes(symptom) && !(answers[symptom] && recorded[symptom]);
-  const unsavedIntensity = (symptom: Symptom) =>
-    unsaved(symptom) === "unspecified" ? recorded[symptom] : unsaved(symptom);
   return (
     <>
       <Card title="Flow">
@@ -132,6 +129,7 @@ export function DayLogging({
           variant="tile"
           ref={initialField === "flow" ? focusChoices : undefined}
           aria-label="Flow"
+          className={narrowTiles}
           value={answers.flow ? [answers.flow] : []}
         >
           {flows.map(({ value, ...tile }) => (
@@ -147,71 +145,25 @@ export function DayLogging({
             />
           ))}
         </ToggleGroup>
-        <div className="flex items-center justify-between gap-2.5 border-t border-border pt-3.5 leading-[1.15] font-extrabold">
+        <div className="flex items-center justify-between gap-2.5 border-t border-border pt-3.5 leading-[1.15] font-extrabold @max-[17rem]:flex-col @max-[17rem]:items-stretch">
           Spotting
           <Segments
             name="Spotting"
             choices={spottings}
             chosen={answers.spotting}
             unsaved={unsaved("spotting")}
-            className="w-56.5 text-md"
+            className="w-56.5 max-w-full text-md narrow:w-52 @max-[17rem]:w-full @max-[17rem]:text-sm"
             onChoose={(value) => {
               choose("spotting", value);
             }}
           />
         </div>
       </Card>
-      <Card title="Symptoms">
-        <ToggleGroup
-          multiple
-          variant="tile"
-          ref={initialField === "symptoms" ? focusChoices : undefined}
-          aria-label="Symptoms"
-          value={present.map(({ value }) => value)}
-        >
-          {symptomTiles.map(({ value, ...tile }) => (
-            <Tile
-              key={value}
-              value={value}
-              {...tile}
-              subject="symptoms"
-              isUnsaved={isPresenceUnsaved(value)}
-              onPressedChange={(isPressed) => {
-                choose(value, isPressed ? "unspecified" : undefined);
-              }}
-            />
-          ))}
-        </ToggleGroup>
-        {present.length > 0 && (
-          <div className="flex flex-col gap-2 border-t border-border pt-3.5">
-            {present.map(({ value: symptom, label }) => {
-              const intensity = answers[symptom];
-              return (
-                <div
-                  key={symptom}
-                  className="flex items-center justify-between gap-2.5 text-sm leading-[1.15] font-extrabold"
-                >
-                  {label}
-                  <Segments
-                    name={`${label}, intensity`}
-                    choices={intensities}
-                    chosen={intensity}
-                    unsaved={
-                      isPresenceUnsaved(symptom)
-                        ? undefined
-                        : unsavedIntensity(symptom)
-                    }
-                    className="w-59.5"
-                    onChoose={(value) => {
-                      choose(symptom, value ?? "unspecified");
-                    }}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Card>
+      <SymptomsCard
+        log={log}
+        choose={choose}
+        groupRef={initialField === "symptoms" ? focusChoices : undefined}
+      />
       <DayRows
         log={log}
         choose={choose}
@@ -227,6 +179,112 @@ export function DayLogging({
   );
 }
 
+function SymptomsCard({
+  log,
+  choose,
+  groupRef,
+}: {
+  readonly log: DayLog;
+  readonly choose: DayAutosave["choose"];
+  readonly groupRef: typeof focusChoices | undefined;
+}) {
+  const { answers, recorded, failed } = log;
+  const [tapped, setTapped] = useState<Symptom>();
+  const editedTile = useRef<HTMLButtonElement>(null);
+  const editedIndex = symptomTiles.findIndex(
+    ({ value }) => value === tapped && answers[value],
+  );
+  const edited = symptomTiles[editedIndex];
+  const isPresenceUnsaved = (symptom: Symptom) =>
+    failed.includes(symptom) && !(answers[symptom] && recorded[symptom]);
+  const unsavedIntensity = (symptom: Symptom) => {
+    if (isPresenceUnsaved(symptom)) return undefined;
+    const unsaved = unsavedAnswer(log, symptom);
+    return unsaved === "unspecified" ? recorded[symptom] : unsaved;
+  };
+  return (
+    <Card title="Symptoms">
+      <ToggleGroup
+        multiple
+        variant="tile"
+        ref={groupRef}
+        aria-label="Symptoms"
+        className={narrowTiles}
+        value={symptomTiles
+          .map(({ value }) => value)
+          .filter((value) => answers[value])}
+      >
+        {symptomTiles.map(({ value, ...tile }) => {
+          const isEdited = value === edited?.value;
+          return (
+            <Tile
+              key={value}
+              value={value}
+              {...tile}
+              ref={isEdited ? editedTile : undefined}
+              detail={
+                isEdited
+                  ? undefined
+                  : intensities.find(
+                      (intensity) => intensity.value === answers[value],
+                    )?.label
+              }
+              subject="symptoms"
+              isUnsaved={
+                isEdited ? isPresenceUnsaved(value) : failed.includes(value)
+              }
+              onPressedChange={() => {
+                setTapped(value);
+                if (!answers[value]) choose(value, "unspecified");
+              }}
+            />
+          );
+        })}
+      </ToggleGroup>
+      {edited && (
+        <div className="relative flex flex-col gap-1 border-t border-border pt-1.5">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 8"
+            className="absolute -top-2 w-4 -translate-x-1/2 fill-ring @max-[17rem]:hidden"
+            style={{
+              left: `${String(((editedIndex + 0.5) / symptomTiles.length) * 100)}%`,
+            }}
+          >
+            <path d="M8 0 16 8H0Z" />
+          </svg>
+          <div className="flex items-center justify-between leading-[1.15] font-extrabold">
+            {edited.label}
+            <Button
+              variant="link"
+              size="compact"
+              aria-label={`Remove ${edited.label}`}
+              className="-mr-3.5 font-black underline"
+              onClick={() => {
+                editedTile.current?.focus();
+                setTapped(undefined);
+                choose(edited.value, undefined);
+              }}
+            >
+              Remove
+            </Button>
+          </div>
+          <Segments
+            name={`${edited.label}, intensity`}
+            choices={intensities}
+            chosen={answers[edited.value]}
+            unsaved={unsavedIntensity(edited.value)}
+            className="text-md @max-[17rem]:text-sm"
+            onChoose={(value) => {
+              choose(edited.value, value ?? "unspecified");
+            }}
+          />
+        </div>
+      )}
+    </Card>
+  );
+}
+
 function Card({
   title,
   children,
@@ -235,7 +293,7 @@ function Card({
   readonly children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-3.5 rounded-2xl bg-card p-4 text-card-foreground shadow-card">
+    <section className="@container flex flex-col gap-3.5 rounded-2xl bg-card p-4 text-card-foreground shadow-card">
       <h3 className="text-xl leading-5.5 font-black">{title}</h3>
       {children}
     </section>

@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { CheckIcon } from "#ui/icons";
 import { ToggleGroup, ToggleGroupItem } from "#ui/toggle-group";
 import { RefusedBadge } from "./period-saving.tsx";
@@ -23,19 +23,24 @@ export function Tile({
   value,
   label,
   note,
+  detail,
   icon,
   subject,
   isUnsaved,
+  ref,
   onPressedChange,
 }: Choice<string> & {
   readonly note?: string;
+  readonly detail?: string | undefined;
   readonly icon: ReactNode;
   readonly subject: keyof typeof subjectColors;
   readonly isUnsaved: boolean;
+  readonly ref?: Ref<HTMLButtonElement> | undefined;
   readonly onPressedChange: (isPressed: boolean) => void;
 }) {
   return (
     <ToggleGroupItem
+      ref={ref}
       variant={note ? "wide-tile" : "tile"}
       value={value}
       onPressedChange={onPressedChange}
@@ -65,6 +70,12 @@ export function Tile({
             <span className="mt-0.5 block text-xs font-semibold text-muted-foreground">
               {note}
             </span>
+          </>
+        )}
+        {detail && (
+          <>
+            {" "}
+            <span className="block pt-0.5 text-muted-foreground">{detail}</span>
           </>
         )}
       </span>

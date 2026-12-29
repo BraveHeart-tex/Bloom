@@ -77,27 +77,65 @@ test("tapping the chosen spotting answer again returns it to not recorded", asyn
   expect(screen.queryByText("Tap a choice again to clear it.")).toBeNull();
 });
 
-test("a chosen symptom shows its intensity, and clearing the symptom clears it", async () => {
-  const { stored, tap } = await renderDay();
-  const intensity = "Cramps or pain, intensity";
+const symptomTile = (name: string | RegExp) =>
+  within(screen.getByRole("group", { name: "Symptoms" })).getByRole("button", {
+    name,
+  });
+const severityLines = () =>
+  screen
+    .queryAllByRole("group", { name: /, intensity$/ })
+    .map((line) => line.getAttribute("aria-label"));
 
+test("one severity line edits the symptom tapped last, and the others show theirs", async () => {
+  const { stored, tap, expectAccessible } = await renderDay();
   await tap("Cramps or pain");
   await tap("Moderate");
   await tap("Headache");
-  await status("Saved");
-  expect(chosen(intensity)).toEqual(["Moderate"]);
-  expect(await stored()).toEqual({
-    symptoms: { headache: "unspecified", "cramps-pain": "moderate" },
-  });
+  expect(severityLines()).toEqual(["Headache, intensity"]);
+  expect(chosen("Headache, intensity")).toEqual([]);
+  symptomTile("Cramps or pain Moderate");
 
-  await tap("Cramps or pain");
+  await tap("Mild");
   await status("Saved");
-  expect(screen.queryByRole("group", { name: intensity })).toBeNull();
-  expect(await stored()).toEqual({ symptoms: { headache: "unspecified" } });
+  symptomTile("Headache");
+  const logged = {
+    symptoms: { headache: "mild", "cramps-pain": "moderate" },
+  };
+  expect(await stored()).toEqual(logged);
 
+  await tap("Cramps or pain Moderate");
+  expect(severityLines()).toEqual(["Cramps or pain, intensity"]);
+  expect(chosen("Cramps or pain, intensity")).toEqual(["Moderate"]);
+  symptomTile("Cramps or pain");
+  symptomTile("Headache Mild");
   await tap("Cramps or pain");
+  expect(await stored()).toEqual(logged);
+  await expectAccessible();
+});
+
+test("Remove clears the symptom with its severity and returns focus to its tile", async () => {
+  const { stored, tap } = await renderDay();
+  for (const name of ["Bloating", "Headache", "Severe"]) await tap(name);
+  await tap("Remove Headache");
   await status("Saved");
-  expect(chosen(intensity)).toEqual([]);
+  expect(severityLines()).toEqual([]);
+  expect(document.activeElement).toBe(symptomTile("Headache"));
+  expect(await stored()).toEqual({ symptoms: { bloating: "unspecified" } });
+
+  await tap("Headache");
+  expect(chosen("Headache, intensity")).toEqual([]);
+});
+
+test("a severity that is not saved stays marked once another symptom is edited", async () => {
+  const { device, tap } = await renderDay();
+  await tap("Headache");
+  await status("Saved");
+  device.failing = true;
+  await tap("Mild");
+  await status("Not saved");
+  symptomTile("Headache");
+  await tap("Bloating");
+  expect(symptomTile("Headache, not saved Mild").ariaPressed).toBe("true");
 });
 
 test("each save is announced only once it is committed, with no visible status or toast", async () => {
@@ -190,7 +228,7 @@ test("a failed clear marks the answer that is still recorded", async () => {
   await tap("Severe");
   await status("Not saved");
   screen.getByRole("button", { name: "Severe, not saved", pressed: false });
-  await tap("Headache");
+  await tap("Remove Headache");
   await screen.findByRole("button", {
     name: "Headache, not saved",
     pressed: false,
@@ -415,7 +453,8 @@ test("a change in another tab is shown, and the next choice keeps it", async () 
     value: { headache: "mild" },
   });
   expect(changed.kind).toBe("committed");
-  await screen.findByRole("button", { name: "Mild", pressed: true });
+  await screen.findByRole("button", { name: "Headache Mild", pressed: true });
+  expect(severityLines()).toEqual([]);
   await tap("Bloating");
   await status("Saved");
 
@@ -477,7 +516,7 @@ test.each([
   },
   {
     taps: ["Light", "Headache", "Moderate"],
-    erase: "Headache",
+    erase: "Remove Headache",
     message: "Headache removed",
     logged: { flow: "light", symptoms: { headache: "moderate" } },
   },
@@ -509,7 +548,10 @@ test.each([
   { change: "a cleared answer", taps: ["Noticed", "Noticed"] },
   { change: "a changed severity", taps: ["Headache", "Mild", "Severe"] },
   { change: "a cleared severity", taps: ["Headache", "Mild", "Mild"] },
-  { change: "a symptom without severity", taps: ["Headache", "Headache"] },
+  {
+    change: "a symptom without severity",
+    taps: ["Headache", "Remove Headache"],
+  },
   { change: "a removed mood", taps: ["Mood", "Calm", "Sad", "Calm"] },
   {
     change: "one of two textures",
@@ -541,7 +583,7 @@ test("the next change ends an offered Undo", async () => {
   const { tap } = await renderDay();
   for (const name of ["Headache", "Severe"]) await tap(name);
   await status("Saved");
-  await tap("Headache");
+  await tap("Remove Headache");
   await screen.findByRole("button", { name: "Undo" });
 
   await tap("Light");
@@ -551,9 +593,9 @@ test("the next change ends an offered Undo", async () => {
 
 test("Undo reports a change from another tab and preserves both changes", async () => {
   const { account, day, storage, stored, tap } = await renderDay();
-  for (const name of ["Headache", "Mild", "Bloating"]) await tap(name);
+  for (const name of ["Bloating", "Headache", "Mild"]) await tap(name);
   await status("Saved");
-  await tap("Headache");
+  await tap("Remove Headache");
   await screen.findByRole("dialog", { name: "Headache removed" });
 
   const elsewhere = await openTestAccount({
@@ -588,7 +630,7 @@ test("an undo that fails to save keeps the change and can be retried", async () 
   const { device, stored, tap } = await renderDay();
   for (const name of ["Headache", "Mild"]) await tap(name);
   await status("Saved");
-  await tap("Headache");
+  await tap("Remove Headache");
   await screen.findByRole("dialog", { name: "Headache removed" });
 
   device.failing = true;

@@ -98,7 +98,7 @@ test.each([
     await tap("Severe");
     await status("Saved");
     device.failing = true;
-    await refusedWhile("Headache", "Not saved");
+    await refusedWhile("Remove Headache", "Not saved");
     device.failing = false;
     await refusedWhile("Retry", "Saved");
     await refusedWhile("Undo", "Undone");
