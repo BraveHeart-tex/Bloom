@@ -351,7 +351,14 @@ function PhotoTile({
           {note}
         </span>
       </span>
-      {hasBadge(direction) && <Badge className="absolute top-1.5 left-1.5" />}
+      {hasBadge(direction) && (
+        <Badge
+          className={cn(
+            "absolute",
+            direction === "G" ? "-top-1.5 -right-1.5" : "top-1.5 left-1.5",
+          )}
+        />
+      )}
     </ToggleGroupItem>
   );
 }
