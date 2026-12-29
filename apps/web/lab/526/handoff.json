@@ -1,0 +1,125 @@
+{
+  "designTicket": "526",
+  "baseCommit": "e68e31b69f1714260a4e0010b66aacbf7a4a52c1",
+  "u1Item": "none",
+  "direction": {
+    "letter": "A",
+    "name": "Plain links",
+    "compared": ["A \"Plain links\""],
+    "reviewRounds": "2: the single direction requested by #526, then final approval of the published frames and existing-token decisions; no visual changes were requested"
+  },
+  "approval": {
+    "statement": "For the direction review, the product owner said: \"i approve this direction\". After commit 5e32d21323fbfa215f9dc30ba2bbb8c5d3693bc5 was pushed, asked \"Approve all three frames—index, overview and recovery—as final, using existing tokens with no open spec choices?\", the product owner answered: \"approved\".",
+    "date": "2026-12-29",
+    "source": {
+      "kind": "commit",
+      "version": "5e32d21323fbfa215f9dc30ba2bbb8c5d3693bc5",
+      "url": "https://github.com/BraveHeart-tex/Bloom/commit/5e32d21323fbfa215f9dc30ba2bbb8c5d3693bc5",
+      "approvedPage": "https://github.com/BraveHeart-tex/Bloom/tree/5e32d21323fbfa215f9dc30ba2bbb8c5d3693bc5/apps/web/lab/526"
+    }
+  },
+  "checks": {
+    "render": "pnpm lab:check 526 exited 0 on all three final frames at 402x874 in WebKit. Supplemental WebKit inspection at 360x874 and desktop 1280x874 found no clipping, overlap, small targets or missing focus outlines in the navigation. Links were at least 46px tall and 44px wide; the longest index label wrapped at 360px. Keyboard inspection used macOS WebKit Option-Tab for links and found solid 2px focus outlines. Both gallery iframes retained their 402x874 dimensions. pnpm typecheck and lint:changed passed. Before publishing the approval commit, pnpm verify passed, including 130 WebKit browser tests, with timing-budget warnings. An earlier run caught an unused export, which was made private without changing the rendering. Another run failed on a running review server's Vite preview lock and a Worker startup timeout; verification passed after stopping the review server.",
+    "screenshots": "Opened exactly the images printed by lab:check, once each: direction-A.png, showing the index, overview navigation and recovery aligned with existing typography and colors; zoom/A-Lab-overview-article-last-child-a.png, showing the below-fold Calendar frame link; zoom/A-Lab-overview-section-p-first-of-type.png, showing the existing gallery pitch. The overview keeps its wide gallery, so the pitch extends horizontally on narrow screens and the second frame link is below the fold. Those are existing gallery content, not wrapping navigation labels. No new icons or companion artwork were designed. Later checks reported unchanged frames and printed no images. Lab navigation uses no installed-app safe-area positioning, so no separate Safari treatment is needed.",
+    "contrast": [
+      "Heading and body foreground #2e1a22 on background #fff7f8: 15.47:1, required 4.5:1.",
+      "Underlined navigation accent-foreground #a11e4c on background #fff7f8: 7.10:1, required 4.5:1.",
+      "Keyboard focus ring #a11e4c on background #fff7f8: 7.10:1, required 3:1. All three pairs were computed together with pnpm design:contrast."
+    ],
+    "notVerified": [
+      "No agent verification on a physical phone, installed PWA or manual assistive technology. The product owner reviewed the local lab, but did not specify the device used.",
+      "The navigation implementation and its index-to-ticket journeys are owned by #519. These are design-only frames; production lab routing is unchanged.",
+      "Desktop and 360px were inspected programmatically in WebKit without taking additional screenshots. The lab-check direction sheet is at the standard 402x874 viewport."
+    ]
+  },
+  "frames": [
+    {
+      "id": "526·A-Lab-index",
+      "sha256": "not applicable",
+      "shows": "Index headed \"Design lab\", with each registered ticket's number and title as a real underlined link to its overview. The long #414 label wraps at 360px.",
+      "nonColorCue": "Heading names the index; ticket numbers and full titles identify destinations; underlines identify links without relying on color.",
+      "supersedes": "none",
+      "setup": {
+        "account": "none",
+        "session": "signed-out",
+        "connection": "online",
+        "url": "/",
+        "data": "Registered lab tickets from registry.ts; the approval commit registers #414, #428, #513 and #526. The list is generated from that registry, not maintained separately.",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "526·A-Lab-overview",
+      "sha256": "not applicable",
+      "shows": "An **All tickets** link above the existing #428 Production screens overview. The heading wraps; directions remain side by side in a horizontally scrollable gallery, and each frame viewport stays 402x874. Existing frame links still open individual frames.",
+      "nonColorCue": "The underlined All tickets label names the return destination; the heading identifies the current ticket.",
+      "supersedes": "none",
+      "setup": {
+        "account": "none",
+        "session": "signed-out",
+        "connection": "online",
+        "url": "/?ticket=428",
+        "data": "Existing #428 registry entry and its unchanged 428·A-Today-recorded and 428·A-Calendar-logged production fixtures, referenced to December 22, 2026. No real account data.",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "526·A-Lab-recovery",
+      "sha256": "not applicable",
+      "shows": "The shared recovery state for both unknown ticket and unknown frame URLs: \"Page not found\", \"This ticket or frame isn’t in the design lab.\", and an **All tickets** link.",
+      "nonColorCue": "The heading and explanation state that the destination was not found; the underlined recovery link names the index.",
+      "supersedes": "none",
+      "setup": {
+        "account": "none",
+        "session": "signed-out",
+        "connection": "online",
+        "url": "/?ticket=unknown",
+        "data": "none",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    }
+  ],
+  "sharedInEveryFrame": "Existing Nunito typography, background/foreground tokens, spacing tokens, and underlined linkClassName anchors with visible existing ring focus styling and at least 44x44px targets. No new component system, colors, radii or shadows. Text identifies every state without color. Existing link and typography references: 85·A-Settings and 85·A-Today-1-no-history; #15 foundation is superseded by #85.",
+  "tokenDecisions": "none",
+  "decisions": [
+    {
+      "decision": "The ticket requested one direction only. A Plain links is the complete selected treatment, with no rejected alternatives and no requested visual revisions. All new labels use existing tokens; lab:check reported no color, radius or shadow values without tokens.",
+      "copy": "Design lab; All tickets; Page not found; This ticket or frame isn’t in the design lab.",
+      "rule": "none"
+    },
+    {
+      "decision": "Keep navigation and the overview heading usable at 360px while preserving the existing side-by-side gallery and 402x874 frame viewports. The gallery may scroll horizontally; reflow, search, filters and general redesign remain out of scope. A direct single-frame view gets no navigation chrome.",
+      "copy": "not applicable",
+      "rule": "none"
+    },
+    {
+      "decision": "Use the one recovery frame for both /?ticket=unknown and /?frame=unknown. Every All tickets link returns to / on the current origin. The root index is generated from registry.ts and lists registered ticket numbers and titles.",
+      "copy": "Page not found; This ticket or frame isn’t in the design lab.; All tickets",
+      "rule": "none"
+    }
+  ],
+  "dataNeeds": [
+    {
+      "need": "Read registered ticket IDs and titles from apps/web/lab/registry.ts; #519's existing index criterion owns generating the links from that source without a second list.",
+      "frames": ["526·A-Lab-index"]
+    },
+    {
+      "need": "Use the existing selected ticket and direction/frame registry for the overview; #519 owns adding the All tickets link while preserving frame URLs, layout and standalone rendering.",
+      "frames": ["526·A-Lab-overview"]
+    },
+    {
+      "need": "Recognize an unknown ticket or frame and render the shared recovery treatment; #519's existing unknown-URL criterion owns both routes and the current-origin index link.",
+      "frames": ["526·A-Lab-recovery"]
+    }
+  ],
+  "buildTickets": [
+    {
+      "ticket": "519",
+      "frames": ["526·A-Lab-index", "526·A-Lab-overview", "526·A-Lab-recovery"]
+    }
+  ],
+  "openQuestions": "none"
+}

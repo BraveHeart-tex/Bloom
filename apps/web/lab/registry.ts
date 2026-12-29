@@ -1,4 +1,7 @@
 import type { LabTickets } from "./lab.tsx";
+import { LabIndex } from "./526/A-Lab-index.tsx";
+import { LabOverview } from "./526/A-Lab-overview.tsx";
+import { LabRecovery } from "./526/A-Lab-recovery.tsx";
 import { FitsThePhoneDecember } from "./414/A-Calendar-1-december.tsx";
 import { FitsThePhoneToday } from "./414/A-Today-3-window.tsx";
 import { FitsThePhoneInsights } from "./414/A-Insights.tsx";
@@ -40,6 +43,24 @@ import { InTheDayEmptyMonth } from "./516/A-Calendar-1-empty-month.tsx";
 import { InTheDayEmptyMonthQuestion } from "./516/A-Calendar-2-question.tsx";
 
 export const tickets: LabTickets = {
+  526: {
+    title: "Simple design lab navigation",
+    directions: [
+      {
+        letter: "A",
+        name: "Plain links",
+        pitch:
+          "A list of ticket links, an All tickets link above each overview, and one recovery page. Uses the existing typography and text links.",
+        tradeOffs:
+          "The overview gallery still scrolls horizontally on narrow screens. Navigation labels wrap, and no search or filters are added.",
+        frames: {
+          "526·A-Lab-index": LabIndex,
+          "526·A-Lab-overview": LabOverview,
+          "526·A-Lab-recovery": LabRecovery,
+        },
+      },
+    ],
+  },
   414: {
     title: "Narrow-phone typography and Calendar heading reflow",
     directions: [
