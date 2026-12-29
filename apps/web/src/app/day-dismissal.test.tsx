@@ -2,7 +2,7 @@ import {
   day as calendarDay,
   localClock,
 } from "@bloom/domain/test-support/calendar-dates";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { expect, onTestFinished, test } from "vitest";
 import type { AccountSession } from "../local";
@@ -85,7 +85,8 @@ test.each([
     const refusedWhile = async (action: string, outcome: string) => {
       const release = hold();
       await tap(action);
-      await status("Saving…");
+      const detail = screen.getByRole("dialog", { name: "Tuesday, Dec 22" });
+      expect(within(detail).getByRole("status").textContent).toBe("");
       await dismiss[way]();
       expect(isDayOpen()).toBe(true);
       release();
@@ -93,8 +94,11 @@ test.each([
       expect(isDayOpen()).toBe(true);
     };
 
+    await tap("Headache");
+    await tap("Severe");
+    await status("Saved");
     device.failing = true;
-    await refusedWhile("Light", "Not saved");
+    await refusedWhile("Headache", "Not saved");
     device.failing = false;
     await refusedWhile("Retry", "Saved");
     await refusedWhile("Undo", "Undone");

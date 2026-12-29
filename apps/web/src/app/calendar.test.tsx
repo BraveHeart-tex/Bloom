@@ -884,17 +884,22 @@ test.each([
 test("leaving day detail or switching account ends the undo", async () => {
   const { rerender, tap, user } = await renderCalendar();
   const opened = "Saturday, December 5";
+  const removeSevereHeadache = async () => {
+    await user.click(await screen.findByRole("button", { name: "Headache" }));
+    await tap("Severe");
+    await screen.findByText("Saved");
+    await tap("Headache");
+    await screen.findByRole("button", { name: "Undo" });
+  };
   await tap(opened);
-  await user.click(await screen.findByRole("button", { name: "Light" }));
-  await screen.findByRole("button", { name: "Undo" });
+  await removeSevereHeadache();
   await tap("Done");
   await user.click(
     await screen.findByRole("button", { name: /Saturday, December 5/ }),
   );
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
 
-  await user.click(await screen.findByRole("button", { name: "Headache" }));
-  await screen.findByRole("button", { name: "Undo" });
+  await removeSevereHeadache();
   const other = await openTestAccount({
     accountId: "account-test-2",
     clock: localClock("2026-12-22", "12:00", "UTC"),

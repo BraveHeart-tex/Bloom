@@ -547,7 +547,10 @@ test("access that ends in another tab replaces the history with Sign in", async 
   const { user } = renderApp(webRoutes.calendar, { storage });
   expect(await heading("December 2026")).toBeDefined();
   await user.click(await button("Saturday, December 5"));
-  await user.click(await button("Light"));
+  await user.click(await button("Headache"));
+  await user.click(await button("Severe"));
+  await screen.findByText("Saved");
+  await user.click(await button("Headache"));
   await button("Undo");
   const otherTab = openLocalStore({ storage });
   onTestFinished(otherTab.close);
