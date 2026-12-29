@@ -1,5 +1,17 @@
 @import "tailwindcss" source("../");
 
+@keyframes history-breathe {
+  to {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .history-placeholder {
+    animation: history-breathe 1.6s ease-in-out infinite alternate;
+  }
+}
+
 @font-face {
   font-family: Nunito;
   font-weight: 200 1000;

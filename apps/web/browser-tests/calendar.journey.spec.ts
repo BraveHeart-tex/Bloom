@@ -50,6 +50,7 @@ async function expectMarkersInside(day: Locator) {
 }
 
 async function measureCalendar(page: Page) {
+  await page.getByRole("button", { name: "Next month", exact: true }).waitFor();
   return page.getByRole("main").evaluate((main) => {
     const all = (selector: string) => [
       ...main.querySelectorAll<HTMLElement>(selector),
