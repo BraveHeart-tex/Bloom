@@ -1,0 +1,480 @@
+{
+  "designTicket": "516",
+  "baseCommit": "e68e31b69f1714260a4e0010b66aacbf7a4a52c1",
+  "u1Item": "none",
+  "direction": {
+    "letter": "A",
+    "name": "In the day",
+    "compared": [
+      "A \"In the day\"",
+      "B \"Under the month\"",
+      "C \"History list\""
+    ],
+    "reviewRounds": "3: directions A to C; A with new copy and its missing states; A with the line under an empty past month on Calendar"
+  },
+  "approval": {
+    "statement": "Asked \"Do you approve all 19 frames at 9a3b8dc with the six decisions above?\", with a list of where marking starts, removing, the Calendar cue, the split question, the wording and no new colors, the product owner answered: \"i approve\". Earlier they chose the direction: \"I like the approach on direction A but the copy used there needs some improvement.\", then said \"I like the copies now.\" and \"go ahead and add that line to direction A.\"",
+    "date": "2026-12-29",
+    "source": {
+      "kind": "commit",
+      "version": "9a3b8dcea2bfd3c0ba8dd27dd121c198e7a9ab59",
+      "url": "https://github.com/BraveHeart-tex/Bloom/commit/9a3b8dcea2bfd3c0ba8dd27dd121c198e7a9ab59",
+      "approvedPage": "https://github.com/BraveHeart-tex/Bloom/tree/9a3b8dcea2bfd3c0ba8dd27dd121c198e7a9ab59/apps/web/lab/516"
+    }
+  },
+  "checks": {
+    "render": "pnpm lab:check 516 covered all 19 frames in WebKit at 402x874 with the installed safe areas; exit code 0. It reported no value without a token. Its notes were content below the fold and contrast it could not compute. A separate WebKit script measured S-Split-1, S-Split-3, S-Split-4 and A-Mark-4 with the Safari preset at 402x724: the tallest sheet is 685 px and none scrolls. pnpm verify passed on the approval commit.",
+    "screenshots": "Opened: one half-size sheet for each of A, B, C and S in the first round, then every changed crop the check printed. They showed the dotted outline readable over whole months, the question marks clear of the spotting and logged markers, and the messages and actions of the sheets in view. In a six-week month the line under the month moves the last row of the key under the tab bar, where it scrolls into view.",
+    "contrast": [
+      "\"?\" of the gap cue: #6d5560 on card #ffffff, 6.73:1; on card-muted #fff5f7, 6.30:1; required 4.5:1",
+      "Dotted outline: #6d5560 on card #ffffff, 6.73:1; on card-muted #fff5f7, 6.30:1; required 3:1",
+      "Disabled Save period: #6d5560 on muted #f1e6ea, 5.53:1; required 4.5:1",
+      "Line under the month: #6d5560 on background #fff7f8, 6.38:1; its action #a11e4c on #fff7f8, 7.10:1; required 4.5:1"
+    ],
+    "notVerified": [
+      "A physical phone: the session has no record of the product owner opening the lab on one",
+      "Landscape, 360 px and enlarged text",
+      "The Safari preset was measured, not looked at",
+      "Screen-reader output; the frames give marked days the text \", incomplete history\""
+    ]
+  },
+  "frames": [
+    {
+      "id": "516·A-Calendar-1-empty-month",
+      "sha256": "not applicable",
+      "shows": "Calendar, November 2026, a past month with no recorded period: \"No period recorded in November.\" with **Don’t remember the dates?** between the month and the key",
+      "nonColorCue": "The line is text and an underlined action",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; spotting on November 12 and December 10; other logs on November 19, December 10 and December 17",
+        "action": "tap \"Previous month\""
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "516·A-Calendar-2-question",
+      "sha256": "not applicable",
+      "shows": "The question opened from Calendar: \"Don’t remember the dates?\", \"If you had a period between October 7 and November 30, mark that time as incomplete. Bloom won’t count it as one cycle.\", **Mark as incomplete**, **Cancel**",
+      "nonColorCue": "Title and named actions",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; spotting on November 12 and December 10; other logs on November 19, December 10 and December 17",
+        "action": "tap \"Previous month\", tap \"Don’t remember the dates?\""
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "516·A-Day-1-start",
+      "sha256": "not applicable",
+      "shows": "Day detail of a past day outside a period: \"None recorded\" with **Record period**, and **Don’t remember the dates?** below it in the Period card",
+      "nonColorCue": "The line is an underlined action; no swatch or \"Incomplete history\" is shown",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026",
+        "action": "tap \"Previous month\", tap November 14"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "516·A-Mark-1-between",
+      "sha256": "not applicable",
+      "shows": "The question over day detail, between two recorded periods, with the same copy as from Calendar",
+      "nonColorCue": "Title and named actions",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026",
+        "action": "tap \"Previous month\", tap November 14, tap \"Don’t remember the dates?\""
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "516·A-Mark-2-before",
+      "sha256": "not applicable",
+      "shows": "The question before the earliest period: \"If you had periods before October 2, mark that time as incomplete. No dates needed.\"",
+      "nonColorCue": "Title and named actions",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026",
+        "action": "tap \"Previous month\" three times, tap September 20, tap \"Don’t remember the dates?\""
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "516·A-Mark-3-after",
+      "sha256": "not applicable",
+      "shows": "The question after the latest period: \"If you had a period after December 5, mark that time as incomplete. No dates needed.\"",
+      "nonColorCue": "Title and named actions",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026",
+        "action": "tap December 22, tap \"Don’t remember the dates?\""
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "516·A-Mark-4-failed",
+      "sha256": "not applicable",
+      "shows": "A mark that was not saved: \"Not saved\", \"This time isn’t marked yet. Try again.\", **Retry**, **Cancel**",
+      "nonColorCue": "A \"!\", the headline and the button changed to **Retry**",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026",
+        "action": "tap \"Previous month\", tap November 14, tap \"Don’t remember the dates?\", make saves fail, tap \"Mark as incomplete\""
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "516·A-Day-2-marked",
+      "sha256": "not applicable",
+      "shows": "Day detail in a marked time between two periods: \"Incomplete history\", \"Oct 7 to Nov 30\", **Remove mark**",
+      "nonColorCue": "A dotted outline with a \"?\" and the words \"Incomplete history\" with the dates",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; October 7 to November 30 marked incomplete",
+        "action": "tap \"Previous month\", tap November 14"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "516·A-Day-3-marked-before",
+      "sha256": "not applicable",
+      "shows": "Day detail in the marked time before the earliest period: \"Incomplete history\", \"Before Oct 2\", **Remove mark**",
+      "nonColorCue": "A dotted outline with a \"?\" and the words \"Incomplete history\" with the dates",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; the time before October 2 marked incomplete",
+        "action": "tap \"Previous month\" three times, tap September 20"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "516·A-Day-4-marked-latest",
+      "sha256": "not applicable",
+      "shows": "Day detail in the marked time after the latest period: \"Incomplete history\", \"After Dec 5\", **Remove mark**",
+      "nonColorCue": "A dotted outline with a \"?\" and the words \"Incomplete history\" with the dates",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; the time after December 5 marked incomplete",
+        "action": "tap December 22"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "516·A-Remove-1-question",
+      "sha256": "not applicable",
+      "shows": "\"Remove this mark?\", \"Bloom will treat October 7 to November 30 as complete again.\", **Remove mark**, **Cancel**",
+      "nonColorCue": "Title and named actions",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; October 7 to November 30 marked incomplete",
+        "action": "tap \"Previous month\", tap November 14, tap \"Remove mark\""
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "516·A-Remove-2-failed",
+      "sha256": "not applicable",
+      "shows": "A removal that was not saved: \"Not removed\", \"This time is still marked. Try again.\", **Retry**, **Cancel**",
+      "nonColorCue": "A \"!\", the headline and the button changed to **Retry**",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; October 7 to November 30 marked incomplete",
+        "action": "tap \"Previous month\", tap November 14, tap \"Remove mark\", make saves fail, tap \"Remove mark\""
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "516·S-Calendar-1-whole-month",
+      "sha256": "not applicable",
+      "shows": "Calendar, November 2026, every day in a marked time; the key names Period, Incomplete, Spotting, Logged and Today; no line offers to mark it",
+      "nonColorCue": "A dotted outline along each week, one \"?\" under the first marked day in the month, and \"Incomplete\" in the key",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; spotting on November 12 and December 10; other logs on November 19, December 10 and December 17; October 7 to November 30 marked incomplete",
+        "action": "tap \"Previous month\""
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "516·S-Calendar-2-latest",
+      "sha256": "not applicable",
+      "shows": "Calendar, December 2026: the marked time after the latest period, outlined from December 6 to today and not after it",
+      "nonColorCue": "A dotted outline along each week, one \"?\" under the first marked day in the month, and \"Incomplete\" in the key",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; spotting on November 12 and December 10; other logs on November 19, December 10 and December 17; the time after December 5 marked incomplete",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "516·S-Calendar-3-both-sides",
+      "sha256": "not applicable",
+      "shows": "Calendar, October 2026: marked times on both sides of a recorded period, each with its own \"?\"",
+      "nonColorCue": "A dotted outline along each week, one \"?\" under the first marked day in the month, and \"Incomplete\" in the key",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; spotting on November 12 and December 10; other logs on November 19, December 10 and December 17; the time before October 2 marked incomplete; October 7 to November 30 marked incomplete",
+        "action": "tap \"Previous month\" twice"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "516·S-Split-1-unanswered",
+      "sha256": "not applicable",
+      "shows": "A new period inside a marked time: \"Is your history still incomplete?\", \"This period splits the time you marked. Is anything missing on either side?\", \"October 7 to November 9\" and \"November 15 to 30\" with Still incomplete or Complete, \"November 10 to 14\" as \"New entry\" between them, **Save period** disabled, **Cancel**",
+      "nonColorCue": "No answer has a check or raised fill; Save period is disabled",
+      "supersedes": "85·A-Dialog-gap-resolution",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; October 7 to November 30 marked incomplete",
+        "action": "tap \"Previous month\", tap November 14, tap \"Record period\", choose November 10 as the first day and November 14 as the last day, tap \"Save period\""
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "516·S-Split-2-answered",
+      "sha256": "not applicable",
+      "shows": "Both sides answered, one Still incomplete and one Complete; **Save period** enabled",
+      "nonColorCue": "A check and a raised fill on each chosen answer",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; October 7 to November 30 marked incomplete",
+        "action": "tap \"Previous month\", tap November 14, tap \"Record period\", choose November 10 as the first day and November 14 as the last day, tap \"Save period\", tap \"Still incomplete\" for October 7 to November 9, tap \"Complete\" for November 15 to 30"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "516·S-Split-3-failed",
+      "sha256": "not applicable",
+      "shows": "The failed save of the split: \"Not saved\", \"Your dates and answers are still chosen. Try again.\", both answers kept, **Retry**, **Cancel**",
+      "nonColorCue": "A \"!\", the headline and the button changed to **Retry**; checks on the kept answers",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; October 7 to November 30 marked incomplete",
+        "action": "tap \"Previous month\", tap November 14, tap \"Record period\", choose November 10 as the first day and November 14 as the last day, tap \"Save period\", tap \"Still incomplete\" for October 7 to November 9, tap \"Complete\" for November 15 to 30, make saves fail, tap \"Save period\""
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "516·S-Split-4-today",
+      "sha256": "not applicable",
+      "shows": "The same question after recording a period on Today: \"December 6 to 21\", \"Started December 22\" as \"New entry\", \"After December 22\", **Save period** disabled, **Cancel**",
+      "nonColorCue": "No answer has a check or raised fill; Save period is disabled",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; the time after December 5 marked incomplete",
+        "action": "tap \"Record period\", tap \"Save period\""
+      },
+      "knownDifferences": "none"
+    }
+  ],
+  "sharedInEveryFrame": "Calendar frames: heading, month, key and tab bar. Day and sheet frames from Calendar: the full-height day detail with date and **Done** over a dimmed Calendar. Its Flow, Symptoms and Mood cards are background only and use the production icons, not those of #513; Energy and Discharge are not drawn.",
+  "tokenDecisions": "none",
+  "decisions": [
+    {
+      "decision": "Marking starts in day detail of a past day or today that is in no recorded period, once a period is recorded. The line is in the Period card, under Record period. The product owner found the first copy, \"Missing a period?\", open to misreading and asked for simple, concise copy that is neither robotic nor verbose.",
+      "copy": "Don’t remember the dates?",
+      "rule": "docs/spec/presentation.md, Presentation contracts, Periods in Calendar"
+    },
+    {
+      "decision": "Calendar offers the same question between the month and the key, only under a past month with no recorded period and no marked day, once a period is recorded. This includes every month before the earliest period. The current month never shows it. Added because the product owner found day detail alone too hidden but wanted no clutter. It only offers; it never declares a gap. Someone with long cycles may see it when nothing is missing.",
+      "copy": "No period recorded in November. / Don’t remember the dates?",
+      "rule": "docs/spec/presentation.md, Presentation contracts, Calendar"
+    },
+    {
+      "decision": "Marking asks once, in one sheet with the same copy from both places, and names the time.",
+      "copy": "Don’t remember the dates? / If you had a period between October 7 and November 30, mark that time as incomplete. Bloom won’t count it as one cycle. / If you had periods before October 2, mark that time as incomplete. No dates needed. / If you had a period after December 5, mark that time as incomplete. No dates needed. / Mark as incomplete / Cancel",
+      "rule": "docs/spec/presentation.md, Presentation contracts, Periods in Calendar"
+    },
+    {
+      "decision": "A marked time shows in day detail of each of its days outside a period, in place of the line, and is removed only there, after a question.",
+      "copy": "Incomplete history / Oct 7 to Nov 30 / Before Oct 2 / After Dec 5 / Remove mark / Remove this mark? / Bloom will treat October 7 to November 30 as complete again.",
+      "rule": "docs/spec/presentation.md, Presentation contracts, Periods in Calendar"
+    },
+    {
+      "decision": "A failed mark or removal keeps the sheet open with the approved failure panel and Retry.",
+      "copy": "Not saved / This time isn’t marked yet. Try again. / Not removed / This time is still marked. Try again.",
+      "rule": "docs/spec/presentation.md, Presentation contracts, Periods in Calendar"
+    },
+    {
+      "decision": "The Calendar cue extends 85·A-Calendar: a dotted muted-foreground outline along each week, with one \"?\" per marked time in each month, under its first day. After the latest period it stops at today.",
+      "copy": "Incomplete",
+      "rule": "DESIGN.md, Records and estimates; docs/spec/presentation.md, Presentation contracts, Calendar"
+    },
+    {
+      "decision": "The split question replaces 85·A-Dialog-gap-resolution. It keeps the title and answers and lists the two sides in time order with the period between them. A correction that splits a marked time asks the same question, with \"Changed dates\" in place of \"New entry\"; it has no frame of its own.",
+      "copy": "Is your history still incomplete? / This period splits the time you marked. Is anything missing on either side? / Still incomplete / Complete / New entry / Changed dates / Save period / Not saved / Your dates and answers are still chosen. Try again.",
+      "rule": "docs/spec/presentation.md, Presentation contracts, Periods in Calendar"
+    },
+    {
+      "decision": "The split question uses smaller gaps and top padding on short screens, so its failed state fits above Safari's toolbar.",
+      "copy": "not applicable",
+      "rule": "none"
+    },
+    {
+      "decision": "B was not chosen: a card on Calendar every month for something rarely needed. C was not chosen: a new screen that overlaps Insights and grows with the history.",
+      "copy": "not applicable",
+      "rule": "none"
+    }
+  ],
+  "dataNeeds": [
+    {
+      "need": "The recorded periods and the marked times with their anchors, including both open ends, to find the time a day or month belongs to",
+      "frames": [
+        "516·A-Calendar-1-empty-month",
+        "516·A-Calendar-2-question",
+        "516·A-Day-1-start",
+        "516·A-Mark-1-between",
+        "516·A-Mark-2-before",
+        "516·A-Mark-3-after",
+        "516·A-Mark-4-failed",
+        "516·A-Day-2-marked",
+        "516·A-Day-3-marked-before",
+        "516·A-Day-4-marked-latest",
+        "516·A-Remove-1-question",
+        "516·A-Remove-2-failed",
+        "516·S-Calendar-1-whole-month",
+        "516·S-Calendar-2-latest",
+        "516·S-Calendar-3-both-sides",
+        "516·S-Split-1-unanswered",
+        "516·S-Split-2-answered",
+        "516·S-Split-3-failed",
+        "516·S-Split-4-today"
+      ]
+    },
+    {
+      "need": "Whether the shown month is before today's month, has no recorded period and has no marked day",
+      "frames": ["516·A-Calendar-1-empty-month", "516·S-Calendar-1-whole-month"]
+    },
+    {
+      "need": "A command that marks the time between two periods or at an open end, and can fail",
+      "frames": [
+        "516·A-Calendar-2-question",
+        "516·A-Mark-1-between",
+        "516·A-Mark-2-before",
+        "516·A-Mark-3-after",
+        "516·A-Mark-4-failed"
+      ]
+    },
+    {
+      "need": "A command that removes a mark, and can fail",
+      "frames": ["516·A-Remove-1-question", "516·A-Remove-2-failed"]
+    },
+    {
+      "need": "A resolution-required result for recording or correcting a period, naming both sides, and a save that takes an answer for each side",
+      "frames": [
+        "516·S-Split-1-unanswered",
+        "516·S-Split-2-answered",
+        "516·S-Split-3-failed",
+        "516·S-Split-4-today"
+      ]
+    }
+  ],
+  "buildTickets": [
+    {
+      "ticket": "517",
+      "frames": [
+        "516·A-Calendar-1-empty-month",
+        "516·A-Calendar-2-question",
+        "516·A-Day-1-start",
+        "516·A-Mark-1-between",
+        "516·A-Mark-2-before",
+        "516·A-Mark-3-after",
+        "516·A-Mark-4-failed",
+        "516·A-Day-2-marked",
+        "516·A-Day-3-marked-before",
+        "516·A-Day-4-marked-latest",
+        "516·A-Remove-1-question",
+        "516·A-Remove-2-failed",
+        "516·S-Calendar-1-whole-month",
+        "516·S-Calendar-2-latest",
+        "516·S-Calendar-3-both-sides",
+        "516·S-Split-1-unanswered",
+        "516·S-Split-2-answered",
+        "516·S-Split-3-failed",
+        "516·S-Split-4-today"
+      ]
+    }
+  ],
+  "openQuestions": [
+    "#517 also has to build the Calendar line under an empty past month, which its criteria do not mention. Owner: design-handoff",
+    "Whether #517 with all 19 frames stays one ticket of at most 400 lines or is split. Owner: design-handoff",
+    "Whether Insights offers the same question beside an unusually long interval: suggested in the session, not designed or approved. Owner: #40"
+  ]
+}
