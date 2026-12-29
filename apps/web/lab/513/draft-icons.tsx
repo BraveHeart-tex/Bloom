@@ -58,9 +58,9 @@ export function TwoDropsIcon() {
 export function ThreeDropsIcon() {
   return (
     <DraftIcon>
-      <Drop x={3.3} scale={0.46} />
-      <Drop x={12} scale={0.8} />
-      <Drop x={20.7} scale={0.46} />
+      <Drop x={5.6} scale={0.78} />
+      <Drop x={14} scale={0.42} />
+      <Drop x={20.4} scale={0.42} />
     </DraftIcon>
   );
 }
