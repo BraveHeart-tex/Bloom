@@ -4,6 +4,37 @@ import { FitsThePhoneToday } from "./414/A-Today-3-window.tsx";
 import { FitsThePhoneInsights } from "./414/A-Insights.tsx";
 import { CalendarLogged } from "./428/A-Calendar-logged.tsx";
 import { TodayRecorded } from "./428/A-Today-recorded.tsx";
+import { OneListEmpty } from "./513/A-Day-1-empty.tsx";
+import { OneListLogged } from "./513/A-Day-2-logged.tsx";
+import { OneListFromToday } from "./513/A-Day-3-from-today.tsx";
+import { OneListSymptoms } from "./513/A-Day-4-symptoms.tsx";
+import { OneListDischargeOne } from "./513/A-Day-5-discharge-one.tsx";
+import { OneListDischargeSeveral } from "./513/A-Day-6-discharge-several.tsx";
+import { OneListNoneNoticed } from "./513/A-Day-7-none-noticed.tsx";
+import { OneListSlow } from "./513/A-Day-8-slow.tsx";
+import { OneListFailed } from "./513/A-Day-9-failed.tsx";
+import { OneListUndo } from "./513/A-Day-10-undo.tsx";
+import { OwnCardsEmpty } from "./513/B-Day-1-empty.tsx";
+import { OwnCardsLogged } from "./513/B-Day-2-logged.tsx";
+import { OwnCardsFromToday } from "./513/B-Day-3-from-today.tsx";
+import { OwnCardsSymptoms } from "./513/B-Day-4-symptoms.tsx";
+import { OwnCardsDischargeOne } from "./513/B-Day-5-discharge-one.tsx";
+import { OwnCardsDischargeSeveral } from "./513/B-Day-6-discharge-several.tsx";
+import { OwnCardsNoneNoticed } from "./513/B-Day-7-none-noticed.tsx";
+import { OwnCardsSlow } from "./513/B-Day-8-slow.tsx";
+import { OwnCardsFailed } from "./513/B-Day-9-failed.tsx";
+import { OwnCardsUndo } from "./513/B-Day-10-undo.tsx";
+import { DockedEditorEmpty } from "./513/C-Day-1-empty.tsx";
+import { DockedEditorLogged } from "./513/C-Day-2-logged.tsx";
+import { DockedEditorFromToday } from "./513/C-Day-3-from-today.tsx";
+import { DockedEditorSymptoms } from "./513/C-Day-4-symptoms.tsx";
+import { DockedEditorDischargeOne } from "./513/C-Day-5-discharge-one.tsx";
+import { DockedEditorDischargeSeveral } from "./513/C-Day-6-discharge-several.tsx";
+import { DockedEditorNoneNoticed } from "./513/C-Day-7-none-noticed.tsx";
+import { DockedEditorSlow } from "./513/C-Day-8-slow.tsx";
+import { DockedEditorFailed } from "./513/C-Day-9-failed.tsx";
+import { DockedEditorUndo } from "./513/C-Day-10-undo.tsx";
+import { SharedFuture } from "./513/S-Day-future.tsx";
 
 export const tickets: LabTickets = {
   414: {
@@ -35,6 +66,81 @@ export const tickets: LabTickets = {
         frames: {
           "428·A-Today-recorded": TodayRecorded,
           "428·A-Calendar-logged": CalendarLogged,
+        },
+      },
+    ],
+  },
+  513: {
+    title: "Calmer day detail",
+    directions: [
+      {
+        letter: "A",
+        name: "One list",
+        pitch:
+          "Five rows in one card open in place, one at a time. A chosen answer has its fill and a check badge, also on a photo. A blank row shows only its name. A failed save and Undo sit in a band at the bottom, and the list ends above it.",
+        tradeOffs:
+          "Opening a field pushes the rows below it down. Discharge, the last row, scrolls while a message shows.",
+        frames: {
+          "513·A-Day-1-empty": OneListEmpty,
+          "513·A-Day-2-logged": OneListLogged,
+          "513·A-Day-3-from-today": OneListFromToday,
+          "513·A-Day-4-symptoms": OneListSymptoms,
+          "513·A-Day-5-discharge-one": OneListDischargeOne,
+          "513·A-Day-6-discharge-several": OneListDischargeSeveral,
+          "513·A-Day-7-none-noticed": OneListNoneNoticed,
+          "513·A-Day-8-slow": OneListSlow,
+          "513·A-Day-9-failed": OneListFailed,
+          "513·A-Day-10-undo": OneListUndo,
+        },
+      },
+      {
+        letter: "B",
+        name: "Own cards",
+        pitch:
+          "Each field is its own card and a blank one says “Add”. A chosen answer has its fill and an outline. Discharge photos fill half the width. A failed save and Undo sit under the date.",
+        tradeOffs:
+          "The large photos make Discharge scroll. The outline looks like keyboard focus, segments still need their check, and a message moves the page down when it appears.",
+        frames: {
+          "513·B-Day-1-empty": OwnCardsEmpty,
+          "513·B-Day-2-logged": OwnCardsLogged,
+          "513·B-Day-3-from-today": OwnCardsFromToday,
+          "513·B-Day-4-symptoms": OwnCardsSymptoms,
+          "513·B-Day-5-discharge-one": OwnCardsDischargeOne,
+          "513·B-Day-6-discharge-several": OwnCardsDischargeSeveral,
+          "513·B-Day-7-none-noticed": OwnCardsNoneNoticed,
+          "513·B-Day-8-slow": OwnCardsSlow,
+          "513·B-Day-9-failed": OwnCardsFailed,
+          "513·B-Day-10-undo": OwnCardsUndo,
+        },
+      },
+      {
+        letter: "C",
+        name: "Docked editor",
+        pitch:
+          "The five answers stay in view while a panel at the bottom edits the chosen row. A check stands before the label of a chosen answer and never on a photo. Messages sit at the top of the panel.",
+        tradeOffs:
+          "A panel inside a sheet is a second layer to close. On a short phone the panel covers part of the list, and the check before a label is small.",
+        frames: {
+          "513·C-Day-1-empty": DockedEditorEmpty,
+          "513·C-Day-2-logged": DockedEditorLogged,
+          "513·C-Day-3-from-today": DockedEditorFromToday,
+          "513·C-Day-4-symptoms": DockedEditorSymptoms,
+          "513·C-Day-5-discharge-one": DockedEditorDischargeOne,
+          "513·C-Day-6-discharge-several": DockedEditorDischargeSeveral,
+          "513·C-Day-7-none-noticed": DockedEditorNoneNoticed,
+          "513·C-Day-8-slow": DockedEditorSlow,
+          "513·C-Day-9-failed": DockedEditorFailed,
+          "513·C-Day-10-undo": DockedEditorUndo,
+        },
+      },
+      {
+        letter: "S",
+        name: "Shared",
+        pitch:
+          "The state every direction shares: a future day has no fields and no Record period.",
+        tradeOffs: "None.",
+        frames: {
+          "513·S-Day-future": SharedFuture,
         },
       },
     ],
