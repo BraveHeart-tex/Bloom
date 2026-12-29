@@ -1,6 +1,10 @@
 import { Dexie } from "dexie";
 import type { EntityTable } from "dexie";
-import type { CalendarDate, DailyObservation } from "@bloom/domain";
+import type {
+  CalendarDate,
+  DailyObservation,
+  IncompleteHistoryGap,
+} from "@bloom/domain";
 import { accountMigrations } from "./migrations";
 import type { Migration } from "./migrations";
 
@@ -35,15 +39,26 @@ export interface StoredObservation extends DailyObservation {
   readonly revision: number;
 }
 
+export interface StoredGap extends IncompleteHistoryGap {
+  readonly id: string;
+}
+
 export type AccountDatabase = Dexie & {
   readonly periods: EntityTable<StoredPeriod, "id">;
   readonly dailyObservations: EntityTable<StoredObservation, "date">;
+  readonly historyGaps: EntityTable<StoredGap, "id">;
   readonly meta: EntityTable<AccountMeta, "key">;
   readonly reminderIntent: EntityTable<ReminderIntent, "key">;
 };
 
 export function accountTables(db: AccountDatabase) {
-  return [db.periods, db.dailyObservations, db.meta, db.reminderIntent];
+  return [
+    db.periods,
+    db.dailyObservations,
+    db.historyGaps,
+    db.meta,
+    db.reminderIntent,
+  ];
 }
 
 export interface AccountAccess {

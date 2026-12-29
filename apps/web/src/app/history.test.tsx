@@ -181,7 +181,12 @@ async function pendingTabs(path: string) {
       act(() => {
         sendPeriods({
           kind: "read",
-          value: { accountId: account.accountId, dataRevision: 0, periods: [] },
+          value: {
+            accountId: account.accountId,
+            dataRevision: 0,
+            periods: [],
+            gaps: [],
+          },
         });
       });
     },
@@ -380,6 +385,7 @@ test("a failed history read keeps its message on both tabs, even when a later re
         accountId: account.accountId,
         dataRevision: 1,
         periods: read.value,
+        gaps: [],
       },
     });
   });

@@ -11,6 +11,8 @@ type InvalidCode =
   | "not-an-allowed-value"
   | "not-a-period-id"
   | "same-period"
+  | "not-consecutive-periods"
+  | "already-marked"
   | "empty-set"
   | "duplicate-value"
   | "mixed-exclusive-set";

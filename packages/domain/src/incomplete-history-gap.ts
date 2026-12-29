@@ -3,7 +3,7 @@ import type { InvalidReason, Validated } from "./validation";
 
 export type PeriodId = string;
 
-type GapAnchor =
+export type GapAnchor =
   | {
       readonly kind: "between";
       readonly earlier: PeriodId;
@@ -92,4 +92,77 @@ export function validateIncompleteHistoryGap(
   }
   const anchor = validateGapAnchor(fields.value.anchor);
   return anchor.kind === "invalid" ? anchor : valid({ anchor: anchor.value });
+}
+
+export function gapId(anchor: GapAnchor): string {
+  switch (anchor.kind) {
+    case "between":
+      return `between:${anchor.earlier}:${anchor.later}`;
+    case "before-earliest":
+      return `before-earliest:${anchor.earliest}`;
+    case "after-latest":
+      return `after-latest:${anchor.latest}`;
+  }
+}
+
+export function historyIntervals(
+  periods: readonly PeriodId[],
+): readonly GapAnchor[] {
+  const [earliest, ...rest] = periods;
+  if (earliest === undefined) {
+    return [];
+  }
+  const intervals: GapAnchor[] = [{ kind: "before-earliest", earliest }];
+  let earlier = earliest;
+  for (const later of rest) {
+    intervals.push({ kind: "between", earlier, later });
+    earlier = later;
+  }
+  return [...intervals, { kind: "after-latest", latest: earlier }];
+}
+
+interface PeriodChange {
+  readonly changed: PeriodId;
+  readonly before: readonly PeriodId[];
+  readonly after: readonly PeriodId[];
+}
+
+interface ReanchoredGaps {
+  readonly anchors: readonly GapAnchor[];
+  readonly split?: {
+    readonly gapId: string;
+    readonly earlier: GapAnchor;
+    readonly later: GapAnchor;
+  };
+}
+
+export function reanchorGaps(
+  gaps: readonly IncompleteHistoryGap[],
+  { changed, before, after }: PeriodChange,
+): ReanchoredGaps {
+  const left = before.indexOf(changed);
+  const entered = after.indexOf(changed);
+  if (left === entered) {
+    return { anchors: gaps.map(({ anchor }) => anchor) };
+  }
+  const marked = new Set(gaps.map(({ anchor }) => gapId(anchor)));
+  const joined = new Map<number, string>();
+  for (const [index, anchor] of historyIntervals(before).entries()) {
+    const id = gapId(anchor);
+    if (marked.has(id)) {
+      joined.set(left >= 0 && index > left ? index - 1 : index, id);
+    }
+  }
+  const intervals = historyIntervals(after);
+  const splitId = joined.get(entered);
+  joined.delete(entered);
+  const anchors = intervals.filter(
+    (_, index) =>
+      index !== entered &&
+      joined.has(entered >= 0 && index > entered ? index - 1 : index),
+  );
+  const [earlier, later] = intervals.slice(entered);
+  return splitId === undefined || earlier === undefined || later === undefined
+    ? { anchors }
+    : { anchors, split: { gapId: splitId, earlier, later } };
 }

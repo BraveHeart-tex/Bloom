@@ -11,8 +11,13 @@ export {
 } from "./calendar-date";
 export type { CalendarDate, DeviceClock } from "./calendar-date";
 export { cycleLengths } from "./cycle-length";
-export { validateIncompleteHistoryGap } from "./incomplete-history-gap";
-export type { IncompleteHistoryGap } from "./incomplete-history-gap";
+export {
+  gapId,
+  historyIntervals,
+  reanchorGaps,
+  validateIncompleteHistoryGap,
+} from "./incomplete-history-gap";
+export type { GapAnchor, IncompleteHistoryGap } from "./incomplete-history-gap";
 export { checkPeriodOverlap, periodDuration, validatePeriod } from "./period";
 export type { Period } from "./period";
 export {

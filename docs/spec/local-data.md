@@ -15,13 +15,13 @@ All health mutations go through commands. Each command: validates input with a b
 
 | Command | Notes |
 | --- | --- |
-| Record period start | Date defaults to today; optional inclusive end, end ≥ start, saved in the same write; overlap check |
+| Record period start | Date defaults to today; optional inclusive end, end ≥ start, saved in the same write; overlap check; a split gap needs an answer for each side, tied to that gap, or returns `resolution-required` |
 | Set/clear period end | Inclusive; end ≥ start; overlap check |
-| Correct period dates | Expected revision; gap re-anchoring |
+| Correct period dates | Expected revision; gap re-anchoring, as in Record period start |
 | Delete period | Gap re-anchoring; invalidates forecasts |
 | Set/clear daily observation field | Per-field set/clear on a date; expected revision, absent when the day has no observation; deletes empty records |
 | Add/edit/delete encounter | Only when section enabled; delete is explicit |
-| Mark/remove incomplete gap | Anchor validation |
+| Mark/remove incomplete gap | Anchors must be consecutive recorded periods or an open boundary; one gap per interval |
 | Set contraception context / prediction pause | Invalidates forecasts and reminder intent |
 | Set sexual-activity visibility | Presentation only; explains retention |
 | Set reminder preferences | Marks reminder intent pending |
