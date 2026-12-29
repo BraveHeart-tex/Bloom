@@ -108,9 +108,9 @@ const spottings = [
 ] as const;
 
 const energyTiles = [
-  { value: "low", label: "Low", icon: <BatteryIcon bars={1} /> },
-  { value: "usual", label: "Usual", icon: <BatteryIcon bars={2} /> },
-  { value: "high", label: "High", icon: <BatteryIcon bars={3} /> },
+  { value: "low", label: "Low", icon: <BatteryIcon level="low" /> },
+  { value: "usual", label: "Usual", icon: <BatteryIcon level="usual" /> },
+  { value: "high", label: "High", icon: <BatteryIcon level="high" /> },
 ] as const;
 
 const symptomTiles = [
@@ -140,8 +140,8 @@ const photos: Readonly<Record<string, string>> = {
 const subjectColors: Readonly<Record<Subject, string>> = {
   flow: "text-secondary-foreground group-data-pressed/toggle:bg-secondary",
   symptoms: "text-butter-foreground group-data-pressed/toggle:bg-butter",
-  mood: "text-mint-foreground group-data-pressed/toggle:bg-mint",
-  energy: "text-lilac-foreground group-data-pressed/toggle:bg-lilac",
+  mood: "text-butter-foreground group-data-pressed/toggle:bg-mint [&>svg>circle:first-child]:fill-(--draft-mood-face) [&>svg>circle:first-child]:[fill-opacity:1]",
+  energy: "text-muted-foreground group-data-pressed/toggle:bg-lilac",
   discharge: "text-sky-foreground group-data-pressed/toggle:bg-sky",
 };
 
