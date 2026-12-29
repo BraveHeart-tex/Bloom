@@ -448,10 +448,17 @@
   ],
   "buildTickets": [
     {
+      "ticket": "527",
+      "frames": [
+        "516·S-Split-1-unanswered",
+        "516·S-Split-2-answered",
+        "516·S-Split-3-failed",
+        "516·S-Split-4-today"
+      ]
+    },
+    {
       "ticket": "517",
       "frames": [
-        "516·A-Calendar-1-empty-month",
-        "516·A-Calendar-2-question",
         "516·A-Day-1-start",
         "516·A-Mark-1-between",
         "516·A-Mark-2-before",
@@ -461,14 +468,17 @@
         "516·A-Day-3-marked-before",
         "516·A-Day-4-marked-latest",
         "516·A-Remove-1-question",
-        "516·A-Remove-2-failed",
+        "516·A-Remove-2-failed"
+      ]
+    },
+    {
+      "ticket": "528",
+      "frames": [
+        "516·A-Calendar-1-empty-month",
+        "516·A-Calendar-2-question",
         "516·S-Calendar-1-whole-month",
         "516·S-Calendar-2-latest",
-        "516·S-Calendar-3-both-sides",
-        "516·S-Split-1-unanswered",
-        "516·S-Split-2-answered",
-        "516·S-Split-3-failed",
-        "516·S-Split-4-today"
+        "516·S-Calendar-3-both-sides"
       ]
     }
   ],
