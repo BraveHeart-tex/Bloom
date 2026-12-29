@@ -22,9 +22,6 @@ import {
   ChevronDownIcon,
   CrampsIcon,
   HeadacheIcon,
-  HeavyFlowIcon,
-  LightFlowIcon,
-  MediumFlowIcon,
   NoFlowIcon,
 } from "#ui/icons";
 import { ToggleGroup, ToggleGroupItem } from "#ui/toggle-group";
@@ -44,6 +41,12 @@ import { accountWith, date } from "../fixtures.ts";
 import { ShellFrame } from "../shell-frame.tsx";
 import { TodayTab } from "../tabs.tsx";
 import creamy from "./creamy.webp";
+import {
+  BatteryIcon,
+  OneDropIcon,
+  ThreeDropsIcon,
+  TwoDropsIcon,
+} from "./draft-icons.tsx";
 import sticky from "./sticky.webp";
 import stretchy from "./stretchy.webp";
 import watery from "./watery.webp";
@@ -53,7 +56,7 @@ export type Direction = "A" | "B" | "C" | "G";
 const hasBadge = (direction: Direction) =>
   direction === "A" || direction === "G";
 type Field = "Flow" | "Symptoms" | "Mood" | "Energy" | "Discharge";
-type Subject = "flow" | "symptoms" | "mood" | "discharge";
+type Subject = "flow" | "symptoms" | "mood" | "energy" | "discharge";
 type DischargeValue = Discharge[number];
 
 interface Answers {
@@ -94,14 +97,20 @@ const fields: readonly Field[] = [
 
 const flows = [
   { value: "no-flow", label: "None", icon: <NoFlowIcon /> },
-  { value: "light", label: "Light", icon: <LightFlowIcon /> },
-  { value: "medium", label: "Medium", icon: <MediumFlowIcon /> },
-  { value: "heavy", label: "Heavy", icon: <HeavyFlowIcon /> },
+  { value: "light", label: "Light", icon: <OneDropIcon /> },
+  { value: "medium", label: "Medium", icon: <TwoDropsIcon /> },
+  { value: "heavy", label: "Heavy", icon: <ThreeDropsIcon /> },
 ] as const;
 
 const spottings = [
   { value: "spotting-noticed", label: "Noticed" },
   { value: "no-spotting-noticed", label: "Not noticed" },
+] as const;
+
+const energyTiles = [
+  { value: "low", label: "Low", icon: <BatteryIcon bars={1} /> },
+  { value: "usual", label: "Usual", icon: <BatteryIcon bars={2} /> },
+  { value: "high", label: "High", icon: <BatteryIcon bars={3} /> },
 ] as const;
 
 const symptomTiles = [
@@ -132,6 +141,7 @@ const subjectColors: Readonly<Record<Subject, string>> = {
   flow: "text-secondary-foreground group-data-pressed/toggle:bg-secondary",
   symptoms: "text-butter-foreground group-data-pressed/toggle:bg-butter",
   mood: "text-mint-foreground group-data-pressed/toggle:bg-mint",
+  energy: "text-lilac-foreground group-data-pressed/toggle:bg-lilac",
   discharge: "text-sky-foreground group-data-pressed/toggle:bg-sky",
 };
 
@@ -576,6 +586,32 @@ function Editor({
       );
     }
     case "Energy":
+      if (direction === "G")
+        return (
+          <ToggleGroup
+            variant="tile"
+            aria-label="Energy"
+            className="grid-cols-3"
+            value={answers.energy ? [answers.energy] : []}
+          >
+            {energyTiles.map(({ value, ...tile }) => (
+              <ChoiceTile
+                key={value}
+                direction={direction}
+                value={value}
+                {...tile}
+                subject="energy"
+                isUnsaved={unsaved === value}
+                onPress={() => {
+                  setAnswers({
+                    ...answers,
+                    energy: answers.energy === value ? undefined : value,
+                  });
+                }}
+              />
+            ))}
+          </ToggleGroup>
+        );
       return (
         <>
           <Segments
@@ -798,12 +834,7 @@ export function DraftDayDetail({
                     key={field}
                     aria-labelledby={`draft-${field}`}
                     ref={field === opened ? showCard : undefined}
-                    className={cn(
-                      "flex scroll-mt-24 rounded-2xl bg-card text-card-foreground shadow-card",
-                      field === "Energy"
-                        ? "items-center justify-between gap-3 px-4 py-2.5"
-                        : "flex-col gap-3.5 p-4",
-                    )}
+                    className="flex scroll-mt-24 flex-col gap-3.5 rounded-2xl bg-card text-card-foreground shadow-card p-4"
                   >
                     <h3
                       id={`draft-${field}`}
@@ -813,11 +844,7 @@ export function DraftDayDetail({
                     </h3>
                     <div
                       ref={field === opened ? editor : undefined}
-                      className={
-                        field === "Energy"
-                          ? "w-56.5 narrow:w-52"
-                          : "flex flex-col gap-3.5"
-                      }
+                      className="flex flex-col gap-3.5"
                     >
                       {editorOf(field)}
                     </div>
