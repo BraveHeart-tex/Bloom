@@ -7,7 +7,6 @@ import type { AccountSession, LoggedDay, PeriodHistory } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { useToday } from "./dates.ts";
 import { DayDetailDrawer } from "./day-detail.tsx";
-import { useLoggedDays } from "./history.ts";
 import type { History } from "./history.ts";
 import {
   Band,
@@ -40,7 +39,9 @@ export function Calendar({
           account={account}
           today={today}
           periods={history.periods.value.periods}
-          loggedThisMonth={history.logged}
+          logged={history.logged}
+          shown={history.shown}
+          onTurn={history.setShown}
         />
       );
   }
@@ -55,18 +56,18 @@ function PeriodCalendar({
   account,
   today,
   periods,
-  loggedThisMonth,
+  logged,
+  shown,
+  onTurn,
 }: PeriodCalendarProps & {
   readonly account: AccountSession;
-  readonly loggedThisMonth: History["logged"];
+  readonly logged: History["logged"];
+  readonly shown: CalendarDate;
+  readonly onTurn: (month: CalendarDate) => void;
 }) {
-  const [shown, setShown] = useState(today);
   const [isOpen, setIsOpen] = useState(false);
   const [{ day, opening }, setOpened] = useState({ day: today, opening: 0 });
   const returnTo = useRef<HTMLButtonElement>(null);
-  const isThisMonth = shown.slice(0, 7) === today.slice(0, 7);
-  const loggedOther = useLoggedDays(account, isThisMonth ? undefined : shown);
-  const logged = isThisMonth ? loggedThisMonth : loggedOther;
   if (logged.kind === "fenced") return null;
   if (logged.kind === "storage-failed")
     return <FailureMessage failure="storage-failed" />;
@@ -84,7 +85,7 @@ function PeriodCalendar({
         <div className="ml-auto flex gap-2.5">
           <MonthTurns
             shown={shown}
-            onTurn={setShown}
+            onTurn={onTurn}
             className="bg-card text-card-foreground shadow-control"
           />
         </div>

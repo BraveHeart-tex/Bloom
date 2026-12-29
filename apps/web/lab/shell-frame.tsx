@@ -44,7 +44,11 @@ export function ShellFrame({
   return (
     <Router location={path} navigator={staysOnThisScreen}>
       <Routes>
-        <Route element={<Shell access={access} view={view} />}>
+        <Route
+          element={
+            <Shell access={access} view={view} onReopenTab={doNothing} />
+          }
+        >
           <Route path={path} element={children} />
         </Route>
       </Routes>
