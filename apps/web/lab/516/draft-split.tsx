@@ -59,8 +59,8 @@ export function SplitSheet({
   return (
     <QuestionSheet title="Is your history still incomplete?">
       <p className="-mt-3 leading-[1.45] text-muted-foreground">
-        This period splits the time you marked as incomplete. Choose Complete
-        for a side with no missing period.
+        This period splits the time you marked. Is anything missing on either
+        side?
       </p>
       <ul className="rounded-xl bg-card-muted">
         <Side name={sides[0]} answer={first} onAnswer={setFirst} />

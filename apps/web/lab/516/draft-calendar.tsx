@@ -24,12 +24,10 @@ const otherLogs = [date("2026-11-19"), date("2026-12-10"), date("2026-12-17")];
 export function DraftCalendar({
   month,
   marked = [],
-  belowMonth,
   children,
 }: {
   readonly month: string;
   readonly marked?: readonly Stretch[];
-  readonly belowMonth?: ReactNode;
   readonly children?: ReactNode;
 }) {
   const [shown, setShown] = useState(date(`${month}-01`));
@@ -56,7 +54,6 @@ export function DraftCalendar({
         <WeekdayLetters />
         <Days shown={shown} marked={marked} />
       </div>
-      {belowMonth}
       <Key />
       {children}
     </ShellFrame>

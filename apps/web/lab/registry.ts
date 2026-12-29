@@ -26,14 +26,6 @@ import { InTheDayMarkAfter } from "./516/A-Mark-3-after.tsx";
 import { InTheDayMarkFailed } from "./516/A-Mark-4-failed.tsx";
 import { InTheDayMarked } from "./516/A-Day-2-marked.tsx";
 import { InTheDayRemove } from "./516/A-Remove-1-question.tsx";
-import { UnderTheMonthEnds } from "./516/B-Calendar-1-ends.tsx";
-import { UnderTheMonthLatest } from "./516/B-Calendar-2-latest.tsx";
-import { UnderTheMonthMarked } from "./516/B-Calendar-3-marked.tsx";
-import { UnderTheMonthFailed } from "./516/B-Calendar-4-failed.tsx";
-import { HistoryListAction } from "./516/C-Calendar-1-action.tsx";
-import { HistoryListUnmarked } from "./516/C-History-1-unmarked.tsx";
-import { HistoryListMarked } from "./516/C-History-2-marked.tsx";
-import { HistoryListFailed } from "./516/C-History-3-failed.tsx";
 import { CueWholeMonth } from "./516/S-Calendar-1-whole-month.tsx";
 import { CueLatest } from "./516/S-Calendar-2-latest.tsx";
 import { CueBothSides } from "./516/S-Calendar-3-both-sides.tsx";
@@ -41,6 +33,9 @@ import { SplitUnanswered } from "./516/S-Split-1-unanswered.tsx";
 import { SplitAnswered } from "./516/S-Split-2-answered.tsx";
 import { SplitFailed } from "./516/S-Split-3-failed.tsx";
 import { SplitToday } from "./516/S-Split-4-today.tsx";
+import { InTheDayMarkedBefore } from "./516/A-Day-3-marked-before.tsx";
+import { InTheDayMarkedLatest } from "./516/A-Day-4-marked-latest.tsx";
+import { InTheDayRemoveFailed } from "./516/A-Remove-2-failed.tsx";
 
 export const tickets: LabTickets = {
   414: {
@@ -113,7 +108,7 @@ export const tickets: LabTickets = {
         letter: "A",
         name: "In the day",
         pitch:
-          "Day detail of a day outside a period gets one quiet line, “Missing a period?”, under Record period. It asks once, says what a mark does, and the marked time then shows in the same place with Remove mark.",
+          "Day detail of a day outside a period gets one quiet line, “Don’t remember the dates?”, under Record period. It asks once, says what a mark does, and the marked time then shows in the same place with Remove mark.",
         tradeOffs:
           "Someone who never opens an older day does not find it, and marking takes two taps after the day is open.",
         frames: {
@@ -123,35 +118,10 @@ export const tickets: LabTickets = {
           "516·A-Mark-3-after": InTheDayMarkAfter,
           "516·A-Mark-4-failed": InTheDayMarkFailed,
           "516·A-Day-2-marked": InTheDayMarked,
+          "516·A-Day-3-marked-before": InTheDayMarkedBefore,
+          "516·A-Day-4-marked-latest": InTheDayMarkedLatest,
           "516·A-Remove-1-question": InTheDayRemove,
-        },
-      },
-      {
-        letter: "B",
-        name: "Under the month",
-        pitch:
-          "A card below the month lists the times between periods that touch that month. One tap marks or removes, with no question.",
-        tradeOffs:
-          "The card stands on Calendar every month for something rarely needed, pushes the key down, and one tap changes what counts as a cycle.",
-        frames: {
-          "516·B-Calendar-1-ends": UnderTheMonthEnds,
-          "516·B-Calendar-2-latest": UnderTheMonthLatest,
-          "516·B-Calendar-3-marked": UnderTheMonthMarked,
-          "516·B-Calendar-4-failed": UnderTheMonthFailed,
-        },
-      },
-      {
-        letter: "C",
-        name: "History list",
-        pitch:
-          "One button on Calendar opens the whole history in order, periods and the times between them, and marks any of them in place.",
-        tradeOffs:
-          "A new screen that overlaps the period list in Insights, grows long with years of history, and is far from the day someone was looking at.",
-        frames: {
-          "516·C-Calendar-1-action": HistoryListAction,
-          "516·C-History-1-unmarked": HistoryListUnmarked,
-          "516·C-History-2-marked": HistoryListMarked,
-          "516·C-History-3-failed": HistoryListFailed,
+          "516·A-Remove-2-failed": InTheDayRemoveFailed,
         },
       },
       {

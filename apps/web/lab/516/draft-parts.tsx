@@ -1,9 +1,7 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
-import { Button } from "#ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
 import {
-  RefusedBadge,
   SaveActions,
   type usePeriodSave,
 } from "../../src/app/period-saving.tsx";
@@ -45,7 +43,7 @@ export function QuestionSheet({
 }) {
   return (
     <Drawer open disablePointerDismissal>
-      <DrawerContent className="gap-5 px-6 pt-5 pb-[max(1.25rem,var(--inset-bottom))]">
+      <DrawerContent className="gap-5 px-6 pt-5 pb-[max(1.25rem,var(--inset-bottom))] short:gap-4 short:pt-4">
         <DrawerTitle>{title}</DrawerTitle>
         {children}
       </DrawerContent>
@@ -67,17 +65,15 @@ export function MarkSheet({
   readonly hasFailed?: boolean;
 }) {
   return (
-    <QuestionSheet title="Is a period missing?">
-      <Explanation>
-        {stretch.ask} {stretch.effect}
-      </Explanation>
+    <QuestionSheet title="Don’t remember the dates?">
+      <Explanation>{stretch.ask}</Explanation>
       <SaveActions
         name="Mark as incomplete"
         saving={savingWith(
           hasFailed
             ? {
                 title: "Not saved",
-                detail: `${stretch.name} isn’t marked yet. Try again.`,
+                detail: "This time isn’t marked yet. Try again.",
                 canRetry: true,
               }
             : undefined,
@@ -88,70 +84,31 @@ export function MarkSheet({
   );
 }
 
-export function RemoveSheet({ stretch }: { readonly stretch: Stretch }) {
+export function RemoveSheet({
+  stretch,
+  hasFailed = false,
+}: {
+  readonly stretch: Stretch;
+  readonly hasFailed?: boolean;
+}) {
   return (
     <QuestionSheet title="Remove this mark?">
       <Explanation>
-        {stretch.name} will no longer be incomplete. {stretch.removal}
+        Bloom will treat {stretch.name} as complete again.
       </Explanation>
       <SaveActions
         name="Remove mark"
-        saving={savingWith()}
+        saving={savingWith(
+          hasFailed
+            ? {
+                title: "Not removed",
+                detail: "This time is still marked. Try again.",
+                canRetry: true,
+              }
+            : undefined,
+        )}
         onCancel={doNothing}
       />
     </QuestionSheet>
-  );
-}
-
-export function StretchRow({
-  stretch: { name, shortName },
-  isMarked,
-  onToggle,
-}: {
-  readonly stretch: Stretch;
-  readonly isMarked: boolean;
-  readonly onToggle: () => void;
-}) {
-  return (
-    <div className="flex min-h-14 flex-wrap items-center gap-x-3 py-1">
-      {isMarked && <GapSwatch />}
-      <div className="flex-1 leading-[1.3]">
-        <p className="font-extrabold whitespace-nowrap">{shortName}</p>
-        {isMarked && (
-          <p className="text-sm font-semibold text-muted-foreground">
-            Incomplete
-          </p>
-        )}
-      </div>
-      <Button
-        variant="link"
-        size="compact"
-        className="-mr-3.5 font-black underline"
-        aria-label={`${isMarked ? "Remove mark" : "Mark incomplete"}, ${name}`}
-        onClick={onToggle}
-      >
-        {isMarked ? "Remove mark" : "Mark incomplete"}
-      </Button>
-    </div>
-  );
-}
-
-export function NotMarked({ stretch }: { readonly stretch: Stretch }) {
-  return (
-    <div
-      role="alert"
-      className="flex min-h-14 items-center gap-3 rounded-2xl bg-card py-1.5 pr-3 pl-3.5 text-card-foreground ring-2 ring-destructive"
-    >
-      <RefusedBadge className="size-8 text-base" />
-      <div className="min-w-0 flex-1 leading-[1.3]">
-        <p className="font-extrabold">Not saved</p>
-        <p className="text-sm font-semibold text-muted-foreground">
-          {stretch.shortName} isn’t marked yet.
-        </p>
-      </div>
-      <Button size="compact" className="px-5 font-black shadow-none">
-        Retry
-      </Button>
-    </div>
   );
 }

@@ -139,7 +139,7 @@ function PeriodCard({ marked }: { readonly marked: Stretch | undefined }) {
             size="compact"
             className="-ml-3.5 font-black underline"
           >
-            Missing a period?
+            Don’t remember the dates?
           </Button>
         )}
       </div>
