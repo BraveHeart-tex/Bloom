@@ -200,6 +200,19 @@ const splits: readonly SplitCase[] = [
     later: (id) => between(id, "period-1"),
   },
   {
+    name: "recording after the latest period",
+    periods: [march],
+    marked: [afterLatest("period-1")],
+    change: (account, gapAnswers) =>
+      account.recordPeriodStart({ start: "2026-04-10", gapAnswers }),
+    sides: {
+      earlier: { afterDay: "2026-03-14", beforeDay: "2026-04-10" },
+      later: { afterDay: "2026-04-10" },
+    },
+    earlier: (id) => between("period-1", id),
+    later: afterLatest,
+  },
+  {
     name: "correcting a period past a later one",
     periods: [january, march, may],
     marked: [between("period-1", "period-2"), between("period-2", "period-3")],
