@@ -3,7 +3,7 @@ import { tickets } from "../registry.ts";
 
 const textLink = `${linkClassName} py-3 underline`;
 
-export function AllTickets() {
+function AllTickets() {
   return (
     <a className={textLink} href="/">
       All tickets
