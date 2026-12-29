@@ -55,7 +55,12 @@ describe("period history projection", () => {
 
     expect(await seen.next()).toEqual({
       kind: "read",
-      value: { accountId: "account-test-1", dataRevision: 0, periods: [] },
+      value: {
+        accountId: "account-test-1",
+        dataRevision: 0,
+        periods: [],
+        gaps: [],
+      },
     });
 
     const first = await account.recordPeriodStart({ start: "2026-06-01" });
@@ -114,6 +119,52 @@ describe("period history projection", () => {
     });
 
     expect(starts(await seen.next())).toEqual(["2026-04-01", "2026-05-01"]);
+  });
+
+  test("emits every gap with its anchors, whatever the range, when one is marked, re-anchored or removed", async () => {
+    const { account, close } = await openTestAccount();
+    onTestFinished(close);
+    for (const start of ["2026-03-01", "2026-04-01", "2026-05-01"]) {
+      await commitForTest(account.recordPeriodStart({ start }));
+    }
+    const seen = emissions<QueryResult<PeriodHistory>>();
+    account.observePeriods(seen.listener, { from: day("2026-05-01") });
+    const nextGaps = async () => {
+      const result = await seen.next();
+      return result.kind === "read" ? result.value.gaps : result;
+    };
+    expect(await nextGaps()).toEqual([]);
+
+    const marked = await account.markHistoryGap({
+      anchor: { kind: "between", earlier: "period-1", later: "period-2" },
+    });
+    expect(marked.kind).toBe("committed");
+    expect(await nextGaps()).toEqual([
+      {
+        id: expect.any(String) as string,
+        anchor: { kind: "between", earlier: "period-1", later: "period-2" },
+      },
+    ]);
+
+    await commitForTest(
+      account.deletePeriod({ id: "period-2", expectedRevision: 1 }),
+    );
+    const moved = await nextGaps();
+    expect(moved).toEqual([
+      {
+        id: expect.any(String) as string,
+        anchor: { kind: "between", earlier: "period-1", later: "period-3" },
+      },
+    ]);
+
+    await commitForTest(
+      account.removeHistoryGap({
+        id: Array.isArray(moved)
+          ? ((moved as { id: string }[])[0]?.id ?? "")
+          : "",
+      }),
+    );
+    expect(await nextGaps()).toEqual([]);
   });
 
   test("an unsubscribed listener receives no later history", async () => {
@@ -276,7 +327,7 @@ describe("account switch", () => {
 
     expect(await seenB.next()).toEqual({
       kind: "read",
-      value: { accountId: "account-b", dataRevision: 0, periods: [] },
+      value: { accountId: "account-b", dataRevision: 0, periods: [], gaps: [] },
     });
 
     const writerA = openLocalStore({ storage, newId: sequentialIds("a") });
@@ -329,7 +380,12 @@ describe("disposed projections", () => {
       queried += 1;
       return Promise.resolve({
         kind: "read" as const,
-        value: { accountId: "account-a", dataRevision: 0, periods: [] },
+        value: {
+          accountId: "account-a",
+          dataRevision: 0,
+          periods: [],
+          gaps: [],
+        },
       });
     }, seen.listener);
 

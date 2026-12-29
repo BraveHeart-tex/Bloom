@@ -43,7 +43,12 @@ export function accountWith({
     accountId,
     today: () => today,
     readPeriods: () => Promise.resolve({ kind: "read", value: stored }),
-    observePeriods: observed({ accountId, dataRevision, periods: stored }),
+    observePeriods: observed({
+      accountId,
+      dataRevision,
+      periods: stored,
+      gaps: [],
+    }),
     readObservation: () => Promise.resolve({ kind: "read", value: undefined }),
     observeLoggedDays: observed({ accountId, dataRevision, days: logged }),
     observeObservation: (_date, listener) =>
@@ -54,6 +59,8 @@ export function accountWith({
     clearPeriodEnd: notStored,
     correctPeriodDates: notStored,
     deletePeriod: notStored,
+    markHistoryGap: notStored,
+    removeHistoryGap: notStored,
     setObservationField: notStored,
     clearObservationField: notStored,
     undoObservationChange: notStored,

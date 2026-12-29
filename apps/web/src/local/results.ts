@@ -1,4 +1,4 @@
-import type { Invalid } from "@bloom/domain";
+import type { CalendarDate, Invalid } from "@bloom/domain";
 import type { StoredPeriod } from "./databases";
 
 type StorageFailureCode =
@@ -18,9 +18,15 @@ export type Conflict =
       readonly periods: readonly StoredPeriod[];
     };
 
-interface ResolutionRequired {
+interface GapSide {
+  readonly afterDay?: CalendarDate;
+  readonly beforeDay?: CalendarDate;
+}
+
+export interface ResolutionRequired {
   readonly kind: "resolution-required";
-  readonly gapIds: readonly string[];
+  readonly gapId: string;
+  readonly sides: { readonly earlier: GapSide; readonly later: GapSide };
 }
 
 export interface Fenced {

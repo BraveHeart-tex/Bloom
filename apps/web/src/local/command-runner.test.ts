@@ -15,7 +15,7 @@ import {
 
 const commands: readonly (readonly [
   string,
-  (account: AccountSession) => Promise<CommandResult<unknown>>,
+  (account: AccountSession, gapId: string) => Promise<CommandResult<unknown>>,
 ])[] = [
   ["record period start", (a) => a.recordPeriodStart({ start: "2026-07-20" })],
   [
@@ -61,13 +61,22 @@ const commands: readonly (readonly [
     "undo observation change",
     (a) =>
       a.undoObservationChange({
-        changeRevision: 1,
+        changeRevision: 2,
         before: { date: day("2026-06-14"), flow: "light" },
       }),
   ],
+  [
+    "mark history gap",
+    (a) =>
+      a.markHistoryGap({
+        anchor: { kind: "after-latest", latest: "period-1" },
+      }),
+  ],
+  ["remove history gap", (a, gapId) => a.removeHistoryGap({ id: gapId })],
 ];
 
 interface Probed {
+  readonly gapId: string;
   readonly account: AccountSession;
   readonly store: LocalStore;
   readonly storage: IndexedDbAccess;
@@ -94,22 +103,27 @@ async function probedAccount(): Promise<Probed> {
   await commitForTest(
     opened.account.recordPeriodStart({ start: "2026-06-14" }),
   );
-  return { ...opened, hooks };
+  const marked = await opened.account.markHistoryGap({
+    anchor: { kind: "before-earliest", earliest: "period-1" },
+  });
+  if (marked.kind !== "committed") throw new Error(marked.kind);
+  return { ...opened, gapId: marked.value.id, hooks };
 }
 
 describe("fence", () => {
   test.each(commands)(
     "%s returns fenced and writes nothing when the fence is set after validation",
     async (_, command) => {
-      const { account, storage, store, hooks } = await probedAccount();
+      const { account, gapId, storage, store, hooks } = await probedAccount();
       const before = await dumpAccountStores(storage, testAccountId);
       hooks.afterValidation = () =>
         setSignedOutFenceForTest(storage, testAccountId);
 
-      expect(await command(account)).toEqual({ kind: "fenced" });
+      expect(await command(account, gapId)).toEqual({ kind: "fenced" });
 
       const after = await dumpAccountStores(storage, testAccountId);
       expect(after.periods).toEqual(before.periods);
+      expect(after.historyGaps).toEqual(before.historyGaps);
       expect(after.dailyObservations).toEqual(before.dailyObservations);
       expect(after.reminderIntent).toEqual(before.reminderIntent);
       expect(after.meta).toEqual(
@@ -129,7 +143,7 @@ describe("fence", () => {
   test.each(commands)(
     "%s returns fenced and writes nothing when the active account changes after validation",
     async (_, command) => {
-      const { account, storage, store, hooks } = await probedAccount();
+      const { account, gapId, storage, store, hooks } = await probedAccount();
       const before = await dumpAccountStores(storage, testAccountId);
       hooks.afterValidation = async () => {
         const other = await store.openAccount("account-test-2");
@@ -138,7 +152,7 @@ describe("fence", () => {
         }
       };
 
-      expect(await command(account)).toEqual({ kind: "fenced" });
+      expect(await command(account, gapId)).toEqual({ kind: "fenced" });
 
       expect(await dumpAccountStores(storage, testAccountId)).toEqual(before);
     },
@@ -149,11 +163,11 @@ describe("storage failure", () => {
   test.each(commands)(
     "%s returns storage-failed with a safe code and leaves every store unchanged",
     async (_, command) => {
-      const { account, storage, hooks } = await probedAccount();
+      const { account, gapId, storage, hooks } = await probedAccount();
       const before = await dumpAccountStores(storage, testAccountId);
       hooks.beforeCommit = quotaExceeded;
 
-      expect(await command(account)).toEqual({
+      expect(await command(account, gapId)).toEqual({
         kind: "storage-failed",
         code: "quota-exceeded",
       });
