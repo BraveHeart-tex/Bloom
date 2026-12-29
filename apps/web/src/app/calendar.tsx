@@ -1,7 +1,8 @@
 import { calendarMonth } from "@bloom/domain";
 import type { CalendarDate } from "@bloom/domain";
 import { cn } from "cn";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
+import { HistoryPlaceholder } from "#ui/history-placeholder";
 import { LoggedIcon, SpottingIcon } from "#ui/icons";
 import type { AccountSession, LoggedDay, PeriodHistory } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
@@ -28,6 +29,7 @@ export function Calendar({
   const today = useToday(account);
   switch (history.periods.kind) {
     case "loading":
+      return <CalendarPending today={today} />;
     case "fenced":
       return null;
     case "storage-failed":
@@ -40,6 +42,7 @@ export function Calendar({
           today={today}
           periods={history.periods.value.periods}
           logged={history.logged}
+          isLoading={history.isCalendarLoading}
           shown={history.shown}
           onTurn={history.setShown}
         />
@@ -57,11 +60,13 @@ function PeriodCalendar({
   today,
   periods,
   logged,
+  isLoading,
   shown,
   onTurn,
 }: PeriodCalendarProps & {
   readonly account: AccountSession;
   readonly logged: History["logged"];
+  readonly isLoading: boolean;
   readonly shown: CalendarDate;
   readonly onTurn: (month: CalendarDate) => void;
 }) {
@@ -71,27 +76,10 @@ function PeriodCalendar({
   if (logged.kind === "fenced") return null;
   if (logged.kind === "storage-failed")
     return <FailureMessage failure="storage-failed" />;
+  if (isLoading) return <CalendarPending today={today} />;
   return (
     <>
-      <div className="-mr-2 -mb-1 flex min-h-14 flex-wrap items-center gap-2.5 self-stretch">
-        <h1
-          id="calendar-month"
-          className="flex-auto narrow:text-4xl"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          <MonthName shown={shown} yearClassName="font-extrabold" />
-        </h1>
-        <div className="ml-auto flex gap-2.5">
-          <MonthTurns
-            shown={shown}
-            onTurn={onTurn}
-            className="bg-card text-card-foreground shadow-control"
-          />
-        </div>
-      </div>
-      <div className="-mx-2.5 flex flex-col gap-2 self-stretch rounded-3xl bg-card px-[clamp(0px,(100%+1.25rem-308px)/2,0.625rem)] pt-3.5 pb-2 text-card-foreground shadow-card">
-        <WeekdayLetters />
+      <CalendarMonth shown={shown} onTurn={onTurn}>
         <MonthDays
           shown={shown}
           today={today}
@@ -103,8 +91,7 @@ function PeriodCalendar({
             setIsOpen(true);
           }}
         />
-      </div>
-      <Key />
+      </CalendarMonth>
       <DayDetailDrawer
         isOpen={isOpen}
         opening={opening}
@@ -117,6 +104,73 @@ function PeriodCalendar({
         day={day}
       />
     </>
+  );
+}
+
+function CalendarMonth({
+  shown,
+  onTurn,
+  children,
+}: {
+  readonly shown: CalendarDate;
+  readonly onTurn?: (shown: CalendarDate) => void;
+  readonly children: ReactNode;
+}) {
+  return (
+    <>
+      <div className="-mr-2 -mb-1 flex min-h-14 flex-wrap items-center gap-2.5 self-stretch">
+        <h1
+          id="calendar-month"
+          className="flex-auto narrow:text-4xl"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <MonthName shown={shown} yearClassName="font-extrabold" />
+        </h1>
+        <div className="ml-auto flex gap-2.5">
+          {onTurn ? (
+            <MonthTurns
+              shown={shown}
+              onTurn={onTurn}
+              className="bg-card text-card-foreground shadow-control"
+            />
+          ) : (
+            <div aria-hidden="true" className="flex gap-2.5">
+              {[0, 1].map((turn) => (
+                <div
+                  key={turn}
+                  className="size-11 rounded-full bg-card shadow-control"
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="-mx-2.5 flex flex-col gap-2 self-stretch rounded-3xl bg-card px-[clamp(0px,(100%+1.25rem-308px)/2,0.625rem)] pt-3.5 pb-2 text-card-foreground shadow-card">
+        <WeekdayLetters />
+        {children}
+      </div>
+      <Key />
+    </>
+  );
+}
+
+function CalendarPending({ today }: { readonly today: CalendarDate }) {
+  const { days, blanks } = calendarMonth(today);
+  return (
+    <CalendarMonth shown={today}>
+      <div aria-hidden="true" className="grid grid-cols-7 gap-y-3.5 pb-2">
+        {days.map((date, index) => (
+          <div
+            key={date}
+            className="flex h-12 justify-center pt-0.5"
+            style={index === 0 ? { gridColumnStart: blanks + 1 } : undefined}
+          >
+            <HistoryPlaceholder className="size-7" />
+          </div>
+        ))}
+      </div>
+    </CalendarMonth>
   );
 }
 

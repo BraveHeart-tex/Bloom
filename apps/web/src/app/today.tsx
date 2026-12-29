@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { Button } from "#ui/button";
 import { Companion, type CompanionPose } from "#ui/companion";
 import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
+import { HistoryPlaceholder } from "#ui/history-placeholder";
 import {
   MediumFlowIcon,
   MoodTileIcon,
@@ -30,6 +31,7 @@ export function Today({
 }) {
   switch (history.periods.kind) {
     case "loading":
+      return <TodayPending />;
     case "fenced":
       return null;
     case "storage-failed":
@@ -42,6 +44,44 @@ export function Today({
         />
       );
   }
+}
+
+function TodayPending() {
+  return (
+    <>
+      <h1 className="sr-only">Today</h1>
+      <div
+        aria-hidden="true"
+        className="relative -mx-6 -mt-[calc(var(--header-gap)+3.25rem)] flex flex-col items-center self-stretch overflow-hidden rounded-b-5xl bg-blush pt-[calc(4.5rem+var(--header-gap)+min(0.25rem,var(--inset-top)))] pb-[calc(3.375rem+min(0.5rem,var(--inset-top)))]"
+      >
+        <div className="absolute -top-[calc(9rem-min(3.375rem,var(--inset-top)))] -left-15 size-65 rounded-full bg-card/40" />
+        <HistoryPlaceholder className="relative size-[calc(6.75rem+min(1.25rem,var(--inset-top)))] bg-card/75" />
+        <HistoryPlaceholder className="mt-[calc(0.875rem+min(0.25rem,var(--inset-top)))] h-4.25 w-32.5 bg-card/75" />
+        <HistoryPlaceholder className="mt-2 h-9 w-67.5 max-w-full bg-card/75" />
+        <HistoryPlaceholder className="mt-4.25 h-4 w-20 bg-card/75" />
+      </div>
+      <HistoryPlaceholder className="mt-[calc(0.125rem+min(0.375rem,var(--inset-top)))] h-14 self-stretch" />
+      <section
+        className="mt-3.5 flex flex-col gap-4 self-stretch"
+        aria-labelledby="pending-log-today"
+      >
+        <h2 id="pending-log-today" className="text-xl font-black">
+          Log today
+        </h2>
+        <div aria-hidden="true" className="grid grid-cols-3 gap-2.5">
+          {[0, 1, 2].map((tile) => (
+            <div
+              key={tile}
+              className="flex h-24 flex-col items-center gap-2.25 rounded-xl bg-card pt-3.25 shadow-card"
+            >
+              <HistoryPlaceholder className="size-12 rounded-md" />
+              <HistoryPlaceholder className="h-3 w-11.25" />
+            </div>
+          ))}
+        </div>
+      </section>
+    </>
+  );
 }
 
 function PeriodToday({

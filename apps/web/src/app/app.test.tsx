@@ -113,7 +113,10 @@ async function renderOpened(path: string, historyState?: unknown) {
     { storage: await grantedStorage() },
     historyState,
   );
-  await screen.findByRole("heading", { level: 1 });
+  await screen.findByRole("heading", {
+    level: 1,
+    ...(path === webRoutes.today ? { name: emptyToday } : {}),
+  });
   return rendered;
 }
 

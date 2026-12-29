@@ -19,9 +19,13 @@ export function useHistory(account: AccountSession) {
     account,
     periods.kind === "read" ? today : undefined,
   );
+  const [hasReadCalendar, setHasReadCalendar] = useState(false);
+  if (!hasReadCalendar && loggedThisMonth.kind === "read")
+    setHasReadCalendar(true);
   const loggedOther = useLoggedDays(account, isThisMonth ? undefined : shown);
   return {
     periods,
+    isCalendarLoading: !hasReadCalendar,
     logged: isThisMonth ? loggedThisMonth : loggedOther,
     shown,
     setShown,

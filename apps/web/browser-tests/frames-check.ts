@@ -18,6 +18,7 @@ import { withTurn } from "../../../scripts/test-queue.ts";
 import { changeElsewhere, recordAppActivity, settle } from "./app-readiness.ts";
 import { inBatches, renderFrame, viewport } from "./design-check.ts";
 import { openHarness } from "./harness-page.ts";
+import { holdHistory } from "./hold-history.ts";
 import playwrightConfig from "./playwright.config.ts";
 
 const usage = `Usage: pnpm frames:check <n> <dir>
@@ -284,6 +285,7 @@ export async function showApp<T>(
     const setOnline = await connect(context, frame.session, accountId);
     if (failsSave) await context.addInitScript(refuseRecords, ["add", "put"]);
     if (stallsSave) await context.addInitScript(stallSaves);
+    if (frame.data.stallsHistory) await context.addInitScript(holdHistory);
     if (stallsOpening) {
       await context.addInitScript(stallOpening);
       await pauseClock(context, today ?? "2026-12-22");

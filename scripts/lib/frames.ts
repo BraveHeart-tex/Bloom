@@ -37,6 +37,7 @@ interface Data {
   readonly failsSave: boolean;
   readonly failsSaveAfter?: string;
   readonly stallsSave?: boolean;
+  readonly stallsHistory?: boolean;
   readonly stallsOpening?: boolean;
   readonly failsDelete?: boolean;
 }
@@ -148,6 +149,10 @@ function parseData(text: string): Data | undefined {
     }
     if (part === "the save does not finish") {
       data.stallsSave = true;
+      continue;
+    }
+    if (part === "the history does not finish reading") {
+      data.stallsHistory = true;
       continue;
     }
     if (part === "the account does not finish opening") {
