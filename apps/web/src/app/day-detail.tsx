@@ -11,7 +11,7 @@ import {
 import { flushSync } from "react-dom";
 import { Button } from "#ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
-import { CloseIcon, PlusIcon } from "#ui/icons";
+import { CloseIcon } from "#ui/icons";
 import { Toast, Toaster } from "#ui/toast";
 import type { AccountSession } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
@@ -174,9 +174,13 @@ function DayDetail({
   };
   const editing = sheet.kind === "dates" ? sheet.entry.period : undefined;
   const period = periods.find((recorded) => isInPeriod(day, recorded));
+  const periodNote = period
+    ? !period.end && "Last day not recorded yet."
+    : day > today &&
+      `You can log this day or record a period from ${monthDay(day)}.`;
   return (
     <>
-      <div className="sticky top-0 z-10 shrink-0 rounded-t-3xl bg-background pt-3.5 pr-4 pb-1 pl-6">
+      <div className="sticky top-0 z-10 shrink-0 rounded-t-3xl border-b border-border bg-background pt-3.5 pr-4 pb-1 pl-6">
         <div className="flex items-center justify-between gap-3">
           <DrawerTitle>{weekdayDate(day, "short")}</DrawerTitle>
           <Button
@@ -203,61 +207,47 @@ function DayDetail({
           )}
         </p>
       </div>
-      <div
-        aria-hidden="true"
-        className="sticky top-21 z-9 -mb-px h-px shrink-0 bg-border"
-      />
-      <div
-        aria-hidden="true"
-        className="relative z-9 -mb-px h-px shrink-0 bg-background"
-      />
-      <div className="flex flex-col gap-3 px-5 pb-19">
+      <div className="flex flex-col gap-3 px-5 pt-3 pb-19">
         <section
           aria-labelledby="day-detail-period"
-          className="flex flex-col gap-3 px-1"
+          className="flex flex-col rounded-2xl bg-card px-4 py-1.5 text-card-foreground shadow-card"
         >
-          <div className="flex min-h-11 items-center justify-between">
-            <h3 id="day-detail-period" className="text-2xl font-black">
+          <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3">
+            <h3 id="day-detail-period" className="font-black">
               Period
             </h3>
-            <div className="flex items-center gap-1.25">
-              <p className="text-md font-bold text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-1">
+              <p
+                className={cn(
+                  "text-md",
+                  period ? "font-extrabold" : "font-bold text-muted-foreground",
+                )}
+              >
                 {period ? recordedDates(period) : "None recorded"}
               </p>
-              {period && (
+              {(period ?? day <= today) && (
                 <Button
                   variant="link"
                   size="compact"
-                  className="-mr-3.5 font-black underline"
+                  className="-mr-3.5 shrink-0 font-black underline"
                   onClick={({ currentTarget }) => {
-                    open({ period, dates: period }, currentTarget);
+                    open(
+                      period
+                        ? { period, dates: period }
+                        : { dates: { start: day } },
+                      currentTarget,
+                    );
                   }}
                 >
-                  Edit
+                  {period ? "Edit" : "Record period"}
                 </Button>
               )}
             </div>
           </div>
-          {period ? (
-            !period.end && (
-              <p className="leading-[1.45] text-muted-foreground">
-                Last day not recorded yet.
-              </p>
-            )
-          ) : day > today ? (
-            <p className="leading-[1.45] text-muted-foreground">
-              You can log this day or record a period from {monthDay(day)}.
+          {periodNote && (
+            <p className="pb-2 text-sm leading-[1.45] text-muted-foreground">
+              {periodNote}
             </p>
-          ) : (
-            <Button
-              variant="outline"
-              onClick={({ currentTarget }) => {
-                open({ dates: { start: day } }, currentTarget);
-              }}
-            >
-              <PlusIcon />
-              Record period
-            </Button>
           )}
         </section>
         {log && (
