@@ -15,7 +15,7 @@ All health mutations go through commands. Each command: validates input with a b
 
 | Command | Notes |
 | --- | --- |
-| Record period start | Date defaults to today; optional inclusive end, end ≥ start, saved in the same write; overlap check; a split gap needs an answer for each side, tied to that gap, or returns `resolution-required` |
+| Record period start | Date defaults to today; optional inclusive end, end ≥ start, saved in the same write; overlap check; a split gap needs an answer for each side that has days, tied to that gap, or returns `resolution-required` |
 | Set/clear period end | Inclusive; end ≥ start; overlap check |
 | Correct period dates | Expected revision; gap re-anchoring, as in Record period start |
 | Delete period | Gap re-anchoring; invalidates forecasts |

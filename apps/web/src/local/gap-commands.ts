@@ -1,4 +1,6 @@
 import {
+  addDays,
+  compareCalendarDates,
   gapId,
   historyIntervals,
   reanchorGaps,
@@ -6,7 +8,7 @@ import {
 } from "@bloom/domain";
 import type { GapAnchor, Invalid } from "@bloom/domain";
 import type { AccountDatabase, StoredGap, StoredPeriod } from "./databases";
-import type { CommandResult, ResolutionRequired } from "./results";
+import type { CommandResult, GapSide, ResolutionRequired } from "./results";
 import { runCommand } from "./runner";
 import type { CommandContext } from "./runner";
 
@@ -31,8 +33,8 @@ type SideAnswer = "still-incomplete" | "complete";
 
 export interface GapAnswers {
   readonly gapId: string;
-  readonly earlier: SideAnswer;
-  readonly later: SideAnswer;
+  readonly earlier?: SideAnswer;
+  readonly later?: SideAnswer;
 }
 
 const refusedAnchor = (
@@ -75,6 +77,16 @@ export function gapCommands(context: CommandContext): GapCommands {
   };
 }
 
+const sideNames = ["earlier", "later"] as const;
+
+function hasDays({ afterDay, beforeDay }: GapSide): boolean {
+  return (
+    afterDay === undefined ||
+    beforeDay === undefined ||
+    compareCalendarDates(addDays(afterDay, 1), beforeDay) < 0
+  );
+}
+
 function splitSides(
   periods: readonly StoredPeriod[],
   changed: string,
@@ -85,15 +97,17 @@ function splitSides(
     periods[index],
     periods[index + 1],
   ];
+  const earlierSide: GapSide = {
+    ...(earlier && { afterDay: earlier.end ?? earlier.start }),
+    ...(period && { beforeDay: period.start }),
+  };
+  const laterSide: GapSide = {
+    ...(period && { afterDay: period.end ?? period.start }),
+    ...(later && { beforeDay: later.start }),
+  };
   return {
-    earlier: {
-      ...(earlier && { afterDay: earlier.end ?? earlier.start }),
-      ...(period && { beforeDay: period.start }),
-    },
-    later: {
-      ...(period && { afterDay: period.end ?? period.start }),
-      ...(later && { beforeDay: later.start }),
-    },
+    ...(hasDays(earlierSide) && { earlier: earlierSide }),
+    ...(hasDays(laterSide) && { later: laterSide }),
   };
 }
 
@@ -113,18 +127,20 @@ export async function saveReanchoredGaps(
     before: before.map(({ id }) => id),
     after: after.map(({ id }) => id),
   });
-  if (split !== undefined && split.gapId !== answers?.gapId) {
-    return {
-      kind: "resolution-required",
-      gapId: split.gapId,
-      sides: splitSides(after, changed),
-    };
+  const answered: GapAnchor[] = [];
+  if (split !== undefined) {
+    const sides = splitSides(after, changed);
+    const asked = sideNames.filter((side) => sides[side] !== undefined);
+    const given = answers?.gapId === split.gapId ? answers : undefined;
+    if (asked.some((side) => given?.[side] === undefined)) {
+      return { kind: "resolution-required", gapId: split.gapId, sides };
+    }
+    answered.push(
+      ...asked
+        .filter((side) => given?.[side] === "still-incomplete")
+        .map((side) => split[side]),
+    );
   }
-  const answered = (["earlier", "later"] as const).flatMap((side) =>
-    split !== undefined && answers?.[side] === "still-incomplete"
-      ? [split[side]]
-      : [],
-  );
   await db.historyGaps.clear();
   await db.historyGaps.bulkAdd(
     [...anchors, ...answered].map((anchor) => ({ id: gapId(anchor), anchor })),
