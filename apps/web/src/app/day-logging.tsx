@@ -30,7 +30,7 @@ import {
   textures,
   unsavedDischarge,
 } from "./day-rows.tsx";
-import { RefusedBadge } from "./period-saving.tsx";
+import { RefusedBadge, SavingStatus } from "./period-saving.tsx";
 
 const flows: readonly (Choice<NonNullable<DailyObservation["flow"]>> & {
   readonly icon: ReactNode;
@@ -298,21 +298,7 @@ function SlowSaving() {
       clearTimeout(timer);
     };
   }, []);
-  return (
-    isShown && (
-      <span className="flex h-5 items-center gap-1.5 text-muted-foreground">
-        <span
-          aria-hidden="true"
-          className="flex gap-0.75 *:size-1.25 *:rounded-full *:bg-current"
-        >
-          <span />
-          <span className="opacity-60" />
-          <span className="opacity-30" />
-        </span>
-        <span>Saving…</span>
-      </span>
-    )
-  );
+  return isShown && <SavingStatus />;
 }
 
 export function SaveStatus({ status }: Pick<DayLog, "status">) {

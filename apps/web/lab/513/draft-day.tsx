@@ -22,9 +22,8 @@ import { ToggleGroup, ToggleGroupItem } from "#ui/toggle-group";
 import type { Mood } from "../../src/app/day-autosave.ts";
 import { Segments } from "../../src/app/day-choices.tsx";
 import { moods, noTextures, textures } from "../../src/app/day-rows.tsx";
-import { SaveStatus } from "../../src/app/day-logging.tsx";
 import { weekdayDate } from "../../src/app/dates.ts";
-import { RefusedBadge } from "../../src/app/period-saving.tsx";
+import { RefusedBadge, SavingStatus } from "../../src/app/period-saving.tsx";
 import { accountWith, date } from "../fixtures.ts";
 import { ShellFrame } from "../shell-frame.tsx";
 import { TodayTab } from "../tabs.tsx";
@@ -654,7 +653,7 @@ export function DraftDayDetail({
               </Button>
             </div>
             <div role="status" className="mt-0.5 h-5 text-sm font-extrabold">
-              {message?.kind === "slow" && <SaveStatus status="saving" />}
+              {message?.kind === "slow" && <SavingStatus />}
             </div>
           </div>
           <div className="flex flex-col gap-3 px-5 pt-3 pb-5">
