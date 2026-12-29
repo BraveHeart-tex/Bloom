@@ -14,9 +14,12 @@ import type {
   AccountDatabase,
   AccountMeta,
   IndexedDbAccess,
+  StoredGap,
   StoredObservation,
   StoredPeriod,
 } from "./databases";
+import { gapCommands } from "./gap-commands";
+import type { GapCommands } from "./gap-commands";
 import { observationCommands } from "./observation-commands";
 import type { ObservationCommands } from "./observation-commands";
 import { periodCommands } from "./period-commands";
@@ -54,6 +57,7 @@ export interface PeriodHistory {
   readonly accountId: string;
   readonly dataRevision: number;
   readonly periods: readonly StoredPeriod[];
+  readonly gaps: readonly StoredGap[];
 }
 
 export interface DayObservation {
@@ -78,7 +82,8 @@ interface DateRange {
   readonly to?: CalendarDate;
 }
 
-export interface AccountSession extends PeriodCommands, ObservationCommands {
+export interface AccountSession
+  extends PeriodCommands, GapCommands, ObservationCommands {
   readonly accountId: string;
   readonly today: () => CalendarDate;
   readonly readPeriods: () => Promise<QueryResult<readonly StoredPeriod[]>>;
@@ -228,6 +233,7 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
       accountId,
       today: () => today(clock),
       ...periodCommands(context, clock, newId),
+      ...gapCommands(context),
       ...observationCommands(context, clock),
       readObservation: (date) => read(() => db.dailyObservations.get(date)),
       observeObservation: (date, listener) =>
@@ -255,6 +261,7 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
                   true,
                 )
                 .toArray(),
+              gaps: await db.historyGaps.toArray(),
             })),
           listener,
         ),
