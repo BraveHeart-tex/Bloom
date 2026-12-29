@@ -4,7 +4,7 @@ import type {
   Symptom,
   SymptomIntensity,
 } from "@bloom/domain";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Button } from "#ui/button";
 import {
   BloatingIcon,
@@ -23,8 +23,6 @@ import { unsavedAnswer } from "./day-autosave.ts";
 import { type Choice, Segments, Tile } from "./day-choices.tsx";
 import {
   DayRows,
-  discharges,
-  energies,
   moods,
   noTextures,
   textures,
@@ -83,54 +81,24 @@ function nameOf(key: AnswerKey, log: DayLog) {
   return texture && others.length === 0 ? texture.label : "Discharge";
 }
 
-export function savedChangeText({
+export function undoableChangeText({
   key,
   before,
   after,
 }: NonNullable<DayLog["change"]>) {
-  const answer = after[key];
-  if (String(before[key]) === String(answer)) return undefined;
-  const symptom = symptomTiles.find(({ value }) => value === key);
-  if (symptom) {
-    if (!answer) return `${symptom.label} removed`;
-    if (answer === "unspecified")
-      return before[key]
-        ? `${symptom.label} intensity cleared`
-        : `${symptom.label} added`;
-    const intensity = intensities.find(({ value }) => value === answer)?.label;
-    return intensity && `${symptom.label} set to ${intensity}`;
-  }
-  const mood = moods.find(({ value }) => value === key);
-  if (mood) return `${mood.label} ${answer ? "added" : "removed"}`;
   if (key === "discharge") {
     const current: readonly Discharge[number][] = after.discharge ?? [];
-    const previous: readonly Discharge[number][] = before.discharge ?? [];
-    if (current.length === 0) return "Discharge cleared";
-    if (
-      noTextures.some(
-        ({ value }) => current.includes(value) || previous.includes(value),
-      )
-    ) {
-      const labels = discharges.filter(({ value }) => current.includes(value));
-      return `Discharge set to ${labels.map(({ label }) => label).join(", ")}`;
-    }
-    const added = textures.filter(
-      ({ value }) => current.includes(value) && !previous.includes(value),
-    );
-    const removed = textures.filter(
-      ({ value }) => previous.includes(value) && !current.includes(value),
-    );
-    return [
-      ...added.map(({ label }) => `${label} added`),
-      ...removed.map(({ label }) => `${label} removed`),
-    ].join(", ");
+    const replacement = noTextures.find(({ value }) => current.includes(value));
+    return replacement && (before.discharge?.length ?? 0) > 1
+      ? `Discharge set to ${replacement.label}`
+      : undefined;
   }
-  const field = fieldNames.get(key);
-  if (!field) return undefined;
-  const choice = [...flows, ...spottings, ...energies].find(
-    ({ value }) => value === answer,
-  );
-  return choice ? `${field} set to ${choice.label}` : `${field} cleared`;
+  const symptom = symptomTiles.find(({ value }) => value === key);
+  if (!symptom || after[symptom.value]) return undefined;
+  const intensity = before[symptom.value];
+  return intensity && intensity !== "unspecified"
+    ? `${symptom.label} removed`
+    : undefined;
 }
 
 export type LoggingField = "flow" | "symptoms" | "mood";
@@ -274,30 +242,48 @@ function Card({
   );
 }
 
+const savingShownAfterMs = 1_000;
+
+function SlowSaving() {
+  const [isShown, setIsShown] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsShown(true);
+    }, savingShownAfterMs);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, []);
+  return (
+    isShown && (
+      <span className="flex h-5 items-center gap-1.5 text-muted-foreground">
+        <span
+          aria-hidden="true"
+          className="flex gap-0.75 *:size-1.25 *:rounded-full *:bg-current"
+        >
+          <span />
+          <span className="opacity-60" />
+          <span className="opacity-30" />
+        </span>
+        <span>Saving…</span>
+      </span>
+    )
+  );
+}
+
 export function SaveStatus({ status }: Pick<DayLog, "status">) {
   switch (status) {
     case "saving":
-      return (
-        <span className="flex h-5 items-center gap-1.5 text-muted-foreground">
-          <span
-            aria-hidden="true"
-            className="flex gap-0.75 *:size-1.25 *:rounded-full *:bg-current"
-          >
-            <span />
-            <span className="opacity-60" />
-            <span className="opacity-30" />
-          </span>
-          <span>Saving…</span>
-        </span>
-      );
+      return <SlowSaving />;
     case "saved":
+      return <span className="sr-only">Saved</span>;
     case "undone":
       return (
         <span className="flex h-5 items-center gap-1.5 text-mint-foreground">
           <span className="flex size-5 items-center justify-center rounded-full bg-mint">
             <CheckIcon className="size-3.5" strokeWidth="3.2" />
           </span>
-          <span>{status === "undone" ? "Undone" : "Saved"}</span>
+          <span>Undone</span>
         </span>
       );
     case "not-saved":

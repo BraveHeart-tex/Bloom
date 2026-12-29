@@ -21,8 +21,8 @@ import {
   DayLogging,
   type LoggingField,
   NotSavedAlert,
-  savedChangeText,
   SaveStatus,
+  undoableChangeText,
 } from "./day-logging.tsx";
 import { DeletePeriod } from "./delete-period.tsx";
 import { isInPeriod } from "./month.tsx";
@@ -166,7 +166,7 @@ function DayDetail({
     returnTo.current = done.current;
     close();
   };
-  const changeText = log?.change && savedChangeText(log.change);
+  const changeText = log?.change && undoableChangeText(log.change);
   const undo = () => {
     done.current?.focus({ preventScroll: true });
     setAnnounced(undefined);

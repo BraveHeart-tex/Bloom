@@ -346,10 +346,12 @@ test("the Data can stall a save, or fail those after one that is saved", async (
             failsSave: false,
             ...extra,
           },
-          steps: ["Saturday, December 5", "Light", "Noticed"].map((name) => ({
-            kind: "tap",
-            name,
-          })),
+          steps: [
+            ...["Saturday, December 5", "Light", "Noticed"].map(
+              (name) => ({ kind: "tap", name }) as const,
+            ),
+            { kind: "wait 1 second" },
+          ],
         },
         async (page) => [
           await page.getByRole("status").textContent(),

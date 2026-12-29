@@ -66,8 +66,8 @@ Estimates (possible-start window, estimated ovulation date, fertile-window estim
 40. As a user, I want to select discharge textures Sticky, Creamy, Watery and Stretchy/egg-white-like in combination, so that I can describe what I noticed.
 41. As a user, I want None noticed and Not sure to each stand alone and clear other discharge choices, so that exclusive answers stay consistent.
 42. As a user, I want optional observations never to change forecast dates, confirm ovulation or suggest a diagnosis, so that logging stays descriptive.
-43. As a user, I want selections to autosave with feedback that reflects whether the save actually succeeded, so that I can trust "Saved".
-44. As a user, I want an easy undo for my last change, so that a mis-tap is harmless.
+43. As a user, I want selections to autosave with feedback that reflects whether the save actually succeeded, so that I can trust that the answer I see chosen is saved.
+44. As a user, I want an easy undo when my last tap erased two or more answers, so that a mis-tap is harmless.
 45. As a user, I want a failed save to keep my selection visible as unsaved with a retry, so that I do not lose input or believe it was saved.
 46. As a user editing a past day, I want the selected date always obvious, so that I never log on the wrong day.
 47. As a user, I want to clear any observation back to unrecorded, so that I can undo a report entirely.

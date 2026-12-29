@@ -1,7 +1,7 @@
 import { parseCalendarDate } from "@bloom/domain";
 import { localClock } from "@bloom/domain/test-support/calendar-dates";
-import { screen, within } from "@testing-library/react";
-import { expect, onTestFinished, test } from "vitest";
+import { act, screen, within } from "@testing-library/react";
+import { expect, onTestFinished, test, vi } from "vitest";
 import { quotaExceeded } from "../local/test-support/account-stores";
 import { openTestAccount } from "../local/test-support/fake-indexeddb";
 import { renderComponent } from "../test-support/render-component.ts";
@@ -52,6 +52,9 @@ async function renderDay(date = "2026-12-05") {
 
 const status = (text: string) =>
   within(screen.getByRole("status")).findByText(text);
+const visibleStatus = () =>
+  within(screen.getByRole("status")).queryByText(/./, { ignore: ".sr-only" })
+    ?.textContent;
 const chosen = (group: string) =>
   within(screen.getByRole("group", { name: group }))
     .queryAllByRole("button", { pressed: true })
@@ -97,19 +100,57 @@ test("a chosen symptom shows its intensity, and clearing the symptom clears it",
   expect(chosen(intensity)).toEqual([]);
 });
 
-test("Saved is shown only once the save is committed", async () => {
-  const { hold, stored, tap } = await renderDay();
+test("each save is announced only once it is committed, with no visible status or toast", async () => {
+  const { hold, stored, tap, expectAccessible } = await renderDay();
+  const status = await screen.findByRole("status");
+
+  for (const [choice, before, after] of [
+    ["Light", undefined, "light"],
+    ["Heavy", "light", "heavy"],
+  ] as const) {
+    const release = hold();
+    await tap(choice);
+    expect(chosen("Flow")).toEqual([choice]);
+    expect(status.textContent).toBe("");
+    expect(await stored()).toEqual({ flow: before });
+
+    release();
+    await within(status).findByText("Saved");
+    expect(visibleStatus()).toBeUndefined();
+    expect(screen.queryByRole("dialog", { name: /^Flow/ })).toBeNull();
+    expect(await stored()).toEqual({ flow: after });
+  }
+  await expectAccessible();
+});
+
+test("a save still pending after 1 second shows Saving… until it finishes", async () => {
+  const { hold, expectAccessible } = await renderDay();
+  const light = await screen.findByRole("button", { name: "Light" });
   const release = hold();
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  const pass = (milliseconds: number) => {
+    act(() => {
+      vi.advanceTimersByTime(milliseconds);
+    });
+  };
 
-  await tap("Light");
-  await status("Saving…");
-  expect(chosen("Flow")).toEqual(["Light"]);
-  expect(await stored()).toEqual({});
-  expect(screen.queryByText("Saved")).toBeNull();
+  act(() => {
+    light.click();
+  });
+  pass(999);
+  expect(visibleStatus()).toBeUndefined();
+  pass(1);
+  expect(visibleStatus()).toBe("Saving…");
 
+  vi.useRealTimers();
+  await expectAccessible();
+  expect(visibleStatus()).toBe("Saving…");
   release();
   await status("Saved");
-  expect(await stored()).toEqual({ flow: "light" });
+  expect(visibleStatus()).toBeUndefined();
 });
 
 test("a failed save is never Saved, also once another field saves, and Retry saves it", async () => {
@@ -396,55 +437,104 @@ test("a day that cannot be read says so instead of showing nothing logged", asyn
   ).toBeDefined();
 });
 
-test("the live toast names the committed answer, including clearing", async () => {
-  const { tap, expectAccessible } = await renderDay();
-  for (const [choice, message, section] of [
-    ["Light", "Flow set to Light"],
-    ["Light", "Flow cleared"],
-    ["Noticed", "Spotting set to Noticed"],
-    ["Noticed", "Spotting cleared"],
-    ["Headache", "Headache added"],
-    ["Moderate", "Headache set to Moderate"],
-    ["Moderate", "Headache intensity cleared"],
-    ["Headache", "Headache removed"],
-    ["Calm", "Calm added", "Mood"],
-    ["Calm", "Calm removed"],
-    ["Low", "Energy set to Low", "Energy"],
-    ["Low", "Energy cleared"],
-    ["Sticky Like glue", "Sticky added", "Discharge"],
-    ["Creamy Like lotion", "Creamy added"],
-    ["Sticky Like glue", "Sticky removed"],
-    ["None noticed", "Discharge set to None noticed"],
-    ["None noticed", "Discharge cleared"],
-  ] as const) {
-    if (section) await tap(section);
-    await tap(choice);
+test.each([
+  {
+    taps: ["Discharge", "Sticky Like glue", "Creamy Like lotion"],
+    erase: "None noticed",
+    message: "Discharge set to None noticed",
+    logged: { discharge: ["sticky", "creamy"] },
+  },
+  {
+    taps: [
+      "Discharge",
+      "Sticky Like glue",
+      "Creamy Like lotion",
+      "Watery Like water",
+    ],
+    erase: "Not sure",
+    message: "Discharge set to Not sure",
+    logged: { discharge: ["sticky", "creamy", "watery"] },
+  },
+  {
+    taps: ["Light", "Headache", "Moderate"],
+    erase: "Headache",
+    message: "Headache removed",
+    logged: { flow: "light", symptoms: { headache: "moderate" } },
+  },
+])(
+  "$message offers Undo, which restores every erased answer",
+  async ({ taps, erase, message, logged }) => {
+    const { stored, tap, expectAccessible } = await renderDay();
+    for (const name of taps) await tap(name);
+    await status("Saved");
+    expect(await stored()).toEqual(logged);
+
+    await tap(erase);
     const toast = await screen.findByRole("dialog", { name: message });
     expect(toast.closest('[aria-live="polite"]')).not.toBeNull();
-    within(toast).getByRole("button", { name: "Undo" });
+    expect(await stored()).not.toEqual(logged);
+    await expectAccessible();
+
+    await tap("Undo");
+    await status("Undone");
+    expect(visibleStatus()).toBe("Undone");
+    expect(await stored()).toEqual(logged);
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  },
+);
+
+test.each([
+  { change: "a first answer", taps: ["Light"] },
+  { change: "a replaced answer", taps: ["Light", "Heavy"] },
+  { change: "a cleared answer", taps: ["Noticed", "Noticed"] },
+  { change: "a changed severity", taps: ["Headache", "Mild", "Severe"] },
+  { change: "a cleared severity", taps: ["Headache", "Mild", "Mild"] },
+  { change: "a symptom without severity", taps: ["Headache", "Headache"] },
+  { change: "a removed mood", taps: ["Mood", "Calm", "Sad", "Calm"] },
+  {
+    change: "one of two textures",
+    taps: [
+      "Discharge",
+      "Sticky Like glue",
+      "Creamy Like lotion",
+      "Sticky Like glue",
+    ],
+  },
+  {
+    change: "one texture replaced by None noticed",
+    taps: ["Discharge", "Sticky Like glue", "None noticed"],
+  },
+  {
+    change: "None noticed replaced by a texture",
+    taps: ["Discharge", "None noticed", "Sticky Like glue"],
+  },
+])("$change offers no Undo", async ({ taps }) => {
+  const { tap } = await renderDay();
+  for (const name of taps) {
+    await tap(name);
+    if (name !== "Mood" && name !== "Discharge") await status("Saved");
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   }
-  await expectAccessible();
 });
 
-test("Undo restores only the latest committed change and announces the result", async () => {
-  const { stored, tap } = await renderDay();
+test("the next change ends an offered Undo", async () => {
+  const { tap } = await renderDay();
+  for (const name of ["Headache", "Severe"]) await tap(name);
+  await status("Saved");
+  await tap("Headache");
+  await screen.findByRole("button", { name: "Undo" });
 
   await tap("Light");
-  await screen.findByRole("dialog", { name: "Flow set to Light" });
-  await tap("Headache");
-  await screen.findByRole("dialog", { name: "Headache added" });
-  expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
-
-  await tap("Undo");
-  await status("Undone");
-  expect(await stored()).toEqual({ flow: "light" });
+  await status("Saved");
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
 });
 
 test("Undo reports a change from another tab and preserves both changes", async () => {
   const { account, day, storage, stored, tap } = await renderDay();
+  for (const name of ["Headache", "Mild", "Bloating"]) await tap(name);
+  await status("Saved");
   await tap("Headache");
-  await screen.findByRole("dialog", { name: "Headache added" });
+  await screen.findByRole("dialog", { name: "Headache removed" });
 
   const elsewhere = await openTestAccount({
     storage,
@@ -468,7 +558,7 @@ test("Undo reports a change from another tab and preserves both changes", async 
   expect(within(alert).queryByRole("button", { name: "Retry" })).toBeNull();
   expect(await stored()).toEqual({
     flow: "medium",
-    symptoms: { headache: "unspecified" },
+    symptoms: { bloating: "unspecified" },
   });
   await tap("Close");
   expect(screen.queryByRole("alert")).toBeNull();
@@ -476,16 +566,18 @@ test("Undo reports a change from another tab and preserves both changes", async 
 
 test("an undo that fails to save keeps the change and can be retried", async () => {
   const { device, stored, tap } = await renderDay();
-  await tap("Light");
-  await screen.findByRole("dialog", { name: "Flow set to Light" });
+  for (const name of ["Headache", "Mild"]) await tap(name);
+  await status("Saved");
+  await tap("Headache");
+  await screen.findByRole("dialog", { name: "Headache removed" });
 
   device.failing = true;
   await tap("Undo");
   within(await screen.findByRole("alert")).getByText("Not undone");
-  expect(await stored()).toEqual({ flow: "light" });
+  expect(await stored()).toEqual({});
 
   device.failing = false;
   await tap("Retry");
   await status("Undone");
-  expect(await stored()).toEqual({});
+  expect(await stored()).toEqual({ symptoms: { headache: "mild" } });
 });

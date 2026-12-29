@@ -194,7 +194,9 @@ test("a swipe leaves day detail open while a choice is saving and closes it afte
   const releaseStorage = await holdStorage(page);
 
   await flow.getByRole("button", { name: "Light" }).tap();
-  await expect(detail.getByText("Saving…")).toBeVisible();
+  await expect(
+    flow.getByRole("button", { name: "Light", pressed: true }),
+  ).toBeVisible();
   await checkPage();
   const before = await detail.boundingBox();
   await swipeDown(detail);
@@ -202,9 +204,7 @@ test("a swipe leaves day detail open while a choice is saving and closes it afte
   expect(await detail.boundingBox()).toEqual(before);
 
   await releaseStorage();
-  await expect(
-    detail.getByRole("status").getByText("Saved", { exact: true }),
-  ).toBeVisible();
+  await expect(detail.getByRole("status")).toHaveText("Saved");
   await expect(detail).toBeVisible();
   await swipeDown(detail);
   await expect(detail).toBeHidden();
@@ -476,30 +476,33 @@ test("undo returns the day to its previous answers after a reload", async ({
   const detail = page.getByRole("dialog", { name: "Saturday, Dec 5" });
   const light = detail.getByRole("button", { name: "Light" });
   const headache = detail.getByRole("button", { name: "Headache" });
+  const severe = detail.getByRole("button", { name: "Severe" });
   const undo = detail.getByRole("button", { name: "Undo" });
+
+  const expectLogged = async () => {
+    for (const answer of [light, headache, severe])
+      await expect(answer).toHaveAttribute("aria-pressed", "true");
+    await expect(undo).toBeHidden();
+  };
 
   await day.tap();
   await light.tap();
-  await expect(
-    detail.getByText("Flow set to Light", { exact: true }),
-  ).toBeVisible();
+  await headache.tap();
+  await severe.tap();
+  await expect(detail.getByRole("status")).toHaveText("Saved");
   await headache.tap();
   await expect(
-    detail.getByText("Headache added", { exact: true }),
+    detail.getByText("Headache removed", { exact: true }),
   ).toBeVisible();
   await checkPage();
   await focusByKeyboard(undo);
   await page.keyboard.press("Enter");
   await expect(detail.getByRole("status")).toHaveText("Undone");
-  await expect(light).toHaveAttribute("aria-pressed", "true");
-  await expect(headache).toHaveAttribute("aria-pressed", "false");
-  await expect(undo).toBeHidden();
+  await expectLogged();
 
   await page.reload();
   await day.tap();
-  await expect(light).toHaveAttribute("aria-pressed", "true");
-  await expect(headache).toHaveAttribute("aria-pressed", "false");
-  await expect(undo).toBeHidden();
+  await expectLogged();
 });
 
 const phones = [

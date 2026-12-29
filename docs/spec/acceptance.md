@@ -23,8 +23,8 @@ Each criterion is observable through the named seam. Stories map in parentheses.
 - A3.5 Recording any encounter method leaves the ongoing contraception setting unchanged. (60)
 
 **Autosave (2)**
-- A4.1 Saved feedback appears only after `committed`; injected storage failure shows unsaved with retry and no saved message; closing the view never discards a committed change. (43, 45)
-- A4.2 Undo reverses the last committed change via an inverse command; undo after an intervening change returns `conflict`. (44)
+- A4.1 Saved feedback is announced only after `committed`; injected storage failure shows unsaved with retry and no saved message; closing the view never discards a committed change. (43, 45)
+- A4.2 Undo is offered only when the last committed change erased two or more answers: None noticed or Not sure replacing two or more discharge textures, or removing a symptom that has a severity. It reverses the last committed change via an inverse command, which restores them all; undo after an intervening change returns `conflict`. (44)
 
 **Insights (1, 2)**
 - A4a.1 Cycle-length and period-duration averages appear only with at least 3 eligible values, always with count and range, labeled as summaries of recorded history; with fewer, individual values and count are shown without an average. (74a)
