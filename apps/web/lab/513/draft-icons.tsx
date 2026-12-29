@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 
 const drop =
   "M12 3.5C9.5 7.6 6.5 10.6 6.5 14a5.5 5.5 0 0 0 11 0c0-3.4-3-6.4-5.5-10.5Z";
-const dropCenter = { x: 12, y: 11.5 };
+const dropCenter = 12;
+const dropBottom = 19.5;
 const stroke = 1.8;
 
 function DraftIcon({ children }: { readonly children: ReactNode }) {
@@ -22,37 +23,25 @@ function DraftIcon({ children }: { readonly children: ReactNode }) {
   );
 }
 
-function Drop({
-  x,
-  y,
-  scale,
-  tilt = 0,
-  hasShine = false,
-}: {
-  readonly x: number;
-  readonly y: number;
-  readonly scale: number;
-  readonly tilt?: number;
-  readonly hasShine?: boolean;
-}) {
-  const place = [
-    `translate(${String(x)} ${String(y)})`,
-    `rotate(${String(tilt)})`,
-    `scale(${String(scale)})`,
-    `translate(${String(-dropCenter.x)} ${String(-dropCenter.y)})`,
-  ].join(" ");
+const baseline = 19;
+
+function Drop({ x, scale }: { readonly x: number; readonly scale: number }) {
+  const left = x - dropCenter * scale;
+  const top = baseline - dropBottom * scale;
   return (
-    <g transform={place} strokeWidth={stroke / scale}>
-      <path d={drop} fill="currentColor" fillOpacity=".22" />
-      {hasShine && <path d="M9.7 14.1c.1 1.3.8 2.1 1.9 2.4" />}
-    </g>
+    <path
+      d={drop}
+      transform={`translate(${String(left)} ${String(top)}) scale(${String(scale)})`}
+      fill="currentColor"
+      strokeWidth={1 / scale}
+    />
   );
 }
 
 export function OneDropIcon() {
   return (
     <DraftIcon>
-      <Drop x={12} y={12} scale={0.9} hasShine />
+      <Drop x={12} scale={0.86} />
     </DraftIcon>
   );
 }
@@ -60,8 +49,8 @@ export function OneDropIcon() {
 export function TwoDropsIcon() {
   return (
     <DraftIcon>
-      <Drop x={8.8} y={13} scale={0.9} hasShine />
-      <Drop x={18.4} y={8.4} scale={0.5} tilt={10} />
+      <Drop x={8.2} scale={0.86} />
+      <Drop x={17.9} scale={0.52} />
     </DraftIcon>
   );
 }
@@ -69,9 +58,9 @@ export function TwoDropsIcon() {
 export function ThreeDropsIcon() {
   return (
     <DraftIcon>
-      <Drop x={8} y={12.6} scale={0.9} hasShine />
-      <Drop x={17} y={5.8} scale={0.42} tilt={12} />
-      <Drop x={18.6} y={16.6} scale={0.58} tilt={-6} />
+      <Drop x={3.3} scale={0.46} />
+      <Drop x={12} scale={0.8} />
+      <Drop x={20.7} scale={0.46} />
     </DraftIcon>
   );
 }
