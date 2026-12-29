@@ -39,6 +39,7 @@ import { OneListFull } from "./513/A-Day-11-full.tsx";
 import { OneListFullSymptoms } from "./513/A-Day-12-full-symptoms.tsx";
 import { OneListFullMood } from "./513/A-Day-13-full-mood.tsx";
 import { OneListFullDischarge } from "./513/A-Day-14-full-discharge.tsx";
+import { OneListFullFlow } from "./513/A-Day-15-full-flow.tsx";
 
 export const tickets: LabTickets = {
   414: {
@@ -99,6 +100,7 @@ export const tickets: LabTickets = {
           "513·A-Day-12-full-symptoms": OneListFullSymptoms,
           "513·A-Day-13-full-mood": OneListFullMood,
           "513·A-Day-14-full-discharge": OneListFullDischarge,
+          "513·A-Day-15-full-flow": OneListFullFlow,
         },
       },
       {

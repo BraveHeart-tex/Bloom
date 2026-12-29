@@ -414,7 +414,7 @@ function Editor({
               choices={spottings}
               chosen={answers.spotting}
               unsaved={undefined}
-              className={cn("w-56.5 text-md", segmentWeight)}
+              className={cn("w-56.5 text-md narrow:w-52", segmentWeight)}
               onChoose={(spotting) => {
                 setAnswers({ ...answers, spotting });
               }}

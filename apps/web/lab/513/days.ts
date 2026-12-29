@@ -118,3 +118,5 @@ export const fullSymptoms: DraftDay = {
 export const fullMood: DraftDay = { ...fullDay, open: "Mood" };
 
 export const fullDischarge: DraftDay = { ...fullDay, open: "Discharge" };
+
+export const fullFlow: DraftDay = { ...fullDay, open: "Flow" };
