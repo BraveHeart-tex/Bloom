@@ -375,12 +375,13 @@ test("a logged day is still there after day detail closes and after a reload", a
     await page.setViewportSize({ width, height: 874 });
     await expectMarkersInside(opened);
   }
+  const reopened = ["Medium", "Noticed", "Cramps or pain Moderate"];
   await opened.tap();
-  await expect(chosen).toHaveText(logged);
+  await expect(chosen).toHaveText(reopened);
 
   await page.reload();
   await opened.tap();
-  await expect(chosen).toHaveText(logged);
+  await expect(chosen).toHaveText(reopened);
 });
 
 test("a logged mood, energy and discharge are still there after day detail closes and after a reload", async ({
@@ -476,11 +477,13 @@ test("undo returns the day to its previous answers after a reload", async ({
   const detail = page.getByRole("dialog", { name: "Saturday, Dec 5" });
   const light = detail.getByRole("button", { name: "Light" });
   const headache = detail.getByRole("button", { name: "Headache" });
-  const severe = detail.getByRole("button", { name: "Severe" });
+  const severeHeadache = detail.getByRole("button", {
+    name: "Headache Severe",
+  });
   const undo = detail.getByRole("button", { name: "Undo" });
 
   const expectLogged = async () => {
-    for (const answer of [light, headache, severe])
+    for (const answer of [light, severeHeadache])
       await expect(answer).toHaveAttribute("aria-pressed", "true");
     await expect(undo).toBeHidden();
   };
@@ -488,9 +491,9 @@ test("undo returns the day to its previous answers after a reload", async ({
   await day.tap();
   await light.tap();
   await headache.tap();
-  await severe.tap();
+  await detail.getByRole("button", { name: "Severe" }).tap();
   await expect(detail.getByRole("status")).toHaveText("Saved");
-  await headache.tap();
+  await detail.getByRole("button", { name: "Remove Headache" }).tap();
   await expect(
     detail.getByText("Headache removed", { exact: true }),
   ).toBeVisible();
@@ -566,5 +569,82 @@ test("with text at 150% both month controls move below the month and the key has
     expect(shown.keyColumns).toBe(1);
     expect(shown.clipped).toEqual([]);
     expect(shown.pageOverflow).toBe(0);
+  }
+});
+
+test("with text at 150% Flow and Symptoms take two tiles per row, Spotting goes under its name and the severity pointer hides", async ({
+  page,
+  seed,
+}) => {
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed();
+  await page.goto("/calendar");
+  await page.getByRole("button", { name: "Saturday, December 5" }).tap();
+  const detail = page.getByRole("dialog", { name: "Saturday, Dec 5" });
+  await detail.getByRole("button", { name: "Headache" }).tap();
+  const line = detail.getByRole("group", { name: "Headache, intensity" });
+  await expect(line).toBeVisible();
+
+  const measure = () =>
+    detail.evaluate((sheet) => {
+      const group = (name: string) => {
+        const found = sheet.querySelector(`[role=group][aria-label="${name}"]`);
+        if (!found) throw new Error(`no ${name} group`);
+        return found;
+      };
+      const columns = (name: string) =>
+        new Set(
+          [...group(name).children].map(
+            (tile) => tile.getBoundingClientRect().left,
+          ),
+        ).size;
+      const spotting = group("Spotting");
+      const name = document.createRange();
+      name.selectNodeContents(spotting.parentElement?.firstChild ?? spotting);
+      const pointer = group("Headache, intensity").parentElement?.querySelector(
+        ":scope > svg",
+      );
+      if (!pointer) throw new Error("no severity pointer");
+      return {
+        columns: [columns("Flow"), columns("Symptoms")],
+        isSpottingUnderName:
+          spotting.getBoundingClientRect().top >=
+          name.getBoundingClientRect().bottom,
+        isPointerShown: getComputedStyle(pointer).display !== "none",
+        overflowing: [
+          "Flow",
+          "Spotting",
+          "Symptoms",
+          "Headache, intensity",
+        ].filter((name) => {
+          const section = group(name).closest("section");
+          if (!section) throw new Error(`no ${name} card`);
+          const edge =
+            section.getBoundingClientRect().right -
+            parseFloat(getComputedStyle(section).paddingRight);
+          return [...group(name).querySelectorAll("*")].some(
+            (part) => part.getBoundingClientRect().right > edge + 0.5,
+          );
+        }),
+      };
+    });
+
+  expect(await measure()).toEqual({
+    columns: [4, 4],
+    isSpottingUnderName: false,
+    isPointerShown: true,
+    overflowing: [],
+  });
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty("font-size", "150%");
+  });
+  for (const phone of phones) {
+    await page.setViewportSize(phone);
+    expect(await measure()).toEqual({
+      columns: [2, 2],
+      isSpottingUnderName: true,
+      isPointerShown: false,
+      overflowing: [],
+    });
   }
 });

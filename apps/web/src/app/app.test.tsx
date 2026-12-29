@@ -550,7 +550,7 @@ test("access that ends in another tab replaces the history with Sign in", async 
   await user.click(await button("Headache"));
   await user.click(await button("Severe"));
   await screen.findByText("Saved");
-  await user.click(await button("Headache"));
+  await user.click(await button("Remove Headache"));
   await button("Undo");
   const otherTab = openLocalStore({ storage });
   onTestFinished(otherTab.close);

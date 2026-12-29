@@ -888,7 +888,7 @@ test("leaving day detail or switching account ends the undo", async () => {
     await user.click(await screen.findByRole("button", { name: "Headache" }));
     await tap("Severe");
     await screen.findByText("Saved");
-    await tap("Headache");
+    await tap("Remove Headache");
     await screen.findByRole("button", { name: "Undo" });
   };
   await tap(opened);
