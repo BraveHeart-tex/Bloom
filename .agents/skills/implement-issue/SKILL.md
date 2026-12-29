@@ -10,6 +10,16 @@ handed off. The maintainer approves it, the merge queue merges it and the `close
 the issue ([ADR 0010](../../../docs/adr/0010-pr-only-integration-through-a-merge-queue.md)).
 Nothing is pushed to `main`: the ruleset rejects it.
 
+**Triage gate.** Make this your first command, run alone, before any other read, fetch or setup:
+
+```sh
+scripts/gh.sh issue view <n|url> --json labels --jq 'any(.labels[]; .name == "needs-triage")'
+```
+
+Continue only on `false`. On `true`, hard stop: your whole reply is that #n still has
+`needs-triage` and needs the `triage-issue` skill first, and the run ends there. The issue and its
+label stay as they are.
+
 Work **lean** throughout:
 
 - Find paths with `rg --files`; read cited sections with `rg -n '^#' <file>` and bounded line
