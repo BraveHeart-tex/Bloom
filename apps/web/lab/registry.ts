@@ -15,6 +15,24 @@ import { CueWholeMonth } from "./516/S-Calendar-1-whole-month.tsx";
 import { SplitUnanswered } from "./516/S-Split-1-unanswered.tsx";
 import { SplitToday } from "./516/S-Split-4-today.tsx";
 import { InTheDayEmptyMonth } from "./516/A-Calendar-1-empty-month.tsx";
+import { ShortDayNone } from "./561/B-Day-1-none.tsx";
+import { ShortDayTwo } from "./561/B-Day-2-two.tsx";
+import { ShortFormNew } from "./561/B-Form-1-new.tsx";
+import { ShortFormMethods } from "./561/B-Form-2-methods.tsx";
+import { ShortFormCleared } from "./561/B-Form-4-cleared.tsx";
+import { ShortFormMethodsEnd } from "./561/B-Form-5-methods-end.tsx";
+import { ShortFormEdit } from "./561/B-Form-3-edit.tsx";
+import { SettingsOff } from "./561/S-Settings-1-off.tsx";
+import { SettingsOn } from "./561/S-Settings-2-on.tsx";
+import { SettingsNotSaved } from "./561/S-Settings-3-not-saved.tsx";
+import { CalendarPresence } from "./561/S-Calendar-1-presence.tsx";
+import { FormNoneUsed } from "./561/S-Form-4-none-used.tsx";
+import { FormSaving } from "./561/S-Form-5-saving.tsx";
+import { FormNotSaved } from "./561/S-Form-6-not-saved.tsx";
+import { FormChanged } from "./561/S-Form-7-changed.tsx";
+import { DeleteQuestion } from "./561/S-Delete-1-question.tsx";
+import { DeleteNotDeleted } from "./561/S-Delete-2-not-deleted.tsx";
+import { DeleteChanged } from "./561/S-Delete-3-changed.tsx";
 
 export const tickets: LabTickets = {
   526: {
@@ -111,6 +129,48 @@ export const tickets: LabTickets = {
           "516·S-Calendar-1-whole-month": CueWholeMonth,
           "516·S-Split-1-unanswered": SplitUnanswered,
           "516·S-Split-4-today": SplitToday,
+        },
+      },
+    ],
+  },
+  561: {
+    title: "Encounter logging and visibility",
+    directions: [
+      {
+        letter: "B",
+        name: "Short form",
+        pitch:
+          "The whole form fits one screen. Protection starts closed, shows what is chosen, and opens to all groups in one tap. In day detail each encounter is one large row that opens it, and Delete is inside.",
+        tradeOffs:
+          "Choosing a first method takes one more tap, and deleting starts from the opened encounter.",
+        frames: {
+          "561·B-Day-1-none": ShortDayNone,
+          "561·B-Day-2-two": ShortDayTwo,
+          "561·B-Form-1-new": ShortFormNew,
+          "561·B-Form-2-methods": ShortFormMethods,
+          "561·B-Form-3-edit": ShortFormEdit,
+          "561·B-Form-4-cleared": ShortFormCleared,
+          "561·B-Form-5-methods-end": ShortFormMethodsEnd,
+        },
+      },
+      {
+        letter: "S",
+        name: "Shared states",
+        pitch:
+          "Settings, the Calendar heart, the outcomes of a save and the delete question. Drawn on the Short form; the messages do not depend on it.",
+        tradeOffs: "None: these do not depend on the direction.",
+        frames: {
+          "561·S-Settings-1-off": SettingsOff,
+          "561·S-Settings-2-on": SettingsOn,
+          "561·S-Settings-3-not-saved": SettingsNotSaved,
+          "561·S-Calendar-1-presence": CalendarPresence,
+          "561·S-Form-4-none-used": FormNoneUsed,
+          "561·S-Form-5-saving": FormSaving,
+          "561·S-Form-6-not-saved": FormNotSaved,
+          "561·S-Form-7-changed": FormChanged,
+          "561·S-Delete-1-question": DeleteQuestion,
+          "561·S-Delete-2-not-deleted": DeleteNotDeleted,
+          "561·S-Delete-3-changed": DeleteChanged,
         },
       },
     ],

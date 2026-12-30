@@ -234,7 +234,8 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
 
 - Edit in a sheet over a dimmed screen, with a grabber at the top. (85·A-Day-saved)
 - Day detail and the encounter form fill the height below the status bar on `background`, with
-  the title and **Done** in the header. (85·A-Day-saved, 85·A-Encounter)
+  the title and **Done** in the header. The encounter form
+  adds **Cancel**, because its **Done** saves. (85·A-Day-saved, 85·A-Encounter, 561·B-Form-1-new)
 - A question or a warning is only as tall as its content, on `card`, with full-width actions
   stacked at the bottom and **Cancel** last. (85·A-Dialog-delete, 253·C-Dialog-sign-out-offline)
 - A sheet that asks for a date is such a question: it holds a month drawn like Calendar, one save
