@@ -1,6 +1,6 @@
 import type { CalendarDate, Period } from "@bloom/domain";
 import { cn } from "cn";
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { Button } from "#ui/button";
 import type { AccountSession, GapAnswers } from "../local";
 import { dateRange, monthDay, useToday } from "./dates.ts";
@@ -38,6 +38,7 @@ export const savePeriod = (
 
 export function RecordPeriodForm({
   account,
+  isSavingRef,
   entry,
   onSaved,
   onOverlap,
@@ -45,6 +46,7 @@ export function RecordPeriodForm({
   onCancel,
 }: {
   readonly account: AccountSession;
+  readonly isSavingRef: RefObject<boolean>;
   readonly entry: PeriodEntry;
   readonly onSaved: () => void;
   readonly onOverlap: (
@@ -60,6 +62,7 @@ export function RecordPeriodForm({
   const lastDay = useRef<HTMLButtonElement>(null);
   const { start, end } = dates;
   const saving = usePeriodSave({
+    isSavingRef,
     command: () => savePeriod(account, { ...entry, dates }),
     explain: (refusal) =>
       problemWith(

@@ -8,6 +8,7 @@ import { date } from "../fixtures.ts";
 import { account } from "./stretches.ts";
 
 const doNothing = () => undefined;
+const isSavingRef = { current: false };
 
 function QuestionDrawer({ children }: { readonly children: ReactNode }) {
   return (
@@ -24,6 +25,7 @@ export function SplitFromCalendar() {
     <QuestionDrawer>
       <SplitQuestion
         account={account}
+        isSavingRef={isSavingRef}
         entry={{
           dates: { start: date("2026-11-10"), end: date("2026-11-14") },
         }}
@@ -54,6 +56,7 @@ export function SplitFromToday() {
     <QuestionDrawer>
       <SplitQuestion
         account={account}
+        isSavingRef={isSavingRef}
         entry={{ dates: { start: date("2026-12-22") } }}
         split={{
           kind: "resolution-required",

@@ -222,6 +222,37 @@ test("a swipe leaves day detail open while a choice is saving and closes it afte
   await expect(opened).toBeFocused();
 });
 
+test("a swipe closes neither a deleting question nor day detail, and focus returns once deleted", async ({
+  page,
+  seed,
+  swipeDown,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed(async (account) => [
+    await account.recordPeriodStart({ start: "2026-12-04", end: "2026-12-08" }),
+  ]);
+  await page.goto("/calendar");
+  await page.getByRole("button", { name: /^Saturday, December 5/ }).tap();
+  const detail = page.getByRole("dialog", { name: "Saturday, Dec 5" });
+  const question = page.getByRole("dialog", { name: "Delete this period?" });
+  await detail.getByRole("button", { name: "Edit" }).tap();
+  await page.getByRole("button", { name: "Delete period" }).tap();
+  await expect(question).toBeFocused();
+  const releaseStorage = await holdStorage(page);
+
+  await question.getByRole("button", { name: "Delete period" }).tap();
+  const before = await question.boundingBox();
+  await swipeDown(question);
+  expect(await question.boundingBox()).toEqual(before);
+  await expect(detail).toBeVisible();
+
+  await releaseStorage();
+  await expect(question).toBeHidden();
+  await expect(detail.getByRole("status")).toHaveText("Period deleted");
+  await expect(detail.getByRole("button", { name: "Done" })).toBeFocused();
+});
+
 test("a period corrected and then deleted from its day keeps the keyboard focus and stays after a reload", async ({
   page,
   seed,

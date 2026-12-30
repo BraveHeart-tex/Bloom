@@ -115,8 +115,9 @@ function PeriodToday({
     });
     popup.current?.focus();
   };
+  const isSavingRef = useRef(false);
   const close = () => {
-    setIsOpen(false);
+    if (!isSavingRef.current) setIsOpen(false);
   };
   const finish = () => {
     returnTo.current = record.current;
@@ -186,7 +187,13 @@ function PeriodToday({
       <p role="status" aria-live="polite" className="sr-only">
         {isSaved && "Saved"}
       </p>
-      <Drawer open={isOpen} onOpenChange={setIsOpen}>
+      <Drawer
+        open={isOpen}
+        onOpenChange={(_, change) => {
+          if (isSavingRef.current) change.cancel();
+          else close();
+        }}
+      >
         <DrawerContent
           popupRef={popup}
           className={
@@ -202,6 +209,7 @@ function PeriodToday({
             <SplitQuestion
               key={opening}
               account={account}
+              isSavingRef={isSavingRef}
               entry={{ dates: splitting.dates }}
               split={splitting.split}
               onCancel={close}
@@ -227,6 +235,7 @@ function PeriodToday({
               <PeriodDateForm
                 key={opening}
                 account={account}
+                isSavingRef={isSavingRef}
                 periods={periods}
                 ending={ending}
                 onCancel={close}

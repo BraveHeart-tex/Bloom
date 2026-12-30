@@ -1,7 +1,7 @@
 import { compareCalendarDates } from "@bloom/domain";
 import type { Period } from "@bloom/domain";
 import { cn } from "cn";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useState } from "react";
 import { Button } from "#ui/button";
 import type { CommandResult } from "../local";
 import { dateRange, monthDay } from "./dates.ts";
@@ -91,6 +91,7 @@ export function deleteProblem(refusal: Refusal, dates: string): Problem {
 }
 
 export function usePeriodSave({
+  isSavingRef,
   command,
   explain,
   onSaved,
@@ -98,6 +99,7 @@ export function usePeriodSave({
   onOverlap,
   onSplit,
 }: {
+  readonly isSavingRef: RefObject<boolean>;
   readonly command: () => Promise<CommandResult<unknown>>;
   readonly explain: (refusal: Refusal) => Problem;
   readonly onSaved: () => void;
@@ -107,7 +109,6 @@ export function usePeriodSave({
 }) {
   const [problem, setProblem] = useState<Problem>();
   const [attempt, setAttempt] = useState(0);
-  const isSaving = useRef(false);
   return {
     problem,
     attempt,
@@ -115,10 +116,11 @@ export function usePeriodSave({
       setProblem(undefined);
     },
     save: async () => {
-      if (isSaving.current) return;
-      isSaving.current = true;
-      const result = await command();
-      isSaving.current = false;
+      if (isSavingRef.current) return;
+      isSavingRef.current = true;
+      const result = await command().finally(() => {
+        isSavingRef.current = false;
+      });
       if (result.kind === "committed") {
         onSaved();
       } else if (
