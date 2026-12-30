@@ -24,7 +24,7 @@ export function Toast({
   }, [add, close, title]);
 
   return (
-    <ToastPrimitive.Viewport className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,var(--inset-bottom))] z-10">
+    <ToastPrimitive.Viewport>
       {toasts
         .filter(({ transitionStatus }) => transitionStatus !== "ending")
         .map((toast) => (
@@ -32,7 +32,7 @@ export function Toast({
             key={toast.id}
             toast={toast}
             swipeDirection={[]}
-            className="pointer-events-auto absolute inset-x-5 bottom-0 flex min-h-14 items-center justify-between gap-3 rounded-full bg-foreground py-1.5 pr-1.5 pl-5 text-card shadow-floating"
+            className="flex min-h-14 items-center justify-between gap-3 rounded-full bg-foreground py-1.5 pr-1.5 pl-5 text-card"
           >
             <ToastPrimitive.Title className="text-base font-extrabold" />
             <ToastPrimitive.Action

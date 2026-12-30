@@ -25,10 +25,10 @@ import {
   undoableChangeText,
 } from "./day-logging.tsx";
 import { DeletePeriod } from "./delete-period.tsx";
+import { BandAlert, MessageBand } from "./message-band.tsx";
 import { isInPeriod } from "./month.tsx";
 import type { RecordedPeriod } from "./period-date-form.tsx";
 import { OverlapQuestion } from "./overlap-question.tsx";
-import { RefusedBadge } from "./period-saving.tsx";
 import { type PeriodEntry, RecordPeriodForm } from "./record-period-form.tsx";
 
 type PeriodSheet =
@@ -80,7 +80,7 @@ export function DayDetailDrawer({
     >
       <DrawerContent
         size="full"
-        className="scroll-pt-21 scroll-pb-27.5 pb-[max(1.25rem,var(--inset-bottom))]"
+        className="scroll-pt-21 scroll-pb-10 pb-[max(1.25rem,var(--inset-bottom))]"
         {...focus}
       >
         <DayDetail
@@ -118,6 +118,10 @@ function DayDetail({
   const done = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<HTMLButtonElement>(null);
   const popup = useRef<HTMLDivElement>(null);
+  const lastUsed = useRef<Element>(null);
+  const rememberUsed = ({ target }: { readonly target: EventTarget }) => {
+    if (target instanceof Element) lastUsed.current = target.closest("button");
+  };
   const [isOpen, setIsOpen] = useState(false);
   const [sheet, setSheet] = useState<PeriodSheet>({
     kind: "dates",
@@ -167,6 +171,8 @@ function DayDetail({
     close();
   };
   const changeText = log?.change && undoableChangeText(log.change);
+  const hasMessage =
+    log && (log.failed.length > 0 || (changeText ?? log.undoProblem));
   const undo = () => {
     done.current?.focus({ preventScroll: true });
     setAnnounced(undefined);
@@ -207,7 +213,11 @@ function DayDetail({
           )}
         </p>
       </div>
-      <div className="flex flex-col gap-3 px-5 pt-3 pb-19">
+      <div
+        className="flex flex-col gap-3 px-5 pt-3 pb-5"
+        onClickCapture={rememberUsed}
+        onFocusCapture={rememberUsed}
+      >
         <section
           aria-labelledby="day-detail-period"
           className="flex flex-col rounded-2xl bg-card px-4 py-1.5 text-card-foreground shadow-card"
@@ -268,57 +278,51 @@ function DayDetail({
           <FailureMessage failure="storage-failed" />
         )}
       </div>
-      {log && (
-        <NotSavedAlert
-          log={log}
-          onRetry={() => {
-            done.current?.focus();
-            setAnnounced(undefined);
-            autosave.retry();
-          }}
-        />
-      )}
-      {log?.change && changeText && (
-        <Toaster key={log.change.undo.changeRevision}>
-          <Toast title={changeText} action="Undo" onAction={undo} />
-        </Toaster>
-      )}
-      {log?.undoProblem && (
-        <div
-          role="alert"
-          className="fixed inset-x-5 bottom-[max(0.75rem,var(--inset-bottom))] z-10 flex min-h-17 items-center gap-3 rounded-2xl bg-card py-2.5 pr-3 pl-3.5 text-card-foreground shadow-floating ring-2 ring-destructive"
-        >
-          <RefusedBadge className="size-8 text-base" />
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <p className="font-extrabold">Not undone</p>
-            {log.undoProblem === "changed" && (
-              <p className="text-sm font-semibold text-muted-foreground">
-                This day changed in another tab.
-              </p>
-            )}
-          </div>
-          {log.undoProblem === "changed" ? (
-            <Button
-              aria-label="Close"
-              variant="secondary"
-              size="icon"
-              onClick={() => {
-                done.current?.focus({ preventScroll: true });
-                autosave.dismissUndoProblem();
-              }}
-            >
-              <CloseIcon />
-            </Button>
-          ) : (
-            <Button
-              size="compact"
-              className="px-5 font-black shadow-none"
-              onClick={undo}
-            >
-              Retry
-            </Button>
+      {log && hasMessage && (
+        <MessageBand log={log} lastUsed={lastUsed}>
+          <NotSavedAlert
+            log={log}
+            onRetry={() => {
+              done.current?.focus();
+              setAnnounced(undefined);
+              autosave.retry();
+            }}
+          />
+          {log.change && changeText && (
+            <Toaster key={log.change.undo.changeRevision}>
+              <Toast title={changeText} action="Undo" onAction={undo} />
+            </Toaster>
           )}
-        </div>
+          {log.undoProblem === "changed" && (
+            <BandAlert
+              title="Not undone"
+              detail="This day changed in another tab."
+            >
+              <Button
+                aria-label="Close"
+                variant="secondary"
+                size="icon"
+                onClick={() => {
+                  done.current?.focus({ preventScroll: true });
+                  autosave.dismissUndoProblem();
+                }}
+              >
+                <CloseIcon />
+              </Button>
+            </BandAlert>
+          )}
+          {log.undoProblem === "storage-failed" && (
+            <BandAlert title="Not undone">
+              <Button
+                size="compact"
+                className="px-5 font-black shadow-none"
+                onClick={undo}
+              >
+                Retry
+              </Button>
+            </BandAlert>
+          )}
+        </MessageBand>
       )}
       <Drawer open={isOpen} onOpenChange={setIsOpen}>
         <DrawerContent
