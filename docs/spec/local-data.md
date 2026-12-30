@@ -20,7 +20,7 @@ All health mutations go through commands. Each command: validates input with a b
 | Correct period dates | Expected revision; gap re-anchoring, as in Record period start |
 | Delete period | Gap re-anchoring; invalidates forecasts |
 | Set/clear daily observation field | Per-field set/clear on a date; expected revision, absent when the day has no observation; deletes empty records |
-| Add/edit/delete encounter | Only when section enabled, checked inside the transaction, else `conflict`; expected revision on edit and delete; an edit replaces every detail and keeps the date; delete is explicit; add/edit commits on Done, including a date-only record; new encounters after device-local today are refused **(product-owner decision, #39, 2026-12-30)** |
+| Add/edit/delete encounter | Only when section enabled, checked inside the transaction, else `conflict`; expected revision on edit and delete; an edit replaces every detail and keeps the date; to change the date, delete the encounter and add it again **(product-owner decision, #560, 2026-12-30)**; delete is explicit; add/edit commits on Done, including a date-only record; new encounters after device-local today are refused **(product-owner decision, #39, 2026-12-30)** |
 | Mark/remove incomplete gap | Anchors must be consecutive recorded periods or an open boundary; one gap per interval |
 | Set contraception context / prediction pause | Invalidates forecasts and reminder intent |
 | Set sexual-activity visibility | Presentation only; explains retention; disabled until first enabled; while disabled, projections return no encounters or encounter dates |
