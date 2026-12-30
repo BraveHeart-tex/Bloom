@@ -11,8 +11,6 @@ import { account, recorded, type Stretch } from "./stretches.ts";
 const doNothing = () => undefined;
 const isSavingRef = { current: false };
 
-export const dottedOutline = "border-2 border-dotted border-muted-foreground";
-
 export function QuestionDrawer({ children }: { readonly children: ReactNode }) {
   return (
     <Drawer open>

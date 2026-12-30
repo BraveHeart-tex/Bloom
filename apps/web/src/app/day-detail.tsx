@@ -1,4 +1,3 @@
-import { gapId } from "@bloom/domain";
 import type { CalendarDate } from "@bloom/domain";
 import { cn } from "cn";
 import {
@@ -26,7 +25,11 @@ import {
   undoableChangeText,
 } from "./day-logging.tsx";
 import { DeletePeriod } from "./delete-period.tsx";
-import { type HistoryTime, historyTimeOf } from "./history-time.ts";
+import {
+  type HistoryTime,
+  historyTimeOf,
+  isMarkedIncomplete,
+} from "./history-time.ts";
 import { MarkHistory, RemoveHistoryMark } from "./incomplete-history.tsx";
 import { BandAlert, MessageBand } from "./message-band.tsx";
 import { isInPeriod } from "./month.tsx";
@@ -199,8 +202,7 @@ function DayDetail({
   const editing = sheet.kind === "dates" ? sheet.entry.period : undefined;
   const period = periods.find((recorded) => isInPeriod(day, recorded));
   const time = historyTimeOf(day, periods);
-  const isMarked =
-    time !== undefined && gaps.some(({ id }) => id === gapId(time.anchor));
+  const isMarked = isMarkedIncomplete(time, gaps);
   return (
     <>
       <div className="sticky top-0 z-10 shrink-0 rounded-t-3xl border-b border-border bg-background pt-3.5 pr-4 pb-1 pl-6">

@@ -12,8 +12,6 @@ import { InTheDayStart } from "./516/A-Day-1-start.tsx";
 import { InTheDayMarkBetween } from "./516/A-Mark-1-between.tsx";
 import { InTheDayRemove } from "./516/A-Remove-1-question.tsx";
 import { CueWholeMonth } from "./516/S-Calendar-1-whole-month.tsx";
-import { CueLatest } from "./516/S-Calendar-2-latest.tsx";
-import { CueBothSides } from "./516/S-Calendar-3-both-sides.tsx";
 import { SplitUnanswered } from "./516/S-Split-1-unanswered.tsx";
 import { SplitToday } from "./516/S-Split-4-today.tsx";
 import { InTheDayEmptyMonth } from "./516/A-Calendar-1-empty-month.tsx";
@@ -113,8 +111,6 @@ export const tickets: LabTickets = {
         tradeOffs: "None: these do not depend on where marking starts.",
         frames: {
           "516·S-Calendar-1-whole-month": CueWholeMonth,
-          "516·S-Calendar-2-latest": CueLatest,
-          "516·S-Calendar-3-both-sides": CueBothSides,
           "516·S-Split-1-unanswered": SplitUnanswered,
           "516·S-Split-4-today": SplitToday,
         },
