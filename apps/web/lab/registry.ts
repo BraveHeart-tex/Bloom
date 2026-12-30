@@ -15,7 +15,6 @@ import { CueWholeMonth } from "./516/S-Calendar-1-whole-month.tsx";
 import { SplitUnanswered } from "./516/S-Split-1-unanswered.tsx";
 import { SplitToday } from "./516/S-Split-4-today.tsx";
 import { InTheDayEmptyMonth } from "./516/A-Calendar-1-empty-month.tsx";
-import { InTheDayEmptyMonthQuestion } from "./516/A-Calendar-2-question.tsx";
 
 export const tickets: LabTickets = {
   526: {
@@ -97,7 +96,6 @@ export const tickets: LabTickets = {
           "Someone with long cycles sees the Calendar line when nothing is missing, and a stretch without a whole empty month is offered only in day detail.",
         frames: {
           "516·A-Calendar-1-empty-month": InTheDayEmptyMonth,
-          "516·A-Calendar-2-question": InTheDayEmptyMonthQuestion,
           "516·A-Day-1-start": InTheDayStart,
           "516·A-Mark-1-between": InTheDayMarkBetween,
           "516·A-Remove-1-question": InTheDayRemove,

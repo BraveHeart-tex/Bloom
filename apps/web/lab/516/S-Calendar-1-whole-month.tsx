@@ -4,7 +4,7 @@ import { Calendar } from "../../src/app/calendar.tsx";
 import { useHistory } from "../../src/app/history.ts";
 import { accountWith, date } from "../fixtures.ts";
 import { ShellFrame } from "../shell-frame.tsx";
-import { periods, today } from "./stretches.ts";
+import { logged, periods, today } from "./stretches.ts";
 
 const account = accountWith({
   today,
@@ -16,12 +16,7 @@ const account = accountWith({
       later: "synthetic-period-2",
     },
   ],
-  logged: [
-    { date: date("2026-11-12"), hasSpotting: true, hasOther: false },
-    { date: date("2026-11-19"), hasSpotting: false, hasOther: true },
-    { date: date("2026-12-10"), hasSpotting: true, hasOther: true },
-    { date: date("2026-12-17"), hasSpotting: false, hasOther: true },
-  ],
+  logged,
 });
 
 export function CueWholeMonth() {
