@@ -58,11 +58,11 @@ export function encounterCommands(
   const { db } = context;
 
   function runWhenEnabled<T>(
-    write: () => Promise<Outcome<T>>,
+    write: (dataRevision: number) => Promise<Outcome<T>>,
   ): Promise<CommandResult<T>> {
-    return runCommand(context, async () =>
+    return runCommand(context, async (dataRevision) =>
       (await isSexualActivityEnabled(db))
-        ? write()
+        ? write(dataRevision)
         : { kind: "conflict", reason: "section-disabled" },
     );
   }
@@ -97,19 +97,29 @@ export function encounterCommands(
           reasons: [{ field: "date", code: "after-today" }],
         });
       }
-      return runWhenEnabled(async () => {
-        const encounter = { id: newId(), revision: 1, ...entered.value };
+      return runWhenEnabled(async (dataRevision) => {
+        const encounter = {
+          id: newId(),
+          revision: 1,
+          addedRevision: dataRevision,
+          ...entered.value,
+        };
         await db.encounters.add(encounter);
         return { kind: "write", value: encounter };
       });
     },
     editEncounter(input) {
-      return change(input, async ({ id, revision, date }) => {
+      return change(input, async ({ id, revision, addedRevision, date }) => {
         const entered = validateSexualEncounter({ ...input.details, date });
         if (entered.kind === "invalid") {
           return entered;
         }
-        const encounter = { id, revision: revision + 1, ...entered.value };
+        const encounter = {
+          id,
+          revision: revision + 1,
+          addedRevision,
+          ...entered.value,
+        };
         await db.encounters.put(encounter);
         return { kind: "write", value: encounter };
       });

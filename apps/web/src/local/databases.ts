@@ -47,6 +47,7 @@ export interface StoredGap extends IncompleteHistoryGap {
 export interface StoredEncounter extends SexualEncounter {
   readonly id: string;
   readonly revision: number;
+  readonly addedRevision: number;
 }
 
 interface SexualActivitySetting {

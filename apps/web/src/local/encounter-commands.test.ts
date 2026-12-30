@@ -57,16 +57,23 @@ describe("encounter commands", () => {
     });
     const edited = await added(account, { date, ownOrgasm: "unsure" });
     expect((await dump(opened)).encounters).toEqual([
-      { id: "period-1", revision: 1, date },
+      { id: "period-1", revision: 1, addedRevision: 2, date },
       {
         id: "period-2",
         revision: 1,
+        addedRevision: 3,
         date,
         activityLabel: "solo",
         ownOrgasm: "no",
         reportedProtectionMethods: ["no-method-used"],
       },
-      { id: "period-3", revision: 1, date, ownOrgasm: "unsure" },
+      {
+        id: "period-3",
+        revision: 1,
+        addedRevision: 4,
+        date,
+        ownOrgasm: "unsure",
+      },
     ]);
 
     await commitForTest(
@@ -85,6 +92,7 @@ describe("encounter commands", () => {
       {
         id: edited.id,
         revision: 2,
+        addedRevision: 4,
         date,
         reportedProtectionMethods: ["condom", "patch"],
       },
@@ -109,6 +117,7 @@ describe("encounter commands", () => {
             encounters.map((encounter, index) => ({
               id: `period-${String(index + 1)}`,
               revision: 1,
+              addedRevision: index + 2,
               ...encounter,
             })),
           );

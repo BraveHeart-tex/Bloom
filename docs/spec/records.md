@@ -31,6 +31,7 @@ Each record has an opaque random ID and an integer revision unless stated.
 **Encounter** (sexual encounter)
 - Fields: date (required), activity label (optional; **(approved spec choice)** Solo or Partnered), own orgasm (optional; Yes, No, Unsure), reported protection methods (optional; non-empty set of methods, or exactly {No method used}).
 - A new encounter cannot be dated after device-local today **(product-owner decision, #39, 2026-12-30)**.
+- It keeps the data revision of the write that added it, and no time of day. A day lists its encounters in that order, which an edit does not change. A backup carries the value, and a restore sets the data revision to at least the highest one restored, so later encounters stay last **(product-owner decision, #560, 2026-12-30)**.
 - Reported protection method vocabulary **(approved spec choice; verified against sources, see below; schema-versioned so it can change by migration)**, presented in groups whose headings describe kind only (never effectiveness or STI protection):
   - Barrier: Condom, Internal condom, Dental dam, Diaphragm or cap
   - Hormonal: Contraceptive pill, Patch, Vaginal ring, Injection, Implant, Hormonal IUD

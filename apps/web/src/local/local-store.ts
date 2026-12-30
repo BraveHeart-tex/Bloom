@@ -353,7 +353,7 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
                 dataRevision,
                 enabled,
                 encounters: enabled
-                  ? await db.encounters.where({ date }).toArray()
+                  ? await db.encounters.where({ date }).sortBy("addedRevision")
                   : [],
               };
             }),

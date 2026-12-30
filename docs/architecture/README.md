@@ -106,7 +106,7 @@ Use one Dexie database per opaque account ID plus a small origin-level control d
 | --- | --- |
 | periods | ID, start date, optional end date, revision; start-date index |
 | dailyObservations | One record per calendar date, approved optional values, revision |
-| encounters | ID; date index, no daily aggregate replacing individual encounters |
+| encounters | ID, revision, data revision that added it; date index, no daily aggregate replacing individual encounters |
 | historyGaps | Gap ID, surrounding period references/open segment |
 | settings | Explicit context, pause and local preferences |
 | forecastState | Current versioned planning snapshot and input revision |

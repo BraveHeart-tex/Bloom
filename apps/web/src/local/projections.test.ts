@@ -380,8 +380,8 @@ describe("sexual-activity projections", () => {
       enabled: true,
       dates: [date, "2026-06-30"],
       encounters: [
-        { id: "period-2", revision: 1, date },
-        { id: "period-3", revision: 1, date },
+        { id: "period-2", revision: 1, addedRevision: 3, date },
+        { id: "period-3", revision: 1, addedRevision: 4, date },
       ],
     };
     expect(await next()).toEqual(shown);
@@ -398,6 +398,30 @@ describe("sexual-activity projections", () => {
       otherTab.account.setSexualActivityVisibility({ enabled: true }),
     );
     expect(await next()).toEqual(shown);
+  });
+
+  test("a day lists its encounters in the order they were added, also after an edit", async () => {
+    const ids = ["c", "b", "a"];
+    const { account, close } = await openTestAccount({
+      newId: () => ids.shift() ?? "unexpected",
+    });
+    onTestFinished(close);
+    await commitForTest(account.setSexualActivityVisibility({ enabled: true }));
+    for (const ownOrgasm of ["yes", "no", "unsure"] as const)
+      await commitForTest(account.addEncounter({ date, ownOrgasm }));
+    const next = observeSection(account);
+    expect((await next()).encounters.map(({ id }) => id)).toEqual([
+      "c",
+      "b",
+      "a",
+    ]);
+
+    await commitForTest(
+      account.editEncounter({ id: "c", expectedRevision: 1, details: {} }),
+    );
+    const { encounters } = await next();
+    expect(encounters.map(({ id }) => id)).toEqual(["c", "b", "a"]);
+    expect(encounters[0]).toMatchObject({ revision: 2 });
   });
 
   test("an encounter added and deleted in another tab updates its day", async () => {
