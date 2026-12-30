@@ -1,8 +1,14 @@
 import { useState } from "react";
+import type { Period } from "@bloom/domain";
 import type { AccountSession, PeriodHistory } from "../local";
 import { monthDay, useToday } from "./dates.ts";
 import { Month } from "./month.tsx";
-import { problemWith, SaveActions, usePeriodSave } from "./period-saving.tsx";
+import {
+  problemWith,
+  SaveActions,
+  type Split,
+  usePeriodSave,
+} from "./period-saving.tsx";
 
 export type RecordedPeriod = PeriodHistory["periods"][number];
 
@@ -11,12 +17,14 @@ export function PeriodDateForm({
   periods,
   ending,
   onSaved,
+  onSplit,
   onCancel,
 }: {
   readonly account: AccountSession;
   readonly periods: PeriodHistory["periods"];
   readonly ending?: RecordedPeriod | undefined;
   readonly onSaved: () => void;
+  readonly onSplit: (dates: Period, split: Split) => void;
   readonly onCancel: () => void;
 }) {
   const today = useToday(account);
@@ -33,6 +41,9 @@ export function PeriodDateForm({
         : account.recordPeriodStart(dates),
     explain: (refusal) => problemWith(refusal, dates, `${monthDay(day)} is`),
     onSaved,
+    onSplit: (split) => {
+      onSplit(dates, split);
+    },
   });
   const { problem, clearProblem } = saving;
 

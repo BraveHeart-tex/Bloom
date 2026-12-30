@@ -16,7 +16,7 @@ import { Segments, Tile } from "../../src/app/day-choices.tsx";
 import { moods } from "../../src/app/day-rows.tsx";
 import { weekdayDate } from "../../src/app/dates.ts";
 import { date } from "../fixtures.ts";
-import { GapSwatch } from "./draft-parts.tsx";
+import { GapSwatch } from "../../src/app/gap-swatch.tsx";
 import type { Stretch } from "./stretches.ts";
 
 const doNothing = () => undefined;

@@ -29,11 +29,18 @@ import { BandAlert, MessageBand } from "./message-band.tsx";
 import { isInPeriod } from "./month.tsx";
 import type { RecordedPeriod } from "./period-date-form.tsx";
 import { OverlapQuestion } from "./overlap-question.tsx";
+import type { Split } from "./period-saving.tsx";
 import { type PeriodEntry, RecordPeriodForm } from "./record-period-form.tsx";
+import { splitQuestionClassName, SplitQuestion } from "./split-question.tsx";
 
 type PeriodSheet =
   | { readonly kind: "dates"; readonly entry: PeriodEntry }
   | { readonly kind: "delete"; readonly period: RecordedPeriod }
+  | {
+      readonly kind: "split";
+      readonly entry: PeriodEntry;
+      readonly split: Split;
+    }
   | {
       readonly kind: "overlap";
       readonly entry: PeriodEntry;
@@ -329,74 +336,106 @@ function DayDetail({
           popupRef={popup}
           className={cn(
             "px-6",
-            sheet.kind !== "dates"
-              ? "gap-5 pt-5 pb-[max(1.25rem,var(--inset-bottom))]"
-              : "gap-3.5 pt-3.5 pb-[max(0.625rem,var(--inset-bottom))] short:gap-3 short:pt-3 short:[&>:last-child]:gap-1",
+            sheet.kind === "split"
+              ? splitQuestionClassName
+              : sheet.kind !== "dates"
+                ? "gap-5 pt-5 pb-[max(1.25rem,var(--inset-bottom))]"
+                : "gap-3.5 pt-3.5 pb-[max(0.625rem,var(--inset-bottom))] short:gap-3 short:pt-3 short:[&>:last-child]:gap-1",
           )}
           finalFocus={() =>
             returnTo.current?.isConnected ? returnTo.current : done.current
           }
         >
-          <div
-            className={cn(
-              "flex items-center justify-between gap-3",
-              sheet.kind !== "dates" && "-mb-4",
-            )}
-          >
-            <DrawerTitle>{titleOf(sheet)}</DrawerTitle>
-            {editing && (
-              <Button
-                variant="link"
-                size="compact"
-                className="-my-1.75 -mr-3.5 font-black text-destructive underline"
-                onClick={() => {
-                  show({ kind: "delete", period: editing });
-                }}
-              >
-                Delete period
-              </Button>
-            )}
-          </div>
-          {sheet.kind === "delete" ? (
-            <DeletePeriod
-              key={opening}
-              account={account}
-              period={sheet.period}
-              onCancel={close}
-              onDeleted={() => {
-                finish("Period deleted");
-              }}
-            />
-          ) : sheet.kind === "overlap" ? (
-            <OverlapQuestion
-              entered={sheet.entry.dates}
-              enteredName={sheet.entry.period ? "Changed dates" : "New entry"}
-              recorded={sheet.recorded}
-              onEditEntered={() => {
-                show({ kind: "dates", entry: sheet.entry });
-              }}
-              onEditRecorded={(recorded) => {
-                editRecorded(recorded, sheet.entry);
-              }}
-              onCancel={close}
-            />
-          ) : (
-            <RecordPeriodForm
+          {sheet.kind === "split" ? (
+            <SplitQuestion
               key={opening}
               account={account}
               entry={sheet.entry}
+              split={sheet.split}
               onCancel={close}
-              onOverlap={(dates, recorded) => {
-                show({
-                  kind: "overlap",
-                  entry: { ...sheet.entry, dates },
-                  recorded,
-                });
+              onOverlap={(recorded) => {
+                show({ kind: "overlap", entry: sheet.entry, recorded });
+              }}
+              onSplit={(split) => {
+                show({ ...sheet, split });
               }}
               onSaved={() => {
                 finish("Saved");
               }}
             />
+          ) : (
+            <>
+              <div
+                className={cn(
+                  "flex items-center justify-between gap-3",
+                  sheet.kind !== "dates" && "-mb-4",
+                )}
+              >
+                <DrawerTitle>{titleOf(sheet)}</DrawerTitle>
+                {editing && (
+                  <Button
+                    variant="link"
+                    size="compact"
+                    className="-my-1.75 -mr-3.5 font-black text-destructive underline"
+                    onClick={() => {
+                      show({ kind: "delete", period: editing });
+                    }}
+                  >
+                    Delete period
+                  </Button>
+                )}
+              </div>
+              {sheet.kind === "delete" ? (
+                <DeletePeriod
+                  key={opening}
+                  account={account}
+                  period={sheet.period}
+                  onCancel={close}
+                  onDeleted={() => {
+                    finish("Period deleted");
+                  }}
+                />
+              ) : sheet.kind === "overlap" ? (
+                <OverlapQuestion
+                  entered={sheet.entry.dates}
+                  enteredName={
+                    sheet.entry.period ? "Changed dates" : "New entry"
+                  }
+                  recorded={sheet.recorded}
+                  onEditEntered={() => {
+                    show({ kind: "dates", entry: sheet.entry });
+                  }}
+                  onEditRecorded={(recorded) => {
+                    editRecorded(recorded, sheet.entry);
+                  }}
+                  onCancel={close}
+                />
+              ) : (
+                <RecordPeriodForm
+                  key={opening}
+                  account={account}
+                  entry={sheet.entry}
+                  onCancel={close}
+                  onOverlap={(dates, recorded) => {
+                    show({
+                      kind: "overlap",
+                      entry: { ...sheet.entry, dates },
+                      recorded,
+                    });
+                  }}
+                  onSplit={(dates, split) => {
+                    show({
+                      kind: "split",
+                      entry: { ...sheet.entry, dates },
+                      split,
+                    });
+                  }}
+                  onSaved={() => {
+                    finish("Saved");
+                  }}
+                />
+              )}
+            </>
           )}
         </DrawerContent>
       </Drawer>
@@ -404,7 +443,7 @@ function DayDetail({
   );
 }
 
-function titleOf(sheet: PeriodSheet) {
+function titleOf(sheet: Exclude<PeriodSheet, { kind: "split" }>) {
   switch (sheet.kind) {
     case "dates":
       return sheet.entry.period ? "Edit period" : "Record period";

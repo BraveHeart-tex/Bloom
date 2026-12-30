@@ -33,8 +33,8 @@ type SideAnswer = "still-incomplete" | "complete";
 
 export interface GapAnswers {
   readonly gapId: string;
-  readonly earlier?: SideAnswer;
-  readonly later?: SideAnswer;
+  readonly earlier?: SideAnswer | undefined;
+  readonly later?: SideAnswer | undefined;
 }
 
 const refusedAnchor = (

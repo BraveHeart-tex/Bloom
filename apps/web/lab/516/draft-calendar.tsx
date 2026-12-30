@@ -16,7 +16,8 @@ import {
 } from "../../src/app/month.tsx";
 import { date } from "../fixtures.ts";
 import { ShellFrame } from "../shell-frame.tsx";
-import { dottedOutline, GapSwatch } from "./draft-parts.tsx";
+import { GapSwatch } from "../../src/app/gap-swatch.tsx";
+import { dottedOutline } from "./draft-parts.tsx";
 import { account, periods, type Stretch, today } from "./stretches.ts";
 
 const spotting = [date("2026-11-12"), date("2026-12-10")];

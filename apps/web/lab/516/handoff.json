@@ -296,38 +296,6 @@
       "knownDifferences": "none"
     },
     {
-      "id": "516·S-Split-2-answered",
-      "sha256": "not applicable",
-      "shows": "Both sides answered, one Still incomplete and one Complete; **Save period** enabled",
-      "nonColorCue": "A check and a raised fill on each chosen answer",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; October 7 to November 30 marked incomplete",
-        "action": "tap \"Previous month\", tap November 14, tap \"Record period\", choose November 10 as the first day and November 14 as the last day, tap \"Save period\", tap \"Still incomplete\" for October 7 to November 9, tap \"Complete\" for November 15 to 30"
-      },
-      "knownDifferences": "none"
-    },
-    {
-      "id": "516·S-Split-3-failed",
-      "sha256": "not applicable",
-      "shows": "The failed save of the split: \"Not saved\", \"Your dates and answers are still chosen. Try again.\", both answers kept, **Retry**, **Cancel**",
-      "nonColorCue": "A \"!\", the headline and the button changed to **Retry**; checks on the kept answers",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; October 7 to November 30 marked incomplete",
-        "action": "tap \"Previous month\", tap November 14, tap \"Record period\", choose November 10 as the first day and November 14 as the last day, tap \"Save period\", tap \"Still incomplete\" for October 7 to November 9, tap \"Complete\" for November 15 to 30, make saves fail, tap \"Save period\""
-      },
-      "knownDifferences": "none"
-    },
-    {
       "id": "516·S-Split-4-today",
       "sha256": "not applicable",
       "shows": "The same question after recording a period on Today: \"December 6 to 21\", \"Started December 22\" as \"New entry\", \"After December 22\", **Save period** disabled, **Cancel**",

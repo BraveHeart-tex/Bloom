@@ -8,6 +8,7 @@ import { dateRange, monthDay } from "./dates.ts";
 
 type Refusal = Exclude<CommandResult<unknown>, { kind: "committed" }>;
 type Overlap = Extract<Refusal, { reason: "overlap" }>;
+export type Split = Extract<Refusal, { kind: "resolution-required" }>;
 
 export type DateField = "start" | "end";
 
@@ -95,12 +96,14 @@ export function usePeriodSave({
   onSaved,
   onRefused,
   onOverlap,
+  onSplit,
 }: {
   readonly command: () => Promise<CommandResult<unknown>>;
   readonly explain: (refusal: Refusal) => Problem;
   readonly onSaved: () => void;
   readonly onRefused?: (problem: Problem) => void;
-  readonly onOverlap?: (periods: Overlap["periods"]) => void;
+  readonly onOverlap?: ((periods: Overlap["periods"]) => void) | undefined;
+  readonly onSplit?: (split: Split) => void;
 }) {
   const [problem, setProblem] = useState<Problem>();
   const [attempt, setAttempt] = useState(0);
@@ -124,6 +127,8 @@ export function usePeriodSave({
         result.reason === "overlap"
       ) {
         onOverlap(result.periods);
+      } else if (onSplit && result.kind === "resolution-required") {
+        onSplit(result);
       } else {
         const refused = explain(result);
         setProblem(refused);
@@ -138,12 +143,14 @@ export function SaveActions({
   name,
   saving: { problem, attempt, save },
   onCancel,
+  isDisabled,
   variant,
   children,
 }: {
   readonly name: string;
   readonly saving: ReturnType<typeof usePeriodSave>;
   readonly onCancel: () => void;
+  readonly isDisabled?: boolean;
   readonly variant?: "destructive";
   readonly children?: ReactNode;
 }) {
@@ -169,6 +176,7 @@ export function SaveActions({
       <div className="flex flex-col gap-2">
         <Button
           variant={variant}
+          disabled={isDisabled}
           onClick={() => {
             void save();
           }}
