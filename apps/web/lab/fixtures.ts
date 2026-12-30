@@ -67,6 +67,10 @@ export function accountWith({
     observeLoggedDays: observed({ accountId, dataRevision, days: logged }),
     observeObservation: (day, listener) =>
       observed({ dataRevision, observation: observationOf(day) })(listener),
+    observeSexualActivityVisibility: observed({ dataRevision, enabled: false }),
+    observeEncounterDays: observed({ accountId, dataRevision, dates: [] }),
+    observeEncounters: (_day, listener) =>
+      observed({ dataRevision, enabled: false, encounters: [] })(listener),
     readStatus: notStored,
     recordPeriodStart: notStored,
     setPeriodEnd: notStored,
@@ -78,6 +82,10 @@ export function accountWith({
     setObservationField: notStored,
     clearObservationField: notStored,
     undoObservationChange: notStored,
+    setSexualActivityVisibility: notStored,
+    addEncounter: notStored,
+    editEncounter: notStored,
+    deleteEncounter: notStored,
     close: nothingToStop,
   };
 }

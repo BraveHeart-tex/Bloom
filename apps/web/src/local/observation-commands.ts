@@ -5,6 +5,7 @@ import {
 } from "@bloom/domain";
 import type { DailyObservation, DeviceClock } from "@bloom/domain";
 import type { StoredObservation } from "./databases";
+import { staleRevision } from "./results";
 import type { CommandResult } from "./results";
 import { runCommand } from "./runner";
 import type { CommandContext, Outcome } from "./runner";
@@ -48,8 +49,6 @@ export interface ObservationCommands {
     input: ObservationUndo,
   ) => Promise<CommandResult<StoredObservation | undefined>>;
 }
-
-const staleRevision = { kind: "conflict", reason: "stale-revision" } as const;
 
 export function observationCommands(
   context: CommandContext,

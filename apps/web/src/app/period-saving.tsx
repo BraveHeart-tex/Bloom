@@ -49,6 +49,7 @@ export function problemWith(
           title: changedElsewhere,
           detail: "Nothing was saved. Cancel to see its dates.",
         };
+      if (refusal.reason === "section-disabled") break;
       const [period] = refusal.periods.toSorted((a, b) =>
         compareCalendarDates(a.start, b.start),
       );

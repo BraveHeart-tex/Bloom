@@ -4,6 +4,7 @@ import type {
   CalendarDate,
   DailyObservation,
   IncompleteHistoryGap,
+  SexualEncounter,
 } from "@bloom/domain";
 import { accountMigrations } from "./migrations";
 import type { Migration } from "./migrations";
@@ -43,10 +44,22 @@ export interface StoredGap extends IncompleteHistoryGap {
   readonly id: string;
 }
 
+export interface StoredEncounter extends SexualEncounter {
+  readonly id: string;
+  readonly revision: number;
+}
+
+interface SexualActivitySetting {
+  readonly key: "sexual-activity";
+  readonly enabled: boolean;
+}
+
 export type AccountDatabase = Dexie & {
   readonly periods: EntityTable<StoredPeriod, "id">;
   readonly dailyObservations: EntityTable<StoredObservation, "date">;
+  readonly encounters: EntityTable<StoredEncounter, "id">;
   readonly historyGaps: EntityTable<StoredGap, "id">;
+  readonly settings: EntityTable<SexualActivitySetting, "key">;
   readonly meta: EntityTable<AccountMeta, "key">;
   readonly reminderIntent: EntityTable<ReminderIntent, "key">;
 };
@@ -55,7 +68,9 @@ export function accountTables(db: AccountDatabase) {
   return [
     db.periods,
     db.dailyObservations,
+    db.encounters,
     db.historyGaps,
+    db.settings,
     db.meta,
     db.reminderIntent,
   ];
