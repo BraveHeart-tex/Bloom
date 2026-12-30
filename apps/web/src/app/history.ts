@@ -1,7 +1,7 @@
 import { calendarMonth } from "@bloom/domain";
 import type { CalendarDate } from "@bloom/domain";
 import { useMemo, useState } from "react";
-import type { AccountSession, LoggedDays, PeriodHistory } from "../local";
+import type { AccountSession, PeriodHistory, QueryResult } from "../local";
 import { useToday } from "./dates.ts";
 import { useProjection } from "./use-projection.ts";
 import type { Observe } from "./use-projection.ts";
@@ -15,36 +15,43 @@ export function useHistory(account: AccountSession) {
   const periods = useProjection(observe);
   const [shown, setShown] = useState(today);
   const isThisMonth = shown.slice(0, 7) === today.slice(0, 7);
-  const loggedThisMonth = useLoggedDays(
-    account,
-    periods.kind === "read" ? today : undefined,
-  );
+  const thisMonth = periods.kind === "read" ? today : undefined;
+  const otherMonth = isThisMonth ? undefined : shown;
+  const loggedThisMonth = useMonth(account.observeLoggedDays, thisMonth);
   const [hasReadCalendar, setHasReadCalendar] = useState(false);
   if (!hasReadCalendar && loggedThisMonth.kind === "read")
     setHasReadCalendar(true);
-  const loggedOther = useLoggedDays(account, isThisMonth ? undefined : shown);
+  const loggedOther = useMonth(account.observeLoggedDays, otherMonth);
+  const encountersThisMonth = useMonth(account.observeEncounterDays, thisMonth);
+  const encountersOther = useMonth(account.observeEncounterDays, otherMonth);
+  const sexualActivity = useProjection(account.observeSexualActivityVisibility);
   return {
     periods,
     isCalendarLoading: !hasReadCalendar,
     logged: isThisMonth ? loggedThisMonth : loggedOther,
+    encounters: isThisMonth ? encountersThisMonth : encountersOther,
+    sexualActivity,
     shown,
     setShown,
   };
 }
 
-function useLoggedDays(
-  account: AccountSession,
+function useMonth<T>(
+  observeRange: (
+    listener: (result: QueryResult<T>) => void,
+    range: { readonly from: CalendarDate; readonly to: CalendarDate },
+  ) => () => void,
   month: CalendarDate | undefined,
 ) {
   const days = month === undefined ? [] : calendarMonth(month).days;
   const from = days[0];
   const to = days.at(-1);
   const observe = useMemo(
-    (): Observe<LoggedDays> | undefined =>
+    (): Observe<T> | undefined =>
       from === undefined || to === undefined
         ? undefined
-        : (listener) => account.observeLoggedDays(listener, { from, to }),
-    [account, from, to],
+        : (listener) => observeRange(listener, { from, to }),
+    [observeRange, from, to],
   );
   return useProjection(observe);
 }

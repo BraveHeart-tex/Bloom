@@ -1,6 +1,6 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { cn } from "cn";
-import { type ReactNode, type Ref, useRef, useState } from "react";
+import { type ReactNode, type Ref, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "#ui/button";
 import {
@@ -12,10 +12,13 @@ import {
 import {
   BackIcon,
   ChevronIcon,
+  HeartIcon,
   OfflineIcon,
   SignInIcon,
   SignOutIcon,
 } from "#ui/icons";
+import { Switch } from "#ui/switch";
+import { failures } from "./access-screens.tsx";
 import type { OpenedProps } from "./access-state.ts";
 import {
   headerClassName,
@@ -23,9 +26,28 @@ import {
   mainClassName,
   pageClassName,
 } from "./class-names.ts";
+import { FloatingAlert } from "./floating-alert.tsx";
+import type { History } from "./history.ts";
 import { SignInAlert } from "./sign-in-alert.tsx";
 
-export function Settings({ access, view }: OpenedProps) {
+const alertPlace = "top-[calc(var(--header-gap)+0.25rem)] mt-1 mb-2.5";
+
+export function Settings({
+  access,
+  view,
+  sexualActivity,
+}: OpenedProps & Pick<History, "sexualActivity">) {
+  const [refused, setRefused] = useState<boolean>();
+  const toggle = useRef<HTMLElement>(null);
+  const isOn =
+    sexualActivity.kind === "read" ? sexualActivity.value.enabled : undefined;
+  const turn = async (enabled: boolean) => {
+    setRefused(undefined);
+    const { kind } = await view.account.setSexualActivityVisibility({
+      enabled,
+    });
+    if (kind !== "committed") setRefused(enabled);
+  };
   const [isAsking, setIsAsking] = useState(false);
   const signOutRow = useRef<HTMLButtonElement>(null);
   const signOut = () => {
@@ -45,19 +67,80 @@ export function Settings({ access, view }: OpenedProps) {
           Settings
         </h1>
       </header>
-      <SignInAlert
-        className="top-[calc(var(--header-gap)+0.25rem)] mt-1 mb-2.5"
-        access={access}
-        view={view}
-      />
-      <main className={cn(mainClassName, "items-stretch px-4 pt-1.5")}>
-        <section className="flex flex-col gap-1.5" aria-labelledby="your-data">
-          <h2
-            className="ml-3.5 text-xs font-black tracking-[0.06em] text-muted-foreground uppercase"
-            id="your-data"
+      <SignInAlert className={alertPlace} access={access} view={view} />
+      {isOn !== undefined && refused === !isOn && (
+        <FloatingAlert className={alertPlace}>
+          <div className="min-w-0 flex-1 leading-[1.3]">
+            <p className="font-extrabold">Not saved</p>
+            <p className="text-sm font-semibold text-muted-foreground">
+              Sexual activity is still {isOn ? "on" : "off"}.
+            </p>
+          </div>
+          <Button
+            size="compact"
+            className="px-5 font-black shadow-none"
+            onClick={() => {
+              toggle.current?.focus();
+              void turn(refused);
+            }}
           >
-            Your data
-          </h2>
+            Retry
+          </Button>
+        </FloatingAlert>
+      )}
+      <main className={cn(mainClassName, "items-stretch px-4 pt-1.5")}>
+        {isOn !== undefined && (
+          <Group title="Sexual activity">
+            <label
+              htmlFor="log-sexual-activity"
+              className="flex min-h-13 items-center gap-3 rounded-xl bg-card pr-3.5 pl-3 font-bold shadow-card"
+            >
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-lilac text-lilac-foreground">
+                <HeartIcon />
+              </span>
+              <span className="flex-1">Log sexual activity</span>
+              <Switch
+                ref={toggle}
+                id="log-sexual-activity"
+                checked={isOn}
+                onCheckedChange={(enabled) => {
+                  void turn(enabled);
+                }}
+                aria-describedby="sexual-activity-note"
+              />
+            </label>
+            <p
+              id="sexual-activity-note"
+              className="mx-3.5 text-xs leading-[1.35] font-bold text-muted-foreground"
+            >
+              {isOn
+                ? "Turning this off hides the section. Saved entries are kept."
+                : "Turn this on to log encounters in a day. Any saved entries are kept while it’s off."}
+            </p>
+          </Group>
+        )}
+        {sexualActivity.kind === "storage-failed" && (
+          <Group title="Sexual activity">
+            <div className="flex items-center gap-3 rounded-xl bg-card px-3.5 py-3 shadow-card">
+              <p
+                role="alert"
+                className="min-w-0 flex-1 text-sm leading-[1.35] font-semibold"
+              >
+                {failures["storage-failed"].message}
+              </p>
+              <Button
+                size="compact"
+                className="px-5 font-black shadow-none"
+                onClick={() => {
+                  window.location.reload();
+                }}
+              >
+                Reload
+              </Button>
+            </div>
+          </Group>
+        )}
+        <Group title="Your data">
           <div className="divide-y divide-border rounded-xl bg-card shadow-card">
             {view.session === "expired" && (
               <Row
@@ -94,7 +177,7 @@ export function Settings({ access, view }: OpenedProps) {
               Sign out
             </Row>
           </div>
-        </section>
+        </Group>
       </main>
       <Drawer open={isAsking} onOpenChange={setIsAsking}>
         <DrawerContent
@@ -127,6 +210,27 @@ export function Settings({ access, view }: OpenedProps) {
         </DrawerContent>
       </Drawer>
     </div>
+  );
+}
+
+function Group({
+  title,
+  children,
+}: {
+  readonly title: string;
+  readonly children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <section className="flex flex-col gap-1.5" aria-labelledby={id}>
+      <h2
+        className="ml-3.5 text-xs font-black tracking-[0.06em] text-muted-foreground uppercase"
+        id={id}
+      >
+        {title}
+      </h2>
+      {children}
+    </section>
   );
 }
 

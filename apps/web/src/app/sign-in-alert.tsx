@@ -1,8 +1,8 @@
-import { cn } from "cn";
 import { Button } from "#ui/button";
-import { CloseIcon, OfflineIcon } from "#ui/icons";
+import { CloseIcon } from "#ui/icons";
 import { problems } from "./access-screens.tsx";
 import type { OpenedProps } from "./access-state.ts";
+import { FloatingAlert } from "./floating-alert.tsx";
 
 export function SignInAlert({
   access,
@@ -14,26 +14,7 @@ export function SignInAlert({
   }
   const isOffline = problem === "offline";
   return (
-    <div
-      key={attempt}
-      role="alert"
-      className={cn(
-        "sticky z-10 mx-4 flex min-h-16 items-center gap-3 rounded-2xl bg-card py-2.5 pr-2.5 pl-3.5 shadow-floating ring-2",
-        isOffline ? "ring-butter-foreground" : "ring-destructive",
-        className,
-      )}
-    >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "flex size-8 shrink-0 items-center justify-center rounded-full font-black [&_svg]:size-5",
-          isOffline
-            ? "bg-butter text-butter-foreground"
-            : "bg-blush text-destructive",
-        )}
-      >
-        {isOffline ? <OfflineIcon /> : "!"}
-      </span>
+    <FloatingAlert key={attempt} isOffline={isOffline} className={className}>
       <div className="min-w-0 flex-1">
         <p className="leading-[1.3] font-extrabold">
           {problems[problem].title}
@@ -64,6 +45,6 @@ export function SignInAlert({
           <CloseIcon />
         </Button>
       )}
-    </div>
+    </FloatingAlert>
   );
 }

@@ -1,7 +1,7 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { type ReactNode, useId } from "react";
 import { Button } from "#ui/button";
-import { ChevronIcon, PlusIcon } from "#ui/icons";
+import { ChevronIcon, HeartIcon, PlusIcon } from "#ui/icons";
 import { DayDetailDrawer } from "../../src/app/day-detail.tsx";
 import { ShellFrame } from "../shell-frame.tsx";
 import { CalendarTab } from "../tabs.tsx";
@@ -14,7 +14,6 @@ import {
   orgasmText,
   periods,
 } from "./encounters.ts";
-import { HeartIcon } from "./heart-icons.tsx";
 import { Inserted } from "./inserted.tsx";
 
 const doNothing = () => undefined;

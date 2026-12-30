@@ -3,7 +3,7 @@ import type { CalendarDate } from "@bloom/domain";
 import { cn } from "cn";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { HistoryPlaceholder } from "#ui/history-placeholder";
-import { LoggedIcon, SpottingIcon } from "#ui/icons";
+import { IntimacyIcon, LoggedIcon, SpottingIcon } from "#ui/icons";
 import type { AccountSession, LoggedDay, PeriodHistory } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { useToday } from "./dates.ts";
@@ -30,9 +30,12 @@ export function Calendar({
   readonly history: History;
 }) {
   const today = useToday(account);
+  const { sexualActivity } = history;
+  const showsIntimacy =
+    sexualActivity.kind === "read" && sexualActivity.value.enabled;
   switch (history.periods.kind) {
     case "loading":
-      return <CalendarPending today={today} />;
+      return <CalendarPending today={today} showsIntimacy={showsIntimacy} />;
     case "fenced":
       return null;
     case "storage-failed":
@@ -46,6 +49,9 @@ export function Calendar({
           periods={history.periods.value.periods}
           gaps={history.periods.value.gaps}
           logged={history.logged}
+          encounters={history.encounters}
+          sexualActivity={sexualActivity}
+          showsIntimacy={showsIntimacy}
           isLoading={history.isCalendarLoading}
           shown={history.shown}
           onTurn={history.setShown}
@@ -66,12 +72,18 @@ function PeriodCalendar({
   periods,
   gaps,
   logged,
+  encounters,
+  sexualActivity,
+  showsIntimacy,
   isLoading,
   shown,
   onTurn,
 }: PeriodCalendarProps & {
   readonly account: AccountSession;
   readonly logged: History["logged"];
+  readonly encounters: History["encounters"];
+  readonly sexualActivity: History["sexualActivity"];
+  readonly showsIntimacy: boolean;
   readonly isLoading: boolean;
   readonly shown: CalendarDate;
   readonly onTurn: (month: CalendarDate) => void;
@@ -80,15 +92,18 @@ function PeriodCalendar({
   const [{ day, opening }, setOpened] = useState({ day: today, opening: 0 });
   const returnTo = useRef<HTMLButtonElement>(null);
   const firstDay = useRef<HTMLButtonElement>(null);
-  if (logged.kind === "fenced") return null;
-  if (logged.kind === "storage-failed")
+  const reads = [logged, encounters, sexualActivity];
+  if (reads.some(({ kind }) => kind === "fenced")) return null;
+  if (reads.some(({ kind }) => kind === "storage-failed"))
     return <FailureMessage failure="storage-failed" />;
-  if (isLoading) return <CalendarPending today={today} />;
+  if (isLoading)
+    return <CalendarPending today={today} showsIntimacy={showsIntimacy} />;
   return (
     <>
       <CalendarMonth
         shown={shown}
         onTurn={onTurn}
+        showsIntimacy={showsIntimacy}
         belowDays={
           <EmptyMonth
             key={shown}
@@ -108,6 +123,9 @@ function PeriodCalendar({
           periods={periods}
           gaps={gaps}
           logged={logged.kind === "read" ? logged.value.days : []}
+          encounterDates={
+            encounters.kind === "read" ? encounters.value.dates : []
+          }
           onOpen={(date, opener) => {
             returnTo.current = opener;
             setOpened({ day: date, opening: opening + 1 });
@@ -134,11 +152,13 @@ function PeriodCalendar({
 function CalendarMonth({
   shown,
   onTurn,
+  showsIntimacy,
   belowDays,
   children,
 }: {
   readonly shown: CalendarDate;
   readonly onTurn?: (shown: CalendarDate) => void;
+  readonly showsIntimacy: boolean;
   readonly belowDays?: ReactNode;
   readonly children: ReactNode;
 }) {
@@ -177,15 +197,21 @@ function CalendarMonth({
         {children}
       </div>
       {belowDays}
-      <Key />
+      <Key showsIntimacy={showsIntimacy} />
     </>
   );
 }
 
-function CalendarPending({ today }: { readonly today: CalendarDate }) {
+function CalendarPending({
+  today,
+  showsIntimacy,
+}: {
+  readonly today: CalendarDate;
+  readonly showsIntimacy: boolean;
+}) {
   const { days, blanks } = calendarMonth(today);
   return (
-    <CalendarMonth shown={today}>
+    <CalendarMonth shown={today} showsIntimacy={showsIntimacy}>
       <div aria-hidden="true" className="grid grid-cols-7 gap-y-3.5 pb-2">
         {days.map((date, index) => (
           <div
@@ -208,11 +234,13 @@ function MonthDays({
   periods,
   gaps,
   logged,
+  encounterDates,
   onOpen,
 }: PeriodCalendarProps & {
   readonly firstDay: RefObject<HTMLButtonElement | null>;
   readonly shown: CalendarDate;
   readonly logged: readonly LoggedDay[];
+  readonly encounterDates: readonly CalendarDate[];
   readonly onOpen: (date: CalendarDate, opener: HTMLButtonElement) => void;
 }) {
   const { days, blanks } = calendarMonth(shown);
@@ -233,6 +261,7 @@ function MonthDays({
         const isIncomplete = incomplete[index] === true;
         const { hasSpotting = false, hasOther = false } =
           logged.find((day) => day.date === date) ?? {};
+        const hasEncounter = encounterDates.includes(date);
         return (
           <li
             key={date}
@@ -269,10 +298,11 @@ function MonthDays({
                 {isIncomplete && ", incomplete history"}
                 {hasSpotting && ", spotting"}
                 {hasOther && ", logged"}
+                {hasEncounter && ", intimacy"}
               </span>
               <span
                 aria-hidden="true"
-                className="relative mt-0.5 flex h-3.5 items-center justify-center gap-0.75"
+                className="relative mt-0.5 flex h-3.5 items-center justify-center gap-0.75 has-[>:nth-child(4)]:gap-px"
               >
                 {isIncomplete && !incomplete[index - 1] && (
                   <span className="text-xs leading-none font-black text-muted-foreground">
@@ -281,6 +311,7 @@ function MonthDays({
                 )}
                 {hasSpotting && <SpottingIcon />}
                 {hasOther && <LoggedIcon />}
+                {hasEncounter && <IntimacyIcon />}
               </span>
             </button>
           </li>
@@ -320,6 +351,7 @@ const markers = [
   { name: "Incomplete", drawing: <GapSwatch /> },
   { name: "Spotting", drawing: <SpottingIcon /> },
   { name: "Logged", drawing: <LoggedIcon /> },
+  { name: "Intimacy", drawing: <IntimacyIcon /> },
   { name: "Today", drawing: <Swatch className="w-5 bg-foreground" /> },
 ];
 
@@ -327,7 +359,10 @@ function Swatch({ className }: { readonly className: string }) {
   return <span className={cn("h-5 rounded-full", className)} />;
 }
 
-function Key() {
+function Key({ showsIntimacy }: { readonly showsIntimacy: boolean }) {
+  const shown = markers.filter(
+    ({ name }) => showsIntimacy || name !== "Intimacy",
+  );
   return (
     <section
       className="-mx-2.5 self-stretch rounded-2xl bg-card px-4.5 py-4 text-card-foreground shadow-card"
@@ -337,7 +372,7 @@ function Key() {
         Key
       </h2>
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(8.25rem,1fr))] gap-x-2.5 gap-y-3">
-        {markers.map(({ name, drawing }) => (
+        {shown.map(({ name, drawing }) => (
           <li
             key={name}
             className="flex items-center gap-2.5 text-base font-bold"

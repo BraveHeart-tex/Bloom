@@ -183,6 +183,26 @@ export function LoggedIcon() {
   );
 }
 
+export function IntimacyIcon() {
+  return (
+    <Icon
+      className="size-3 shrink-0 fill-lilac-foreground"
+      viewBox="0 0 12 12"
+      stroke="none"
+    >
+      <path d="M6 10.5C2.8 8.4 1.2 6.6 1.2 4.6A2.5 2.5 0 0 1 6 3.4a2.5 2.5 0 0 1 4.8 1.2c0 2-1.6 3.8-4.8 5.9Z" />
+    </Icon>
+  );
+}
+
+export function HeartIcon() {
+  return (
+    <Icon className="size-5" strokeWidth="2">
+      <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" />
+    </Icon>
+  );
+}
+
 const drop =
   "M12 3.5C9.5 7.6 6.5 10.6 6.5 14a5.5 5.5 0 0 0 11 0c0-3.4-3-6.4-5.5-10.5Z";
 

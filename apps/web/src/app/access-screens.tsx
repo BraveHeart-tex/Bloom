@@ -15,7 +15,7 @@ import { mainClassName, pageClassName } from "./class-names.ts";
 
 const wordsAfterMs = 1_000;
 
-const failures = {
+export const failures = {
   "reload-required": {
     title: "Reload Bloom",
     message:
