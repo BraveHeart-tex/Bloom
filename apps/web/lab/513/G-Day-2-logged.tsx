@@ -38,6 +38,7 @@ export function OpenCardsLogged() {
         onClose={() => undefined}
         account={account}
         periods={periods}
+        gaps={[]}
         day={day}
       />
     </ShellFrame>

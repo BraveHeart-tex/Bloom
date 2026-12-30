@@ -1,23 +1,9 @@
-import type { ReactNode } from "react";
-import { Drawer, DrawerContent } from "#ui/drawer";
-import {
-  splitQuestionClassName,
-  SplitQuestion,
-} from "../../src/app/split-question.tsx";
+import { SplitQuestion } from "../../src/app/split-question.tsx";
 import { date } from "../fixtures.ts";
+import { QuestionDrawer } from "./draft-parts.tsx";
 import { account } from "./stretches.ts";
 
 const doNothing = () => undefined;
-
-function QuestionDrawer({ children }: { readonly children: ReactNode }) {
-  return (
-    <Drawer open>
-      <DrawerContent className={splitQuestionClassName}>
-        {children}
-      </DrawerContent>
-    </Drawer>
-  );
-}
 
 export function SplitFromCalendar() {
   return (

@@ -10,19 +10,12 @@ import { TodayRecorded } from "./428/A-Today-recorded.tsx";
 import { OpenCardsLogged } from "./513/G-Day-2-logged.tsx";
 import { InTheDayStart } from "./516/A-Day-1-start.tsx";
 import { InTheDayMarkBetween } from "./516/A-Mark-1-between.tsx";
-import { InTheDayMarkBefore } from "./516/A-Mark-2-before.tsx";
-import { InTheDayMarkAfter } from "./516/A-Mark-3-after.tsx";
-import { InTheDayMarkFailed } from "./516/A-Mark-4-failed.tsx";
-import { InTheDayMarked } from "./516/A-Day-2-marked.tsx";
 import { InTheDayRemove } from "./516/A-Remove-1-question.tsx";
 import { CueWholeMonth } from "./516/S-Calendar-1-whole-month.tsx";
 import { CueLatest } from "./516/S-Calendar-2-latest.tsx";
 import { CueBothSides } from "./516/S-Calendar-3-both-sides.tsx";
 import { SplitUnanswered } from "./516/S-Split-1-unanswered.tsx";
 import { SplitToday } from "./516/S-Split-4-today.tsx";
-import { InTheDayMarkedBefore } from "./516/A-Day-3-marked-before.tsx";
-import { InTheDayMarkedLatest } from "./516/A-Day-4-marked-latest.tsx";
-import { InTheDayRemoveFailed } from "./516/A-Remove-2-failed.tsx";
 import { InTheDayEmptyMonth } from "./516/A-Calendar-1-empty-month.tsx";
 import { InTheDayEmptyMonthQuestion } from "./516/A-Calendar-2-question.tsx";
 
@@ -109,14 +102,7 @@ export const tickets: LabTickets = {
           "516·A-Calendar-2-question": InTheDayEmptyMonthQuestion,
           "516·A-Day-1-start": InTheDayStart,
           "516·A-Mark-1-between": InTheDayMarkBetween,
-          "516·A-Mark-2-before": InTheDayMarkBefore,
-          "516·A-Mark-3-after": InTheDayMarkAfter,
-          "516·A-Mark-4-failed": InTheDayMarkFailed,
-          "516·A-Day-2-marked": InTheDayMarked,
-          "516·A-Day-3-marked-before": InTheDayMarkedBefore,
-          "516·A-Day-4-marked-latest": InTheDayMarkedLatest,
           "516·A-Remove-1-question": InTheDayRemove,
-          "516·A-Remove-2-failed": InTheDayRemoveFailed,
         },
       },
       {

@@ -1,0 +1,320 @@
+import { gapId, historyIntervals } from "@bloom/domain";
+import { localClock } from "@bloom/domain/test-support/calendar-dates";
+import { screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { expect, onTestFinished, test } from "vitest";
+import type { AccountSession } from "../local";
+import { quotaExceeded } from "../local/test-support/account-stores";
+import {
+  commitForTest,
+  openTestAccount,
+  type PeriodDates,
+  recordPeriodForTest,
+} from "../local/test-support/fake-indexeddb";
+import { renderComponent } from "../test-support/render-component.ts";
+import { Calendar } from "./calendar.tsx";
+import { useHistory } from "./history.ts";
+
+function ShownCalendar({ account }: { readonly account: AccountSession }) {
+  return <Calendar account={account} history={useHistory(account)} />;
+}
+
+const months = ["September", "October", "November", "December"];
+const october: PeriodDates = ["2026-10-02", "2026-10-06"];
+const december: PeriodDates = ["2026-12-01", "2026-12-05"];
+const question = "Don’t remember the dates?";
+const removal = "Remove this mark?";
+const offered = `PeriodNone recordedRecord period${question}`;
+const marked = (time: string) =>
+  `PeriodNone recordedRecord period?Incomplete history${time}Remove mark`;
+
+async function openCalendar(
+  periods: readonly PeriodDates[] = [october, december],
+) {
+  const device = { failing: false };
+  const { account, close } = await openTestAccount({
+    clock: localClock("2026-12-22", "12:00", "UTC"),
+    probes: {
+      beforeCommit: () => {
+        if (device.failing) quotaExceeded();
+      },
+    },
+  });
+  onTestFinished(close);
+  for (const period of periods) await recordPeriodForTest(account, period);
+  const view = renderComponent(
+    <MemoryRouter>
+      <main>
+        <ShownCalendar account={account} />
+      </main>
+    </MemoryRouter>,
+  );
+  await screen.findByRole("button", { name: "Previous month" });
+  const tap = async (name: string | RegExp) => {
+    const top = screen.queryAllByRole("dialog").at(-1) ?? document.body;
+    await view.user.click(await within(top).findByRole("button", { name }));
+  };
+  let shown = months.indexOf("December");
+  const visit = async (day: string) => {
+    if (screen.queryByRole("dialog")) await tap("Done");
+    const month = months.indexOf(day.split(" ")[0] ?? "");
+    for (; shown > month; shown--) await tap("Previous month");
+    for (; shown < month; shown++) await tap("Next month");
+    await tap(new RegExp(`, ${day}(,|$)`));
+  };
+  const between = async () => {
+    const read = await account.readPeriods();
+    if (read.kind !== "read") throw new Error(read.kind);
+    const anchor = historyIntervals(read.value.map(({ id }) => id))[1];
+    if (!anchor) throw new Error("no time between two periods");
+    return anchor;
+  };
+  const mark = async () =>
+    commitForTest(account.markHistoryGap({ anchor: await between() }));
+  const unmark = async () =>
+    commitForTest(account.removeHistoryGap({ id: gapId(await between()) }));
+  return { ...view, account, device, tap, visit, mark, unmark };
+}
+
+const card = () =>
+  screen.getByRole("region", { name: "Period", hidden: true }).textContent;
+const sheet = (name: string) => screen.findByRole("dialog", { name });
+const alertText = async () => (await screen.findByRole("alert")).textContent;
+
+test.each<{
+  time: string;
+  periods?: readonly PeriodDates[];
+  day: string;
+  asks: string;
+  others: readonly string[];
+  shows: string;
+}>([
+  {
+    time: "between two periods",
+    day: "November 14",
+    asks: "If you had a period between October 7 and November 30, mark that time as incomplete. Bloom won’t count it as one cycle.",
+    others: ["October 7", "November 30"],
+    shows: "Oct 7 to Nov 30",
+  },
+  {
+    time: "before the earliest period",
+    day: "September 20",
+    asks: "If you had periods before October 2, mark that time as incomplete. No dates needed.",
+    others: ["September 1", "October 1"],
+    shows: "Before Oct 2",
+  },
+  {
+    time: "after the latest period",
+    day: "December 22",
+    asks: "If you had a period after December 5, mark that time as incomplete. No dates needed.",
+    others: ["December 6"],
+    shows: "After Dec 5",
+  },
+  {
+    time: "of one day",
+    periods: [october, ["2026-10-08", "2026-10-12"]],
+    day: "October 7",
+    asks: "If you had a period on October 7, mark that time as incomplete. Bloom won’t count it as one cycle.",
+    others: [],
+    shows: "Oct 7",
+  },
+  {
+    time: "after a period whose last day is unknown",
+    periods: [["2026-10-02"], december],
+    day: "October 3",
+    asks: "If you had a period between October 3 and November 30, mark that time as incomplete. Bloom won’t count it as one cycle.",
+    others: ["November 30"],
+    shows: "Oct 3 to Nov 30",
+  },
+])(
+  "the time $time is asked about without dates and marked on each of its days",
+  async ({ periods, day, asks, others, shows }) => {
+    const { tap, visit, expectAccessible } = await openCalendar(periods);
+    await visit(day);
+    expect(card()).toBe(offered);
+    await tap(question);
+    expect((await sheet(question)).textContent).toBe(
+      `${question}${asks}Mark as incompleteCancel`,
+    );
+    await expectAccessible();
+    await tap("Mark as incomplete");
+
+    expect(await screen.findByText("Incomplete history")).toBeDefined();
+    expect(await screen.findByText("Saved")).toBeDefined();
+    expect(screen.queryByRole("dialog", { name: question })).toBeNull();
+    expect(card()).toBe(marked(shows));
+    await expectAccessible();
+    for (const other of others) {
+      await visit(other);
+      expect(card()).toBe(marked(shows));
+    }
+  },
+);
+
+test("a future day shows neither the question nor the mark", async () => {
+  const { tap, visit } = await openCalendar();
+  const future =
+    "PeriodNone recordedYou can log this day or record a period from December 23.";
+  await visit("December 23");
+  expect(card()).toBe(future);
+  await visit("December 22");
+  await tap(question);
+  await tap("Mark as incomplete");
+  await screen.findByText("Incomplete history");
+  await visit("December 23");
+  expect(card()).toBe(future);
+});
+
+test.each<{ of: string; periods: readonly PeriodDates[]; day: string }>([
+  { of: "without a recorded period", periods: [], day: "December 10" },
+  { of: "in a period", periods: [october, december], day: "December 3" },
+])("a day $of offers no question", async ({ periods, day }) => {
+  const { visit } = await openCalendar(periods);
+  await visit(day);
+  expect(card()).not.toContain(question);
+});
+
+test.each([
+  {
+    names: "a time of several days",
+    periods: [october, december],
+    day: "November 14",
+    line: "Bloom will treat October 7 to November 30 as complete again.",
+  },
+  {
+    names: "the time before the earliest period",
+    periods: [october],
+    day: "September 20",
+    line: "Bloom will treat the time before October 2 as complete again.",
+  },
+  {
+    names: "the time after the latest period",
+    periods: [december],
+    day: "December 10",
+    line: "Bloom will treat the time after December 5 as complete again.",
+  },
+])("removing names $names", async ({ periods, day, line }) => {
+  const { tap, visit, expectAccessible } = await openCalendar(periods);
+  await visit(day);
+  await tap(question);
+  await tap("Mark as incomplete");
+  await screen.findByText("Incomplete history");
+  await tap("Remove mark");
+  expect((await sheet(removal)).textContent).toBe(
+    `${removal}${line}Remove markCancel`,
+  );
+  await expectAccessible();
+});
+
+test("a failed mark keeps the sheet open, and Retry marks the time", async () => {
+  const { device, tap, visit } = await openCalendar();
+  await visit("November 14");
+  await tap(question);
+  device.failing = true;
+  await tap("Mark as incomplete");
+  expect(await alertText()).toBe(
+    "!Not savedThis time isn’t marked yet. Try again.",
+  );
+  expect(card()).toBe(offered);
+
+  device.failing = false;
+  await tap("Retry");
+  await screen.findByText("Incomplete history");
+  expect(screen.queryByRole("dialog", { name: question })).toBeNull();
+});
+
+test("a failed removal keeps the sheet open, and Retry removes the mark", async () => {
+  const { device, mark, tap, visit } = await openCalendar();
+  await mark();
+  await visit("November 14");
+  await tap("Remove mark");
+  device.failing = true;
+  await tap("Remove mark");
+  expect(await alertText()).toBe(
+    "!Not removedThis time is still marked. Try again.",
+  );
+  expect(card()).toBe(marked("Oct 7 to Nov 30"));
+
+  device.failing = false;
+  await tap("Retry");
+  await screen.findByRole("button", { name: question });
+  expect(screen.getByText("Saved")).toBeDefined();
+  expect(card()).toBe(offered);
+});
+
+test.each([
+  { way: "Cancel", isPress: false },
+  { way: "a press outside", isPress: true },
+])(
+  "$way closes either sheet and leaves the time as it was",
+  async ({ isPress }) => {
+    const { mark, tap, user, visit } = await openCalendar();
+    const leave = async (name: string) => {
+      const opened = await sheet(name);
+      if (isPress) await user.click(opened.parentElement ?? opened);
+      else await tap("Cancel");
+      expect(screen.queryByRole("dialog", { name })).toBeNull();
+    };
+    await visit("November 14");
+    await tap(question);
+    await leave(question);
+    expect(card()).toBe(offered);
+
+    await mark();
+    await tap("Remove mark");
+    await leave(removal);
+    expect(card()).toBe(marked("Oct 7 to Nov 30"));
+  },
+);
+
+test.each<{
+  change: string;
+  isMarked: boolean;
+  elsewhere: (view: Awaited<ReturnType<typeof openCalendar>>) => Promise<void>;
+  action: string;
+  detail: string;
+  after: string;
+}>([
+  {
+    change: "marking a time already marked",
+    isMarked: false,
+    elsewhere: ({ mark }) => mark(),
+    action: "Mark as incomplete",
+    detail: "Nothing was saved. Cancel to see the change.",
+    after: marked("Oct 7 to Nov 30"),
+  },
+  {
+    change: "marking a time that a new period divided",
+    isMarked: false,
+    elsewhere: ({ account }) =>
+      recordPeriodForTest(account, ["2026-10-20", "2026-10-24"]),
+    action: "Mark as incomplete",
+    detail: "Nothing was saved. Cancel to see the change.",
+    after: offered,
+  },
+  {
+    change: "removing a mark already removed",
+    isMarked: true,
+    elsewhere: ({ unmark }) => unmark(),
+    action: "Remove mark",
+    detail: "Nothing was removed. Cancel to see the change.",
+    after: offered,
+  },
+])(
+  "$change in another tab says so and offers no Retry",
+  async ({ isMarked, elsewhere, action, detail, after }) => {
+    const view = await openCalendar();
+    if (isMarked) await view.mark();
+    await view.visit("November 14");
+    await view.tap(isMarked ? "Remove mark" : question);
+    await elsewhere(view);
+    await view.tap(action);
+
+    expect(await alertText()).toBe(
+      `!Your history changed in another tab${detail}`,
+    );
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    await view.tap("Cancel");
+    expect(card()).toBe(after);
+  },
+);

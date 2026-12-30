@@ -1,4 +1,3 @@
-import { addDays } from "@bloom/domain";
 import type { Period } from "@bloom/domain";
 import { useState } from "react";
 import { DrawerDescription, DrawerTitle } from "#ui/drawer";
@@ -6,6 +5,7 @@ import type { AccountSession, GapAnswers } from "../local";
 import { dateRange, monthDay } from "./dates.ts";
 import { Segments } from "./day-choices.tsx";
 import { GapSwatch } from "./gap-swatch.tsx";
+import { historyTimeName } from "./history-time.ts";
 import {
   problemWith,
   SaveActions,
@@ -15,14 +15,13 @@ import {
 import { type PeriodEntry, savePeriod } from "./record-period-form.tsx";
 
 type Side = "earlier" | "later";
-type SideDays = NonNullable<Split["sides"][Side]>;
 
 const choices = [
   { value: "still-incomplete", label: "Still incomplete" },
   { value: "complete", label: "Complete" },
 ] as const;
 
-export const splitQuestionClassName =
+export const questionSheetClassName =
   "gap-5 px-6 pt-5 pb-[max(1.25rem,var(--inset-bottom))] short:gap-4 short:pt-4";
 
 export function SplitQuestion({
@@ -54,7 +53,7 @@ export function SplitQuestion({
   const sideRow = (side: Side) => {
     const days = sides[side];
     if (!days) return undefined;
-    const name = sideName(days);
+    const name = historyTimeName(days);
     return (
       <li className="flex flex-col gap-2.5 px-4 pt-3.5 pb-4">
         <div className="flex items-center gap-3">
@@ -111,10 +110,3 @@ export function SplitQuestion({
 
 const periodName = ({ start, end }: Period) =>
   end ? dateRange(start, end) : `Started ${monthDay(start)}`;
-
-function sideName({ afterDay, beforeDay }: SideDays): string {
-  if (!beforeDay) return afterDay ? `After ${monthDay(afterDay)}` : "";
-  return afterDay
-    ? dateRange(addDays(afterDay, 1), addDays(beforeDay, -1))
-    : `Before ${monthDay(beforeDay)}`;
-}

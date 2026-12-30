@@ -324,7 +324,7 @@ test.each<{
     periods: [["2026-12-19"]],
     opens: "Sunday, December 20",
     title: "Sunday, Dec 20",
-    shows: "PeriodNone recordedRecord period",
+    shows: "PeriodNone recordedRecord periodDon’t remember the dates?",
   },
   {
     of: "that is today can be recorded",

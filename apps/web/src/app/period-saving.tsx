@@ -90,6 +90,34 @@ export function deleteProblem(refusal: Refusal, dates: string): Problem {
       };
 }
 
+const historyChangedElsewhere = "Your history changed in another tab";
+
+export function markProblem({ kind }: Refusal): Problem {
+  return kind === "invalid" || kind === "conflict"
+    ? {
+        title: historyChangedElsewhere,
+        detail: "Nothing was saved. Cancel to see the change.",
+      }
+    : {
+        title: "Not saved",
+        detail: "This time isn’t marked yet. Try again.",
+        canRetry: true,
+      };
+}
+
+export function removeMarkProblem({ kind }: Refusal): Problem {
+  return kind === "conflict"
+    ? {
+        title: historyChangedElsewhere,
+        detail: "Nothing was removed. Cancel to see the change.",
+      }
+    : {
+        title: "Not removed",
+        detail: "This time is still marked. Try again.",
+        canRetry: true,
+      };
+}
+
 export function usePeriodSave({
   command,
   explain,
