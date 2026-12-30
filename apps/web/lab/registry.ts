@@ -22,9 +22,7 @@ import { ShortFormMethods } from "./561/B-Form-2-methods.tsx";
 import { ShortFormCleared } from "./561/B-Form-4-cleared.tsx";
 import { ShortFormMethodsEnd } from "./561/B-Form-5-methods-end.tsx";
 import { ShortFormEdit } from "./561/B-Form-3-edit.tsx";
-import { SettingsOff } from "./561/S-Settings-1-off.tsx";
 import { SettingsOn } from "./561/S-Settings-2-on.tsx";
-import { SettingsNotSaved } from "./561/S-Settings-3-not-saved.tsx";
 import { CalendarPresence } from "./561/S-Calendar-1-presence.tsx";
 import { FormNoneUsed } from "./561/S-Form-4-none-used.tsx";
 import { FormSaving } from "./561/S-Form-5-saving.tsx";
@@ -160,9 +158,7 @@ export const tickets: LabTickets = {
           "Settings, the Calendar heart, the outcomes of a save and the delete question. Drawn on the Short form; the messages do not depend on it.",
         tradeOffs: "None: these do not depend on the direction.",
         frames: {
-          "561·S-Settings-1-off": SettingsOff,
           "561·S-Settings-2-on": SettingsOn,
-          "561·S-Settings-3-not-saved": SettingsNotSaved,
           "561·S-Calendar-1-presence": CalendarPresence,
           "561·S-Form-4-none-used": FormNoneUsed,
           "561·S-Form-5-saving": FormSaving,

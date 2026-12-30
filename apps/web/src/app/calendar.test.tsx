@@ -208,28 +208,103 @@ test("a day with Spotting noticed shows the drop, and any other logged field the
   ).toBeDefined();
 });
 
-test("a failed read of the logged days shows its message, never a month without markers", async () => {
-  const { account, close } = await openTestAccount();
-  onTestFinished(close);
-  renderComponent(
-    <CalendarTab
-      account={{
-        ...account,
-        observeLoggedDays: (listener) => {
-          listener({ kind: "storage-failed", code: "unavailable" });
-          return () => undefined;
-        },
-      }}
-    />,
-  );
+test("while sexual activity is on, a day with encounters shows one heart, and turning it off removes every heart from the open Calendar", async () => {
+  const { account, expectAccessible, tap } = await renderCalendar();
+  const turn = (enabled: boolean) =>
+    commitForTest(account.setSexualActivityVisibility({ enabled }));
+  const keyNames = () =>
+    within(screen.getByRole("region", { name: "Key" }))
+      .getAllByRole("listitem")
+      .map(({ textContent }) => textContent);
+  const withHeart = () => days().filter((day) => day.includes("intimacy"));
+  await turn(true);
+  await screen.findByText("Intimacy");
+  expect(keyNames()).toEqual([
+    "Period",
+    "?Incomplete",
+    "Spotting",
+    "Logged",
+    "Intimacy",
+    "Today",
+  ]);
+  for (const date of ["2026-11-30", "2026-12-10", "2026-12-12", "2026-12-12"])
+    await commitForTest(
+      account.addEncounter({
+        date,
+        activityLabel: "partnered",
+        reportedProtectionMethods: ["condom"],
+      }),
+    );
+  for (const [field, value] of [
+    ["spotting", "spotting-noticed"],
+    ["flow", "light"],
+  ] as const) {
+    const read = await account.readObservation(calendarDay("2026-12-10"));
+    await commitForTest(
+      account.setObservationField({
+        date: "2026-12-10",
+        expectedRevision:
+          read.kind === "read" ? read.value?.revision : undefined,
+        field,
+        value,
+      } as Parameters<AccountSession["setObservationField"]>[0]),
+    );
+  }
 
+  const all = "Thursday, December 10, spotting, logged, intimacy";
+  await screen.findByRole("button", { name: all });
+  expect(withHeart()).toEqual([all, "Saturday, December 12, intimacy"]);
+  expect(markers(all)).toEqual(["Spotting", "Logged", "Intimacy"]);
+  expect(markers("Saturday, December 12, intimacy")).toEqual(["Intimacy"]);
+  await expectAccessible();
+
+  await turn(false);
+  await screen.findByRole("button", {
+    name: "Thursday, December 10, spotting, logged",
+  });
+  expect(withHeart()).toEqual([]);
+  expect(keyNames()).not.toContain("Intimacy");
+
+  await turn(true);
+  await tap("Previous month");
   expect(
-    await screen.findByRole("heading", {
-      name: "Bloom could not open its storage",
+    await screen.findByRole("button", {
+      name: "Monday, November 30, intimacy",
     }),
   ).toBeDefined();
-  expect(screen.queryByRole("list")).toBeNull();
 });
+
+test.each([
+  "observeLoggedDays",
+  "observeEncounterDays",
+  "observeSexualActivityVisibility",
+] as const)(
+  "a failed %s shows its message, never a month without markers",
+  async (observe) => {
+    const { account, close } = await openTestAccount();
+    onTestFinished(close);
+    const failing: Pick<AccountSession, typeof observe> = {
+      ...account,
+      [observe]: (
+        listener: (result: {
+          readonly kind: "storage-failed";
+          readonly code: "unavailable";
+        }) => void,
+      ) => {
+        listener({ kind: "storage-failed", code: "unavailable" });
+        return () => undefined;
+      },
+    };
+    renderComponent(<CalendarTab account={{ ...account, ...failing }} />);
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Bloom could not open its storage",
+      }),
+    ).toBeDefined();
+    expect(screen.queryByRole("list")).toBeNull();
+  },
+);
 
 const day = (name: string) => screen.getByRole("dialog", { name });
 const sheet = () => screen.queryByRole("dialog", { name: "Record period" });

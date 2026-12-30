@@ -11,7 +11,7 @@ export interface Answers {
 export const day = date("2026-12-10");
 const today = date("2026-12-22");
 
-export const account = accountWith({
+export const synthetic: Parameters<typeof accountWith>[0] = {
   today,
   periods: [{ start: date("2026-12-01"), end: date("2026-12-05") }],
   logged: [
@@ -20,7 +20,8 @@ export const account = accountWith({
     { date: date("2026-12-18"), hasSpotting: true, hasOther: true },
   ],
   observations: [{ date: day, spotting: "spotting-noticed", mood: ["calm"] }],
-});
+};
+export const account = accountWith(synthetic);
 export const periods = [
   {
     id: "synthetic-period-1",

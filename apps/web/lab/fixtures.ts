@@ -13,6 +13,8 @@ interface SyntheticAccount {
   readonly gaps?: readonly GapAnchor[];
   readonly logged?: readonly LoggedDay[];
   readonly observations?: readonly DailyObservation[];
+  readonly isSexualActivityOn?: boolean;
+  readonly encounterDates?: readonly CalendarDate[];
 }
 
 const accountId = "synthetic-lab-account";
@@ -42,6 +44,8 @@ export function accountWith({
   gaps = [],
   logged = [],
   observations = [],
+  isSexualActivityOn = false,
+  encounterDates = [],
 }: SyntheticAccount): AccountSession {
   const stored = periods.map((period, index) => ({
     ...period,
@@ -67,8 +71,15 @@ export function accountWith({
     observeLoggedDays: observed({ accountId, dataRevision, days: logged }),
     observeObservation: (day, listener) =>
       observed({ dataRevision, observation: observationOf(day) })(listener),
-    observeSexualActivityVisibility: observed({ dataRevision, enabled: false }),
-    observeEncounterDays: observed({ accountId, dataRevision, dates: [] }),
+    observeSexualActivityVisibility: observed({
+      dataRevision,
+      enabled: isSexualActivityOn,
+    }),
+    observeEncounterDays: observed({
+      accountId,
+      dataRevision,
+      dates: encounterDates,
+    }),
     observeEncounters: (_day, listener) =>
       observed({ dataRevision, enabled: false, encounters: [] })(listener),
     readStatus: notStored,

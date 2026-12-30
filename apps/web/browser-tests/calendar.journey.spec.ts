@@ -41,7 +41,7 @@ async function holdStorage(page: Page) {
     });
 }
 
-async function expectMarkersInside(day: Locator) {
+async function expectMarkersInside(day: Locator, count = 2) {
   const { button, markers } = await day.evaluate((element) => ({
     button: element.getBoundingClientRect().toJSON() as DOMRect,
     markers: Array.from(
@@ -51,7 +51,7 @@ async function expectMarkersInside(day: Locator) {
   }));
   expect(button.width).toBeGreaterThanOrEqual(44);
   expect(button.height).toBe(48);
-  expect(markers).toHaveLength(2);
+  expect(markers).toHaveLength(count);
   for (const marker of markers) {
     expect(marker.top).toBeGreaterThanOrEqual(button.top + 34);
     expect(marker.bottom).toBeLessThanOrEqual(button.bottom);
@@ -426,6 +426,70 @@ test("a logged day is still there after day detail closes and after a reload", a
   await page.reload();
   await opened.tap();
   await expect(chosen).toHaveText(reopened);
+});
+
+test("turning sexual activity on again in Settings brings the hearts back, also after a reload", async ({
+  page,
+  seed,
+  checkPage,
+  expectDistinctInGrayscale,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed(async (account) => [
+    await account.setSexualActivityVisibility({ enabled: true }),
+    await account.addEncounter({ date: "2026-12-10" }),
+    await account.addEncounter({ date: "2026-12-12" }),
+    await account.setObservationField({
+      date: "2026-12-10",
+      field: "spotting",
+      value: "spotting-noticed",
+    }),
+    await account.setObservationField({
+      date: "2026-12-17",
+      field: "energy",
+      value: "low",
+    }),
+    await account.setSexualActivityVisibility({ enabled: false }),
+  ]);
+  await page.goto("/calendar");
+  const hearts = page.getByRole("button", { name: /, intimacy$/ });
+  const key = page.getByRole("region", { name: "Key" });
+  const toggle = page.getByRole("switch", { name: "Log sexual activity" });
+  await expect(
+    page.getByRole("button", { name: "Thursday, December 10, spotting" }),
+  ).toBeVisible();
+  await expect(hearts).toHaveCount(0);
+  await expect(key.getByText("Intimacy")).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Today" }).tap();
+  await page.getByRole("link", { name: "Settings" }).tap();
+  await expect(toggle).not.toBeChecked();
+  await checkPage();
+  await toggle.tap();
+  await expect(toggle).toBeChecked();
+  await checkPage();
+
+  await page.goto("/calendar");
+  await page.reload();
+  await expect(hearts).toHaveCount(2);
+  await expect(key.getByText("Intimacy")).toBeVisible();
+  for (const width of [402, 360]) {
+    await page.setViewportSize({ width, height: 874 });
+    await expectMarkersInside(hearts.first());
+    await expectMarkersInside(hearts.last(), 1);
+  }
+  const drawing = (name: string) =>
+    key
+      .getByRole("listitem")
+      .filter({ hasText: name })
+      .locator("[aria-hidden=true]")
+      .first();
+  await expectDistinctInGrayscale({
+    spotting: drawing("Spotting"),
+    logged: drawing("Logged"),
+    intimacy: drawing("Intimacy"),
+  });
 });
 
 test("a logged day opens at the top with its mood, energy and discharge, also after a reload", async ({

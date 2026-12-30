@@ -157,22 +157,6 @@
       "knownDifferences": "none"
     },
     {
-      "id": "561·S-Settings-1-off",
-      "sha256": "not applicable",
-      "shows": "Settings, sexual activity off: \"Log sexual activity\" and \"Turn this on to log encounters in a day. Any saved entries are kept while it’s off.\"",
-      "nonColorCue": "Position of the knob, and the line below",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/settings",
-        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity off",
-        "action": "none"
-      },
-      "knownDifferences": "none"
-    },
-    {
       "id": "561·S-Settings-2-on",
       "sha256": "not applicable",
       "shows": "Settings, sexual activity on: \"Log sexual activity\" and \"Turning this off hides the section. Saved entries are kept.\"",
@@ -185,22 +169,6 @@
         "url": "/settings",
         "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on",
         "action": "none"
-      },
-      "knownDifferences": "none"
-    },
-    {
-      "id": "561·S-Settings-3-not-saved",
-      "sha256": "not applicable",
-      "shows": "Turning it off failed: alert \"Not saved\", \"Sexual activity is still on.\" with **Retry**; the switch stays on",
-      "nonColorCue": "\"!\" and the words Not saved; the knob stays on",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/settings",
-        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; saving fails",
-        "action": "tap \"Log sexual activity\""
       },
       "knownDifferences": "none"
     },

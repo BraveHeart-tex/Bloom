@@ -73,7 +73,14 @@ function ShellRoutes({ access, view }: OpenedProps) {
       </Route>
       <Route
         path={webRoutes.settings}
-        element={<Settings access={access} view={view} />}
+        element={
+          <Settings
+            key={view.account.accountId}
+            access={access}
+            view={view}
+            sexualActivity={history.sexualActivity}
+          />
+        }
       />
     </Routes>
   );
