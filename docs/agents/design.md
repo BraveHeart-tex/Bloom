@@ -51,6 +51,9 @@ refuses an import of it in `apps/web/src/`.
   [primary visual viewport](../spec/presentation.md#presentation-contracts), 402x874 in portrait.
 - **Rounds.** Each review round is a commit on the ticket's branch. Requested changes edit the frames
   in place, so a frame keeps its ID.
+- **Navigation.** The root lists every registered ticket by number and title. Ticket overviews and
+  unknown ticket or frame URLs link back with “All tickets” using `./`, on the current origin.
+  Navigation fits a 360 CSS px viewport; standalone frames have no navigation chrome.
 - **Overview.** `/?ticket=<n>` shows the ticket's directions side by side, each frame in its own
   402x874 viewport.
 - **Presets.** `/?frame=<ID>` shows one frame filling the screen, with the device's own safe areas.

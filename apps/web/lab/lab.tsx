@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { linkClassName } from "../src/app/class-names.ts";
 import { createRoot } from "react-dom/client";
 import "./lab.css";
 
@@ -45,41 +46,88 @@ function SizedFrame({
   );
 }
 
-function Overview({ id, ticket }: { readonly id: string; ticket: LabTicket }) {
+const textLink = `${linkClassName} py-3 underline`;
+
+function AllTickets() {
   return (
-    <main className="flex w-max flex-col gap-6 p-6">
-      <h1>
+    <a className={textLink} href="./">
+      All tickets
+    </a>
+  );
+}
+
+export function Index({ tickets }: { readonly tickets: LabTickets }) {
+  return (
+    <main className="flex max-w-2xl flex-col gap-6 p-6">
+      <h1>Design lab</h1>
+      <nav aria-label="Design tickets">
+        <ul className="flex flex-col gap-2">
+          {Object.entries(tickets).map(([id, { title }]) => (
+            <li key={id}>
+              <a className={textLink} href={`?ticket=${id}`}>
+                #{id} {title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </main>
+  );
+}
+
+export function Recovery() {
+  return (
+    <main className="flex max-w-2xl flex-col items-start gap-6 p-6">
+      <h1>Page not found</h1>
+      <p>This ticket or frame isn’t in the design lab.</p>
+      <AllTickets />
+    </main>
+  );
+}
+
+export function Overview({
+  id,
+  ticket,
+}: {
+  readonly id: string;
+  ticket: LabTicket;
+}) {
+  return (
+    <main className="flex flex-col items-start gap-6 p-6">
+      <AllTickets />
+      <h1 className="max-w-full">
         #{id} {ticket.title}
       </h1>
-      <div className="flex items-start gap-10">
-        {ticket.directions.map(({ letter, name, pitch, tradeOffs, frames }) => (
-          <section
-            key={letter}
-            aria-labelledby={`direction-${letter}`}
-            className="flex w-[402px] flex-col gap-3"
-          >
-            <h2 id={`direction-${letter}`} className="text-2xl font-black">
-              Direction {letter} “{name}”
-            </h2>
-            <p>{pitch}</p>
-            <p>Trade-offs: {tradeOffs}</p>
-            {Object.keys(frames).map((frame) => (
-              <article key={frame} className="flex flex-col gap-2">
-                <a
-                  className="py-3 font-extrabold text-accent-foreground underline"
-                  href={frameUrl(frame)}
-                >
-                  {frame}
-                </a>
-                <SizedFrame
-                  frame={frame}
-                  size={primarySize}
-                  safeArea="installed"
-                />
-              </article>
-            ))}
-          </section>
-        ))}
+      <div className="w-full overflow-x-auto">
+        <div className="flex w-max items-start gap-10">
+          {ticket.directions.map(
+            ({ letter, name, pitch, tradeOffs, frames }) => (
+              <section
+                key={letter}
+                aria-labelledby={`direction-${letter}`}
+                className="flex w-[402px] flex-col gap-3"
+              >
+                <h2 id={`direction-${letter}`} className="text-2xl font-black">
+                  Direction {letter} “{name}”
+                </h2>
+                <p>{pitch}</p>
+                <p>Trade-offs: {tradeOffs}</p>
+                {Object.keys(frames).map((frame) => (
+                  <article key={frame} className="flex flex-col gap-2">
+                    <a className={textLink} href={frameUrl(frame)}>
+                      {frame}
+                    </a>
+                    <SizedFrame
+                      frame={frame}
+                      size={primarySize}
+                      safeArea="installed"
+                    />
+                  </article>
+                ))}
+              </section>
+            ),
+          )}
+        </div>
       </div>
     </main>
   );
@@ -94,15 +142,17 @@ function Lab({
 }) {
   const id = params.get("ticket") ?? "";
   const ticket = tickets[id];
-  if (ticket) return <Overview id={id} ticket={ticket} />;
 
   const frame = params.get("frame") ?? "";
   const Frame = Object.values(tickets)
     .flatMap(({ directions }) => directions)
     .find(({ frames }) => frame in frames)?.frames[frame];
-  if (Frame === undefined) {
-    return <p>Open ?ticket= with one of: {Object.keys(tickets).join(", ")}</p>;
-  }
+  if (!params.has("ticket") && !params.has("frame"))
+    return <Index tickets={tickets} />;
+  if ((params.has("ticket") && !ticket) || (params.has("frame") && !Frame))
+    return <Recovery />;
+  if (ticket) return <Overview id={id} ticket={ticket} />;
+  if (Frame === undefined) return <Recovery />;
 
   const size = params.get("size");
   if (size === null) return <Frame />;
