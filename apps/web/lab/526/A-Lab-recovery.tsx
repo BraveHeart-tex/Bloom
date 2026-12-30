@@ -1,1 +1,1 @@
-export { DraftRecovery as LabRecovery } from "./draft-navigation.tsx";
+export { Recovery as LabRecovery } from "../lab.tsx";

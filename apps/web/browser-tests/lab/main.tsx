@@ -3,6 +3,7 @@ import { tickets } from "../../lab/registry.ts";
 
 declare global {
   interface Window {
+    labTicketTitles: Record<string, string>;
     syntheticFramesByDirection?: Record<string, Record<string, string>>;
   }
 }
@@ -22,7 +23,7 @@ const fromMarkup = (markup: string) => () => (
   />
 );
 
-showLab({
+const testTickets = {
   ...tickets,
   1: { title: "Synthetic ticket", directions: ["A", "B", "C"].map(direction) },
   2: {
@@ -39,4 +40,8 @@ showLab({
       }),
     ),
   },
-});
+};
+window.labTicketTitles = Object.fromEntries(
+  Object.entries(testTickets).map(([id, ticket]) => [id, ticket.title]),
+);
+showLab(testTickets);

@@ -111,3 +111,78 @@ for (const [size, gap] of [
     await expect(editor.locator("> div")).toHaveCSS("row-gap", gap);
   });
 }
+
+async function expectNavigationFits(page: Page) {
+  for (const link of await page.locator('nav a, a[href="./"]').all()) {
+    const box = await link.boundingBox();
+    expect(box).not.toBeNull();
+    if (box === null) throw new Error("Navigation link has no layout box");
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
+  }
+}
+
+test("the lab index opens tickets and returns to choose another at phone width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await openLab(page, {});
+  await expect(
+    page.getByRole("heading", { name: "Design lab", exact: true }),
+  ).toBeVisible();
+  const expected = await page.evaluate(() =>
+    Object.entries(window.labTicketTitles).map(([id, title]) => ({
+      name: `#${id} ${title}`,
+      href: `?ticket=${id}`,
+    })),
+  );
+  const links = page
+    .getByRole("navigation", { name: "Design tickets" })
+    .getByRole("link");
+  expect(
+    await links.evaluateAll((items) =>
+      items.map((item) => ({
+        name: item.textContent,
+        href: item.getAttribute("href"),
+      })),
+    ),
+  ).toEqual(expected);
+  await expectNavigationFits(page);
+  await page
+    .getByRole("link", { name: "#1 Synthetic ticket", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "#1 Synthetic ticket", exact: true }),
+  ).toBeVisible();
+  await expectNavigationFits(page);
+  await page.getByRole("link", { name: "All tickets" }).click();
+  await page
+    .getByRole("link", { name: "#2 Synthetic frames", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "#2 Synthetic frames", exact: true }),
+  ).toBeVisible();
+});
+
+test("unknown lab tickets and frames recover to the index at phone width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await openLab(page, { ticket: "unknown" });
+  for (const query of ["ticket=unknown", "frame=unknown"]) {
+    await page.goto(`${labPath}?${query}`);
+    await expect(
+      page.getByRole("heading", { name: "Page not found" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("This ticket or frame isn’t in the design lab."),
+    ).toBeVisible();
+    await expectNavigationFits(page);
+    await page.getByRole("link", { name: "All tickets" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Design lab", exact: true }),
+    ).toBeVisible();
+  }
+});
