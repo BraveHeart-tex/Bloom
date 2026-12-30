@@ -474,15 +474,20 @@
       "ticket": "563",
       "frames": [
         "561·B-Day-1-none",
-        "561·B-Day-2-two",
         "561·B-Form-1-new",
         "561·B-Form-2-methods",
-        "561·B-Form-3-edit",
-        "561·B-Form-4-cleared",
         "561·B-Form-5-methods-end",
         "561·S-Form-4-none-used",
         "561·S-Form-5-saving",
-        "561·S-Form-6-not-saved",
+        "561·S-Form-6-not-saved"
+      ]
+    },
+    {
+      "ticket": "566",
+      "frames": [
+        "561·B-Day-2-two",
+        "561·B-Form-3-edit",
+        "561·B-Form-4-cleared",
         "561·S-Form-7-changed",
         "561·S-Delete-1-question",
         "561·S-Delete-2-not-deleted",
