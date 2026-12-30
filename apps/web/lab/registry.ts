@@ -19,8 +19,6 @@ import { CueWholeMonth } from "./516/S-Calendar-1-whole-month.tsx";
 import { CueLatest } from "./516/S-Calendar-2-latest.tsx";
 import { CueBothSides } from "./516/S-Calendar-3-both-sides.tsx";
 import { SplitUnanswered } from "./516/S-Split-1-unanswered.tsx";
-import { SplitAnswered } from "./516/S-Split-2-answered.tsx";
-import { SplitFailed } from "./516/S-Split-3-failed.tsx";
 import { SplitToday } from "./516/S-Split-4-today.tsx";
 import { InTheDayMarkedBefore } from "./516/A-Day-3-marked-before.tsx";
 import { InTheDayMarkedLatest } from "./516/A-Day-4-marked-latest.tsx";
@@ -132,8 +130,6 @@ export const tickets: LabTickets = {
           "516·S-Calendar-2-latest": CueLatest,
           "516·S-Calendar-3-both-sides": CueBothSides,
           "516·S-Split-1-unanswered": SplitUnanswered,
-          "516·S-Split-2-answered": SplitAnswered,
-          "516·S-Split-3-failed": SplitFailed,
           "516·S-Split-4-today": SplitToday,
         },
       },

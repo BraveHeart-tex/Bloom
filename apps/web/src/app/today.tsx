@@ -1,7 +1,9 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { periodDuration } from "@bloom/domain";
+import type { Period } from "@bloom/domain";
 import { cn } from "cn";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Link } from "react-router";
 import { Button } from "#ui/button";
 import { Companion, type CompanionPose } from "#ui/companion";
@@ -16,6 +18,8 @@ import { DayDetailDrawer } from "./day-detail.tsx";
 import type { LoggingField } from "./day-logging.tsx";
 import type { History } from "./history.ts";
 import { PeriodDateForm, type RecordedPeriod } from "./period-date-form.tsx";
+import type { Split } from "./period-saving.tsx";
+import { splitQuestionClassName, SplitQuestion } from "./split-question.tsx";
 
 export function Today({
   account,
@@ -92,8 +96,10 @@ function PeriodToday({
   const record = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const [{ ending, opening }, setAsked] = useState<{
+  const popup = useRef<HTMLDivElement>(null);
+  const [{ ending, splitting, opening }, setAsked] = useState<{
     readonly ending?: RecordedPeriod | undefined;
+    readonly splitting?: { readonly dates: Period; readonly split: Split };
     readonly opening: number;
   }>({ opening: 0 });
   const [isSaved, setIsSaved] = useState(false);
@@ -102,6 +108,20 @@ function PeriodToday({
     setIsSaved(false);
     setAsked({ ending, opening: opening + 1 });
     setIsOpen(true);
+  };
+  const askAboutSplit = (dates: Period, split: Split) => {
+    flushSync(() => {
+      setAsked({ splitting: { dates, split }, opening: opening + 1 });
+    });
+    popup.current?.focus();
+  };
+  const close = () => {
+    setIsOpen(false);
+  };
+  const finish = () => {
+    returnTo.current = record.current;
+    close();
+    setIsSaved(true);
   };
   const latest = periods.at(-1);
   const isEndUnknown = latest !== undefined && latest.end === undefined;
@@ -168,35 +188,53 @@ function PeriodToday({
       </p>
       <Drawer open={isOpen} onOpenChange={setIsOpen}>
         <DrawerContent
-          className="gap-4.5 px-6 pt-4.5 pb-[max(0.5rem,var(--inset-bottom))]"
+          popupRef={popup}
+          className={
+            splitting
+              ? splitQuestionClassName
+              : "gap-4.5 px-6 pt-4.5 pb-[max(0.5rem,var(--inset-bottom))]"
+          }
           finalFocus={() =>
             returnTo.current?.isConnected ? returnTo.current : record.current
           }
         >
-          <div className="flex flex-col gap-1">
-            <DrawerTitle>
-              {ending ? "When was the last day?" : "When was the first day?"}
-            </DrawerTitle>
-            {ending && (
-              <p className="leading-[1.45] text-muted-foreground">
-                Your period started {monthDay(ending.start)}.
-              </p>
-            )}
-          </div>
-          <PeriodDateForm
-            key={opening}
-            account={account}
-            periods={periods}
-            ending={ending}
-            onCancel={() => {
-              setIsOpen(false);
-            }}
-            onSaved={() => {
-              returnTo.current = record.current;
-              setIsOpen(false);
-              setIsSaved(true);
-            }}
-          />
+          {splitting ? (
+            <SplitQuestion
+              key={opening}
+              account={account}
+              entry={{ dates: splitting.dates }}
+              split={splitting.split}
+              onCancel={close}
+              onSplit={(split) => {
+                askAboutSplit(splitting.dates, split);
+              }}
+              onSaved={finish}
+            />
+          ) : (
+            <>
+              <div className="flex flex-col gap-1">
+                <DrawerTitle>
+                  {ending
+                    ? "When was the last day?"
+                    : "When was the first day?"}
+                </DrawerTitle>
+                {ending && (
+                  <p className="leading-[1.45] text-muted-foreground">
+                    Your period started {monthDay(ending.start)}.
+                  </p>
+                )}
+              </div>
+              <PeriodDateForm
+                key={opening}
+                account={account}
+                periods={periods}
+                ending={ending}
+                onCancel={close}
+                onSplit={askAboutSplit}
+                onSaved={finish}
+              />
+            </>
+          )}
         </DrawerContent>
       </Drawer>
     </>

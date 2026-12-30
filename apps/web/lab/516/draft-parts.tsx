@@ -1,4 +1,3 @@
-import { cn } from "cn";
 import type { ReactNode } from "react";
 import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
 import {
@@ -11,7 +10,7 @@ const doNothing = () => undefined;
 
 export type Saving = ReturnType<typeof usePeriodSave>;
 
-export const savingWith = (problem?: Saving["problem"]): Saving => ({
+const savingWith = (problem?: Saving["problem"]): Saving => ({
   problem,
   attempt: 0,
   clearProblem: doNothing,
@@ -20,21 +19,7 @@ export const savingWith = (problem?: Saving["problem"]): Saving => ({
 
 export const dottedOutline = "border-2 border-dotted border-muted-foreground";
 
-export function GapSwatch() {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "flex h-5 w-7.5 shrink-0 items-center justify-center rounded-full text-2xs leading-none font-black text-muted-foreground",
-        dottedOutline,
-      )}
-    >
-      ?
-    </span>
-  );
-}
-
-export function QuestionSheet({
+function QuestionSheet({
   title,
   children,
 }: {

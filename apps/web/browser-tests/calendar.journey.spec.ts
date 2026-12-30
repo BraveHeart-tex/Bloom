@@ -829,3 +829,71 @@ test("None noticed with its check or its ! fits its segment at 360 px with 150% 
   await expect(chosen).toHaveAccessibleName("None noticed");
   expect(await measure()).toEqual({ mark: "", lines: 1, isInside: true });
 });
+
+test("the split question with a failed save fits above Safari's toolbar without scrolling", async ({
+  page,
+  seed,
+  checkPage,
+}) => {
+  await page.setViewportSize({ width: 402, height: 724 });
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed(async (account) => {
+    const october = await account.recordPeriodStart({
+      start: "2026-10-02",
+      end: "2026-10-06",
+    });
+    const december = await account.recordPeriodStart({
+      start: "2026-12-01",
+      end: "2026-12-05",
+    });
+    if (october.kind !== "committed" || december.kind !== "committed")
+      return [october, december];
+    return [
+      october,
+      december,
+      await account.markHistoryGap({
+        anchor: {
+          kind: "between",
+          earlier: october.value.id,
+          later: december.value.id,
+        },
+      }),
+    ];
+  });
+  await page.goto("/calendar");
+  await page.getByRole("button", { name: "Previous month" }).tap();
+  await page.getByRole("button", { name: /^Saturday, November 14/ }).tap();
+  await page.getByRole("button", { name: "Record period" }).tap();
+  const dates = page.getByRole("dialog", { name: "Record period" });
+  await dates.getByRole("button", { name: "Save period" }).tap();
+  const question = page.getByRole("dialog", {
+    name: "Is your history still incomplete?",
+  });
+  await question
+    .getByRole("group", { name: "October 7 to November 13" })
+    .getByRole("button", { name: "Still incomplete" })
+    .tap();
+  await question
+    .getByRole("group", { name: "November 15 to 30" })
+    .getByRole("button", { name: "Complete", exact: true })
+    .tap();
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.add = () => {
+      throw new DOMException("refused by the test", "QuotaExceededError");
+    };
+  });
+  await question.getByRole("button", { name: "Save period" }).tap();
+  await expect(question.getByRole("alert")).toContainText("Not saved");
+  await expect(question.getByRole("button", { name: "Cancel" })).toBeInViewport(
+    { ratio: 1 },
+  );
+  const scrolls = await question.evaluate((sheet) =>
+    Array.from(sheet.querySelectorAll<HTMLElement>("*")).some(
+      (element) =>
+        getComputedStyle(element).overflowY === "auto" &&
+        element.scrollHeight > element.clientHeight,
+    ),
+  );
+  expect(scrolls).toBe(false);
+  await checkPage();
+});

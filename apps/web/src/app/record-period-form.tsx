@@ -2,7 +2,7 @@ import type { CalendarDate, Period } from "@bloom/domain";
 import { cn } from "cn";
 import { useRef, useState } from "react";
 import { Button } from "#ui/button";
-import type { AccountSession } from "../local";
+import type { AccountSession, GapAnswers } from "../local";
 import { dateRange, monthDay, useToday } from "./dates.ts";
 import { Month } from "./month.tsx";
 import type { RecordedPeriod } from "./period-date-form.tsx";
@@ -11,6 +11,7 @@ import {
   problemWith,
   RefusedBadge,
   SaveActions,
+  type Split,
   usePeriodSave,
 } from "./period-saving.tsx";
 
@@ -21,11 +22,26 @@ export interface PeriodEntry {
   readonly period?: RecordedPeriod;
 }
 
+export const savePeriod = (
+  account: AccountSession,
+  { dates, period }: PeriodEntry,
+  gapAnswers?: GapAnswers,
+) =>
+  period
+    ? account.correctPeriodDates({
+        ...dates,
+        id: period.id,
+        expectedRevision: period.revision,
+        gapAnswers,
+      })
+    : account.recordPeriodStart({ ...dates, gapAnswers });
+
 export function RecordPeriodForm({
   account,
-  entry: { dates: entered, period },
+  entry,
   onSaved,
   onOverlap,
+  onSplit,
   onCancel,
 }: {
   readonly account: AccountSession;
@@ -35,22 +51,16 @@ export function RecordPeriodForm({
     dates: Period,
     recorded: readonly RecordedPeriod[],
   ) => void;
+  readonly onSplit: (dates: Period, split: Split) => void;
   readonly onCancel: () => void;
 }) {
   const today = useToday(account);
-  const [dates, setDates] = useState(entered);
+  const [dates, setDates] = useState(entry.dates);
   const [field, setField] = useState<DateField>("end");
   const lastDay = useRef<HTMLButtonElement>(null);
   const { start, end } = dates;
   const saving = usePeriodSave({
-    command: () =>
-      period
-        ? account.correctPeriodDates({
-            ...dates,
-            id: period.id,
-            expectedRevision: period.revision,
-          })
-        : account.recordPeriodStart(dates),
+    command: () => savePeriod(account, { ...entry, dates }),
     explain: (refusal) =>
       problemWith(
         refusal,
@@ -63,6 +73,9 @@ export function RecordPeriodForm({
     },
     onOverlap: (recorded) => {
       onOverlap(dates, recorded);
+    },
+    onSplit: (split) => {
+      onSplit(dates, split);
     },
     onSaved,
   });
