@@ -20,7 +20,7 @@ All health mutations go through commands. Each command: validates input with a b
 | Correct period dates | Expected revision; gap re-anchoring, as in Record period start |
 | Delete period | Gap re-anchoring; invalidates forecasts |
 | Set/clear daily observation field | Per-field set/clear on a date; expected revision, absent when the day has no observation; deletes empty records |
-| Add/edit/delete encounter | Only when section enabled; delete is explicit |
+| Add/edit/delete encounter | Only when section enabled; delete is explicit; add/edit commits on Done, including a date-only record; new encounters after device-local today are refused **(product-owner decision, #39, 2026-12-30)** |
 | Mark/remove incomplete gap | Anchors must be consecutive recorded periods or an open boundary; one gap per interval |
 | Set contraception context / prediction pause | Invalidates forecasts and reminder intent |
 | Set sexual-activity visibility | Presentation only; explains retention |
@@ -29,6 +29,8 @@ All health mutations go through commands. Each command: validates input with a b
 | Answer check-in | [Not a health observation](prediction.md#prediction-contract) |
 | Replace dataset from backup | Restore contract |
 | Delete tracking data | Deletion contract |
+
+Encounter add/edit drafts commit only on **Done**, rather than autosaving each choice. Opening and dismissing a new encounter form creates nothing; dismissing an edit discards its changes. Done may save a date-only record. A failed commit keeps the draft available for retry **(product-owner decision, #39, 2026-12-30)**.
 
 Autosave and undo:
 - The chosen answer shows at once. A save still pending after 1 second shows as pending until it finishes; "Saved" is announced to screen readers only after `committed` and not shown. On failure it keeps the draft visible as unsaved with retry; it never shows saved for an uncommitted change.
