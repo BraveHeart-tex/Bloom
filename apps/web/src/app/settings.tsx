@@ -18,6 +18,7 @@ import {
   SignOutIcon,
 } from "#ui/icons";
 import { Switch } from "#ui/switch";
+import { failures } from "./access-screens.tsx";
 import type { OpenedProps } from "./access-state.ts";
 import {
   headerClassName,
@@ -116,6 +117,27 @@ export function Settings({
                 ? "Turning this off hides the section. Saved entries are kept."
                 : "Turn this on to log encounters in a day. Any saved entries are kept while it’s off."}
             </p>
+          </Group>
+        )}
+        {sexualActivity.kind === "storage-failed" && (
+          <Group title="Sexual activity">
+            <div className="flex items-center gap-3 rounded-xl bg-card px-3.5 py-3 shadow-card">
+              <p
+                role="alert"
+                className="min-w-0 flex-1 text-sm leading-[1.35] font-semibold"
+              >
+                {failures["storage-failed"].message}
+              </p>
+              <Button
+                size="compact"
+                className="px-5 font-black shadow-none"
+                onClick={() => {
+                  window.location.reload();
+                }}
+              >
+                Reload
+              </Button>
+            </div>
           </Group>
         )}
         <Group title="Your data">

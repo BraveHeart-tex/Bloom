@@ -1,6 +1,6 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { expect, onTestFinished, test } from "vitest";
+import { expect, onTestFinished, test, vi } from "vitest";
 import { quotaExceeded } from "../local/test-support/account-stores";
 import type { AccountSession } from "../local";
 import {
@@ -15,7 +15,13 @@ import { Settings } from "./settings.tsx";
 const doNothing = () => undefined;
 const finish = () => Promise.resolve();
 
-function SettingsScreen({ account }: { readonly account: AccountSession }) {
+function SettingsScreen({
+  account,
+  signOut = finish,
+}: {
+  readonly account: AccountSession;
+  readonly signOut?: OpenedProps["access"]["signOut"];
+}) {
   const view: OpenedProps["view"] = {
     kind: "opened",
     account,
@@ -30,7 +36,7 @@ function SettingsScreen({ account }: { readonly account: AccountSession }) {
     refresh: finish,
     startSignIn: finish,
     dismissProblem: doNothing,
-    signOut: finish,
+    signOut,
     isOnline: () => true,
     close: doNothing,
   };
@@ -116,3 +122,34 @@ test.each([
     expect(screen.queryByRole("alert")).toBeNull();
   },
 );
+
+test("a failed read of the setting says how to try again in place of the switch, and Sign out still works", async () => {
+  const { account, close } = await openTestAccount();
+  onTestFinished(close);
+  const signOut = vi.fn(finish);
+  const failing: AccountSession = {
+    ...account,
+    observeSexualActivityVisibility: (listener) => {
+      listener({ kind: "storage-failed", code: "unavailable" });
+      return doNothing;
+    },
+  };
+  const { user, expectAccessible } = renderComponent(
+    <MemoryRouter>
+      <SettingsScreen account={failing} signOut={signOut} />
+    </MemoryRouter>,
+  );
+
+  const group = within(
+    await screen.findByRole("region", { name: "Sexual activity" }),
+  );
+  expect(group.getByRole("alert").textContent).toBe(
+    "Reload to try again. If this keeps happening, check that this device has free space.",
+  );
+  expect(group.getByRole("button", { name: "Reload" })).toBeDefined();
+  expect(screen.queryByRole("switch")).toBeNull();
+  await expectAccessible();
+
+  await user.click(screen.getByRole("button", { name: "Sign out" }));
+  expect(signOut).toHaveBeenCalledOnce();
+});
