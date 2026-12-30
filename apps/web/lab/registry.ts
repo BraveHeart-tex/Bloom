@@ -7,21 +7,7 @@ import { FitsThePhoneToday } from "./414/A-Today-3-window.tsx";
 import { FitsThePhoneInsights } from "./414/A-Insights.tsx";
 import { CalendarLogged } from "./428/A-Calendar-logged.tsx";
 import { TodayRecorded } from "./428/A-Today-recorded.tsx";
-import { OpenCardsEmpty } from "./513/G-Day-1-empty.tsx";
 import { OpenCardsLogged } from "./513/G-Day-2-logged.tsx";
-import { OpenCardsFromToday } from "./513/G-Day-3-from-today.tsx";
-import { OpenCardsSymptoms } from "./513/G-Day-4-symptoms.tsx";
-import { OpenCardsDischargeSeveral } from "./513/G-Day-5-discharge-several.tsx";
-import { OpenCardsSlow } from "./513/G-Day-6-slow.tsx";
-import { OpenCardsFailed } from "./513/G-Day-7-failed.tsx";
-import { OpenCardsUndo } from "./513/G-Day-8-undo.tsx";
-import { OpenCardsFull } from "./513/G-Day-9-full.tsx";
-import { OpenCardsFullEnd } from "./513/G-Day-10-full-end.tsx";
-import { OpenCardsDischargeOne } from "./513/G-Day-11-discharge-one.tsx";
-import { OpenCardsNoneNoticed } from "./513/G-Day-12-none-noticed.tsx";
-import { OpenCardsUndoRefused } from "./513/G-Day-13-undo-refused.tsx";
-import { OpenCardsFuture } from "./513/G-Day-14-future.tsx";
-import { OpenCardsToday } from "./513/G-Today-tiles.tsx";
 import { InTheDayStart } from "./516/A-Day-1-start.tsx";
 import { InTheDayMarkBetween } from "./516/A-Mark-1-between.tsx";
 import { InTheDayMarkBefore } from "./516/A-Mark-2-before.tsx";
@@ -105,21 +91,7 @@ export const tickets: LabTickets = {
         tradeOffs:
           "The day no longer has a short summary, and Energy and Discharge are below the first screen.",
         frames: {
-          "513·G-Day-1-empty": OpenCardsEmpty,
           "513·G-Day-2-logged": OpenCardsLogged,
-          "513·G-Day-3-from-today": OpenCardsFromToday,
-          "513·G-Day-4-symptoms": OpenCardsSymptoms,
-          "513·G-Day-5-discharge-several": OpenCardsDischargeSeveral,
-          "513·G-Day-6-slow": OpenCardsSlow,
-          "513·G-Day-7-failed": OpenCardsFailed,
-          "513·G-Day-8-undo": OpenCardsUndo,
-          "513·G-Day-9-full": OpenCardsFull,
-          "513·G-Day-10-full-end": OpenCardsFullEnd,
-          "513·G-Day-11-discharge-one": OpenCardsDischargeOne,
-          "513·G-Day-12-none-noticed": OpenCardsNoneNoticed,
-          "513·G-Day-13-undo-refused": OpenCardsUndoRefused,
-          "513·G-Day-14-future": OpenCardsFuture,
-          "513·G-Today-tiles": OpenCardsToday,
         },
       },
     ],

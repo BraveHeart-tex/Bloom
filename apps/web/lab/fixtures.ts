@@ -1,11 +1,12 @@
 import { parseCalendarDate } from "@bloom/domain";
-import type { CalendarDate, Period } from "@bloom/domain";
+import type { CalendarDate, DailyObservation, Period } from "@bloom/domain";
 import type { AccountSession, LoggedDay, QueryResult } from "../src/local";
 
 interface SyntheticAccount {
   readonly today: CalendarDate;
   readonly periods?: readonly Period[];
   readonly logged?: readonly LoggedDay[];
+  readonly observations?: readonly DailyObservation[];
 }
 
 const accountId = "synthetic-lab-account";
@@ -33,12 +34,17 @@ export function accountWith({
   today,
   periods = [],
   logged = [],
+  observations = [],
 }: SyntheticAccount): AccountSession {
   const stored = periods.map((period, index) => ({
     ...period,
     id: `synthetic-period-${String(index + 1)}`,
     revision: 1,
   }));
+  const observationOf = (day: CalendarDate) => {
+    const observation = observations.find(({ date }) => date === day);
+    return observation && { ...observation, revision: 1 };
+  };
   return {
     accountId,
     today: () => today,
@@ -49,10 +55,11 @@ export function accountWith({
       periods: stored,
       gaps: [],
     }),
-    readObservation: () => Promise.resolve({ kind: "read", value: undefined }),
+    readObservation: (day) =>
+      Promise.resolve({ kind: "read", value: observationOf(day) }),
     observeLoggedDays: observed({ accountId, dataRevision, days: logged }),
-    observeObservation: (_date, listener) =>
-      observed({ dataRevision, observation: undefined })(listener),
+    observeObservation: (day, listener) =>
+      observed({ dataRevision, observation: observationOf(day) })(listener),
     readStatus: notStored,
     recordPeriodStart: notStored,
     setPeriodEnd: notStored,

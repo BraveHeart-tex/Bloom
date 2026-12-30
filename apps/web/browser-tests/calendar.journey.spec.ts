@@ -1,6 +1,17 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { test } from "./journey.ts";
 
+const refuseNextWrite = (page: Page) =>
+  page.evaluate(() => {
+    const { prototype } = IDBObjectStore;
+    const native = Object.getOwnPropertyDescriptor(prototype, "put")
+      ?.value as IDBObjectStore["put"];
+    prototype.put = () => {
+      prototype.put = native;
+      throw new DOMException("refused by the test", "QuotaExceededError");
+    };
+  });
+
 async function holdStorage(page: Page) {
   const held = await page.evaluateHandle(async () => {
     const [account] = (await indexedDB.databases()).filter(({ name }) =>
@@ -435,15 +446,7 @@ test("a choice that storage refuses stays as not saved, and Retry saves it", asy
   const detail = page.getByRole("dialog", { name: "Saturday, Dec 5" });
   const light = detail.getByRole("button", { name: "Light", pressed: true });
   await opened.tap();
-  await page.evaluate(() => {
-    const { prototype } = IDBObjectStore;
-    const native = Object.getOwnPropertyDescriptor(prototype, "put")
-      ?.value as IDBObjectStore["put"];
-    prototype.put = () => {
-      prototype.put = native;
-      throw new DOMException("refused by the test", "QuotaExceededError");
-    };
-  });
+  await refuseNextWrite(page);
 
   await detail.getByRole("button", { name: "Light" }).tap();
   await expect(detail.getByRole("alert")).toContainText("Flow wasn’t saved");
@@ -457,6 +460,68 @@ test("a choice that storage refuses stays as not saved, and Retry saves it", asy
   await page.reload();
   await opened.tap();
   await expect(light).toHaveText("Light");
+});
+
+test("a message that appears leaves the last choice of the sheet clear of it", async ({
+  page,
+  seed,
+  checkPage,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed();
+  await page.goto("/calendar");
+  await page.getByRole("button", { name: "Saturday, December 5" }).tap();
+  const detail = page.getByRole("dialog", { name: "Saturday, Dec 5" });
+  const last = detail.getByRole("button", { name: "Not sure" });
+  const expectLastClear = async () => {
+    await checkPage();
+    const isClear = await last.evaluate((choice) => {
+      const { left, bottom } = choice.getBoundingClientRect();
+      return choice.contains(document.elementFromPoint(left + 20, bottom - 2));
+    });
+    expect(isClear).toBe(true);
+  };
+  const status = detail.getByRole("status");
+
+  for (const texture of ["Creamy", "Watery"])
+    await detail.getByRole("button", { name: texture }).tap();
+  await expect(status).toHaveText("Saved");
+  await last.tap();
+  await expect(detail.getByRole("button", { name: "Undo" })).toBeVisible();
+  await expectLastClear();
+
+  await refuseNextWrite(page);
+  await last.tap();
+  await expect(detail.getByRole("alert")).toContainText("wasn’t saved");
+  await expectLastClear();
+});
+
+test("Saving… under the date moves nothing below it", async ({
+  page,
+  seed,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed();
+  await page.goto("/calendar");
+  await page.getByRole("button", { name: "Saturday, December 5" }).tap();
+  const detail = page.getByRole("dialog", { name: "Saturday, Dec 5" });
+  const tops = () =>
+    detail
+      .getByRole("heading", { level: 3 })
+      .evaluateAll((headings) =>
+        headings.map((heading) => heading.getBoundingClientRect().top),
+      );
+  const light = detail.getByRole("button", { name: "Light" });
+  await expect(light).toBeInViewport({ ratio: 0.99 });
+  const before = await tops();
+  const releaseStorage = await holdStorage(page);
+  await light.tap();
+  await expect(detail.getByRole("status")).toHaveText("Saving…");
+  expect(await tops()).toEqual(before);
+  await releaseStorage();
+  await expect(detail.getByRole("status")).toHaveText("Saved");
 });
 
 test("undo returns the day to its previous answers after a reload", async ({
