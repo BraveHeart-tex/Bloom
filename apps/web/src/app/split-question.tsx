@@ -1,6 +1,6 @@
 import { addDays } from "@bloom/domain";
 import type { Period } from "@bloom/domain";
-import { useState } from "react";
+import { useState, type RefObject } from "react";
 import { DrawerDescription, DrawerTitle } from "#ui/drawer";
 import type { AccountSession, GapAnswers } from "../local";
 import { dateRange, monthDay } from "./dates.ts";
@@ -27,6 +27,7 @@ export const splitQuestionClassName =
 
 export function SplitQuestion({
   account,
+  isSavingRef,
   entry,
   split: { gapId, sides },
   onSaved,
@@ -35,6 +36,7 @@ export function SplitQuestion({
   onCancel,
 }: {
   readonly account: AccountSession;
+  readonly isSavingRef: RefObject<boolean>;
   readonly entry: PeriodEntry;
   readonly split: Split;
   readonly onSplit: (split: Split) => void;
@@ -42,6 +44,7 @@ export function SplitQuestion({
 } & Pick<Parameters<typeof usePeriodSave>[0], "onSaved" | "onOverlap">) {
   const [answers, setAnswers] = useState<Omit<GapAnswers, "gapId">>({});
   const saving = usePeriodSave({
+    isSavingRef,
     command: () => savePeriod(account, entry, { gapId, ...answers }),
     explain: (refusal) =>
       problemWith(refusal, entry.dates, "Your dates and answers are"),

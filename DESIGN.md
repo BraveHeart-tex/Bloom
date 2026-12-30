@@ -260,6 +260,9 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
   themselves, and stays open while a choice, **Retry** or **Undo** is running: **Done**, Escape and
   a swipe down work again once it finishes or fails. Closing after a failure discards the unsaved
   choice. `pnpm lint` rejects a native `<dialog>`. (spec)
+- A period sheet stays open while its save or delete runs: **Cancel**, Escape, a swipe down and a
+  press outside work again once it finishes or fails, and then discard the unsaved choice. It shows
+  nothing new meanwhile. (spec)
 
 ### Alerts
 

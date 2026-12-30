@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type RefObject } from "react";
 import type { Period } from "@bloom/domain";
 import type { AccountSession, PeriodHistory } from "../local";
 import { monthDay, useToday } from "./dates.ts";
@@ -14,6 +14,7 @@ export type RecordedPeriod = PeriodHistory["periods"][number];
 
 export function PeriodDateForm({
   account,
+  isSavingRef,
   periods,
   ending,
   onSaved,
@@ -21,6 +22,7 @@ export function PeriodDateForm({
   onCancel,
 }: {
   readonly account: AccountSession;
+  readonly isSavingRef: RefObject<boolean>;
   readonly periods: PeriodHistory["periods"];
   readonly ending?: RecordedPeriod | undefined;
   readonly onSaved: () => void;
@@ -31,6 +33,7 @@ export function PeriodDateForm({
   const [day, setDay] = useState(today);
   const dates = ending ? { start: ending.start, end: day } : { start: day };
   const saving = usePeriodSave({
+    isSavingRef,
     command: () =>
       ending
         ? account.setPeriodEnd({

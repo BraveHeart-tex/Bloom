@@ -163,8 +163,9 @@ function DayDetail({
       ...unsaved.filter((other) => other !== waiting),
     ]);
   };
+  const isSavingRef = useRef(false);
   const close = () => {
-    setIsOpen(false);
+    if (!isSavingRef.current) setIsOpen(false);
   };
   const finish = (outcome: Outcome) => {
     autosave.endUndo();
@@ -331,7 +332,13 @@ function DayDetail({
           )}
         </MessageBand>
       )}
-      <Drawer open={isOpen} onOpenChange={setIsOpen}>
+      <Drawer
+        open={isOpen}
+        onOpenChange={(_, change) => {
+          if (isSavingRef.current) change.cancel();
+          else close();
+        }}
+      >
         <DrawerContent
           popupRef={popup}
           className={cn(
@@ -350,6 +357,7 @@ function DayDetail({
             <SplitQuestion
               key={opening}
               account={account}
+              isSavingRef={isSavingRef}
               entry={sheet.entry}
               split={sheet.split}
               onCancel={close}
@@ -378,7 +386,8 @@ function DayDetail({
                     size="compact"
                     className="-my-1.75 -mr-3.5 font-black text-destructive underline"
                     onClick={() => {
-                      show({ kind: "delete", period: editing });
+                      if (!isSavingRef.current)
+                        show({ kind: "delete", period: editing });
                     }}
                   >
                     Delete period
@@ -389,6 +398,7 @@ function DayDetail({
                 <DeletePeriod
                   key={opening}
                   account={account}
+                  isSavingRef={isSavingRef}
                   period={sheet.period}
                   onCancel={close}
                   onDeleted={() => {
@@ -414,6 +424,7 @@ function DayDetail({
                 <RecordPeriodForm
                   key={opening}
                   account={account}
+                  isSavingRef={isSavingRef}
                   entry={sheet.entry}
                   onCancel={close}
                   onOverlap={(dates, recorded) => {
