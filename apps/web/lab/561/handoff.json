@@ -1,0 +1,498 @@
+{
+  "designTicket": "561",
+  "baseCommit": "400d48c43aea7c87e6c3351e1c1d243971b3f9e5",
+  "u1Item": "none",
+  "direction": {
+    "letter": "B",
+    "name": "Short form",
+    "compared": [
+      "A \"Everything open\"",
+      "B \"Short form\"",
+      "C \"Method groups\""
+    ],
+    "reviewRounds": "2: directions A to C; B without the middle dot, with its missing states and the 360 px fit"
+  },
+  "approval": {
+    "statement": "On the first round, the product owner answered: \"I like direction B but dont use that dot character, i really dont like it. Just that part needs some change. You can get rid of the other directions and keep direction B for me to review.\" Then, asked \"Do you approve all 18 frames at commit 2006fd1, with the eight choices above?\", with the eight choices listed and the statement that there are no token decisions, they answered: \"i approve this direction.\"",
+    "date": "2026-12-30",
+    "source": {
+      "kind": "commit",
+      "version": "2006fd1a75e8b95bc02266c5489e7bbd0e288c25",
+      "url": "https://github.com/BraveHeart-tex/Bloom/commit/2006fd1a75e8b95bc02266c5489e7bbd0e288c25",
+      "approvedPage": "https://github.com/BraveHeart-tex/Bloom/tree/2006fd1a75e8b95bc02266c5489e7bbd0e288c25/apps/web/lab/561"
+    }
+  },
+  "checks": {
+    "render": "pnpm lab:check 561 covered all 18 frames in WebKit at 402x874 with the installed safe areas; exit code 0. It reported no value without a token. Its notes were content below the fold and contrast it could not compute. A separate WebKit script measured the frames with the Safari preset at 402x874 (724 px high) and at 360x800: nothing but check badges leaves its box after the 360 px fix, whose effect was measured again on B-Form-2, B-Form-3 and B-Form-5. pnpm verify passed on the approval commit; an earlier run failed only because the review server was running.",
+    "screenshots": "Opened: one half-size sheet for each of A, B, C and S in the first round, then every changed crop the check printed. They showed a missing Intimacy entry in the Calendar key and an orgasm answer split over two lines, both fixed, and then the final states as described.",
+    "contrast": [
+      "Heart: #5b3e9e on card #ffffff, 7.99:1; on lilac #ece3ff, 6.47:1; required 3:1",
+      "Switch: off #9a8690 on card #ffffff, 3.39:1; on #c92f60 on #ffffff, 5.17:1; required 3:1",
+      "Chosen method outline: #a11e4c on card #ffffff, 7.49:1; on card-muted #fff5f7, 7.01:1; required 3:1",
+      "Choose methods: #a11e4c on card-muted #fff5f7, 7.01:1; required 4.5:1",
+      "Method label: #2e1a22 on card-muted #fff5f7, 15.27:1; required 4.5:1",
+      "Delete encounter: #b3261e on background #fff7f8, 6.20:1; required 4.5:1",
+      "Date and hint: #6d5560 on background #fff7f8, 6.38:1; encounter details on card #ffffff, 6.73:1; required 4.5:1",
+      "Disabled Done: #6d5560 on muted #f1e6ea, 5.53:1; required 4.5:1",
+      "Method icons on their squares: sky 5.73:1, mint 5.55:1, butter 5.75:1, rose 5.93:1; required 3:1"
+    ],
+    "notVerified": [
+      "A physical phone: the session has no record of the product owner opening the lab on one",
+      "VoiceOver or any other screen reader",
+      "Enlarged text and landscape",
+      "The Safari and 360 px sizes were measured, not looked at"
+    ]
+  },
+  "frames": [
+    {
+      "id": "561·B-Day-1-none",
+      "sha256": "not applicable",
+      "shows": "Day detail scrolled to the end, section on, no encounters: Sexual activity card after Discharge with **Add encounter**",
+      "nonColorCue": "A plus and the words Add encounter",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; no encounters",
+        "action": "tap December 10, scroll to the end"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "561·B-Day-2-two",
+      "sha256": "not applicable",
+      "shows": "Day detail scrolled to the end, two encounters: rows \"Partnered\" with \"Condom, Contraceptive pill\" and \"Orgasm: Yes\" on separate lines, and \"Solo\"; each row opens its encounter; **Add another encounter**",
+      "nonColorCue": "Row text and a chevron",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; December 10 has two encounters: Partnered, Orgasm Yes, Condom and Contraceptive pill; then Solo with nothing else",
+        "action": "tap December 10, scroll to the end"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "561·B-Form-1-new",
+      "sha256": "not applicable",
+      "shows": "\"New encounter\", \"Thursday, Dec 10\", **Cancel** and **Done**; Activity, Orgasm and Protection blank; **Choose methods**, then \"Or\" and No method used; \"Everything here is optional. To clear an answer, tap it again.\"",
+      "nonColorCue": "No segment is raised, no tile is outlined and there is no check",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; no encounters",
+        "action": "tap December 10, tap \"Add encounter\""
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "561·B-Form-2-methods",
+      "sha256": "not applicable",
+      "shows": "New encounter with the five method groups open, at Protection: Condom and Contraceptive pill chosen",
+      "nonColorCue": "Outline, check badge and heavier label on a chosen method",
+      "supersedes": "85·A-Encounter",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; no encounters",
+        "action": "tap December 10, tap \"Add encounter\", tap Partnered, tap Yes under Orgasm, tap \"Choose methods\", tap Condom, tap Contraceptive pill"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "561·B-Form-3-edit",
+      "sha256": "not applicable",
+      "shows": "\"Edit encounter\" with Partnered, Yes, Condom and Contraceptive pill; methods closed with **Show all methods**; **Delete encounter** at the end",
+      "nonColorCue": "Raised segment and check; outline, check badge and heavier label on methods",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; December 10 has two encounters: Partnered, Orgasm Yes, Condom and Contraceptive pill; then Solo with nothing else",
+        "action": "tap December 10, tap the first encounter"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "561·B-Form-4-cleared",
+      "sha256": "not applicable",
+      "shows": "Edit encounter after clearing Orgasm and Condom: Condom stays in view, not chosen",
+      "nonColorCue": "Condom has no outline or check; no Orgasm segment is raised",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; December 10 has two encounters: Partnered, Orgasm Yes, Condom and Contraceptive pill; then Solo with nothing else",
+        "action": "tap December 10, tap the first encounter, tap Yes under Orgasm, tap Condom"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "561·B-Form-5-methods-end",
+      "sha256": "not applicable",
+      "shows": "New encounter, methods open, scrolled to the end: Non-hormonal, After sex, Other, **Show fewer**, then \"Or\" and No method used",
+      "nonColorCue": "Chevron points up and the action reads Show fewer",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; no encounters",
+        "action": "tap December 10, tap \"Add encounter\", tap Partnered, tap Yes under Orgasm, tap \"Choose methods\", tap Condom, tap Contraceptive pill, scroll to the end"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "561·S-Settings-1-off",
+      "sha256": "not applicable",
+      "shows": "Settings, sexual activity off: \"Log sexual activity\" and \"Turn this on to log encounters in a day. Any saved entries are kept while it’s off.\"",
+      "nonColorCue": "Position of the knob, and the line below",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/settings",
+        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity off",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "561·S-Settings-2-on",
+      "sha256": "not applicable",
+      "shows": "Settings, sexual activity on: \"Log sexual activity\" and \"Turning this off hides the section. Saved entries are kept.\"",
+      "nonColorCue": "Position of the knob, and the line below",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/settings",
+        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "561·S-Settings-3-not-saved",
+      "sha256": "not applicable",
+      "shows": "Turning it off failed: alert \"Not saved\", \"Sexual activity is still on.\" with **Retry**; the switch stays on",
+      "nonColorCue": "\"!\" and the words Not saved; the knob stays on",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/settings",
+        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; saving fails",
+        "action": "tap \"Log sexual activity\""
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "561·S-Calendar-1-presence",
+      "sha256": "not applicable",
+      "shows": "Calendar, December 2026: a heart under December 10, 12, 18 and 20, beside the other markers, and \"Intimacy\" in the key before Today",
+      "nonColorCue": "Heart shape, and its name in the key",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; period December 1 to 5, 2026; spotting on December 10; another log on December 17; both on December 18; sexual activity on; encounters on December 10, 12, 18 and 20",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "561·S-Form-4-none-used",
+      "sha256": "not applicable",
+      "shows": "New encounter with only No method used chosen",
+      "nonColorCue": "Outline, check badge and heavier label",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; no encounters",
+        "action": "tap December 10, tap \"Add encounter\", tap No method used"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "561·S-Form-5-saving",
+      "sha256": "not applicable",
+      "shows": "A slow save of a new encounter: \"Saving…\" beside the date, answers unchanged",
+      "nonColorCue": "Three dots and the word Saving",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; no encounters; saving does not finish",
+        "action": "tap December 10, tap \"Add encounter\", tap Partnered, tap Yes under Orgasm, tap \"Choose methods\", tap Condom, tap Contraceptive pill, tap \"Show fewer\", tap \"Done\", wait 1 second"
+      },
+      "knownDifferences": [
+        "The day behind the form holds two encounters in the frame; it is covered by the form"
+      ]
+    },
+    {
+      "id": "561·S-Form-6-not-saved",
+      "sha256": "not applicable",
+      "shows": "A failed save: \"Not saved\" beside the date; band \"Encounter wasn’t saved\", \"Your answers are still here.\" with **Retry**; answers kept",
+      "nonColorCue": "\"!\" and the words Not saved",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; no encounters; saving fails",
+        "action": "tap December 10, tap \"Add encounter\", tap Partnered, tap Yes under Orgasm, tap \"Choose methods\", tap Condom, tap Contraceptive pill, tap \"Show fewer\", tap \"Done\""
+      },
+      "knownDifferences": [
+        "The day behind the form holds two encounters in the frame; it is covered by the form"
+      ]
+    },
+    {
+      "id": "561·S-Form-7-changed",
+      "sha256": "not applicable",
+      "shows": "Edit refused: band \"This encounter changed in another tab\", \"Nothing was saved. Cancel to see the change.\"; **Done** disabled",
+      "nonColorCue": "\"!\", the words Not saved and the message; Done is disabled",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; December 10 has two encounters: Partnered, Orgasm Yes, Condom and Contraceptive pill; then Solo with nothing else; the encounter changes in another tab while the form is open",
+        "action": "tap December 10, tap the first encounter, tap \"Done\""
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "561·S-Delete-1-question",
+      "sha256": "not applicable",
+      "shows": "\"Delete this encounter?\", \"The partnered encounter on December 10 will be removed from your history. This can’t be undone.\" with **Delete encounter** and **Cancel**",
+      "nonColorCue": "The question and the named action",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; December 10 has two encounters: Partnered, Orgasm Yes, Condom and Contraceptive pill; then Solo with nothing else",
+        "action": "tap December 10, tap the first encounter, tap \"Delete encounter\""
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "561·S-Delete-2-not-deleted",
+      "sha256": "not applicable",
+      "shows": "A failed delete: \"Not deleted\", \"This encounter is still recorded. Try again.\" with **Retry** and **Cancel**",
+      "nonColorCue": "\"!\" and the words Not deleted",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; December 10 has two encounters: Partnered, Orgasm Yes, Condom and Contraceptive pill; then Solo with nothing else; deleting fails",
+        "action": "tap December 10, tap the first encounter, tap \"Delete encounter\", tap \"Delete encounter\" in the question"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "561·S-Delete-3-changed",
+      "sha256": "not applicable",
+      "shows": "A refused delete: \"This encounter changed in another tab\", \"Nothing was deleted. Cancel to see the change.\"",
+      "nonColorCue": "\"!\" and the message",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; December 10 has two encounters: Partnered, Orgasm Yes, Condom and Contraceptive pill; then Solo with nothing else; the encounter changes in another tab while the question is open",
+        "action": "tap December 10, tap the first encounter, tap \"Delete encounter\", tap \"Delete encounter\" in the question"
+      },
+      "knownDifferences": "none"
+    }
+  ],
+  "sharedInEveryFrame": "Day, form and delete frames: the date header with **Done** over a dimmed Calendar; the forms add **Cancel**. Settings frames show only the sexual activity group and the groups already built; the other groups belong to #42.",
+  "tokenDecisions": "none",
+  "decisions": [
+    {
+      "decision": "The encounters are the last card of day detail, after Discharge, so they are below the first screen when a day opens. Each is one row that opens it. A row without an activity reads Encounter.",
+      "copy": "Sexual activity / Add encounter / Add another encounter",
+      "rule": "docs/spec/presentation.md, Presentation contracts"
+    },
+    {
+      "decision": "Facts in a row go on separate lines. The product owner does not want a middle dot in the interface.",
+      "copy": "Condom, Contraceptive pill / Orgasm: Yes",
+      "rule": "none"
+    },
+    {
+      "decision": "The form has Cancel in its header, because Done now saves and every action needs a button. Cancel and a swipe down discard. A press outside does nothing, so that answers are not lost by accident.",
+      "copy": "Cancel",
+      "rule": "docs/spec/presentation.md, Presentation contracts"
+    },
+    {
+      "decision": "Protection starts closed and opens all five groups at once. Chosen methods stay in view while it is closed, and a saved method that is cleared stays in view until the form closes. No method used stays last under Or.",
+      "copy": "Choose methods / Show all methods / Show fewer / Everything here is optional. To clear an answer, tap it again.",
+      "rule": "docs/spec/records.md, Encounter, presentation of the reported protection methods"
+    },
+    {
+      "decision": "Delete is inside the opened encounter, not on the day's list, and asks first. This is how the ticket's explicit Delete entry point is met.",
+      "copy": "Delete this encounter? / The partnered encounter on December 10 will be removed from your history. This can’t be undone.",
+      "rule": "docs/spec/presentation.md, Presentation contracts"
+    },
+    {
+      "decision": "A failed save keeps the answers and offers Retry. When the encounter changed in another tab, Done is disabled and there is no Retry. The same applies to deleting.",
+      "copy": "Encounter wasn’t saved / Your answers are still here. / This encounter changed in another tab / Nothing was saved. Cancel to see the change. / Not deleted / This encounter is still recorded. Try again. / Nothing was deleted. Cancel to see the change.",
+      "rule": "docs/spec/presentation.md, Presentation contracts"
+    },
+    {
+      "decision": "Fenced: when the account is signed out in another tab the form closes to the approved sign-in screen, 253·C-Sign-in-1-default, and unsaved answers are lost. No alert is shown over intimate answers.",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts"
+    },
+    {
+      "decision": "The Settings copy says that entries are kept whether the switch is on or off. A failed change has its own state, which the ticket did not list.",
+      "copy": "Turning this off hides the section. Saved entries are kept. / Turn this on to log encounters in a day. Any saved entries are kept while it’s off. / Not saved / Sexual activity is still on.",
+      "rule": "docs/spec/presentation.md, Presentation contracts"
+    },
+    {
+      "decision": "Calendar's key names the heart Intimacy, as in 85·A-Calendar, while Settings and day detail say Sexual activity.",
+      "copy": "Intimacy",
+      "rule": "docs/spec/presentation.md, Presentation contracts, Calendar"
+    },
+    {
+      "decision": "Reused without a new frame: Calendar with the section off is 414·A-Calendar-1-december; day detail with it off is 513·G-Day-1-empty and 513·G-Day-2-logged; a future day is 513·G-Day-14-future.",
+      "copy": "not applicable",
+      "rule": "none"
+    },
+    {
+      "decision": "Visible in the frames but not listed to the product owner as a choice: the heart in the Settings row is on lilac, to match the heart in day detail and Calendar, where 85·A-Settings has it on rose.",
+      "copy": "not applicable",
+      "rule": "none"
+    }
+  ],
+  "dataNeeds": [
+    {
+      "need": "Whether the section is on, and a change of it",
+      "frames": [
+        "561·S-Settings-1-off",
+        "561·S-Settings-2-on",
+        "561·S-Settings-3-not-saved"
+      ]
+    },
+    {
+      "need": "The dates with an encounter in the shown month, none while the section is off",
+      "frames": ["561·S-Calendar-1-presence"]
+    },
+    {
+      "need": "The encounters of a day in the order they were added, with their revisions",
+      "frames": [
+        "561·B-Day-1-none",
+        "561·B-Day-2-two",
+        "561·B-Form-3-edit",
+        "561·B-Form-4-cleared",
+        "561·S-Form-7-changed",
+        "561·S-Delete-1-question",
+        "561·S-Delete-2-not-deleted",
+        "561·S-Delete-3-changed"
+      ]
+    },
+    {
+      "need": "The protection method groups and their order, with a label and an icon for each method",
+      "frames": [
+        "561·B-Day-2-two",
+        "561·B-Form-1-new",
+        "561·B-Form-2-methods",
+        "561·B-Form-3-edit",
+        "561·B-Form-4-cleared",
+        "561·B-Form-5-methods-end",
+        "561·S-Form-4-none-used",
+        "561·S-Form-5-saving",
+        "561·S-Form-6-not-saved",
+        "561·S-Form-7-changed"
+      ]
+    },
+    {
+      "need": "Adding or replacing an encounter on Done, with a result of committed, storage-failed, conflict or fenced",
+      "frames": [
+        "561·B-Form-1-new",
+        "561·B-Form-2-methods",
+        "561·B-Form-3-edit",
+        "561·B-Form-4-cleared",
+        "561·B-Form-5-methods-end",
+        "561·S-Form-4-none-used",
+        "561·S-Form-5-saving",
+        "561·S-Form-6-not-saved",
+        "561·S-Form-7-changed"
+      ]
+    },
+    {
+      "need": "Deleting one encounter at an expected revision, with the same results",
+      "frames": [
+        "561·S-Delete-1-question",
+        "561·S-Delete-2-not-deleted",
+        "561·S-Delete-3-changed"
+      ]
+    }
+  ],
+  "buildTickets": [
+    {
+      "ticket": "562",
+      "frames": [
+        "561·S-Settings-1-off",
+        "561·S-Settings-2-on",
+        "561·S-Settings-3-not-saved",
+        "561·S-Calendar-1-presence"
+      ]
+    },
+    {
+      "ticket": "563",
+      "frames": [
+        "561·B-Day-1-none",
+        "561·B-Day-2-two",
+        "561·B-Form-1-new",
+        "561·B-Form-2-methods",
+        "561·B-Form-3-edit",
+        "561·B-Form-4-cleared",
+        "561·B-Form-5-methods-end",
+        "561·S-Form-4-none-used",
+        "561·S-Form-5-saving",
+        "561·S-Form-6-not-saved",
+        "561·S-Form-7-changed",
+        "561·S-Delete-1-question",
+        "561·S-Delete-2-not-deleted",
+        "561·S-Delete-3-changed"
+      ]
+    }
+  ],
+  "openQuestions": [
+    "How a row lists three or more methods was not drawn. The lab code writes \"Condom, Patch and 2 more\". Owner: design-handoff",
+    "The question names the activity (\"The partnered encounter\"); the copy for an encounter without an activity was not drawn. Proposed: \"The encounter on December 10 will be removed from your history.\" Owner: design-handoff",
+    "#562 has no criterion for a failed Settings change, which 561·S-Settings-3-not-saved shows. Owner: design-handoff"
+  ]
+}
