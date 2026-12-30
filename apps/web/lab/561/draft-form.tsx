@@ -12,14 +12,7 @@ import { ToggleGroup, ToggleGroupItem } from "#ui/toggle-group";
 import { weekdayDate } from "../../src/app/dates.ts";
 import { Card, Segments } from "../../src/app/day-choices.tsx";
 import { RefusedBadge, SavingStatus } from "../../src/app/period-saving.tsx";
-import {
-  activities,
-  type Answers,
-  blank,
-  day,
-  detailsOf,
-  orgasms,
-} from "./encounters.ts";
+import { activities, type Answers, blank, day, orgasms } from "./encounters.ts";
 import { methodDrawings } from "./method-icons.tsx";
 
 const { groups, exclusive } =
@@ -49,16 +42,14 @@ const colorsOf = (method: ProtectionMethod) => {
   return kinds[group?.kind ?? "other"].colors;
 };
 
-export type FormLook = "all-open" | "short" | "group-rows";
-
 interface MethodsProps {
   readonly chosen: readonly ProtectionMethod[];
   readonly onToggle: (method: ProtectionMethod) => void;
 }
 
 export function DraftForm({
-  look,
   answers = blank,
+  recorded = answers,
   isEdit = false,
   isOpened = false,
   startsAt,
@@ -67,11 +58,11 @@ export function DraftForm({
   band,
   children,
 }: {
-  readonly look: FormLook;
   readonly answers?: Answers;
+  readonly recorded?: Answers;
   readonly isEdit?: boolean;
   readonly isOpened?: boolean;
-  readonly startsAt?: "protection" | undefined;
+  readonly startsAt?: "protection" | "end";
   readonly status?: "saving" | "not-saved";
   readonly isRefused?: boolean;
   readonly band?: ReactNode;
@@ -113,19 +104,10 @@ export function DraftForm({
               Done
             </Button>
           </div>
-          <div className="mt-1 flex items-center justify-between gap-3 pl-2">
+          <div className="mt-1 pl-2">
             <DrawerTitle>
               {isEdit ? "Edit encounter" : "New encounter"}
             </DrawerTitle>
-            {isEdit && look === "group-rows" && (
-              <Button
-                variant="link"
-                size="compact"
-                className="font-black text-destructive underline"
-              >
-                Delete
-              </Button>
-            )}
           </div>
           <div className="mt-0.5 flex min-h-5 items-center justify-between gap-3 px-2 text-sm font-extrabold">
             <span className="text-muted-foreground">
@@ -176,19 +158,19 @@ export function DraftForm({
             ref={(element) => {
               if (element && startsAt)
                 requestAnimationFrame(() => {
-                  element.scrollIntoView({ block: "start" });
+                  element.scrollIntoView({
+                    block: startsAt === "end" ? "end" : "start",
+                  });
                 });
             }}
-            className="scroll-mt-32"
+            className="scroll-mt-32 scroll-mb-20"
           >
             <Card title="Protection">
-              {look === "all-open" && <AllGroups {...props} />}
-              {look === "short" && (
-                <ShortMethods {...props} isOpened={isOpened} />
-              )}
-              {look === "group-rows" && (
-                <GroupRows {...props} isOpened={isOpened} />
-              )}
+              <ShortMethods
+                {...props}
+                recorded={recorded.methods}
+                isOpened={isOpened}
+              />
               <div className="flex flex-col gap-2">
                 <GroupName>Or</GroupName>
                 <Methods {...props} name="Or" methods={[exclusive]} isWide />
@@ -198,7 +180,7 @@ export function DraftForm({
           <p className="mx-4 text-sm leading-[1.4] text-muted-foreground">
             Everything here is optional. To clear an answer, tap it again.
           </p>
-          {isEdit && look === "short" && (
+          {isEdit && (
             <Button
               variant="link"
               size="compact"
@@ -320,12 +302,15 @@ function Turn({ isOpen }: { readonly isOpen: boolean }) {
 }
 
 function ShortMethods({
+  recorded,
   isOpened,
   ...props
-}: MethodsProps & { readonly isOpened: boolean }) {
+}: MethodsProps & {
+  readonly recorded: readonly ProtectionMethod[];
+  readonly isOpened: boolean;
+}) {
   const [isOpen, setIsOpen] = useState(isOpened);
-  const [kept] = useState(props.chosen);
-  const shown = [...new Set([...kept, ...props.chosen])].filter(
+  const shown = [...new Set([...recorded, ...props.chosen])].filter(
     (method) => method !== exclusive,
   );
   return (
@@ -353,46 +338,5 @@ function ShortMethods({
         <Turn isOpen={isOpen} />
       </button>
     </>
-  );
-}
-
-function GroupRows({
-  isOpened,
-  ...props
-}: MethodsProps & { readonly isOpened: boolean }) {
-  const [open, setOpen] = useState<Kind | undefined>(
-    isOpened ? "barrier" : undefined,
-  );
-  return (
-    <div className="-my-1.5 divide-y divide-border">
-      {groups.map(({ kind, methods }) => {
-        const inGroup = props.chosen.filter((method) =>
-          (methods as readonly ProtectionMethod[]).includes(method),
-        );
-        return (
-          <div key={kind} className="flex flex-col">
-            <button
-              type="button"
-              aria-expanded={open === kind}
-              className="flex min-h-12 items-center gap-3 text-left font-extrabold"
-              onClick={() => {
-                setOpen(open === kind ? undefined : kind);
-              }}
-            >
-              <span className="flex-1">{kinds[kind].name}</span>
-              <span className="text-right text-sm font-semibold text-muted-foreground">
-                {detailsOf({ methods: inGroup })}
-              </span>
-              <Turn isOpen={open === kind} />
-            </button>
-            {open === kind && (
-              <div className="pt-1 pb-3">
-                <Methods {...props} name={kinds[kind].name} methods={methods} />
-              </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
   );
 }

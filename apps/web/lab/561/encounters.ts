@@ -55,16 +55,17 @@ export const orgasms = [
 export const nameOf = ({ activity }: Answers) =>
   activities.find(({ value }) => value === activity)?.label ?? "Encounter";
 
-export function detailsOf({ orgasm, methods }: Answers) {
+export function methodsText({ methods }: Answers) {
   const [first, second, ...others] = methods.map(
     (method) => methodDrawings[method].label,
   );
+  const named = [first, second].filter(Boolean).join(", ");
+  return others.length > 0
+    ? `${named} and ${String(others.length)} more`
+    : named;
+}
+
+export function orgasmText({ orgasm }: Answers) {
   const answer = orgasms.find(({ value }) => value === orgasm)?.label;
-  return [
-    [first, second].filter(Boolean).join(", ") +
-      (others.length > 0 ? ` and ${String(others.length)} more` : ""),
-    answer && `Orgasm:\u00a0${answer}`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  return answer && `Orgasm: ${answer}`;
 }

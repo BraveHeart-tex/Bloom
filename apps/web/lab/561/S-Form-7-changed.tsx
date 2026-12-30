@@ -5,9 +5,8 @@ import { detailed, two } from "./encounters.ts";
 
 export function FormChanged() {
   return (
-    <DraftDay look="tappable" encounters={two}>
+    <DraftDay encounters={two}>
       <DraftForm
-        look="short"
         answers={detailed}
         isEdit
         isRefused

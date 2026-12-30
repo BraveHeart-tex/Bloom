@@ -4,8 +4,8 @@ import { detailed, two } from "./encounters.ts";
 
 export function FormSaving() {
   return (
-    <DraftDay look="tappable" encounters={two}>
-      <DraftForm look="short" answers={detailed} status="saving" />
+    <DraftDay encounters={two}>
+      <DraftForm answers={detailed} status="saving" />
     </DraftDay>
   );
 }

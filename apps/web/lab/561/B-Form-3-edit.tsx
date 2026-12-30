@@ -4,8 +4,8 @@ import { detailed, two } from "./encounters.ts";
 
 export function ShortFormEdit() {
   return (
-    <DraftDay look="tappable" encounters={two}>
-      <DraftForm look="short" answers={detailed} isEdit />
+    <DraftDay encounters={two}>
+      <DraftForm answers={detailed} isEdit />
     </DraftDay>
   );
 }

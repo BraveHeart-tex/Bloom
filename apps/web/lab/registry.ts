@@ -15,21 +15,13 @@ import { CueWholeMonth } from "./516/S-Calendar-1-whole-month.tsx";
 import { SplitUnanswered } from "./516/S-Split-1-unanswered.tsx";
 import { SplitToday } from "./516/S-Split-4-today.tsx";
 import { InTheDayEmptyMonth } from "./516/A-Calendar-1-empty-month.tsx";
-import { AllOpenDayNone } from "./561/A-Day-1-none.tsx";
-import { AllOpenDayTwo } from "./561/A-Day-2-two.tsx";
-import { AllOpenFormNew } from "./561/A-Form-1-new.tsx";
-import { AllOpenFormMethods } from "./561/A-Form-2-methods.tsx";
-import { AllOpenFormEdit } from "./561/A-Form-3-edit.tsx";
 import { ShortDayNone } from "./561/B-Day-1-none.tsx";
 import { ShortDayTwo } from "./561/B-Day-2-two.tsx";
 import { ShortFormNew } from "./561/B-Form-1-new.tsx";
 import { ShortFormMethods } from "./561/B-Form-2-methods.tsx";
+import { ShortFormCleared } from "./561/B-Form-4-cleared.tsx";
+import { ShortFormMethodsEnd } from "./561/B-Form-5-methods-end.tsx";
 import { ShortFormEdit } from "./561/B-Form-3-edit.tsx";
-import { GroupRowsDayNone } from "./561/C-Day-1-none.tsx";
-import { GroupRowsDayTwo } from "./561/C-Day-2-two.tsx";
-import { GroupRowsFormNew } from "./561/C-Form-1-new.tsx";
-import { GroupRowsFormMethods } from "./561/C-Form-2-methods.tsx";
-import { GroupRowsFormEdit } from "./561/C-Form-3-edit.tsx";
 import { SettingsOff } from "./561/S-Settings-1-off.tsx";
 import { SettingsOn } from "./561/S-Settings-2-on.tsx";
 import { SettingsNotSaved } from "./561/S-Settings-3-not-saved.tsx";
@@ -145,21 +137,6 @@ export const tickets: LabTickets = {
     title: "Encounter logging and visibility",
     directions: [
       {
-        letter: "A",
-        name: "Everything open",
-        pitch:
-          "The approved 85·A-Encounter form as drawn: every protection method is in view. Encounters sit at the end of day detail, each with its own Edit and Delete.",
-        tradeOffs:
-          "The form is about two screens long, and Edit and Delete repeat on every row, close together.",
-        frames: {
-          "561·A-Day-1-none": AllOpenDayNone,
-          "561·A-Day-2-two": AllOpenDayTwo,
-          "561·A-Form-1-new": AllOpenFormNew,
-          "561·A-Form-2-methods": AllOpenFormMethods,
-          "561·A-Form-3-edit": AllOpenFormEdit,
-        },
-      },
-      {
         letter: "B",
         name: "Short form",
         pitch:
@@ -172,28 +149,15 @@ export const tickets: LabTickets = {
           "561·B-Form-1-new": ShortFormNew,
           "561·B-Form-2-methods": ShortFormMethods,
           "561·B-Form-3-edit": ShortFormEdit,
-        },
-      },
-      {
-        letter: "C",
-        name: "Method groups",
-        pitch:
-          "Encounters sit right under Period, seen as the day opens. In the form the five groups are rows that open one at a time.",
-        tradeOffs:
-          "Intimate details show as soon as a day opens, and methods from two groups take two openings.",
-        frames: {
-          "561·C-Day-1-none": GroupRowsDayNone,
-          "561·C-Day-2-two": GroupRowsDayTwo,
-          "561·C-Form-1-new": GroupRowsFormNew,
-          "561·C-Form-2-methods": GroupRowsFormMethods,
-          "561·C-Form-3-edit": GroupRowsFormEdit,
+          "561·B-Form-4-cleared": ShortFormCleared,
+          "561·B-Form-5-methods-end": ShortFormMethodsEnd,
         },
       },
       {
         letter: "S",
         name: "Shared states",
         pitch:
-          "Settings, the Calendar heart, the outcomes of a save and the delete question. Drawn on the Short form; the messages are the same in every direction.",
+          "Settings, the Calendar heart, the outcomes of a save and the delete question. Drawn on the Short form; the messages do not depend on it.",
         tradeOffs: "None: these do not depend on the direction.",
         frames: {
           "561·S-Settings-1-off": SettingsOff,
