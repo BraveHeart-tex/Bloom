@@ -104,102 +104,6 @@
       "knownDifferences": "none"
     },
     {
-      "id": "516·A-Mark-2-before",
-      "sha256": "not applicable",
-      "shows": "The question before the earliest period: \"If you had periods before October 2, mark that time as incomplete. No dates needed.\"",
-      "nonColorCue": "Title and named actions",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026",
-        "action": "tap \"Previous month\" three times, tap September 20, tap \"Don’t remember the dates?\""
-      },
-      "knownDifferences": "none"
-    },
-    {
-      "id": "516·A-Mark-3-after",
-      "sha256": "not applicable",
-      "shows": "The question after the latest period: \"If you had a period after December 5, mark that time as incomplete. No dates needed.\"",
-      "nonColorCue": "Title and named actions",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026",
-        "action": "tap December 22, tap \"Don’t remember the dates?\""
-      },
-      "knownDifferences": "none"
-    },
-    {
-      "id": "516·A-Mark-4-failed",
-      "sha256": "not applicable",
-      "shows": "A mark that was not saved: \"Not saved\", \"This time isn’t marked yet. Try again.\", **Retry**, **Cancel**",
-      "nonColorCue": "A \"!\", the headline and the button changed to **Retry**",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026",
-        "action": "tap \"Previous month\", tap November 14, tap \"Don’t remember the dates?\", make saves fail, tap \"Mark as incomplete\""
-      },
-      "knownDifferences": "none"
-    },
-    {
-      "id": "516·A-Day-2-marked",
-      "sha256": "not applicable",
-      "shows": "Day detail in a marked time between two periods: \"Incomplete history\", \"Oct 7 to Nov 30\", **Remove mark**",
-      "nonColorCue": "A dotted outline with a \"?\" and the words \"Incomplete history\" with the dates",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; October 7 to November 30 marked incomplete",
-        "action": "tap \"Previous month\", tap November 14"
-      },
-      "knownDifferences": "none"
-    },
-    {
-      "id": "516·A-Day-3-marked-before",
-      "sha256": "not applicable",
-      "shows": "Day detail in the marked time before the earliest period: \"Incomplete history\", \"Before Oct 2\", **Remove mark**",
-      "nonColorCue": "A dotted outline with a \"?\" and the words \"Incomplete history\" with the dates",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; the time before October 2 marked incomplete",
-        "action": "tap \"Previous month\" three times, tap September 20"
-      },
-      "knownDifferences": "none"
-    },
-    {
-      "id": "516·A-Day-4-marked-latest",
-      "sha256": "not applicable",
-      "shows": "Day detail in the marked time after the latest period: \"Incomplete history\", \"After Dec 5\", **Remove mark**",
-      "nonColorCue": "A dotted outline with a \"?\" and the words \"Incomplete history\" with the dates",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; the time after December 5 marked incomplete",
-        "action": "tap December 22"
-      },
-      "knownDifferences": "none"
-    },
-    {
       "id": "516·A-Remove-1-question",
       "sha256": "not applicable",
       "shows": "\"Remove this mark?\", \"Bloom will treat October 7 to November 30 as complete again.\", **Remove mark**, **Cancel**",
@@ -212,22 +116,6 @@
         "url": "/calendar",
         "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; October 7 to November 30 marked incomplete",
         "action": "tap \"Previous month\", tap November 14, tap \"Remove mark\""
-      },
-      "knownDifferences": "none"
-    },
-    {
-      "id": "516·A-Remove-2-failed",
-      "sha256": "not applicable",
-      "shows": "A removal that was not saved: \"Not removed\", \"This time is still marked. Try again.\", **Retry**, **Cancel**",
-      "nonColorCue": "A \"!\", the headline and the button changed to **Retry**",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; October 7 to November 30 marked incomplete",
-        "action": "tap \"Previous month\", tap November 14, tap \"Remove mark\", make saves fail, tap \"Remove mark\""
       },
       "knownDifferences": "none"
     },

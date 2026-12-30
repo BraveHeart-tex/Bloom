@@ -1,4 +1,5 @@
-import type { CalendarDate, Period } from "@bloom/domain";
+import { gapId } from "@bloom/domain";
+import type { CalendarDate } from "@bloom/domain";
 import { cn } from "cn";
 import {
   type ComponentProps,
@@ -13,9 +14,9 @@ import { Button } from "#ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
 import { CloseIcon } from "#ui/icons";
 import { Toast, Toaster } from "#ui/toast";
-import type { AccountSession } from "../local";
+import type { AccountSession, PeriodHistory } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
-import { dateRange, monthDay, useToday, weekdayDate } from "./dates.ts";
+import { useToday, weekdayDate } from "./dates.ts";
 import { type DayAutosave, dayAutosave } from "./day-autosave.ts";
 import {
   DayLogging,
@@ -25,17 +26,22 @@ import {
   undoableChangeText,
 } from "./day-logging.tsx";
 import { DeletePeriod } from "./delete-period.tsx";
+import { type HistoryTime, historyTimeOf } from "./history-time.ts";
+import { MarkHistory, RemoveHistoryMark } from "./incomplete-history.tsx";
 import { BandAlert, MessageBand } from "./message-band.tsx";
 import { isInPeriod } from "./month.tsx";
+import { PeriodCard } from "./period-card.tsx";
 import type { RecordedPeriod } from "./period-date-form.tsx";
 import { OverlapQuestion } from "./overlap-question.tsx";
 import type { Split } from "./period-saving.tsx";
 import { type PeriodEntry, RecordPeriodForm } from "./record-period-form.tsx";
-import { splitQuestionClassName, SplitQuestion } from "./split-question.tsx";
+import { questionSheetClassName, SplitQuestion } from "./split-question.tsx";
 
 type PeriodSheet =
   | { readonly kind: "dates"; readonly entry: PeriodEntry }
   | { readonly kind: "delete"; readonly period: RecordedPeriod }
+  | { readonly kind: "mark"; readonly time: HistoryTime }
+  | { readonly kind: "remove-mark"; readonly time: HistoryTime }
   | {
       readonly kind: "split";
       readonly entry: PeriodEntry;
@@ -52,6 +58,7 @@ type Outcome = "Saved" | "Period deleted";
 interface DayDetailProps {
   readonly account: AccountSession;
   readonly periods: readonly RecordedPeriod[];
+  readonly gaps: PeriodHistory["gaps"];
   readonly day: CalendarDate;
   readonly initialField?: LoggingField | undefined;
 }
@@ -62,6 +69,7 @@ export function DayDetailDrawer({
   onClose,
   account,
   periods,
+  gaps,
   day,
   initialField,
   ...focus
@@ -94,6 +102,7 @@ export function DayDetailDrawer({
           key={opening}
           account={account}
           periods={periods}
+          gaps={gaps}
           day={day}
           initialField={initialField}
           autosaveRef={autosave}
@@ -109,6 +118,7 @@ export function DayDetailDrawer({
 function DayDetail({
   account,
   periods,
+  gaps,
   day,
   onDone,
   initialField,
@@ -140,11 +150,11 @@ function DayDetail({
     readonly outcome: Outcome;
     readonly opening: number;
   }>();
-  const open = (entry: PeriodEntry, opener: HTMLButtonElement) => {
+  const open = (next: PeriodSheet, opener: HTMLButtonElement) => {
     returnTo.current = opener;
     setAnnounced(undefined);
     setOpening(opening + 1);
-    setSheet({ kind: "dates", entry });
+    setSheet(next);
     setUnsaved([]);
     setIsOpen(true);
   };
@@ -188,10 +198,9 @@ function DayDetail({
   };
   const editing = sheet.kind === "dates" ? sheet.entry.period : undefined;
   const period = periods.find((recorded) => isInPeriod(day, recorded));
-  const periodNote = period
-    ? !period.end && "Last day not recorded yet."
-    : day > today &&
-      `You can log this day or record a period from ${monthDay(day)}.`;
+  const time = historyTimeOf(day, periods);
+  const isMarked =
+    time !== undefined && gaps.some(({ id }) => id === gapId(time.anchor));
   return (
     <>
       <div className="sticky top-0 z-10 shrink-0 rounded-t-3xl border-b border-border bg-background pt-3.5 pr-4 pb-1 pl-6">
@@ -226,48 +235,28 @@ function DayDetail({
         onClickCapture={rememberUsed}
         onFocusCapture={rememberUsed}
       >
-        <section
-          aria-labelledby="day-detail-period"
-          className="flex flex-col rounded-2xl bg-card px-4 py-1.5 text-card-foreground shadow-card"
-        >
-          <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3">
-            <h3 id="day-detail-period" className="font-black">
-              Period
-            </h3>
-            <div className="flex flex-wrap items-center gap-x-1">
-              <p
-                className={cn(
-                  "text-md",
-                  period ? "font-extrabold" : "font-bold text-muted-foreground",
-                )}
-              >
-                {period ? recordedDates(period) : "None recorded"}
-              </p>
-              {(period ?? day <= today) && (
-                <Button
-                  variant="link"
-                  size="compact"
-                  className="-mr-3.5 shrink-0 font-black underline"
-                  onClick={({ currentTarget }) => {
-                    open(
-                      period
-                        ? { period, dates: period }
-                        : { dates: { start: day } },
-                      currentTarget,
-                    );
-                  }}
-                >
-                  {period ? "Edit" : "Record period"}
-                </Button>
-              )}
-            </div>
-          </div>
-          {periodNote && (
-            <p className="pb-2 text-sm leading-[1.45] text-muted-foreground">
-              {periodNote}
-            </p>
-          )}
-        </section>
+        <PeriodCard
+          day={day}
+          today={today}
+          period={period}
+          time={time}
+          isMarked={isMarked}
+          onEditPeriod={(opener) => {
+            open(
+              {
+                kind: "dates",
+                entry: period
+                  ? { period, dates: period }
+                  : { dates: { start: day } },
+              },
+              opener,
+            );
+          }}
+          onEditMark={(opener) => {
+            if (time)
+              open({ kind: isMarked ? "remove-mark" : "mark", time }, opener);
+          }}
+        />
         {log && (
           <DayLogging
             initialField={initialField}
@@ -343,8 +332,8 @@ function DayDetail({
           popupRef={popup}
           className={cn(
             "px-6",
-            sheet.kind === "split"
-              ? splitQuestionClassName
+            asksAboutHistory(sheet)
+              ? questionSheetClassName
               : sheet.kind !== "dates"
                 ? "gap-5 pt-5 pb-[max(1.25rem,var(--inset-bottom))]"
                 : "gap-3.5 pt-3.5 pb-[max(0.625rem,var(--inset-bottom))] short:gap-3 short:pt-3 short:[&>:last-child]:gap-1",
@@ -367,6 +356,28 @@ function DayDetail({
               onSplit={(split) => {
                 show({ ...sheet, split });
               }}
+              onSaved={() => {
+                finish("Saved");
+              }}
+            />
+          ) : sheet.kind === "mark" ? (
+            <MarkHistory
+              key={opening}
+              account={account}
+              isSavingRef={isSavingRef}
+              time={sheet.time}
+              onCancel={close}
+              onSaved={() => {
+                finish("Saved");
+              }}
+            />
+          ) : sheet.kind === "remove-mark" ? (
+            <RemoveHistoryMark
+              key={opening}
+              account={account}
+              isSavingRef={isSavingRef}
+              time={sheet.time}
+              onCancel={close}
               onSaved={() => {
                 finish("Saved");
               }}
@@ -454,7 +465,17 @@ function DayDetail({
   );
 }
 
-function titleOf(sheet: Exclude<PeriodSheet, { kind: "split" }>) {
+type HistorySheet = Extract<
+  PeriodSheet,
+  { kind: "split" | "mark" | "remove-mark" }
+>;
+
+const asksAboutHistory = (sheet: PeriodSheet): sheet is HistorySheet =>
+  sheet.kind === "split" ||
+  sheet.kind === "mark" ||
+  sheet.kind === "remove-mark";
+
+function titleOf(sheet: Exclude<PeriodSheet, HistorySheet>) {
   switch (sheet.kind) {
     case "dates":
       return sheet.entry.period ? "Edit period" : "Record period";
@@ -464,6 +485,3 @@ function titleOf(sheet: Exclude<PeriodSheet, { kind: "split" }>) {
       return "These dates overlap";
   }
 }
-
-const recordedDates = ({ start, end }: Period) =>
-  end ? dateRange(start, end, "short") : `Started ${monthDay(start, "short")}`;

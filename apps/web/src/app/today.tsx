@@ -19,7 +19,7 @@ import type { LoggingField } from "./day-logging.tsx";
 import type { History } from "./history.ts";
 import { PeriodDateForm, type RecordedPeriod } from "./period-date-form.tsx";
 import type { Split } from "./period-saving.tsx";
-import { splitQuestionClassName, SplitQuestion } from "./split-question.tsx";
+import { questionSheetClassName, SplitQuestion } from "./split-question.tsx";
 
 export function Today({
   account,
@@ -40,6 +40,7 @@ export function Today({
         <PeriodToday
           account={account}
           periods={history.periods.value.periods}
+          gaps={history.periods.value.gaps}
         />
       );
   }
@@ -89,9 +90,11 @@ function TodayPending() {
 function PeriodToday({
   account,
   periods,
+  gaps,
 }: {
   readonly account: AccountSession;
   readonly periods: PeriodHistory["periods"];
+  readonly gaps: PeriodHistory["gaps"];
 }) {
   const record = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<HTMLButtonElement>(null);
@@ -182,6 +185,7 @@ function PeriodToday({
       <TodayLogging
         account={account}
         periods={periods}
+        gaps={gaps}
         fallbackFocus={record}
       />
       <p role="status" aria-live="polite" className="sr-only">
@@ -198,7 +202,7 @@ function PeriodToday({
           popupRef={popup}
           className={
             splitting
-              ? splitQuestionClassName
+              ? questionSheetClassName
               : "gap-4.5 px-6 pt-4.5 pb-[max(0.5rem,var(--inset-bottom))]"
           }
           finalFocus={() =>
@@ -329,11 +333,13 @@ const loggingTiles = [
 function TodayLogging({
   account,
   periods,
+  gaps,
   fallbackFocus,
 }: {
   readonly fallbackFocus: RefObject<HTMLButtonElement | null>;
   readonly account: AccountSession;
   readonly periods: PeriodHistory["periods"];
+  readonly gaps: PeriodHistory["gaps"];
 }) {
   const today = useToday(account);
   const popup = useRef<HTMLDivElement>(null);
@@ -399,6 +405,7 @@ function TodayLogging({
         }
         account={account}
         periods={periods}
+        gaps={gaps}
         day={day}
         initialField={field}
       />

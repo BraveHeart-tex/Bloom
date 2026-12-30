@@ -13,7 +13,7 @@ function whenShown(listener: () => void) {
 export const useToday = ({ today }: AccountSession) =>
   useSyncExternalStore(whenShown, today);
 
-type MonthStyle = "long" | "short";
+export type MonthStyle = "long" | "short";
 
 export const weekdayDate = (date: CalendarDate, month: MonthStyle = "long") =>
   formatCalendarDate(date, { weekday: "long", month, day: "numeric" });

@@ -41,6 +41,7 @@ export function Calendar({
           account={account}
           today={today}
           periods={history.periods.value.periods}
+          gaps={history.periods.value.gaps}
           logged={history.logged}
           isLoading={history.isCalendarLoading}
           shown={history.shown}
@@ -59,12 +60,14 @@ function PeriodCalendar({
   account,
   today,
   periods,
+  gaps,
   logged,
   isLoading,
   shown,
   onTurn,
 }: PeriodCalendarProps & {
   readonly account: AccountSession;
+  readonly gaps: PeriodHistory["gaps"];
   readonly logged: History["logged"];
   readonly isLoading: boolean;
   readonly shown: CalendarDate;
@@ -101,6 +104,7 @@ function PeriodCalendar({
         finalFocus={returnTo}
         account={account}
         periods={periods}
+        gaps={gaps}
         day={day}
       />
     </>
