@@ -492,6 +492,61 @@ test("turning sexual activity on again in Settings brings the hearts back, also 
   });
 });
 
+test("a gap's first day with spotting, another log and a heart keeps every marker inside the day", async ({
+  page,
+  seed,
+}) => {
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed(async (account) => {
+    const october = await account.recordPeriodStart({
+      start: "2026-10-02",
+      end: "2026-10-06",
+    });
+    const december = await account.recordPeriodStart({
+      start: "2026-12-01",
+      end: "2026-12-05",
+    });
+    const spotting = await account.setObservationField({
+      date: "2026-11-01",
+      field: "spotting",
+      value: "spotting-noticed",
+    });
+    if (
+      october.kind !== "committed" ||
+      december.kind !== "committed" ||
+      spotting.kind !== "committed"
+    )
+      return [october, december, spotting];
+    return [
+      await account.setObservationField({
+        date: "2026-11-01",
+        expectedRevision: spotting.value.observation?.revision,
+        field: "energy",
+        value: "low",
+      }),
+      await account.markHistoryGap({
+        anchor: {
+          kind: "between",
+          earlier: october.value.id,
+          later: december.value.id,
+        },
+      }),
+      await account.setSexualActivityVisibility({ enabled: true }),
+      await account.addEncounter({ date: "2026-11-01" }),
+    ];
+  });
+  await page.goto("/calendar");
+  await page.getByRole("button", { name: "Previous month" }).tap();
+  const crowded = page.getByRole("button", {
+    name: "Sunday, November 1, incomplete history, spotting, logged, intimacy",
+  });
+  for (const width of [402, 375, 360]) {
+    await page.setViewportSize({ width, height: 874 });
+    await expectMarkersInside(crowded, 3);
+    await expect(crowded.getByText("?", { exact: true })).toBeVisible();
+  }
+});
+
 test("a logged day opens at the top with its mood, energy and discharge, also after a reload", async ({
   page,
   seed,

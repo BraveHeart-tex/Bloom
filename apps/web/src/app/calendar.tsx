@@ -302,7 +302,7 @@ function MonthDays({
               </span>
               <span
                 aria-hidden="true"
-                className="relative mt-0.5 flex h-3.5 items-center justify-center gap-0.75"
+                className="relative mt-0.5 flex h-3.5 items-center justify-center gap-0.75 has-[>:nth-child(4)]:gap-px"
               >
                 {isIncomplete && !incomplete[index - 1] && (
                   <span className="text-xs leading-none font-black text-muted-foreground">
