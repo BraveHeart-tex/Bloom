@@ -861,6 +861,66 @@ test("None noticed with its check or its ! fits its segment at 360 px with 150% 
   expect(await measure()).toEqual({ mark: "", lines: 1, isInside: true });
 });
 
+test("a time marked as incomplete and then unmarked stays so after each reload", async ({
+  page,
+  seed,
+  checkPage,
+  expectKeyboardInside,
+  swipeDown,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed(async (account) => [
+    await account.recordPeriodStart({ start: "2026-10-02", end: "2026-10-06" }),
+    await account.recordPeriodStart({ start: "2026-12-01", end: "2026-12-05" }),
+  ]);
+  const detail = page.getByRole("dialog", { name: "Saturday, Nov 14" });
+  const ask = detail.getByRole("button", { name: "Don’t remember the dates?" });
+  const remove = detail.getByRole("button", { name: "Remove mark" });
+  const question = page.getByRole("dialog", {
+    name: "Don’t remember the dates?",
+  });
+  const removal = page.getByRole("dialog", { name: "Remove this mark?" });
+  const openDay = async () => {
+    await page.getByRole("button", { name: "Previous month" }).tap();
+    await page.getByRole("button", { name: /^Saturday, November 14/ }).tap();
+  };
+
+  await page.goto("/calendar");
+  await openDay();
+  await ask.tap();
+  await expect(question).toBeVisible();
+  await expectKeyboardInside(question);
+  await checkPage();
+  await question.getByRole("button", { name: "Mark as incomplete" }).tap();
+  await expect(question).toBeHidden();
+  await expect(detail.getByText("Oct 7 to Nov 30")).toBeVisible();
+  await expect(detail.getByRole("button", { name: "Done" })).toBeFocused();
+  await checkPage();
+
+  await page.reload();
+  await openDay();
+  await expect(detail.getByText("Oct 7 to Nov 30")).toBeVisible();
+  await remove.tap();
+  await expect(removal).toBeVisible();
+  await swipeDown(removal);
+  await expect(removal).toBeHidden();
+  await expect(remove).toBeFocused();
+  await remove.tap();
+  await expect(removal).toContainText(
+    "Bloom will treat October 7 to November 30 as complete again.",
+  );
+  await checkPage();
+  await removal.getByRole("button", { name: "Remove mark" }).tap();
+  await expect(removal).toBeHidden();
+  await expect(ask).toBeVisible();
+
+  await page.reload();
+  await openDay();
+  await expect(ask).toBeVisible();
+  await expect(remove).toHaveCount(0);
+});
+
 test("the split question with a failed save fits above Safari's toolbar without scrolling", async ({
   page,
   seed,

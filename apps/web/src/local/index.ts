@@ -11,7 +11,7 @@ export type {
 } from "./local-store";
 export type { AccessFailure, EndAccessResult } from "./access-commands";
 export type { GapAnswers } from "./gap-commands";
-export type { CommandResult, QueryResult } from "./results";
+export type { CommandResult, GapSide, QueryResult } from "./results";
 export {
   readPersistentStorage,
   requestPersistentStorage,

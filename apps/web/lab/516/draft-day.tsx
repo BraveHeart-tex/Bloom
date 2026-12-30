@@ -16,8 +16,9 @@ import { Segments, Tile } from "../../src/app/day-choices.tsx";
 import { moods } from "../../src/app/day-rows.tsx";
 import { weekdayDate } from "../../src/app/dates.ts";
 import { date } from "../fixtures.ts";
-import { GapSwatch } from "../../src/app/gap-swatch.tsx";
-import type { Stretch } from "./stretches.ts";
+import { historyTimeOf } from "../../src/app/history-time.ts";
+import { PeriodCard } from "../../src/app/period-card.tsx";
+import { recorded, type Stretch, today } from "./stretches.ts";
 
 const doNothing = () => undefined;
 
@@ -90,63 +91,6 @@ function Tiles({
   );
 }
 
-function PeriodCard({ marked }: { readonly marked: Stretch | undefined }) {
-  return (
-    <section
-      aria-labelledby="draft-period"
-      className="flex flex-col rounded-2xl bg-card px-4 py-1.5 text-card-foreground shadow-card"
-    >
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3">
-        <h3 id="draft-period" className="font-black">
-          Period
-        </h3>
-        <div className="flex flex-wrap items-center gap-x-1">
-          <p className="text-md font-bold text-muted-foreground">
-            None recorded
-          </p>
-          <Button
-            variant="link"
-            size="compact"
-            className="-mr-3.5 shrink-0 font-black underline"
-          >
-            Record period
-          </Button>
-        </div>
-      </div>
-      <div className="mt-1.5 flex min-h-11 flex-wrap items-center gap-x-3 border-t border-border pt-1.5">
-        {marked ? (
-          <>
-            <GapSwatch />
-            <div className="flex-1 leading-[1.3]">
-              <p className="font-extrabold whitespace-nowrap">
-                Incomplete history
-              </p>
-              <p className="text-sm font-semibold text-muted-foreground">
-                {marked.shortName}
-              </p>
-            </div>
-            <Button
-              variant="link"
-              size="compact"
-              className="-mr-3.5 font-black underline"
-            >
-              Remove mark
-            </Button>
-          </>
-        ) : (
-          <Button
-            variant="link"
-            size="compact"
-            className="-ml-3.5 font-black underline"
-          >
-            Don’t remember the dates?
-          </Button>
-        )}
-      </div>
-    </section>
-  );
-}
-
 export function DraftDay({
   day,
   marked,
@@ -179,7 +123,15 @@ export function DraftDay({
           <div className="mt-0.5 h-5" />
         </div>
         <div className="flex flex-col gap-3 px-5 pt-3 pb-5">
-          <PeriodCard marked={marked} />
+          <PeriodCard
+            day={date(day)}
+            today={today}
+            period={undefined}
+            time={historyTimeOf(date(day), recorded)}
+            isMarked={marked !== undefined}
+            onEditPeriod={doNothing}
+            onEditMark={doNothing}
+          />
           <Card name="Flow">
             <Tiles name="Flow" subject="flow" tiles={flows} />
             <div className="flex items-center justify-between gap-2.5 border-t border-border pt-3.5 leading-[1.15] font-extrabold">
