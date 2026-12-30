@@ -56,22 +56,6 @@
       "knownDifferences": "none"
     },
     {
-      "id": "516·A-Calendar-2-question",
-      "sha256": "not applicable",
-      "shows": "The question opened from Calendar: \"Don’t remember the dates?\", \"If you had a period between October 7 and November 30, mark that time as incomplete. Bloom won’t count it as one cycle.\", **Mark as incomplete**, **Cancel**",
-      "nonColorCue": "Title and named actions",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; spotting on November 12 and December 10; other logs on November 19, December 10 and December 17",
-        "action": "tap \"Previous month\", tap \"Don’t remember the dates?\""
-      },
-      "knownDifferences": "none"
-    },
-    {
       "id": "516·A-Day-1-start",
       "sha256": "not applicable",
       "shows": "Day detail of a past day outside a period: \"None recorded\" with **Record period**, and **Don’t remember the dates?** below it in the Period card",
