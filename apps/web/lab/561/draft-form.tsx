@@ -226,7 +226,10 @@ function Methods({
       aria-label={name}
       multiple
       value={[...chosen]}
-      className={cn("gap-y-2", isWide && "grid-cols-1")}
+      className={cn(
+        "gap-y-2 @max-[17rem]:grid-cols-1",
+        isWide && "grid-cols-1",
+      )}
     >
       {methods.map((method) => (
         <MethodTile key={method} method={method} onToggle={onToggle} />
@@ -247,7 +250,7 @@ function MethodTile({
     <ToggleGroupItem
       variant="wide-tile"
       value={method}
-      className="relative min-h-14 gap-2 rounded-lg bg-card-muted px-2 py-1.5 text-sm leading-[1.2] font-bold outline-ring data-pressed:font-black data-pressed:outline-[2.5px] data-pressed:-outline-offset-1"
+      className="relative min-h-14 gap-2 rounded-lg bg-card-muted px-2 py-1.5 text-sm leading-[1.2] font-bold outline-ring data-pressed:font-black data-pressed:outline-[2.5px] data-pressed:-outline-offset-1 narrow:gap-1.5 narrow:px-1.5 narrow:text-xs"
       onPressedChange={() => {
         onToggle(method);
       }}
@@ -255,7 +258,7 @@ function MethodTile({
       <span
         aria-hidden="true"
         className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-sm",
+          "flex size-9 shrink-0 items-center justify-center rounded-sm narrow:size-8",
           colorsOf(method),
         )}
       >
