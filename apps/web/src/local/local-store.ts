@@ -14,10 +14,16 @@ import type {
   AccountDatabase,
   AccountMeta,
   IndexedDbAccess,
+  StoredEncounter,
   StoredGap,
   StoredObservation,
   StoredPeriod,
 } from "./databases";
+import {
+  encounterCommands,
+  isSexualActivityEnabled,
+} from "./encounter-commands";
+import type { EncounterCommands } from "./encounter-commands";
 import { gapCommands } from "./gap-commands";
 import type { GapCommands } from "./gap-commands";
 import { observationCommands } from "./observation-commands";
@@ -77,13 +83,28 @@ export interface LoggedDays {
   readonly days: readonly LoggedDay[];
 }
 
+interface SexualActivitySection {
+  readonly dataRevision: number;
+  readonly enabled: boolean;
+}
+
+interface EncounterDays {
+  readonly accountId: string;
+  readonly dataRevision: number;
+  readonly dates: readonly CalendarDate[];
+}
+
+interface DayEncounters extends SexualActivitySection {
+  readonly encounters: readonly StoredEncounter[];
+}
+
 interface DateRange {
   readonly from?: CalendarDate;
   readonly to?: CalendarDate;
 }
 
 export interface AccountSession
-  extends PeriodCommands, GapCommands, ObservationCommands {
+  extends PeriodCommands, GapCommands, ObservationCommands, EncounterCommands {
   readonly accountId: string;
   readonly today: () => CalendarDate;
   readonly readPeriods: () => Promise<QueryResult<readonly StoredPeriod[]>>;
@@ -101,6 +122,17 @@ export interface AccountSession
   readonly observeObservation: (
     date: CalendarDate,
     listener: ProjectionListener<DayObservation>,
+  ) => () => void;
+  readonly observeSexualActivityVisibility: (
+    listener: ProjectionListener<SexualActivitySection>,
+  ) => () => void;
+  readonly observeEncounterDays: (
+    listener: ProjectionListener<EncounterDays>,
+    range: Required<DateRange>,
+  ) => () => void;
+  readonly observeEncounters: (
+    date: CalendarDate,
+    listener: ProjectionListener<DayEncounters>,
   ) => () => void;
   readonly readStatus: () => Promise<QueryResult<AccountStatus>>;
   readonly close: () => void;
@@ -235,6 +267,7 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
       ...periodCommands(context, clock, newId),
       ...gapCommands(context),
       ...observationCommands(context, clock),
+      ...encounterCommands(context, clock, newId),
       readObservation: (date) => read(() => db.dailyObservations.get(date)),
       observeObservation: (date, listener) =>
         live.observe(
@@ -280,6 +313,48 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
                   date: observation.date,
                   ...loggedMarkers(observation),
                 })),
+              };
+            }),
+          listener,
+        ),
+      observeSexualActivityVisibility: (listener) =>
+        live.observe(
+          () =>
+            read(async ({ dataRevision }) => ({
+              dataRevision,
+              enabled: await isSexualActivityEnabled(db),
+            })),
+          listener,
+        ),
+      observeEncounterDays: (listener, { from, to }) =>
+        live.observe(
+          () =>
+            read(async ({ dataRevision }) => {
+              const encounters = (await isSexualActivityEnabled(db))
+                ? await db.encounters
+                    .where("date")
+                    .between(from, to, true, true)
+                    .toArray()
+                : [];
+              return {
+                accountId,
+                dataRevision,
+                dates: [...new Set(encounters.map(({ date }) => date))],
+              };
+            }),
+          listener,
+        ),
+      observeEncounters: (date, listener) =>
+        live.observe(
+          () =>
+            read(async ({ dataRevision }) => {
+              const enabled = await isSexualActivityEnabled(db);
+              return {
+                dataRevision,
+                enabled,
+                encounters: enabled
+                  ? await db.encounters.where({ date }).sortBy("addedRevision")
+                  : [],
               };
             }),
           listener,

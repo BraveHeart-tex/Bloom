@@ -1,7 +1,16 @@
 import { describe, expect, onTestFinished, test } from "vitest";
-import type { LoggedDays, PeriodHistory, QueryResult } from "./index";
+import type {
+  AccountSession,
+  LoggedDays,
+  PeriodHistory,
+  QueryResult,
+} from "./index";
 import { openLocalStore } from "./index";
 import { projections } from "./projections";
+import {
+  dumpAccountStores,
+  testAccountId,
+} from "./test-support/account-stores";
 import {
   commitForTest,
   freshStorage,
@@ -16,6 +25,8 @@ interface Emissions<T> {
   readonly values: T[];
   readonly next: () => Promise<T>;
 }
+
+type Emitted<Listener extends (value: never) => void> = Parameters<Listener>[0];
 
 function emissions<T>(): Emissions<T> {
   const values: T[] = [];
@@ -285,6 +296,154 @@ describe("logged days projection", () => {
       }),
     );
     expect(await seen.next()).toMatchObject({ value: { days: [] } });
+  });
+});
+
+describe("sexual-activity projections", () => {
+  const date = day("2026-06-10");
+  const june = { from: day("2026-06-01"), to: day("2026-06-30") };
+
+  function observeSection(account: AccountSession) {
+    const visibility =
+      emissions<
+        Emitted<
+          Parameters<AccountSession["observeSexualActivityVisibility"]>[0]
+        >
+      >();
+    const days =
+      emissions<
+        Emitted<Parameters<AccountSession["observeEncounterDays"]>[0]>
+      >();
+    const encounters =
+      emissions<Emitted<Parameters<AccountSession["observeEncounters"]>[1]>>();
+    account.observeSexualActivityVisibility(visibility.listener);
+    account.observeEncounterDays(days.listener, june);
+    account.observeEncounters(date, encounters.listener);
+    return async () => {
+      const [setting, marked, listed] = await Promise.all([
+        visibility.next(),
+        days.next(),
+        encounters.next(),
+      ]);
+      if (
+        setting.kind !== "read" ||
+        marked.kind !== "read" ||
+        listed.kind !== "read"
+      )
+        throw new Error("a sexual-activity projection did not read");
+      expect(listed.value.enabled).toBe(setting.value.enabled);
+      return {
+        enabled: setting.value.enabled,
+        dates: marked.value.dates,
+        encounters: listed.value.encounters,
+      };
+    };
+  }
+
+  const hidden = { enabled: false, dates: [], encounters: [] };
+
+  test("the section is disabled until enabled, and stays enabled for that account after a reopen", async () => {
+    const first = await openTestAccount();
+    expect(await observeSection(first.account)()).toEqual(hidden);
+    await commitForTest(
+      first.account.setSexualActivityVisibility({ enabled: true }),
+    );
+    first.close();
+
+    const { storage } = first;
+    const reopened = await openTestAccount({ storage });
+    expect(await observeSection(reopened.account)()).toEqual({
+      ...hidden,
+      enabled: true,
+    });
+    reopened.close();
+
+    const other = await openTestAccount({
+      storage,
+      accountId: "account-test-2",
+    });
+    onTestFinished(other.close);
+    expect(await observeSection(other.account)()).toEqual(hidden);
+  });
+
+  test("A3.4 disabling in another tab hides encounters and their days, and enabling shows the same records", async () => {
+    const { account, storage, close } = await openTestAccount();
+    onTestFinished(close);
+    const otherTab = await openTestAccount({ storage });
+    onTestFinished(otherTab.close);
+    await commitForTest(account.setSexualActivityVisibility({ enabled: true }));
+    for (const on of ["2026-05-31", date, date, "2026-06-30", "2026-07-01"])
+      await commitForTest(account.addEncounter({ date: on }));
+    const stored = await dumpAccountStores(storage, testAccountId);
+    const next = observeSection(account);
+    const shown = {
+      enabled: true,
+      dates: [date, "2026-06-30"],
+      encounters: [
+        { id: "period-2", revision: 1, addedRevision: 3, date },
+        { id: "period-3", revision: 1, addedRevision: 4, date },
+      ],
+    };
+    expect(await next()).toEqual(shown);
+
+    await commitForTest(
+      otherTab.account.setSexualActivityVisibility({ enabled: false }),
+    );
+    expect(await next()).toEqual(hidden);
+    expect(
+      (await dumpAccountStores(storage, testAccountId)).encounters,
+    ).toEqual(stored.encounters);
+
+    await commitForTest(
+      otherTab.account.setSexualActivityVisibility({ enabled: true }),
+    );
+    expect(await next()).toEqual(shown);
+  });
+
+  test("a day lists its encounters in the order they were added, also after an edit", async () => {
+    const ids = ["c", "b", "a"];
+    const { account, close } = await openTestAccount({
+      newId: () => ids.shift() ?? "unexpected",
+    });
+    onTestFinished(close);
+    await commitForTest(account.setSexualActivityVisibility({ enabled: true }));
+    for (const ownOrgasm of ["yes", "no", "unsure"] as const)
+      await commitForTest(account.addEncounter({ date, ownOrgasm }));
+    const next = observeSection(account);
+    expect((await next()).encounters.map(({ id }) => id)).toEqual([
+      "c",
+      "b",
+      "a",
+    ]);
+
+    await commitForTest(
+      account.editEncounter({ id: "c", expectedRevision: 1, details: {} }),
+    );
+    const { encounters } = await next();
+    expect(encounters.map(({ id }) => id)).toEqual(["c", "b", "a"]);
+    expect(encounters[0]).toMatchObject({ revision: 2 });
+  });
+
+  test("an encounter added and deleted in another tab updates its day", async () => {
+    const { account, storage, close } = await openTestAccount();
+    onTestFinished(close);
+    const otherTab = await openTestAccount({ storage });
+    onTestFinished(otherTab.close);
+    await commitForTest(account.setSexualActivityVisibility({ enabled: true }));
+    const days =
+      emissions<
+        Emitted<Parameters<AccountSession["observeEncounterDays"]>[0]>
+      >();
+    account.observeEncounterDays(days.listener, june);
+    expect(await days.next()).toMatchObject({ value: { dates: [] } });
+
+    await commitForTest(otherTab.account.addEncounter({ date }));
+    expect(await days.next()).toMatchObject({ value: { dates: [date] } });
+
+    await commitForTest(
+      otherTab.account.deleteEncounter({ id: "period-1", expectedRevision: 1 }),
+    );
+    expect(await days.next()).toMatchObject({ value: { dates: [] } });
   });
 });
 

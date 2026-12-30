@@ -2,7 +2,7 @@
 
 ### Local commands and their contracts
 
-All health mutations go through commands. Each command: validates input with a boundary schema; checks the active account and the signed-out fence inside the transaction (the fence copy in the account's `meta` record, per the [architecture](../architecture/README.md#local-persistence-and-durability)); reads and writes every affected store in one read-write transaction, including data revision increment and the reminder-dirty marker; uses expected revisions on edits; never awaits network or crypto inside the transaction. Results are discriminated: `committed` (with new revision), `invalid` (field-level reasons), `conflict` (stale revision or overlapping period), `resolution-required` (gap anchoring), `fenced` (signed out or account changed), `storage-failed` (with a safe code, below).
+All health mutations go through commands. Each command: validates input with a boundary schema; checks the active account and the signed-out fence inside the transaction (the fence copy in the account's `meta` record, per the [architecture](../architecture/README.md#local-persistence-and-durability)); reads and writes every affected store in one read-write transaction, including data revision increment and the reminder-dirty marker; uses expected revisions on edits; never awaits network or crypto inside the transaction. Results are discriminated: `committed` (with new revision), `invalid` (field-level reasons), `conflict` (stale revision, overlapping period or disabled sexual-activity section), `resolution-required` (gap anchoring), `fenced` (signed out or account changed), `storage-failed` (with a safe code, below).
 
 `storage-failed` carries only its code, never the error, its name or its message, and a failed command writes nothing whatever the code. Commands, queries, projections and `openAccount` share the codes, checked in this order against the names of the error and its `inner` chain:
 
@@ -20,10 +20,10 @@ All health mutations go through commands. Each command: validates input with a b
 | Correct period dates | Expected revision; gap re-anchoring, as in Record period start |
 | Delete period | Gap re-anchoring; invalidates forecasts |
 | Set/clear daily observation field | Per-field set/clear on a date; expected revision, absent when the day has no observation; deletes empty records |
-| Add/edit/delete encounter | Only when section enabled; delete is explicit; add/edit commits on Done, including a date-only record; new encounters after device-local today are refused **(product-owner decision, #39, 2026-12-30)** |
+| Add/edit/delete encounter | Only when section enabled, checked inside the transaction, else `conflict`; expected revision on edit and delete; an edit replaces every detail and keeps the date; to change the date, delete the encounter and add it again **(product-owner decision, #560, 2026-12-30)**; delete is explicit; add/edit commits on Done, including a date-only record; new encounters after device-local today are refused **(product-owner decision, #39, 2026-12-30)** |
 | Mark/remove incomplete gap | Anchors must be consecutive recorded periods or an open boundary; one gap per interval |
 | Set contraception context / prediction pause | Invalidates forecasts and reminder intent |
-| Set sexual-activity visibility | Presentation only; explains retention |
+| Set sexual-activity visibility | Presentation only; explains retention; disabled until first enabled; while disabled, projections return no encounters or encounter dates |
 | Set reminder preferences | Marks reminder intent pending |
 | Undo last change | Validated inverse command; expects the data revision its change committed |
 | Answer check-in | [Not a health observation](prediction.md#prediction-contract) |

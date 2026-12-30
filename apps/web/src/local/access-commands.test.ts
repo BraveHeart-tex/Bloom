@@ -102,6 +102,8 @@ describe("signing out", () => {
         start: "2026-06-02",
       }),
       account.deletePeriod({ id, expectedRevision: 1 }),
+      account.setSexualActivityVisibility({ enabled: true }),
+      account.addEncounter({ date: "2026-06-01" }),
       account.readPeriods(),
       account.readStatus(),
     ]);

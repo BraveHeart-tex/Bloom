@@ -61,7 +61,7 @@ const commands: readonly (readonly [
     "undo observation change",
     (a) =>
       a.undoObservationChange({
-        changeRevision: 2,
+        changeRevision: 4,
         before: { date: day("2026-06-14"), flow: "light" },
       }),
   ],
@@ -73,6 +73,24 @@ const commands: readonly (readonly [
       }),
   ],
   ["remove history gap", (a, gapId) => a.removeHistoryGap({ id: gapId })],
+  ["add encounter", (a) => a.addEncounter({ date: "2026-06-14" })],
+  [
+    "edit encounter",
+    (a) =>
+      a.editEncounter({
+        id: "period-2",
+        expectedRevision: 1,
+        details: { ownOrgasm: "no" },
+      }),
+  ],
+  [
+    "delete encounter",
+    (a) => a.deleteEncounter({ id: "period-2", expectedRevision: 1 }),
+  ],
+  [
+    "set sexual-activity visibility",
+    (a) => a.setSexualActivityVisibility({ enabled: false }),
+  ],
 ];
 
 interface Probed {
@@ -103,6 +121,10 @@ async function probedAccount(): Promise<Probed> {
   await commitForTest(
     opened.account.recordPeriodStart({ start: "2026-06-14" }),
   );
+  await commitForTest(
+    opened.account.setSexualActivityVisibility({ enabled: true }),
+  );
+  await commitForTest(opened.account.addEncounter({ date: "2026-06-14" }));
   const marked = await opened.account.markHistoryGap({
     anchor: { kind: "before-earliest", earliest: "period-1" },
   });
@@ -125,6 +147,8 @@ describe("fence", () => {
       expect(after.periods).toEqual(before.periods);
       expect(after.historyGaps).toEqual(before.historyGaps);
       expect(after.dailyObservations).toEqual(before.dailyObservations);
+      expect(after.encounters).toEqual(before.encounters);
+      expect(after.settings).toEqual(before.settings);
       expect(after.reminderIntent).toEqual(before.reminderIntent);
       expect(after.meta).toEqual(
         (before.meta ?? []).map((meta) => ({

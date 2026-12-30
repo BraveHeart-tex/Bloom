@@ -12,11 +12,17 @@ interface Committed<T> {
 
 export type Conflict =
   | { readonly kind: "conflict"; readonly reason: "stale-revision" }
+  | { readonly kind: "conflict"; readonly reason: "section-disabled" }
   | {
       readonly kind: "conflict";
       readonly reason: "overlap";
       readonly periods: readonly StoredPeriod[];
     };
+
+export const staleRevision = {
+  kind: "conflict",
+  reason: "stale-revision",
+} as const;
 
 export interface GapSide {
   readonly afterDay?: CalendarDate;
