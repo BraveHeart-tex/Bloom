@@ -27,6 +27,7 @@ async function renderDay(date = "2026-12-05") {
       opening={0}
       account={account}
       periods={[]}
+      gaps={[]}
       day={day}
       onClose={() => undefined}
     />,
@@ -506,6 +507,7 @@ test("a day that cannot be read says so instead of showing nothing logged", asyn
         },
       }}
       periods={[]}
+      gaps={[]}
       day={day}
       onClose={() => undefined}
     />,
