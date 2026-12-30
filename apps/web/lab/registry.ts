@@ -15,6 +15,32 @@ import { CueWholeMonth } from "./516/S-Calendar-1-whole-month.tsx";
 import { SplitUnanswered } from "./516/S-Split-1-unanswered.tsx";
 import { SplitToday } from "./516/S-Split-4-today.tsx";
 import { InTheDayEmptyMonth } from "./516/A-Calendar-1-empty-month.tsx";
+import { AllOpenDayNone } from "./561/A-Day-1-none.tsx";
+import { AllOpenDayTwo } from "./561/A-Day-2-two.tsx";
+import { AllOpenFormNew } from "./561/A-Form-1-new.tsx";
+import { AllOpenFormMethods } from "./561/A-Form-2-methods.tsx";
+import { AllOpenFormEdit } from "./561/A-Form-3-edit.tsx";
+import { ShortDayNone } from "./561/B-Day-1-none.tsx";
+import { ShortDayTwo } from "./561/B-Day-2-two.tsx";
+import { ShortFormNew } from "./561/B-Form-1-new.tsx";
+import { ShortFormMethods } from "./561/B-Form-2-methods.tsx";
+import { ShortFormEdit } from "./561/B-Form-3-edit.tsx";
+import { GroupRowsDayNone } from "./561/C-Day-1-none.tsx";
+import { GroupRowsDayTwo } from "./561/C-Day-2-two.tsx";
+import { GroupRowsFormNew } from "./561/C-Form-1-new.tsx";
+import { GroupRowsFormMethods } from "./561/C-Form-2-methods.tsx";
+import { GroupRowsFormEdit } from "./561/C-Form-3-edit.tsx";
+import { SettingsOff } from "./561/S-Settings-1-off.tsx";
+import { SettingsOn } from "./561/S-Settings-2-on.tsx";
+import { SettingsNotSaved } from "./561/S-Settings-3-not-saved.tsx";
+import { CalendarPresence } from "./561/S-Calendar-1-presence.tsx";
+import { FormNoneUsed } from "./561/S-Form-4-none-used.tsx";
+import { FormSaving } from "./561/S-Form-5-saving.tsx";
+import { FormNotSaved } from "./561/S-Form-6-not-saved.tsx";
+import { FormChanged } from "./561/S-Form-7-changed.tsx";
+import { DeleteQuestion } from "./561/S-Delete-1-question.tsx";
+import { DeleteNotDeleted } from "./561/S-Delete-2-not-deleted.tsx";
+import { DeleteChanged } from "./561/S-Delete-3-changed.tsx";
 
 export const tickets: LabTickets = {
   526: {
@@ -111,6 +137,76 @@ export const tickets: LabTickets = {
           "516·S-Calendar-1-whole-month": CueWholeMonth,
           "516·S-Split-1-unanswered": SplitUnanswered,
           "516·S-Split-4-today": SplitToday,
+        },
+      },
+    ],
+  },
+  561: {
+    title: "Encounter logging and visibility",
+    directions: [
+      {
+        letter: "A",
+        name: "Everything open",
+        pitch:
+          "The approved 85·A-Encounter form as drawn: every protection method is in view. Encounters sit at the end of day detail, each with its own Edit and Delete.",
+        tradeOffs:
+          "The form is about two screens long, and Edit and Delete repeat on every row, close together.",
+        frames: {
+          "561·A-Day-1-none": AllOpenDayNone,
+          "561·A-Day-2-two": AllOpenDayTwo,
+          "561·A-Form-1-new": AllOpenFormNew,
+          "561·A-Form-2-methods": AllOpenFormMethods,
+          "561·A-Form-3-edit": AllOpenFormEdit,
+        },
+      },
+      {
+        letter: "B",
+        name: "Short form",
+        pitch:
+          "The whole form fits one screen. Protection starts closed, shows what is chosen, and opens to all groups in one tap. In day detail each encounter is one large row that opens it, and Delete is inside.",
+        tradeOffs:
+          "Choosing a first method takes one more tap, and deleting starts from the opened encounter.",
+        frames: {
+          "561·B-Day-1-none": ShortDayNone,
+          "561·B-Day-2-two": ShortDayTwo,
+          "561·B-Form-1-new": ShortFormNew,
+          "561·B-Form-2-methods": ShortFormMethods,
+          "561·B-Form-3-edit": ShortFormEdit,
+        },
+      },
+      {
+        letter: "C",
+        name: "Method groups",
+        pitch:
+          "Encounters sit right under Period, seen as the day opens. In the form the five groups are rows that open one at a time.",
+        tradeOffs:
+          "Intimate details show as soon as a day opens, and methods from two groups take two openings.",
+        frames: {
+          "561·C-Day-1-none": GroupRowsDayNone,
+          "561·C-Day-2-two": GroupRowsDayTwo,
+          "561·C-Form-1-new": GroupRowsFormNew,
+          "561·C-Form-2-methods": GroupRowsFormMethods,
+          "561·C-Form-3-edit": GroupRowsFormEdit,
+        },
+      },
+      {
+        letter: "S",
+        name: "Shared states",
+        pitch:
+          "Settings, the Calendar heart, the outcomes of a save and the delete question. Drawn on the Short form; the messages are the same in every direction.",
+        tradeOffs: "None: these do not depend on the direction.",
+        frames: {
+          "561·S-Settings-1-off": SettingsOff,
+          "561·S-Settings-2-on": SettingsOn,
+          "561·S-Settings-3-not-saved": SettingsNotSaved,
+          "561·S-Calendar-1-presence": CalendarPresence,
+          "561·S-Form-4-none-used": FormNoneUsed,
+          "561·S-Form-5-saving": FormSaving,
+          "561·S-Form-6-not-saved": FormNotSaved,
+          "561·S-Form-7-changed": FormChanged,
+          "561·S-Delete-1-question": DeleteQuestion,
+          "561·S-Delete-2-not-deleted": DeleteNotDeleted,
+          "561·S-Delete-3-changed": DeleteChanged,
         },
       },
     ],
