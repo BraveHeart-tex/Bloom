@@ -8,6 +8,8 @@ import type { AccountSession, LoggedDay, PeriodHistory } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { useToday } from "./dates.ts";
 import { DayDetailDrawer } from "./day-detail.tsx";
+import { gapOutline, GapSwatch } from "./gap-swatch.tsx";
+import { historyTimeOf, isMarkedIncomplete } from "./history-time.ts";
 import type { History } from "./history.ts";
 import {
   Band,
@@ -54,6 +56,7 @@ export function Calendar({
 interface PeriodCalendarProps {
   readonly today: CalendarDate;
   readonly periods: PeriodHistory["periods"];
+  readonly gaps: PeriodHistory["gaps"];
 }
 
 function PeriodCalendar({
@@ -67,7 +70,6 @@ function PeriodCalendar({
   onTurn,
 }: PeriodCalendarProps & {
   readonly account: AccountSession;
-  readonly gaps: PeriodHistory["gaps"];
   readonly logged: History["logged"];
   readonly isLoading: boolean;
   readonly shown: CalendarDate;
@@ -87,6 +89,7 @@ function PeriodCalendar({
           shown={shown}
           today={today}
           periods={periods}
+          gaps={gaps}
           logged={logged.kind === "read" ? logged.value.days : []}
           onOpen={(date, opener) => {
             returnTo.current = opener;
@@ -182,6 +185,7 @@ function MonthDays({
   shown,
   today,
   periods,
+  gaps,
   logged,
   onOpen,
 }: PeriodCalendarProps & {
@@ -191,21 +195,29 @@ function MonthDays({
 }) {
   const { days, blanks } = calendarMonth(shown);
   const recorded = recordedDays(days, periods);
+  const incomplete = days.map(
+    (date) =>
+      date <= today && isMarkedIncomplete(historyTimeOf(date, periods), gaps),
+  );
   return (
     <ol
       className="grid grid-cols-7 gap-y-3.5 pb-2"
       aria-labelledby="calendar-month"
     >
       {days.map((date, index) => {
+        const column = (blanks + index) % 7;
         const isToday = date === today;
         const isRecorded = recorded[index] === true;
+        const isIncomplete = incomplete[index] === true;
         const { hasSpotting = false, hasOther = false } =
           logged.find((day) => day.date === date) ?? {};
         return (
           <li
             key={date}
+            className="relative"
             style={index === 0 ? { gridColumnStart: blanks + 1 } : undefined}
           >
+            <GapOutline days={incomplete} index={index} column={column} />
             <button
               type="button"
               className={cn(
@@ -219,7 +231,7 @@ function MonthDays({
               <Band
                 days={recorded}
                 index={index}
-                column={(blanks + index) % 7}
+                column={column}
                 className="inset-y-auto top-0 h-8 bg-primary"
               />
               {isToday && <Disc className="top-0 size-8 bg-foreground" />}
@@ -231,6 +243,7 @@ function MonthDays({
               </span>
               <span className="sr-only">
                 {dayText(date, isToday, isRecorded)}
+                {isIncomplete && ", incomplete history"}
                 {hasSpotting && ", spotting"}
                 {hasOther && ", logged"}
               </span>
@@ -238,6 +251,11 @@ function MonthDays({
                 aria-hidden="true"
                 className="relative mt-0.5 flex h-3.5 items-center justify-center gap-0.75"
               >
+                {isIncomplete && !incomplete[index - 1] && (
+                  <span className="text-xs leading-none font-black text-muted-foreground">
+                    ?
+                  </span>
+                )}
                 {hasSpotting && <SpottingIcon />}
                 {hasOther && <LoggedIcon />}
               </span>
@@ -249,8 +267,34 @@ function MonthDays({
   );
 }
 
+function GapOutline({
+  days,
+  index,
+  column,
+}: {
+  readonly days: readonly boolean[];
+  readonly index: number;
+  readonly column: number;
+}) {
+  if (!days[index] || (column > 0 && days[index - 1])) return null;
+  const week = days.slice(index, index + 7 - column);
+  const end = week.indexOf(false);
+  const length = end === -1 ? week.length : end;
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "pointer-events-none absolute top-0 left-0 h-8 rounded-full",
+        gapOutline,
+      )}
+      style={{ width: `${String(length * 100)}%` }}
+    />
+  );
+}
+
 const markers = [
   { name: "Period", drawing: <Swatch className="w-7.5 bg-primary" /> },
+  { name: "Incomplete", drawing: <GapSwatch /> },
   { name: "Spotting", drawing: <SpottingIcon /> },
   { name: "Logged", drawing: <LoggedIcon /> },
   { name: "Today", drawing: <Swatch className="w-5 bg-foreground" /> },

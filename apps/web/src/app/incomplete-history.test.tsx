@@ -55,25 +55,28 @@ async function openCalendar(
     await view.user.click(await within(top).findByRole("button", { name }));
   };
   let shown = months.indexOf("December");
-  const visit = async (day: string) => {
-    if (screen.queryByRole("dialog")) await tap("Done");
-    const month = months.indexOf(day.split(" ")[0] ?? "");
+  const show = async (name: string) => {
+    const month = months.indexOf(name);
     for (; shown > month; shown--) await tap("Previous month");
     for (; shown < month; shown++) await tap("Next month");
+  };
+  const visit = async (day: string) => {
+    if (screen.queryByRole("dialog")) await tap("Done");
+    await show(day.split(" ")[0] ?? "");
     await tap(new RegExp(`, ${day}(,|$)`));
   };
-  const between = async () => {
+  const interval = async (index: number) => {
     const read = await account.readPeriods();
     if (read.kind !== "read") throw new Error(read.kind);
-    const anchor = historyIntervals(read.value.map(({ id }) => id))[1];
-    if (!anchor) throw new Error("no time between two periods");
+    const anchor = historyIntervals(read.value.map(({ id }) => id))[index];
+    if (!anchor) throw new Error(`no time ${String(index)} in the history`);
     return anchor;
   };
-  const mark = async () =>
-    commitForTest(account.markHistoryGap({ anchor: await between() }));
+  const mark = async (index = 1) =>
+    commitForTest(account.markHistoryGap({ anchor: await interval(index) }));
   const unmark = async () =>
-    commitForTest(account.removeHistoryGap({ id: gapId(await between()) }));
-  return { ...view, account, device, tap, visit, mark, unmark };
+    commitForTest(account.removeHistoryGap({ id: gapId(await interval(1)) }));
+  return { ...view, account, device, tap, show, visit, mark, unmark };
 }
 
 const card = () =>
@@ -318,3 +321,128 @@ test.each<{
     expect(card()).toBe(after);
   },
 );
+
+const range = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, index) => from + index);
+
+function shownCues() {
+  const cells = within(
+    screen.getByRole("list", { name: / 2026$/ }),
+  ).getAllByRole("listitem");
+  const numbered = (matches: (cell: HTMLElement) => boolean) =>
+    cells.flatMap((cell, index) => (matches(cell) ? [index + 1] : []));
+  return {
+    outlines: cells.flatMap((cell, index) =>
+      Array.from(
+        cell.querySelectorAll<HTMLElement>("[style*=width]"),
+        (line) => [index + 1, index + parseFloat(line.style.width) / 100],
+      ),
+    ),
+    questions: numbered((cell) => cell.textContent.includes("?")),
+    named: numbered(
+      (cell) =>
+        within(cell).queryByRole("button", { name: /, incomplete history/ }) !==
+        null,
+    ),
+  };
+}
+
+test.each<{
+  gap: string;
+  periods?: readonly PeriodDates[];
+  marks: readonly number[];
+  month: string;
+  outlines: readonly (readonly [number, number])[];
+  questions: readonly number[];
+  named: readonly number[];
+}>([
+  {
+    gap: "over a whole month",
+    marks: [1],
+    month: "November",
+    outlines: [
+      [1, 1],
+      [2, 8],
+      [9, 15],
+      [16, 22],
+      [23, 29],
+      [30, 30],
+    ],
+    questions: [1],
+    named: range(1, 30),
+  },
+  {
+    gap: "after the latest period",
+    marks: [2],
+    month: "December",
+    outlines: [
+      [6, 6],
+      [7, 13],
+      [14, 20],
+      [21, 22],
+    ],
+    questions: [6],
+    named: range(6, 22),
+  },
+  {
+    gap: "after a period whose last day is unknown",
+    periods: [october, ["2026-12-03"]],
+    marks: [2],
+    month: "December",
+    outlines: [
+      [4, 6],
+      [7, 13],
+      [14, 20],
+      [21, 22],
+    ],
+    questions: [4],
+    named: range(4, 22),
+  },
+  {
+    gap: "on both sides of a period",
+    marks: [0, 1],
+    month: "October",
+    outlines: [
+      [1, 1],
+      [7, 11],
+      [12, 18],
+      [19, 25],
+      [26, 31],
+    ],
+    questions: [1, 7],
+    named: [1, ...range(7, 31)],
+  },
+])(
+  "Calendar outlines a gap $gap along each week, with one ? and a name for each day",
+  async ({ periods, marks, month, outlines, questions, named }) => {
+    const view = await openCalendar(periods);
+    for (const index of marks) await view.mark(index);
+    await view.show(month);
+
+    await screen.findByRole("button", {
+      name: new RegExp(
+        `, ${month} ${String(named.at(-1))},.* incomplete history$`,
+      ),
+    });
+    expect(shownCues()).toEqual({ outlines, questions, named });
+    await view.expectAccessible();
+  },
+);
+
+test("spotting stays under its day beside a ?", async () => {
+  const view = await openCalendar();
+  await view.mark(2);
+  await commitForTest(
+    view.account.setObservationField({
+      date: "2026-12-06",
+      field: "spotting",
+      value: "spotting-noticed",
+    }),
+  );
+
+  const day = await screen.findByRole("button", {
+    name: "Sunday, December 6, incomplete history, spotting",
+  });
+  expect(day.textContent).toContain("?");
+  expect(day.querySelectorAll("svg")).toHaveLength(1);
+});

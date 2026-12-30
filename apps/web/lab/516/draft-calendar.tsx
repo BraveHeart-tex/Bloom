@@ -16,8 +16,7 @@ import {
 } from "../../src/app/month.tsx";
 import { date } from "../fixtures.ts";
 import { ShellFrame } from "../shell-frame.tsx";
-import { GapSwatch } from "../../src/app/gap-swatch.tsx";
-import { dottedOutline } from "./draft-parts.tsx";
+import { gapOutline, GapSwatch } from "../../src/app/gap-swatch.tsx";
 import { account, periods, type Stretch, today } from "./stretches.ts";
 
 const spotting = [date("2026-11-12"), date("2026-12-10")];
@@ -127,7 +126,7 @@ function Days({
                 aria-hidden="true"
                 className={cn(
                   "pointer-events-none absolute top-0 left-0 h-8 rounded-full",
-                  dottedOutline,
+                  gapOutline,
                 )}
                 style={{ width: `${String(length * 100)}%` }}
               />

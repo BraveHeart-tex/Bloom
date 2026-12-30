@@ -1,6 +1,6 @@
-import { addDays } from "@bloom/domain";
+import { addDays, gapId } from "@bloom/domain";
 import type { CalendarDate, GapAnchor, Period } from "@bloom/domain";
-import type { GapSide } from "../local";
+import type { GapSide, PeriodHistory } from "../local";
 import { dateRange, monthDay, type MonthStyle } from "./dates.ts";
 import { isInPeriod } from "./month.tsx";
 import type { RecordedPeriod } from "./period-date-form.tsx";
@@ -36,6 +36,11 @@ export function historyTimeOf(
     }
   );
 }
+
+export const isMarkedIncomplete = (
+  time: HistoryTime | undefined,
+  gaps: PeriodHistory["gaps"],
+) => time !== undefined && gaps.some(({ id }) => id === gapId(time.anchor));
 
 export function historyTimeName(
   { afterDay, beforeDay }: GapSide,

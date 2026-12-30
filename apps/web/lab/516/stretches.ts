@@ -19,11 +19,7 @@ export interface Stretch {
   readonly to: CalendarDate;
 }
 
-export const before: Stretch = { to: date("2026-10-01") };
-
 export const between: Stretch = {
   from: date("2026-10-07"),
   to: date("2026-11-30"),
 };
-
-export const after: Stretch = { from: date("2026-12-06"), to: today };

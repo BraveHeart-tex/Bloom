@@ -136,38 +136,6 @@
       "knownDifferences": "none"
     },
     {
-      "id": "516·S-Calendar-2-latest",
-      "sha256": "not applicable",
-      "shows": "Calendar, December 2026: the marked time after the latest period, outlined from December 6 to today and not after it",
-      "nonColorCue": "A dotted outline along each week, one \"?\" under the first marked day in the month, and \"Incomplete\" in the key",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; spotting on November 12 and December 10; other logs on November 19, December 10 and December 17; the time after December 5 marked incomplete",
-        "action": "none"
-      },
-      "knownDifferences": "none"
-    },
-    {
-      "id": "516·S-Calendar-3-both-sides",
-      "sha256": "not applicable",
-      "shows": "Calendar, October 2026: marked times on both sides of a recorded period, each with its own \"?\"",
-      "nonColorCue": "A dotted outline along each week, one \"?\" under the first marked day in the month, and \"Incomplete\" in the key",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; periods October 2 to 6 and December 1 to 5, 2026; spotting on November 12 and December 10; other logs on November 19, December 10 and December 17; the time before October 2 marked incomplete; October 7 to November 30 marked incomplete",
-        "action": "tap \"Previous month\" twice"
-      },
-      "knownDifferences": "none"
-    },
-    {
       "id": "516·S-Split-1-unanswered",
       "sha256": "not applicable",
       "shows": "A new period inside a marked time: \"Is your history still incomplete?\", \"This period splits the time you marked. Is anything missing on either side?\", \"October 7 to November 9\" and \"November 15 to 30\" with Still incomplete or Complete, \"November 10 to 14\" as \"New entry\" between them, **Save period** disabled, **Cancel**",

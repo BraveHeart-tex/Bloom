@@ -1,10 +1,16 @@
-import { parseCalendarDate } from "@bloom/domain";
-import type { CalendarDate, DailyObservation, Period } from "@bloom/domain";
+import { gapId, parseCalendarDate } from "@bloom/domain";
+import type {
+  CalendarDate,
+  DailyObservation,
+  GapAnchor,
+  Period,
+} from "@bloom/domain";
 import type { AccountSession, LoggedDay, QueryResult } from "../src/local";
 
 interface SyntheticAccount {
   readonly today: CalendarDate;
   readonly periods?: readonly Period[];
+  readonly gaps?: readonly GapAnchor[];
   readonly logged?: readonly LoggedDay[];
   readonly observations?: readonly DailyObservation[];
 }
@@ -33,6 +39,7 @@ const notStored = () =>
 export function accountWith({
   today,
   periods = [],
+  gaps = [],
   logged = [],
   observations = [],
 }: SyntheticAccount): AccountSession {
@@ -53,7 +60,7 @@ export function accountWith({
       accountId,
       dataRevision,
       periods: stored,
-      gaps: [],
+      gaps: gaps.map((anchor) => ({ id: gapId(anchor), anchor })),
     }),
     readObservation: (day) =>
       Promise.resolve({ kind: "read", value: observationOf(day) }),

@@ -79,7 +79,7 @@ test("a recorded period covers each of its days, and today is named", async () =
     within(key)
       .getAllByRole("listitem")
       .map(({ textContent }) => textContent),
-  ).toEqual(["Period", "Spotting", "Logged", "Today"]);
+  ).toEqual(["Period", "?Incomplete", "Spotting", "Logged", "Today"]);
   await expectAccessible();
 });
 
