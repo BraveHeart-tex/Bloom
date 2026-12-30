@@ -158,6 +158,23 @@ test.each<
     save: "Save period",
     shows: "!Not savedYour dates and answers are still chosen. Try again.",
   },
+  {
+    sheet: "the mark question in Calendar",
+    tab: Calendar,
+    opens: [/^Friday, December 18/, "Don’t remember the dates?"],
+    name: "Don’t remember the dates?",
+    save: "Mark as incomplete",
+    shows: "!Not savedThis time isn’t marked yet. Try again.",
+  },
+  {
+    sheet: "the remove-mark question in Calendar",
+    tab: Calendar,
+    hasGap: true,
+    opens: [/^Friday, December 18/, "Remove mark"],
+    name: "Remove this mark?",
+    save: "Remove mark",
+    shows: "!Not removedThis time is still marked. Try again.",
+  },
 ])(
   "$sheet stays open while its command runs, shows the failure, and then closes",
   async ({ tab, opens, name, save, shows, ...setup }) => {
@@ -167,7 +184,7 @@ test.each<
     );
     const isOpen = () => screen.queryByRole("dialog", { name }) !== null;
     await tap(...opens);
-    if (setup.hasGap) await answerSides();
+    if (name === splitQuestion) await answerSides();
     expect(isOpen()).toBe(true);
 
     const release = hold();

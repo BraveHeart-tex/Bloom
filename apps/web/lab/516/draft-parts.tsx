@@ -9,6 +9,7 @@ import { questionSheetClassName } from "../../src/app/split-question.tsx";
 import { account, recorded, type Stretch } from "./stretches.ts";
 
 const doNothing = () => undefined;
+const isSavingRef = { current: false };
 
 export const dottedOutline = "border-2 border-dotted border-muted-foreground";
 
@@ -30,6 +31,7 @@ function sheetOf(Sheet: typeof MarkHistory) {
         {time && (
           <Sheet
             account={account}
+            isSavingRef={isSavingRef}
             time={time}
             onSaved={doNothing}
             onCancel={doNothing}

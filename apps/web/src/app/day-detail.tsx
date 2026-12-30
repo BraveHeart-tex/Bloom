@@ -364,6 +364,7 @@ function DayDetail({
             <MarkHistory
               key={opening}
               account={account}
+              isSavingRef={isSavingRef}
               time={sheet.time}
               onCancel={close}
               onSaved={() => {
@@ -374,6 +375,7 @@ function DayDetail({
             <RemoveHistoryMark
               key={opening}
               account={account}
+              isSavingRef={isSavingRef}
               time={sheet.time}
               onCancel={close}
               onSaved={() => {

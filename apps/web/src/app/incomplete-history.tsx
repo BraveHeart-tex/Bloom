@@ -1,5 +1,5 @@
 import { addDays, gapId } from "@bloom/domain";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { DrawerDescription, DrawerTitle } from "#ui/drawer";
 import type { AccountSession, GapSide } from "../local";
 import { monthDay } from "./dates.ts";
@@ -13,6 +13,7 @@ import {
 
 interface HistorySheetProps {
   readonly account: AccountSession;
+  readonly isSavingRef: RefObject<boolean>;
   readonly time: HistoryTime;
   readonly onSaved: () => void;
   readonly onCancel: () => void;
@@ -20,11 +21,13 @@ interface HistorySheetProps {
 
 export function MarkHistory({
   account,
+  isSavingRef,
   time: { anchor, days },
   onSaved,
   onCancel,
 }: HistorySheetProps) {
   const saving = usePeriodSave({
+    isSavingRef,
     command: () => account.markHistoryGap({ anchor }),
     explain: markProblem,
     onSaved,
@@ -44,11 +47,13 @@ export function MarkHistory({
 
 export function RemoveHistoryMark({
   account,
+  isSavingRef,
   time: { anchor, days },
   onSaved,
   onCancel,
 }: HistorySheetProps) {
   const saving = usePeriodSave({
+    isSavingRef,
     command: () => account.removeHistoryGap({ id: gapId(anchor) }),
     explain: removeMarkProblem,
     onSaved,
