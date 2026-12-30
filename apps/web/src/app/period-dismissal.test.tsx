@@ -167,6 +167,14 @@ test.each<
     shows: "!Not savedThis time isn’t marked yet. Try again.",
   },
   {
+    sheet: "the mark question under an empty month",
+    tab: Calendar,
+    opens: ["Previous month", "Don’t remember the dates?"],
+    name: "Don’t remember the dates?",
+    save: "Mark as incomplete",
+    shows: "!Not savedThis time isn’t marked yet. Try again.",
+  },
+  {
     sheet: "the remove-mark question in Calendar",
     tab: Calendar,
     hasGap: true,

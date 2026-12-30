@@ -1,13 +1,14 @@
 import { calendarMonth } from "@bloom/domain";
 import type { CalendarDate } from "@bloom/domain";
 import { cn } from "cn";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { HistoryPlaceholder } from "#ui/history-placeholder";
 import { LoggedIcon, SpottingIcon } from "#ui/icons";
 import type { AccountSession, LoggedDay, PeriodHistory } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { useToday } from "./dates.ts";
 import { DayDetailDrawer } from "./day-detail.tsx";
+import { EmptyMonth } from "./empty-month.tsx";
 import { gapOutline, GapSwatch } from "./gap-swatch.tsx";
 import { historyTimeOf, isMarkedIncomplete } from "./history-time.ts";
 import type { History } from "./history.ts";
@@ -78,14 +79,30 @@ function PeriodCalendar({
   const [isOpen, setIsOpen] = useState(false);
   const [{ day, opening }, setOpened] = useState({ day: today, opening: 0 });
   const returnTo = useRef<HTMLButtonElement>(null);
+  const firstDay = useRef<HTMLButtonElement>(null);
   if (logged.kind === "fenced") return null;
   if (logged.kind === "storage-failed")
     return <FailureMessage failure="storage-failed" />;
   if (isLoading) return <CalendarPending today={today} />;
   return (
     <>
-      <CalendarMonth shown={shown} onTurn={onTurn}>
+      <CalendarMonth
+        shown={shown}
+        onTurn={onTurn}
+        belowDays={
+          <EmptyMonth
+            key={shown}
+            account={account}
+            shown={shown}
+            today={today}
+            periods={periods}
+            gaps={gaps}
+            firstDay={firstDay}
+          />
+        }
+      >
         <MonthDays
+          firstDay={firstDay}
           shown={shown}
           today={today}
           periods={periods}
@@ -117,10 +134,12 @@ function PeriodCalendar({
 function CalendarMonth({
   shown,
   onTurn,
+  belowDays,
   children,
 }: {
   readonly shown: CalendarDate;
   readonly onTurn?: (shown: CalendarDate) => void;
+  readonly belowDays?: ReactNode;
   readonly children: ReactNode;
 }) {
   return (
@@ -157,6 +176,7 @@ function CalendarMonth({
         <WeekdayLetters />
         {children}
       </div>
+      {belowDays}
       <Key />
     </>
   );
@@ -182,6 +202,7 @@ function CalendarPending({ today }: { readonly today: CalendarDate }) {
 }
 
 function MonthDays({
+  firstDay,
   shown,
   today,
   periods,
@@ -189,6 +210,7 @@ function MonthDays({
   logged,
   onOpen,
 }: PeriodCalendarProps & {
+  readonly firstDay: RefObject<HTMLButtonElement | null>;
   readonly shown: CalendarDate;
   readonly logged: readonly LoggedDay[];
   readonly onOpen: (date: CalendarDate, opener: HTMLButtonElement) => void;
@@ -219,6 +241,7 @@ function MonthDays({
           >
             <GapOutline days={incomplete} index={index} column={column} />
             <button
+              ref={index === 0 ? firstDay : undefined}
               type="button"
               className={cn(
                 "relative flex h-12 w-full flex-col items-center text-lg font-extrabold focus-visible:z-10",

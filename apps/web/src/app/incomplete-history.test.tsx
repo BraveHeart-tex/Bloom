@@ -19,7 +19,7 @@ function ShownCalendar({ account }: { readonly account: AccountSession }) {
   return <Calendar account={account} history={useHistory(account)} />;
 }
 
-const months = ["September", "October", "November", "December"];
+const months = ["September", "October", "November", "December", "January"];
 const october: PeriodDates = ["2026-10-02", "2026-10-06"];
 const december: PeriodDates = ["2026-12-01", "2026-12-05"];
 const question = "Don’t remember the dates?";
@@ -445,4 +445,138 @@ test("spotting stays under its day beside a ?", async () => {
   });
   expect(day.textContent).toContain("?");
   expect(day.querySelectorAll("svg")).toHaveLength(1);
+});
+
+const askUnderMonth = () => screen.queryByRole("button", { name: question });
+const emptyMonthLine = () => askUnderMonth()?.parentElement?.textContent;
+
+test.each<{
+  case: string;
+  periods: readonly PeriodDates[];
+  marks?: readonly number[];
+  month: string;
+  line?: string;
+}>([
+  {
+    case: "a month between two periods",
+    periods: [october, december],
+    month: "November",
+    line: `No period recorded in November.${question}`,
+  },
+  {
+    case: "a month before the earliest period",
+    periods: [october, december],
+    month: "September",
+    line: `No period recorded in September.${question}`,
+  },
+  {
+    case: "a past month after the latest period",
+    periods: [october],
+    month: "November",
+    line: `No period recorded in November.${question}`,
+  },
+  {
+    case: "an empty month in a gap",
+    periods: [october, december],
+    marks: [1],
+    month: "November",
+  },
+  {
+    case: "a past month with a period",
+    periods: [october, december],
+    month: "October",
+  },
+  {
+    case: "a past month in which a period only ends",
+    periods: [["2026-10-29", "2026-11-02"], december],
+    month: "November",
+  },
+  { case: "the current month", periods: [october], month: "December" },
+  { case: "a future month", periods: [october], month: "January" },
+  { case: "no recorded period", periods: [], month: "November" },
+])(
+  "the line under $case offers the question only for a past, empty, unmarked month",
+  async ({ periods, marks = [], month, line }) => {
+    const view = await openCalendar(periods);
+    for (const index of marks) await view.mark(index);
+    await view.show(month);
+    const ending = marks.length > 0 ? ", incomplete history$" : "(, period)?$";
+    await screen.findByRole("button", {
+      name: new RegExp(`, ${month} 1${ending}`),
+    });
+    expect(emptyMonthLine()).toBe(line);
+    await view.expectAccessible();
+  },
+);
+
+test.each<{
+  time: string;
+  periods: readonly PeriodDates[];
+  month: string;
+  asks: string;
+}>([
+  {
+    time: "between two periods",
+    periods: [october, december],
+    month: "November",
+    asks: "If you had a period between October 7 and November 30, mark that time as incomplete. Bloom won’t count it as one cycle.",
+  },
+  {
+    time: "before the earliest period",
+    periods: [october, december],
+    month: "September",
+    asks: "If you had periods before October 2, mark that time as incomplete. No dates needed.",
+  },
+  {
+    time: "after the latest period",
+    periods: [october],
+    month: "November",
+    asks: "If you had a period after October 6, mark that time as incomplete. No dates needed.",
+  },
+])(
+  "the line under a month $time asks about that time, and marking puts the cue in its place",
+  async ({ periods, month, asks }) => {
+    const { expectAccessible, show, tap } = await openCalendar(periods);
+    await show(month);
+    await tap(question);
+    expect((await sheet(question)).textContent).toBe(
+      `${question}${asks}Mark as incompleteCancel`,
+    );
+    await expectAccessible();
+    await tap("Mark as incomplete");
+
+    const firstDay = await screen.findByRole("button", {
+      name: new RegExp(`, ${month} 1, incomplete history$`),
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(askUnderMonth()).toBeNull();
+    expect(shownCues().questions).toEqual([1]);
+    expect(screen.getByRole("status").textContent).toBe("Saved");
+    expect(document.activeElement).toBe(firstDay);
+  },
+);
+
+test("Cancel under an empty month leaves the time unmarked and returns to the action", async () => {
+  const { show, tap } = await openCalendar();
+  await show("November");
+  await tap(question);
+  await tap("Cancel");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(askUnderMonth());
+  expect(emptyMonthLine()).toBe(`No period recorded in November.${question}`);
+  expect(shownCues().named).toEqual([]);
+  expect(screen.getByRole("status").textContent).toBe("");
+});
+
+test("cancelling after another tab marked the time leaves focus on the month's first day", async () => {
+  const { mark, show, tap } = await openCalendar();
+  await show("November");
+  await tap(question);
+  await mark();
+  const firstDay = await screen.findByRole("button", {
+    name: "Sunday, November 1, incomplete history",
+    hidden: true,
+  });
+  await tap("Cancel");
+  expect(document.activeElement).toBe(firstDay);
 });
