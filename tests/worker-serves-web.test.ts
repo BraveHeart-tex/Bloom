@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { createTestHarness } from "wrangler";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { startHarness, stopHarness } from "./harness-timeline";
 
 const webBuild = fileURLToPath(new URL("../apps/web/dist", import.meta.url));
 
@@ -18,11 +19,11 @@ const server = createTestHarness({
 });
 
 beforeAll(async () => {
-  await server.listen();
+  await startHarness(server);
 });
 
 afterAll(async () => {
-  await server.close();
+  await stopHarness(server);
 });
 
 function expectWorkerSecurityHeaders(response: {
