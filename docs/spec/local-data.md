@@ -16,13 +16,15 @@ All health mutations go through commands. Each command: validates input with a b
 | Command | Notes |
 | --- | --- |
 | Record period start | Date defaults to today; optional inclusive end, end ≥ start, saved in the same write; overlap check; a split gap needs an answer for each side that has days, tied to that gap, or returns `resolution-required` |
-| Set/clear period end | Inclusive; end ≥ start; overlap check |
+| Set/clear period end | Inclusive; end ≥ start; at most 14 days after today; overlap check |
 | Correct period dates | Expected revision; gap re-anchoring, as in Record period start |
 | Delete period | Gap re-anchoring; invalidates forecasts |
 | Set/clear daily observation field | Per-field set/clear on a date; expected revision, absent when the day has no observation; deletes empty records |
 | Add/edit/delete encounter | Only when section enabled, checked inside the transaction, else `conflict`; expected revision on edit and delete; an edit replaces every detail and keeps the date; to change the date, delete the encounter and add it again **(product-owner decision, #560, 2026-12-30)**; delete is explicit; add/edit commits on Done, including a date-only record; new encounters after device-local today are refused **(product-owner decision, #39, 2026-12-30)** |
 | Mark/remove incomplete gap | Anchors must be consecutive recorded periods or an open boundary; one gap per interval |
 | Set contraception context / prediction pause | Invalidates forecasts and reminder intent |
+| Set/clear cycle length | 15 to 90 whole days, else `invalid`; invalidates forecasts and reminder intent |
+| Set/clear usual period length | 1 to 14 whole days, else `invalid`; changes no recorded period and no forecast |
 | Set sexual-activity visibility | Presentation only; explains retention; disabled until first enabled; while disabled, projections return no encounters or encounter dates |
 | Set reminder preferences | Marks reminder intent pending |
 | Undo last change | Validated inverse command; expects the data revision its change committed |

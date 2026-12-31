@@ -43,8 +43,9 @@ WebKit tests live in `apps/web/browser-tests/` and run with `pnpm test:browser`,
 
 - Dates: valid/invalid generation; add/compare/inclusive span; month/year/leap boundaries; round trip through persistence, migration and backup unchanged under any device timezone; "today" assignment around local midnight.
 - Selection rules: discharge exclusivity; mood set semantics; symptom presence without intensity; omitted versus explicit (No flow, No spotting noticed, None noticed, Not sure, No method used, orgasm No/Unsure).
-- Insights summaries: for arbitrary histories with gaps and unknown ends, averages, ranges and counts use exactly the eligible values defined in Insights summary eligibility; the listed exclusions equal the items that section excludes; adding or changing optional observations or encounters never changes cycle or duration summaries.
+- Insights summaries: for arbitrary histories with gaps and unknown ends, averages, ranges and counts use exactly the eligible values defined in Insights summary eligibility, for any today; the listed exclusions equal the items that section excludes; adding or changing optional observations or encounters never changes cycle or duration summaries.
 - Noninterference: arbitrary observation/encounter changes never change any prediction output (enforced by type and by property).
+- Set cycle length: any set value changes only the possible-start window, never the ovulation, fertile-window or phase result; the usual period length changes no prediction output.
 - Period invariants: end ≥ start; overlap rejection; no auto-merge/split; gap re-anchoring.
 - Prediction safety regressions (per output, using P1-selected criteria once defined): no output for insufficient/unsupported/paused/contraception inputs; no default other than the documented 28-day starting cycle; passed window not rolled forward; stale snapshot invalidated on every trigger; provenance and uncertainty present on every available result; no forbidden wording in rendered outputs or reminder templates.
 - Command concurrency: stale revision conflicts; late completion cannot overwrite newer state; fence checked inside transactions.

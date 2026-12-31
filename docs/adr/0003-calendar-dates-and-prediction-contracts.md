@@ -1,6 +1,6 @@
 # Calendar dates and policy-gated predictions
 
-Status: recommended, 2026-12-20. Amended 2026-12-21 by the [prediction approach decision](../discovery/period-tracker.md#prediction-approach-cited-calendar-estimates): methods and numbers come from cited per-output policies, not dataset validation.
+Status: recommended, 2026-12-20. Amended 2026-12-21 by the [prediction approach decision](../discovery/period-tracker.md#prediction-approach-cited-calendar-estimates): methods and numbers come from cited per-output policies, not dataset validation. Amended 2026-12-31: the user may set their own cycle length, which gives the possible-start output one day instead of a range. It is a statement by the user, not a default or a cited number, and no other output uses it.
 
 ## Requirement
 
