@@ -66,20 +66,11 @@ import { SheetBusy } from "./632/D-Key-1-busy.tsx";
 import { SheetHeadsUp } from "./632/D-Key-2-heads-up.tsx";
 import { PastMonthNoMarks } from "./632/S-Calendar-past-none.tsx";
 import { QuietStart } from "./649/A-Onboarding-1-start.tsx";
+import { QuietStartChosen } from "./649/A-Onboarding-1-start-chosen.tsx";
 import { QuietNoLastDay } from "./649/A-Onboarding-2-no-last-day.tsx";
 import { QuietLastDay } from "./649/A-Onboarding-3-last-day.tsx";
 import { QuietCycle } from "./649/A-Onboarding-4-cycle.tsx";
 import { QuietNotSaved } from "./649/A-Onboarding-5-not-saved.tsx";
-import { BloomStart } from "./649/B-Onboarding-1-start.tsx";
-import { BloomNoLastDay } from "./649/B-Onboarding-2-no-last-day.tsx";
-import { BloomLastDay } from "./649/B-Onboarding-3-last-day.tsx";
-import { BloomCycle } from "./649/B-Onboarding-4-cycle.tsx";
-import { BloomNotSaved } from "./649/B-Onboarding-5-not-saved.tsx";
-import { InViewStart } from "./649/C-Onboarding-1-start.tsx";
-import { InViewNoLastDay } from "./649/C-Onboarding-2-no-last-day.tsx";
-import { InViewLastDay } from "./649/C-Onboarding-3-last-day.tsx";
-import { InViewCycle } from "./649/C-Onboarding-4-cycle.tsx";
-import { InViewNotSaved } from "./649/C-Onboarding-5-not-saved.tsx";
 
 export const tickets: LabTickets = {
   615: {
@@ -379,40 +370,11 @@ export const tickets: LabTickets = {
           "The plainest first meeting: Bloom is only on Today behind the sheet, and saved answers are not shown again.",
         frames: {
           "649·A-Onboarding-1-start": QuietStart,
+          "649·A-Onboarding-1-start-chosen": QuietStartChosen,
           "649·A-Onboarding-2-no-last-day": QuietNoLastDay,
           "649·A-Onboarding-3-last-day": QuietLastDay,
           "649·A-Onboarding-4-cycle": QuietCycle,
           "649·A-Onboarding-5-not-saved": QuietNotSaved,
-        },
-      },
-      {
-        letter: "B",
-        name: "Bloom asks",
-        pitch:
-          "Bloom waves above each centered question. Close and Skip are at the top with three progress marks between them, and Save is alone at the bottom.",
-        tradeOffs:
-          "Skip and Close are far from the thumb, the sheet is taller, and Bloom also sits on Today behind it.",
-        frames: {
-          "649·B-Onboarding-1-start": BloomStart,
-          "649·B-Onboarding-2-no-last-day": BloomNoLastDay,
-          "649·B-Onboarding-3-last-day": BloomLastDay,
-          "649·B-Onboarding-4-cycle": BloomCycle,
-          "649·B-Onboarding-5-not-saved": BloomNotSaved,
-        },
-      },
-      {
-        letter: "C",
-        name: "All in view",
-        pitch:
-          "All three questions are one short list. The open one holds its picker, and each saved answer stays in the list with a check.",
-        tradeOffs:
-          "The busiest sheet and the tallest one. Skip is beside Save, and the title takes a line of its own.",
-        frames: {
-          "649·C-Onboarding-1-start": InViewStart,
-          "649·C-Onboarding-2-no-last-day": InViewNoLastDay,
-          "649·C-Onboarding-3-last-day": InViewLastDay,
-          "649·C-Onboarding-4-cycle": InViewCycle,
-          "649·C-Onboarding-5-not-saved": InViewNotSaved,
         },
       },
     ],

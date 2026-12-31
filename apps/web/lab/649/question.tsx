@@ -13,6 +13,7 @@ export interface Scene {
   readonly account: AccountSession;
   readonly step: Step;
   readonly start?: CalendarDate;
+  readonly opensOn?: CalendarDate;
   readonly hasFailed?: boolean;
 }
 
@@ -47,9 +48,15 @@ const stillNotSet = {
 
 const unit = (days: number) => (days === 1 ? "day" : "days");
 
-export function useQuestion({ account, step, start, hasFailed }: Scene) {
+export function useQuestion({
+  account,
+  step,
+  start,
+  opensOn,
+  hasFailed,
+}: Scene) {
   const today = useToday(account);
-  const [day, setDay] = useState<CalendarDate>();
+  const [day, setDay] = useState(opensOn);
   const [days, setDays] = useState(
     step === "cycle" ? wheels.cycle.startsOn : wheels.period.startsOn,
   );

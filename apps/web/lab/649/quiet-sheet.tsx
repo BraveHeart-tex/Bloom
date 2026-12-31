@@ -21,7 +21,7 @@ export function QuietSheet(scene: Scene) {
   return (
     <OverToday account={scene.account}>
       <Drawer open={isOpen} onOpenChange={setIsOpen}>
-        <DrawerContent className="gap-4.5 px-6 pt-3 pb-[max(0.5rem,var(--inset-bottom))]">
+        <DrawerContent className="gap-4 px-6 pt-3 pb-[max(0.5rem,var(--inset-bottom))] short:gap-2.5 short:pt-2">
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between">
               <p className="text-sm font-extrabold text-muted-foreground">
