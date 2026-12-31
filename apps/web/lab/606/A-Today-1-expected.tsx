@@ -1,17 +1,17 @@
-import { DraftExpected } from "./draft-expected.tsx";
-import { Headline } from "./draft-today.tsx";
-import { beforeDay, DayStrip, InfoButton } from "./parts.tsx";
+import { BuiltToday } from "../602/built-tab.tsx";
+import { accountWith } from "../fixtures.ts";
+import { beforeDay, expectedDay, period } from "./parts.tsx";
+
+const account = accountWith({
+  today: beforeDay,
+  periods: [period],
+  possibleStart: {
+    first: expectedDay,
+    last: expectedDay,
+    basis: { kind: "set-cycle-length", days: 28 },
+  },
+});
 
 export function WeekExpected() {
-  return (
-    <DraftExpected>
-      <Headline
-        above="Your period may start around"
-        action={<InfoButton className="-my-2.5 -mr-3" />}
-      >
-        July 22
-      </Headline>
-      <DayStrip today={beforeDay} />
-    </DraftExpected>
-  );
+  return <BuiltToday account={account} />;
 }

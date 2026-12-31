@@ -78,18 +78,15 @@ export function DraftToday({
 
 export function Headline({
   above,
-  action,
   children,
 }: {
   readonly above: string;
-  readonly action?: ReactNode;
   readonly children: ReactNode;
 }) {
   return (
     <h1 className="relative leading-[1.05]">
       <span className="mb-1.5 flex items-center justify-center text-lg font-extrabold tracking-normal text-muted-foreground">
         {above}
-        {action}
       </span>{" "}
       <span className="block text-6xl narrow:text-5xl">{children}</span>
     </h1>

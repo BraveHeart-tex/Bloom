@@ -101,6 +101,15 @@ export function ChevronIcon() {
   );
 }
 
+export function InfoIcon() {
+  return (
+    <Icon className="size-4" strokeWidth="2.6">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5M12 7.5h.01" />
+    </Icon>
+  );
+}
+
 export function ClockIcon() {
   return (
     <Icon className="size-5" strokeWidth="2.2">

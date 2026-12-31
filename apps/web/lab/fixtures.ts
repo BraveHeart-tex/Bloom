@@ -7,11 +7,21 @@ import type {
   SexualEncounter,
   UnavailableReason,
 } from "@bloom/domain";
-import type { AccountSession, LoggedDay, QueryResult } from "../src/local";
+import type {
+  AccountSession,
+  Forecast,
+  LoggedDay,
+  QueryResult,
+} from "../src/local";
 import type {
   OfflineReadiness,
   Readiness,
 } from "../src/pwa/offline-readiness.ts";
+
+type PossibleStart = Extract<
+  Forecast["possibleStartWindow"],
+  { kind: "available" }
+>;
 
 interface SyntheticAccount {
   readonly today: CalendarDate;
@@ -26,6 +36,9 @@ interface SyntheticAccount {
   readonly cycleLength?: number | undefined;
   readonly isOnboardingDue?: boolean;
   readonly noEstimate?: UnavailableReason;
+  readonly possibleStart?: PossibleStart["estimate"] & {
+    readonly basis: PossibleStart["basis"];
+  };
 }
 
 const accountId = "synthetic-lab-account";
@@ -62,6 +75,7 @@ export function accountWith({
   cycleLength,
   isOnboardingDue = false,
   noEstimate = "output-not-enabled",
+  possibleStart,
 }: SyntheticAccount): AccountSession {
   const stored = periods.map((period, index) => ({
     ...period,
@@ -133,7 +147,22 @@ export function accountWith({
       Promise.resolve({
         kind: "read",
         value: {
-          possibleStartWindow: unavailable,
+          possibleStartWindow: possibleStart
+            ? {
+                kind: "available",
+                estimate: {
+                  first: possibleStart.first,
+                  last: possibleStart.last,
+                },
+                basis: possibleStart.basis,
+                provenance: {
+                  policyId: "test-policy-possible-start",
+                  policyVersion: 1,
+                  referenceDate: today,
+                  inputDataRevision: dataRevision,
+                },
+              }
+            : unavailable,
           estimatedOvulationDate: unavailable,
           fertileWindowEstimate: unavailable,
           estimatedCyclePhase: unavailable,

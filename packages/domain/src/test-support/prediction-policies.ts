@@ -1,6 +1,7 @@
 import type {
   CalendarDate,
   PredictionPolicies,
+  PredictionResults,
   UnavailableReason,
 } from "../index";
 import { addDays } from "../index";
@@ -54,6 +55,22 @@ export const availablePolicies: PredictionPolicies = {
     }),
   },
 };
+
+type PossibleStart = Extract<
+  PredictionResults["possibleStartWindow"],
+  { kind: "available" }
+>;
+
+export const possibleStartPolicies = (
+  estimate: PossibleStart["estimate"],
+  basis: PossibleStart["basis"],
+): PredictionPolicies => ({
+  ...availablePolicies,
+  possibleStartWindow: {
+    ...availablePolicies.possibleStartWindow,
+    evaluate: () => ({ kind: "available", estimate, basis }),
+  },
+});
 
 export function unavailablePolicies(
   reason: UnavailableReason,
