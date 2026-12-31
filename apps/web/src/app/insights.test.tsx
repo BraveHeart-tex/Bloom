@@ -157,7 +157,7 @@ test("Not counted lists every exclusion, newest first, with its dates and reason
   expect(itemsOf("Not counted")).toEqual([
     `After Feb 18${gap}`,
     `Period from Feb 18${end}`,
-    `Dec 20, 2025 to Jan 19${gap}`,
+    `Dec 20, 2025 to Jan 18${gap}`,
     `Before Nov 20, 2025${gap}`,
     `Period from Nov 20, 2025${end}`,
   ]);

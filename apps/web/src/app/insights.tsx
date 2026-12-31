@@ -223,7 +223,7 @@ function CycleList({
             >
               <span className="text-2xl font-black">{daysText(days)}</span>
               <span className="text-sm font-bold text-muted-foreground">
-                {dateText(from, today)} to {dateText(addDays(to, -1), today)}
+                {spanText(from, to, today)}
               </span>
             </li>
           ))}
@@ -387,12 +387,15 @@ const dateText = (date: CalendarDate, today: CalendarDate) =>
     ...yearUnlessCurrent(date, today),
   });
 
+const spanText = (from: CalendarDate, to: CalendarDate, today: CalendarDate) =>
+  `${dateText(from, today)} to ${dateText(addDays(to, -1), today)}`;
+
 function intervalText(
   from: CalendarDate | undefined,
   to: CalendarDate | undefined,
   today: CalendarDate,
 ) {
-  if (from && to) return `${dateText(from, today)} to ${dateText(to, today)}`;
+  if (from && to) return spanText(from, to, today);
   if (from) return `After ${dateText(from, today)}`;
   return to ? `Before ${dateText(to, today)}` : "";
 }
