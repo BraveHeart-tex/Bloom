@@ -1,5 +1,14 @@
-import { loggedMarkers, summarizeSymptoms, today } from "@bloom/domain";
-import type { CalendarDate, DeviceClock } from "@bloom/domain";
+import {
+  loggedMarkers,
+  shippedPolicies,
+  summarizeSymptoms,
+  today,
+} from "@bloom/domain";
+import type {
+  CalendarDate,
+  DeviceClock,
+  PredictionPolicies,
+} from "@bloom/domain";
 import { Dexie } from "dexie";
 import { accessCommands, syncAccountAccess } from "./access-commands";
 import type { AccessCommands } from "./access-commands";
@@ -13,6 +22,7 @@ import type {
   AccountAccess,
   AccountDatabase,
   AccountMeta,
+  Forecast,
   IndexedDbAccess,
   StoredEncounter,
   StoredGap,
@@ -26,6 +36,7 @@ import {
 import type { EncounterCommands } from "./encounter-commands";
 import { lengthCommands, readLength } from "./length-commands";
 import type { LengthCommands } from "./length-commands";
+import { forecastQuery } from "./forecast";
 import { gapCommands } from "./gap-commands";
 import type { GapCommands } from "./gap-commands";
 import { observationCommands } from "./observation-commands";
@@ -50,6 +61,7 @@ export interface LocalStoreOptions {
   readonly storage?: IndexedDbAccess;
   readonly clock?: DeviceClock;
   readonly newId?: () => string;
+  readonly policies?: PredictionPolicies;
   readonly probes?: CommandProbes;
   readonly migrations?: readonly Migration[];
   readonly onReloadRequired?: () => void;
@@ -162,6 +174,7 @@ export interface AccountSession
     date: CalendarDate,
     listener: ProjectionListener<DayEncounters>,
   ) => () => void;
+  readonly readForecast: () => Promise<QueryResult<Forecast>>;
   readonly readStatus: () => Promise<QueryResult<AccountStatus>>;
   readonly close: () => void;
 }
@@ -208,6 +221,7 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
   const storage = options.storage ?? browserStorage();
   const clock = options.clock ?? deviceClock;
   const newId = options.newId ?? (() => crypto.randomUUID());
+  const policies = options.policies ?? shippedPolicies;
   const probes = options.probes ?? {};
   const {
     migrations,
@@ -271,11 +285,12 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
     let closed = false;
     const isActive = () => !closed && active === accountId;
 
-    async function read<T>(
+    async function whileOpen<T>(
+      mode: "r" | "rw",
       query: (meta: AccountMeta) => Promise<T>,
     ): Promise<QueryResult<T>> {
       try {
-        return await db.transaction("r", accountTables(db), async () => {
+        return await db.transaction(mode, accountTables(db), async () => {
           const meta = await db.meta.get("account");
           if (!isActive() || !isOpenFor(meta, { accountId, accessVersion })) {
             return { kind: "fenced" as const };
@@ -286,6 +301,9 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
         return storageFailed(error);
       }
     }
+
+    const read = <T>(query: (meta: AccountMeta) => Promise<T>) =>
+      whileOpen("r", query);
 
     const context = { accountId, accessVersion, db, isActive, probes };
 
@@ -416,6 +434,13 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
             }),
           listener,
         ),
+      readForecast: forecastQuery({
+        db,
+        whileOpen,
+        policies,
+        referenceDate: () => today(clock),
+        beforePublish: probes.beforePublish,
+      }),
       readStatus: () =>
         read(async (meta) => ({
           dataRevision: meta.dataRevision,

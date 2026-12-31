@@ -48,6 +48,9 @@ export { evaluate, shippedPolicies } from "./prediction";
 export type {
   PredictionContext,
   PredictionPolicies,
+  PredictionResult,
+  PredictionResults,
+  Provenance,
   UnavailableReason,
 } from "./prediction";
 export {

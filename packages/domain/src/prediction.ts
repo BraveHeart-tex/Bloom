@@ -64,16 +64,14 @@ interface Estimated<Estimate> {
   readonly basis: UncertaintyBasis;
 }
 
-interface Provenance {
+export interface Provenance {
   readonly policyId: PolicyId;
   readonly policyVersion: number;
   readonly referenceDate: CalendarDate;
 }
 
-type PredictionResult<Estimate> =
-  | (Estimated<Estimate> & { readonly provenance: Provenance })
-  | Unavailable
-  | Paused;
+export type PredictionResult<Estimate, From = Provenance> =
+  (Estimated<Estimate> & { readonly provenance: From }) | Unavailable | Paused;
 
 type PolicyId =
   | "possible-start-calendar"
@@ -106,11 +104,11 @@ export interface PredictionPolicies {
   readonly estimatedCyclePhase: Policy<EstimatedCyclePhase>;
 }
 
-interface PredictionResults {
-  readonly possibleStartWindow: PredictionResult<DateRange>;
-  readonly estimatedOvulationDate: PredictionResult<EstimatedDate>;
-  readonly fertileWindowEstimate: PredictionResult<DateRange>;
-  readonly estimatedCyclePhase: PredictionResult<EstimatedCyclePhase>;
+export interface PredictionResults<From = Provenance> {
+  readonly possibleStartWindow: PredictionResult<DateRange, From>;
+  readonly estimatedOvulationDate: PredictionResult<EstimatedDate, From>;
+  readonly fertileWindowEstimate: PredictionResult<DateRange, From>;
+  readonly estimatedCyclePhase: PredictionResult<EstimatedCyclePhase, From>;
 }
 
 const notEnabled = (): Unavailable => ({

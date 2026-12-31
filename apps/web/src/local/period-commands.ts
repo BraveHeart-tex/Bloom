@@ -8,10 +8,10 @@ import {
 } from "@bloom/domain";
 import type { CalendarDate, DeviceClock, Invalid, Period } from "@bloom/domain";
 import type { StoredPeriod } from "./databases";
+import { runForecastInputCommand } from "./forecast";
 import { saveReanchoredGaps } from "./gap-commands";
 import type { GapAnswers } from "./gap-commands";
 import type { CommandResult, Conflict } from "./results";
-import { runCommand } from "./runner";
 import type { CommandContext, Outcome } from "./runner";
 
 interface RecordPeriodStart {
@@ -135,7 +135,7 @@ export function periodCommands(
     dates: (period: StoredPeriod) => EnteredDates,
     gapAnswers?: GapAnswers,
   ): Promise<CommandResult<StoredPeriod>> {
-    return runCommand(context, async () => {
+    return runForecastInputCommand(context, async () => {
       const period = await current(input);
       if (!("revision" in period)) {
         return period;
@@ -157,7 +157,7 @@ export function periodCommands(
       if ("kind" in period) {
         return Promise.resolve(period);
       }
-      return runCommand(context, () =>
+      return runForecastInputCommand(context, () =>
         place(newId(), 1, period, input.gapAnswers),
       );
     },
@@ -175,7 +175,7 @@ export function periodCommands(
       );
     },
     deletePeriod(input) {
-      return runCommand(context, async () => {
+      return runForecastInputCommand(context, async () => {
         const period = await current(input);
         if (!("revision" in period)) {
           return period;
