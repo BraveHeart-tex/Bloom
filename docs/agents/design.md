@@ -49,13 +49,17 @@ refuses an import of it in `apps/web/src/`.
   against the interface the screen takes. The date is part of the fixture. A frame reads no clock,
   storage or network. Every save in a frame fails, because nothing is stored.
 - **Material.** Start from the production screen, with [DESIGN.md](../../DESIGN.md) for the visual
-  rules. New work extends the approved direction; a new direction needs the product owner's ask.
+  rules. New work extends the approved visual direction; a new one needs the product owner's ask. One
+  direction in a round may be a **redesign**: it rearranges the whole target screen, approved parts
+  included, for a better hierarchy. Its pitch starts with "Redesign" and names the
+  [frames it would supersede](#frame-ids).
 - **Every frame** carries a non-color cue for its state, copy that meets the spec's contracts, and text and
   indicator colors at WCAG 2.2 AA (4.5:1 text, 3:1 large text and non-text), computed for every new
   color pair with `pnpm design:contrast`. Buttons and links are at least 44x44 CSS px. The size is the
   [primary visual viewport](../spec/presentation.md#presentation-contracts), 402x874 in portrait.
-- **Rounds.** Each review round is a commit on the ticket's branch. Requested changes edit the frames
-  in place, so a frame keeps its ID.
+- **Rounds.** Each review round is a commit on the ticket's branch. The first draws only the main
+  screen of each direction, and the other states follow the pick. Requested changes edit the frames in
+  place, so a frame keeps its ID.
 - **Navigation.** The root lists every registered ticket by number and title. Ticket overviews and
   unknown ticket or frame URLs link back with “All tickets” using `./`, on the current origin.
   Navigation fits a 360 CSS px viewport; standalone frames have no navigation chrome.
@@ -73,8 +77,8 @@ refuses an import of it in `apps/web/src/`.
   sheet per direction, and later runs print a crop of what changed. For a thin border, small text or an
   icon, `pnpm lab:check <n> --zoom <frame> <element>` captures that one element. Never take your own
   screenshots of the lab. Only the first 874 px of a frame are captured and compared, so `unchanged`
-  says nothing about what is below: open that with `--zoom`. A layer meant to cover content is fixed
-  or sticky and has a background.
+  says nothing about what is below: open that with `--zoom <frame> main`, which captures the whole
+  page. A layer meant to cover content is fixed or sticky and has a background.
 - **Compare.** `pnpm lab:compare <n>` proves that the built screens still look like the approved design.
   It renders every frame of design ticket `<n>` in the working tree and at the approval commit in
   `handoff.json`, over the full height of the page and of any drawer that scrolls, and never touches
@@ -106,8 +110,9 @@ without its extension. `414·A-Calendar-1-december` is
 `apps/web/lab/414/A-Calendar-1-december.tsx`. Link a frame as that file at the approval commit.
 
 Approved frames are frozen. A change to one is a new design ticket, whose approved frame gets
-that ticket's number and names the frame it supersedes; build tickets citing the old ID move to
-the new one in the same rescope.
+that ticket's number and names the frame it supersedes. Until the product owner approves it, the old
+frame stays as approved, also when a redesign is under review. Build tickets citing the old ID then move
+to the new one in the same rescope.
 
 ## Approval
 
