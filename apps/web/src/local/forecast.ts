@@ -1,0 +1,155 @@
+import { contraceptionContextNotSet, evaluate } from "@bloom/domain";
+import type {
+  CalendarDate,
+  PredictionContext,
+  PredictionPolicies,
+  PredictionResult,
+  PredictionResults,
+  Provenance,
+} from "@bloom/domain";
+import type {
+  AccountDatabase,
+  AccountMeta,
+  Forecast,
+  StoredForecast,
+} from "./databases";
+import type { CommandResult, QueryResult } from "./results";
+import { markRemindersPending, runCommand } from "./runner";
+import type { CommandContext, CommandProbes, Outcome } from "./runner";
+
+const outputs = [
+  "possibleStartWindow",
+  "estimatedOvulationDate",
+  "fertileWindowEstimate",
+  "estimatedCyclePhase",
+] as const satisfies readonly (keyof Forecast)[];
+
+async function invalidateForecast(
+  db: AccountDatabase,
+  dataRevision: number,
+): Promise<void> {
+  await db.forecastState.clear();
+  await markRemindersPending(db, dataRevision);
+}
+
+export function runForecastInputCommand<T>(
+  context: CommandContext,
+  write: (dataRevision: number) => Promise<Outcome<T>>,
+): Promise<CommandResult<T>> {
+  return runCommand(context, async (dataRevision) => {
+    const outcome = await write(dataRevision);
+    if (outcome.kind === "write") {
+      await invalidateForecast(context.db, dataRevision);
+    }
+    return outcome;
+  });
+}
+
+async function readContext(db: AccountDatabase): Promise<PredictionContext> {
+  const [contraception, pause, cycleLength] = await db.settings.bulkGet([
+    "contraception-context",
+    "manual-prediction-pause",
+    "cycle-length",
+  ]);
+  return {
+    contraception:
+      contraception?.key === "contraception-context"
+        ? contraception.context
+        : contraceptionContextNotSet,
+    manualPause: pause?.key === "manual-prediction-pause" && pause.paused,
+    ...(cycleLength?.key === "cycle-length"
+      ? { setCycleLength: cycleLength.days }
+      : {}),
+  };
+}
+
+function withRevision(
+  results: PredictionResults,
+  inputDataRevision: number,
+): Forecast {
+  const add = <Estimate>(
+    result: PredictionResult<Estimate>,
+  ): PredictionResult<
+    Estimate,
+    Provenance & { readonly inputDataRevision: number }
+  > =>
+    result.kind === "available"
+      ? {
+          ...result,
+          provenance: { ...result.provenance, inputDataRevision },
+        }
+      : result;
+  return {
+    possibleStartWindow: add(results.possibleStartWindow),
+    estimatedOvulationDate: add(results.estimatedOvulationDate),
+    fertileWindowEstimate: add(results.fertileWindowEstimate),
+    estimatedCyclePhase: add(results.estimatedCyclePhase),
+  };
+}
+
+interface ForecastQuery {
+  readonly db: AccountDatabase;
+  readonly whileOpen: <T>(
+    mode: "r" | "rw",
+    query: (meta: AccountMeta) => Promise<T>,
+  ) => Promise<QueryResult<T>>;
+  readonly policies: PredictionPolicies;
+  readonly referenceDate: () => CalendarDate;
+  readonly probes: CommandProbes;
+}
+
+export function forecastQuery({
+  db,
+  whileOpen,
+  policies,
+  referenceDate,
+  probes,
+}: ForecastQuery): () => Promise<QueryResult<Forecast>> {
+  const madeByOtherPolicy = (stored: StoredForecast) =>
+    stored.policyId !== policies[stored.output].id ||
+    stored.policyVersion !== policies[stored.output].version;
+
+  const publish = (forecast: Forecast, inputDataRevision: number) =>
+    whileOpen("rw", async ({ dataRevision }) => {
+      if (dataRevision !== inputDataRevision) {
+        return false;
+      }
+      if ((await db.forecastState.toArray()).some(madeByOtherPolicy)) {
+        await invalidateForecast(db, dataRevision);
+      }
+      await db.forecastState.bulkPut(
+        outputs.map((output) => ({
+          output,
+          policyId: policies[output].id,
+          policyVersion: policies[output].version,
+          inputDataRevision,
+          result: forecast[output],
+        })),
+      );
+      probes.afterPublishWrites?.();
+      return true;
+    });
+
+  return async function readForecast(): Promise<QueryResult<Forecast>> {
+    const state = await whileOpen("r", async ({ dataRevision }) => ({
+      dataRevision,
+      periods: await db.periods.orderBy("start").toArray(),
+      gaps: await db.historyGaps.toArray(),
+      context: await readContext(db),
+    }));
+    if (state.kind !== "read") {
+      return state;
+    }
+    const { dataRevision, periods, gaps, context } = state.value;
+    const forecast = withRevision(
+      evaluate(periods, gaps, context, referenceDate(), policies),
+      dataRevision,
+    );
+    await probes.beforePublish?.();
+    const published = await publish(forecast, dataRevision);
+    if (published.kind !== "read") {
+      return published;
+    }
+    return published.value ? { kind: "read", value: forecast } : readForecast();
+  };
+}

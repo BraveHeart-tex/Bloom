@@ -8,8 +8,8 @@ import {
 } from "@bloom/domain";
 import type { GapAnchor, Invalid } from "@bloom/domain";
 import type { AccountDatabase, StoredGap, StoredPeriod } from "./databases";
+import { runForecastInputCommand } from "./forecast";
 import type { CommandResult, GapSide, ResolutionRequired } from "./results";
-import { runCommand } from "./runner";
 import type { CommandContext } from "./runner";
 
 interface MarkHistoryGap {
@@ -53,7 +53,7 @@ export function gapCommands(context: CommandContext): GapCommands {
         id: gapId(entered.value.anchor),
         ...entered.value,
       };
-      return runCommand(context, async () => {
+      return runForecastInputCommand(context, async () => {
         const periods = await db.periods.orderBy("start").primaryKeys();
         if (!historyIntervals(periods).some((at) => gapId(at) === gap.id)) {
           return refusedAnchor("not-consecutive-periods");
@@ -66,7 +66,7 @@ export function gapCommands(context: CommandContext): GapCommands {
       });
     },
     removeHistoryGap({ id }) {
-      return runCommand(context, async () => {
+      return runForecastInputCommand(context, async () => {
         if ((await db.historyGaps.get(id)) === undefined) {
           return { kind: "conflict", reason: "stale-revision" };
         }

@@ -6,6 +6,8 @@ import type { CommandResult, Refusal } from "./results";
 export interface CommandProbes {
   readonly afterValidation?: () => void | Promise<void>;
   readonly beforeCommit?: () => void;
+  readonly beforePublish?: () => void | Promise<void>;
+  readonly afterPublishWrites?: () => void;
   readonly betweenAccessSteps?: () => void | Promise<void>;
 }
 
@@ -44,6 +46,13 @@ class Refused extends Error {
   }
 }
 
+export async function markRemindersPending(
+  db: AccountDatabase,
+  dataRevision: number,
+): Promise<void> {
+  await db.reminderIntent.put({ key: "reminders", dirty: true, dataRevision });
+}
+
 export async function runCommand<T>(
   context: CommandContext,
   write: (dataRevision: number) => Promise<Outcome<T>>,
@@ -62,11 +71,7 @@ export async function runCommand<T>(
         throw new Refused(outcome);
       }
       await db.meta.put({ ...meta, dataRevision });
-      await db.reminderIntent.put({
-        key: "reminders",
-        dirty: true,
-        dataRevision,
-      });
+      await markRemindersPending(db, dataRevision);
       if (!context.isActive()) {
         throw new Refused({ kind: "fenced" });
       }

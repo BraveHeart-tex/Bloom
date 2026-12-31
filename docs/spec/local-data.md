@@ -41,7 +41,7 @@ Autosave and undo:
 - Writes to the same entity are serialized; a late completion cannot overwrite a newer choice (revision check).
 - **(approved spec choice)** Undo covers the most recent committed change in the current logging view, is offered only when that change erased two or more answers **(product-owner decision, #512, 2026-12-29)**, remains available until the next change, leaving the view, sign-out or account switch, and fails with `conflict` if any change committed since, in any tab, also when the record was deleted and recorded again. Day detail holds the inverse command in memory and replaces it on the next logging commit. A period correction committed from the same detail ends that logging undo.
 
-Forecast publication: forecasts are computed from a consistent snapshot read and published only if the data revision still matches; otherwise recompute.
+Forecast publication: forecasts are computed from a consistent snapshot read and published only if the data revision still matches; otherwise recompute. The forecast query always evaluates current data and returns that evaluation, never the stored snapshot. Publishing stores one `forecastState` row per output with its result, policy ID and version, and input data revision. It is not a health change: it advances no data revision and marks no reminder pending, and it is `fenced` like a command. Every command that changes a forecast input discards the snapshot in its own transaction, and publishing over a snapshot made by another policy version discards that one first; both mark reminder intent pending.
 
 ### Local persistence
 

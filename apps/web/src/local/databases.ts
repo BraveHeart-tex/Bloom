@@ -4,6 +4,10 @@ import type {
   CalendarDate,
   DailyObservation,
   IncompleteHistoryGap,
+  OngoingContraceptionContext,
+  PredictionPolicies,
+  PredictionResults,
+  Provenance,
   SexualEncounter,
 } from "@bloom/domain";
 import { accountMigrations } from "./migrations";
@@ -60,7 +64,30 @@ export interface LengthSetting {
   readonly days: number;
 }
 
-type StoredSetting = SexualActivitySetting | LengthSetting;
+interface ContraceptionSetting {
+  readonly key: "contraception-context";
+  readonly context: OngoingContraceptionContext;
+}
+
+interface PauseSetting {
+  readonly key: "manual-prediction-pause";
+  readonly paused: boolean;
+}
+
+type StoredSetting =
+  SexualActivitySetting | LengthSetting | ContraceptionSetting | PauseSetting;
+
+export type Forecast = PredictionResults<
+  Provenance & { readonly inputDataRevision: number }
+>;
+
+export interface StoredForecast {
+  readonly output: keyof Forecast;
+  readonly policyId: PredictionPolicies[keyof Forecast]["id"];
+  readonly policyVersion: number;
+  readonly inputDataRevision: number;
+  readonly result: Forecast[keyof Forecast];
+}
 
 export type AccountDatabase = Dexie & {
   readonly periods: EntityTable<StoredPeriod, "id">;
@@ -68,6 +95,7 @@ export type AccountDatabase = Dexie & {
   readonly encounters: EntityTable<StoredEncounter, "id">;
   readonly historyGaps: EntityTable<StoredGap, "id">;
   readonly settings: Table<StoredSetting, StoredSetting["key"]>;
+  readonly forecastState: EntityTable<StoredForecast, "output">;
   readonly meta: EntityTable<AccountMeta, "key">;
   readonly reminderIntent: EntityTable<ReminderIntent, "key">;
 };
@@ -79,6 +107,7 @@ export function accountTables(db: AccountDatabase) {
     db.encounters,
     db.historyGaps,
     db.settings,
+    db.forecastState,
     db.meta,
     db.reminderIntent,
   ];

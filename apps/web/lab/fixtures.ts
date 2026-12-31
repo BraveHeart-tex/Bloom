@@ -121,6 +121,7 @@ export function accountWith({
             addedRevision: index + 1,
           })),
       })(listener),
+    readForecast: notStored,
     readStatus: notStored,
     recordPeriodStart: notStored,
     setPeriodEnd: notStored,
