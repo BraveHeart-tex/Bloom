@@ -47,7 +47,7 @@ const passedFile = (cwd: string, mode: Mode) =>
     mode === "full" ? "bloom-verify-passed" : "bloom-verify-passed-markdown",
   );
 
-function workingTree(cwd: string) {
+export function workingTree(cwd: string) {
   const root = gitPath(cwd, ["--show-toplevel"]);
   const scratch = mkdtempSync(join(tmpdir(), "bloom-index-"));
   try {

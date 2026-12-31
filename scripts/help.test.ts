@@ -7,6 +7,7 @@ import { usage as artifactCheck } from "./artifact-check.ts";
 import { usage as browserMedian } from "./browser-median.ts";
 import { usage as browserTimes } from "./browser-times.ts";
 import { usage as bundleCheck } from "./bundle-check.ts";
+import { usage as checkQuick } from "./check-quick.ts";
 import { usage as ciFailure } from "./ci-failure.ts";
 import { usage as closeoutPr } from "./closeout-pr.ts";
 import { usage as commitCheck } from "./commit-check.ts";
@@ -48,6 +49,7 @@ const recipes = {
   "pnpm test:browser:median": browserMedian,
   "pnpm test:browser:times": browserTimes,
   "pnpm bundle:check": bundleCheck,
+  "pnpm check:quick": checkQuick,
   "pnpm closeout:pr": closeoutPr,
   "pnpm commit:check": commitCheck,
   "pnpm deploy:guard": deployGuard,

@@ -10,7 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, expect, test } from "vitest";
-import { testRelated } from "./test-related.ts";
+import { relatedTests, testRelated, withReaders } from "./test-related.ts";
 
 const recording = (path: string, subject?: string) =>
   `import { mkdirSync, writeFileSync } from "node:fs";
@@ -88,6 +88,45 @@ test("adds the cross-layer Worker test for a Worker file to another file's own t
     "packages/two/src/two.test.ts",
     "tests/worker-serves-web.test.ts",
   ]);
+});
+
+test.each([
+  ["scripts/eslint/no-comments.ts", "scripts/eslint-no-comments.test.ts"],
+  ["eslint.config.js", "scripts/eslint-boundaries.test.ts"],
+  [".github/workflows/verify.yml", "scripts/merge-check.test.ts"],
+  [".github/workflows/audit.yml", "scripts/dependency-policy.test.ts"],
+  ["commitlint.config.ts", "scripts/commitlint.test.ts"],
+  ["outbound.json", "scripts/outbound-check.test.ts"],
+  ["package.json", "scripts/help.test.ts"],
+  ["apps/web/package.json", "scripts/dependency-policy.test.ts"],
+  ["pnpm-workspace.yaml", "scripts/merge-check.test.ts"],
+  ["docs/dependencies.md", "scripts/dependency-policy.test.ts"],
+  ["apps/api/migrations/0001_a.sql", "scripts/accounts-sql.test.ts"],
+  ["apps/web/index.html", "tests/worker-serves-web.test.ts"],
+  ["apps/web/src/app/app.css", "apps/web/src/app/tokens.test.ts"],
+  ["apps/web/lab/vite.config.ts", "scripts/lab-server.test.ts"],
+  ["scripts/artifact-hash.sh", "scripts/artifact-hash.test.ts"],
+  ["apps/api/wrangler.jsonc", "scripts/verify-seeds.test.ts"],
+])("maps %s, which a test reads from disk, to %s", (file, reader) => {
+  expect(withReaders([file])).toContain(reader);
+});
+
+test("selects a test of every project for the root Vitest config", () => {
+  expect(withReaders(["vitest.config.ts"])).toEqual(
+    expect.arrayContaining([
+      "scripts/test-related.test.ts",
+      "tests/worker-serves-web.test.ts",
+      "apps/web/src/app/tokens.test.ts",
+      "packages/domain/src/calendar-date.test.ts",
+      "apps/api/src/store/migrations.test.ts",
+    ]),
+  );
+});
+
+test("does not select every test for a changed package.json", async () => {
+  expect(
+    await relatedTests(["package.json", "packages/one/src/one.ts"], cwd),
+  ).toEqual(["packages/one/src/one.test.ts", "scripts/one-tool.test.ts"]);
 });
 
 test("rejects a call without files with its usage", () => {
