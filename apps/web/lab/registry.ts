@@ -26,6 +26,24 @@ import { FormChanged } from "./561/S-Form-7-changed.tsx";
 import { DeleteQuestion } from "./561/S-Delete-1-question.tsx";
 import { DeleteNotDeleted } from "./561/S-Delete-2-not-deleted.tsx";
 import { DeleteChanged } from "./561/S-Delete-3-changed.tsx";
+import { FlowerHomeScreen } from "./520/A-Icon-1-home-screen.tsx";
+import { FlowerSizes } from "./520/A-Icon-2-sizes.tsx";
+import { RowNotYet } from "./520/A-Settings-1-not-yet.tsx";
+import { RowPreparing } from "./520/A-Settings-2-preparing.tsx";
+import { RowReady } from "./520/A-Settings-3-ready.tsx";
+import { RowFailed } from "./520/A-Settings-4-failed.tsx";
+import { FaceHomeScreen } from "./520/B-Icon-1-home-screen.tsx";
+import { FaceSizes } from "./520/B-Icon-2-sizes.tsx";
+import { CardNotYet } from "./520/B-Settings-1-not-yet.tsx";
+import { CardPreparing } from "./520/B-Settings-2-preparing.tsx";
+import { CardReady } from "./520/B-Settings-3-ready.tsx";
+import { CardFailed } from "./520/B-Settings-4-failed.tsx";
+import { BuddyHomeScreen } from "./520/C-Icon-1-home-screen.tsx";
+import { BuddySizes } from "./520/C-Icon-2-sizes.tsx";
+import { FooterNotYet } from "./520/C-Settings-1-not-yet.tsx";
+import { FooterPreparing } from "./520/C-Settings-2-preparing.tsx";
+import { FooterReady } from "./520/C-Settings-3-ready.tsx";
+import { FooterFailed } from "./520/C-Settings-4-failed.tsx";
 
 export const tickets: LabTickets = {
   526: {
@@ -157,6 +175,59 @@ export const tickets: LabTickets = {
           "561·S-Delete-1-question": DeleteQuestion,
           "561·S-Delete-2-not-deleted": DeleteNotDeleted,
           "561·S-Delete-3-changed": DeleteChanged,
+        },
+      },
+    ],
+  },
+  520: {
+    title: "Home Screen icon and offline readiness",
+    directions: [
+      {
+        letter: "A",
+        name: "One row",
+        pitch:
+          "The icon is the companion’s flower, white on rose, and shows no character. Settings gets one more row, Offline use, with its state as the value and a note below the card, like the rest of Settings.",
+        tradeOffs:
+          "The state is one short value at the end of a row, so it is easy to miss, and the icon says less about who Bloom is.",
+        frames: {
+          "520·A-Icon-1-home-screen": FlowerHomeScreen,
+          "520·A-Icon-2-sizes": FlowerSizes,
+          "520·A-Settings-1-not-yet": RowNotYet,
+          "520·A-Settings-2-preparing": RowPreparing,
+          "520·A-Settings-3-ready": RowReady,
+          "520·A-Settings-4-failed": RowFailed,
+        },
+      },
+      {
+        letter: "B",
+        name: "Says it outright",
+        pitch:
+          "The icon is the companion’s face filling the square, with its flower on top. Settings gets a card whose headline says the state in full, with one line on what to do.",
+        tradeOffs:
+          "The card is the largest thing in Settings even when all is well, and the icon loses the companion’s round body.",
+        frames: {
+          "520·B-Icon-1-home-screen": FaceHomeScreen,
+          "520·B-Icon-2-sizes": FaceSizes,
+          "520·B-Settings-1-not-yet": CardNotYet,
+          "520·B-Settings-2-preparing": CardPreparing,
+          "520·B-Settings-3-ready": CardReady,
+          "520·B-Settings-4-failed": CardFailed,
+        },
+      },
+      {
+        letter: "C",
+        name: "Quiet footer",
+        pitch:
+          "The icon is the whole companion on blush. Settings gets a small centered line at the bottom, outside the groups.",
+        tradeOffs:
+          "A failure at the bottom of a longer Settings can be below the fold, and the companion is small and pale on blush (1.60:1), so it fades at 29 pt and below.",
+        frames: {
+          "520·C-Icon-1-home-screen": BuddyHomeScreen,
+          "520·C-Icon-2-sizes": BuddySizes,
+          "520·C-Settings-1-not-yet": FooterNotYet,
+          "520·C-Settings-2-preparing": FooterPreparing,
+          "520·C-Settings-3-ready": FooterReady,
+          "520·C-Settings-4-failed": FooterFailed,
         },
       },
     ],
