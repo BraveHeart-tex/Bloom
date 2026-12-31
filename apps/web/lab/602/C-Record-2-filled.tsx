@@ -1,6 +1,6 @@
-import { SteppedLastDay } from "./draft-stepper.tsx";
+import { DatesOnWheel } from "./draft-date-wheel.tsx";
 import { lastDay } from "./story.ts";
 
-export function StepperFilled() {
-  return <SteppedLastDay end={lastDay} />;
+export function WheelDatesFilled() {
+  return <DatesOnWheel filled={lastDay} opensOnEnd />;
 }

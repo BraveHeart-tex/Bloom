@@ -1,5 +1,5 @@
-import { SteppedLastDay } from "./draft-stepper.tsx";
+import { DatesOnWheel } from "./draft-date-wheel.tsx";
 
-export function StepperEmpty() {
-  return <SteppedLastDay />;
+export function WheelDatesEmpty() {
+  return <DatesOnWheel />;
 }

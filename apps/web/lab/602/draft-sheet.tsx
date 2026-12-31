@@ -37,17 +37,26 @@ export function OnToday({
 export function Sheet({
   title,
   line,
+  action,
+  isOpen = true,
+  onOpenChange,
   children,
 }: {
   readonly title: string;
   readonly line?: string;
+  readonly action?: ReactNode;
+  readonly isOpen?: boolean;
+  readonly onOpenChange?: (isOpen: boolean) => void;
   readonly children: ReactNode;
 }) {
   return (
-    <Drawer open>
+    <Drawer open={isOpen} onOpenChange={onOpenChange}>
       <DrawerContent className="gap-4.5 px-6 pt-4.5 pb-[max(0.5rem,var(--inset-bottom))]">
         <div className="flex flex-col gap-1">
-          <DrawerTitle>{title}</DrawerTitle>
+          <div className="flex items-center justify-between gap-3">
+            <DrawerTitle>{title}</DrawerTitle>
+            {action}
+          </div>
           {line && (
             <p className="leading-[1.45] text-muted-foreground">{line}</p>
           )}
@@ -61,12 +70,12 @@ export function Sheet({
 export function Actions({
   name,
   problem,
-  isDisabled = false,
+  onCancel = doNothing,
   children,
 }: {
   readonly name: string;
   readonly problem?: Problem;
-  readonly isDisabled?: boolean;
+  readonly onCancel?: () => void;
   readonly children?: ReactNode;
 }) {
   return (
@@ -78,8 +87,7 @@ export function Actions({
         clearProblem: doNothing,
         save: () => Promise.resolve(),
       }}
-      isDisabled={isDisabled}
-      onCancel={doNothing}
+      onCancel={onCancel}
     >
       {children}
     </SaveActions>

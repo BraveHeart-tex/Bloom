@@ -1,25 +1,13 @@
 import { Button } from "#ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
-import { Calendar } from "../../src/app/calendar.tsx";
 import { dateRange, monthDay } from "../../src/app/dates.ts";
-import { useHistory } from "../../src/app/history.ts";
 import { Month } from "../../src/app/month.tsx";
-import { webRoutes } from "@bloom/contracts/web-routes";
-import { ShellFrame } from "../shell-frame.tsx";
 import { Actions, Sheet, TextAction } from "./draft-sheet.tsx";
+import { CalendarAhead } from "./draft-calendar.tsx";
 import { TodayDates } from "./draft-today.tsx";
-import { lastDay, midPeriod, midPeriodAccount, today } from "./story.ts";
+import { lastDay, midPeriod, today } from "./story.ts";
 
 const doNothing = () => undefined;
-
-export function CalendarSolid() {
-  const history = useHistory(midPeriodAccount);
-  return (
-    <ShellFrame account={midPeriodAccount} path={webRoutes.calendar}>
-      <Calendar account={midPeriodAccount} history={history} />
-    </ShellFrame>
-  );
-}
 
 export function ChangeLastDay() {
   return (
@@ -47,7 +35,7 @@ export function DayAhead() {
   const { start, end } = midPeriod.period;
   return (
     <>
-      <CalendarSolid />
+      <CalendarAhead />
       <Drawer open>
         <DrawerContent size="full">
           <header className="flex items-center justify-between gap-3 px-5 pt-2 pb-3">
