@@ -895,7 +895,7 @@ test("the discharge textures show four photos that the app serves itself", async
   expect(shown).toEqual(
     shown.map(({ url }) => ({
       url: new URL(new URL(url).pathname, baseURL).href,
-      size: [64, 64],
+      size: [40, 40],
     })),
   );
 });

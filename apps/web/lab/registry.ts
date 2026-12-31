@@ -32,6 +32,10 @@ import { NothingRecorded } from "./584/S-Insights-nothing.tsx";
 import { FlowerHomeScreen } from "./520/A-Icon-1-home-screen.tsx";
 import { FlowerSizes } from "./520/A-Icon-2-sizes.tsx";
 import { RowReady } from "./520/A-Settings-3-ready.tsx";
+import { SmallPhotosSeveral } from "./616/A-Day-1-several.tsx";
+import { SmallPhotosNotSaved } from "./616/A-Day-2-not-saved.tsx";
+import { SmallPhotosNoneNoticed } from "./616/A-Day-3-none-noticed.tsx";
+import { SmallPhotosEnlarged } from "./616/A-Day-4-enlarged.tsx";
 import { WheelNotSet } from "./606/A-Settings-1-not-set.tsx";
 import { WheelChoosing } from "./606/A-Settings-2-choosing.tsx";
 import { WheelSet } from "./606/A-Settings-3-set.tsx";
@@ -43,6 +47,25 @@ import { OneDayGone } from "./606/S-Calendar-2-passed.tsx";
 import { OneDayPassed } from "./606/S-Today-3-passed.tsx";
 
 export const tickets: LabTickets = {
+  616: {
+    title: "Discharge tiles",
+    directions: [
+      {
+        letter: "A",
+        name: "Small round photos",
+        pitch:
+          "The photo is a 40 px circle inside the tile, so the label and its description do the explaining.",
+        tradeOffs:
+          "Sticky and Creamy look more alike than at 64 px. Their descriptions tell them apart.",
+        frames: {
+          "616·A-Day-1-several": SmallPhotosSeveral,
+          "616·A-Day-2-not-saved": SmallPhotosNotSaved,
+          "616·A-Day-3-none-noticed": SmallPhotosNoneNoticed,
+          "616·A-Day-4-enlarged": SmallPhotosEnlarged,
+        },
+      },
+    ],
+  },
   606: {
     title: "Cycle length setting and one-day estimate",
     directions: [

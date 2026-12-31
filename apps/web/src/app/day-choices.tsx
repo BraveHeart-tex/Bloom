@@ -125,7 +125,7 @@ export function PhotoTile({
       variant="wide-tile"
       value={value}
       className={cn(
-        "relative items-stretch gap-0 rounded-xl bg-card-muted data-pressed:bg-sky",
+        "relative gap-2 rounded-xl bg-card-muted p-1.5 data-pressed:bg-sky",
         isUnsaved &&
           "before:absolute before:inset-0 before:rounded-xl before:outline-[2.5px] before:outline-destructive",
       )}
@@ -134,9 +134,9 @@ export function PhotoTile({
       <img
         src={photo}
         alt=""
-        className="size-16 shrink-0 rounded-xl object-cover"
+        className="size-10 shrink-0 rounded-full object-cover"
       />
-      <span className="flex min-w-0 flex-col justify-center gap-0.5 px-2 text-sm leading-tight">
+      <span className="flex min-w-0 flex-col gap-0.5 text-sm leading-tight">
         <span>
           {label}
           {isUnsaved && unsavedName}
