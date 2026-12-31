@@ -1,7 +1,12 @@
 import { calendarMonth } from "@bloom/domain";
 import type { CalendarDate, DailyObservation } from "@bloom/domain";
-import { useMemo, useState } from "react";
-import type { AccountSession, QueryResult } from "../local";
+import { useEffect, useMemo, useState } from "react";
+import type {
+  AccountSession,
+  Forecast,
+  PeriodHistory,
+  QueryResult,
+} from "../local";
 import { useToday } from "./dates.ts";
 import { useProjection } from "./use-projection.ts";
 import type { Observe } from "./use-projection.ts";
@@ -18,6 +23,7 @@ export function useHistory(account: AccountSession) {
   const { observePeriods, observeSymptoms } = account;
   const observe = useMemo(() => untilFailed(observePeriods), [observePeriods]);
   const periods = useProjection(observe);
+  const periodsWithEstimate = usePeriodsWithEstimate(account, periods, today);
   const observeRecorded = useMemo(
     () => untilFailed(observeSymptoms),
     [observeSymptoms],
@@ -31,7 +37,7 @@ export function useHistory(account: AccountSession) {
   const isThisMonth = shown.slice(0, 7) === today.slice(0, 7);
   const selected =
     chosen?.on === today ? chosen.day : isThisMonth ? today : undefined;
-  const thisMonth = periods.kind === "read" ? today : undefined;
+  const thisMonth = periodsWithEstimate.kind === "read" ? today : undefined;
   const otherMonth = isThisMonth ? undefined : shown;
   const loggedThisMonth = useMonth(account.observeLoggedDays, thisMonth);
   const [hasReadCalendar, setHasReadCalendar] = useState(false);
@@ -55,6 +61,7 @@ export function useHistory(account: AccountSession) {
   const cycleLength = useProjection(account.observeCycleLength);
   return {
     periods,
+    periodsWithEstimate,
     symptoms,
     isCalendarLoading: !hasReadCalendar,
     logged: isThisMonth ? loggedThisMonth : loggedOther,
@@ -67,6 +74,41 @@ export function useHistory(account: AccountSession) {
     selected,
     setPlace,
   };
+}
+
+interface PeriodsWithEstimate extends PeriodHistory {
+  readonly possibleStart: Forecast["possibleStartWindow"] | undefined;
+}
+
+function usePeriodsWithEstimate(
+  { readForecast }: Pick<AccountSession, "readForecast">,
+  periods: ReturnType<typeof useProjection<PeriodHistory>>,
+  today: CalendarDate,
+): ReturnType<typeof useProjection<PeriodsWithEstimate>> {
+  const [seen, setSeen] = useState<{
+    readonly readForecast: AccountSession["readForecast"];
+    readonly value: PeriodsWithEstimate;
+  }>();
+  const history = periods.kind === "read" ? periods.value : undefined;
+  useEffect(() => {
+    if (history === undefined) return;
+    let isCurrent = true;
+    void readForecast().then((forecast) => {
+      if (!isCurrent) return;
+      const possibleStart =
+        forecast.kind === "read"
+          ? forecast.value.possibleStartWindow
+          : undefined;
+      setSeen({ readForecast, value: { ...history, possibleStart } });
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [readForecast, history, today]);
+  if (periods.kind !== "read") return periods;
+  return seen?.readForecast === readForecast
+    ? { kind: "read", value: seen.value }
+    : { kind: "loading" };
 }
 
 function useMonth<T>(

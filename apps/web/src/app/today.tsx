@@ -10,12 +10,13 @@ import { Companion, type CompanionPose } from "#ui/companion";
 import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
 import { HistoryPlaceholder } from "#ui/history-placeholder";
 import { MediumFlowIcon, HappyIcon, PlusIcon, SymptomsIcon } from "#ui/icons";
-import type { AccountSession, PeriodHistory } from "../local";
+import type { AccountSession, Forecast, PeriodHistory } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { linkClassName } from "./class-names.ts";
 import { dateRange, daysText, monthDay, useToday } from "./dates.ts";
 import { DayDetailDrawer } from "./day-detail.tsx";
 import type { LoggingField } from "./day-logging.tsx";
+import { noEstimateReason } from "./estimate-copy.ts";
 import type { History } from "./history.ts";
 import { Onboarding } from "./onboarding.tsx";
 import { PeriodDateForm, type RecordedPeriod } from "./period-date-form.tsx";
@@ -29,9 +30,9 @@ export function Today({
   history,
 }: {
   readonly account: AccountSession;
-  readonly history: Pick<History, "periods">;
+  readonly history: Pick<History, "periodsWithEstimate">;
 }) {
-  switch (history.periods.kind) {
+  switch (history.periodsWithEstimate.kind) {
     case "loading":
       return <TodayPending />;
     case "fenced":
@@ -42,8 +43,9 @@ export function Today({
       return (
         <PeriodToday
           account={account}
-          periods={history.periods.value.periods}
-          gaps={history.periods.value.gaps}
+          periods={history.periodsWithEstimate.value.periods}
+          gaps={history.periodsWithEstimate.value.gaps}
+          possibleStart={history.periodsWithEstimate.value.possibleStart}
         />
       );
   }
@@ -94,10 +96,12 @@ function PeriodToday({
   account,
   periods,
   gaps,
+  possibleStart,
 }: {
   readonly account: AccountSession;
   readonly periods: PeriodHistory["periods"];
   readonly gaps: PeriodHistory["gaps"];
+  readonly possibleStart: Forecast["possibleStartWindow"] | undefined;
 }) {
   const today = useToday(account);
   const primary = useRef<HTMLButtonElement>(null);
@@ -135,26 +139,40 @@ function PeriodToday({
   const latest = periods.at(-1);
   const isEndUnknown = latest !== undefined && latest.end === undefined;
   const isAhead = latest?.end !== undefined && latest.end >= today;
+  const unavailable =
+    latest?.end !== undefined &&
+    !isAhead &&
+    possibleStart?.kind === "unavailable"
+      ? possibleStart.reason
+      : undefined;
+  const noEstimate =
+    latest && unavailable && noEstimateReason(unavailable, latest);
+  const calendarLink = !latest
+    ? "Add earlier periods in Calendar"
+    : noEstimate && unavailable === "incomplete-history"
+      ? "Review history in Calendar"
+      : undefined;
   return (
     <>
-      {latest ? (
-        <LatestPeriod period={latest} isAhead={isAhead} />
-      ) : (
-        <FocalArea
+      {!latest ? (
+        <MessageArea
           pose="waving"
-          className="gap-4.5 pb-24.5"
-          companionClassName="mt-2 size-47.5"
-        >
-          <h1>Hi, I’m Bloom</h1>
-          <p className="max-w-75 leading-[1.45] text-muted-foreground">
-            Record a period and I’ll show when your next one may start.
-          </p>
-        </FocalArea>
+          title="Hi, I’m Bloom"
+          text="Record a period and I’ll show when your next one may start."
+        />
+      ) : noEstimate ? (
+        <MessageArea
+          pose="searching"
+          title="No estimate right now"
+          text={noEstimate}
+        />
+      ) : (
+        <LatestPeriod period={latest} isAhead={isAhead} />
       )}
       <div
         className={cn(
           "mt-[min(0.5rem,var(--inset-top))] flex flex-col items-center self-stretch",
-          latest ? "gap-2" : "gap-3.5",
+          calendarLink ? "gap-3.5" : "gap-2",
         )}
       >
         {isEndUnknown && (
@@ -183,12 +201,12 @@ function PeriodToday({
               ? "Record a new period"
               : "Record period"}
         </Button>
-        {!latest && (
+        {calendarLink && (
           <Link
             className={`${linkClassName} underline`}
             to={webRoutes.calendar}
           >
-            Add earlier periods in Calendar
+            {calendarLink}
           </Link>
         )}
       </div>
@@ -277,6 +295,27 @@ function PeriodToday({
         </DrawerContent>
       </Drawer>
     </>
+  );
+}
+
+function MessageArea({
+  pose,
+  title,
+  text,
+}: {
+  readonly pose: CompanionPose;
+  readonly title: string;
+  readonly text: string;
+}) {
+  return (
+    <FocalArea
+      pose={pose}
+      className="gap-4.5 pb-24.5"
+      companionClassName="mt-2 size-47.5"
+    >
+      <h1>{title}</h1>
+      <p className="max-w-75 leading-[1.45] text-muted-foreground">{text}</p>
+    </FocalArea>
   );
 }
 

@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { watchJourney } from "./journey-checks.ts";
 
 const labPath = "/local-lab/";
 const labBuild = join(
@@ -187,4 +188,25 @@ test("unknown lab tickets and frames recover to the index at phone width", async
       page.getByRole("heading", { name: "Design lab", exact: true }),
     ).toBeVisible();
   }
+});
+
+test("Today without an estimate has no accessibility problems", async ({
+  page,
+  context,
+  baseURL,
+}, testInfo) => {
+  const { checkPage } = await watchJourney(context, baseURL);
+  await page.setViewportSize({ width: 402, height: 874 });
+  await openLab(page, { frame: "3·A-Today-unavailable" });
+  await expect(
+    page.getByText("Your history after October 7 is marked incomplete."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Review history in Calendar" }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath("today-unavailable.png"),
+    animations: "disabled",
+  });
+  expect(await checkPage(page)).toEqual([]);
 });

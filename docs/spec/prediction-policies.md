@@ -39,7 +39,7 @@ Unavailable reasons for this output (closed set) and their copy:
 | --- | --- |
 | `output not enabled` | Period estimates aren't available yet. |
 | `insufficient history` | Record a period to see when your next one may start. |
-| `incomplete history` | Your history after October 7 is marked incomplete. (The date is the last recorded day of the latest period.) |
+| `incomplete history` | Your history after October 7 is marked incomplete. (The date is the last recorded day of the latest period, or its first day when the last is unknown.) |
 | `awaiting period after contraception` | Estimates return once you record a period after stopping hormonal contraception. |
 
 Label and explanation: every available or passed window is worded as an estimate, with no "Estimate" label, and a **How this is estimated** button opens the explanation **(product-owner decision, #43, 2026-12-31)**. Copy (illustrative values):
