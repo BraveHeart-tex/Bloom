@@ -215,17 +215,22 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
 - In day detail each field is one `card` and always open. Its choices are not cards: an icon with the
   label below, on a `card-muted` fill until chosen. The subject's color fills only a chosen one.
   (513·G-Day-1-empty, 513·G-Day-2-logged)
+- Symptoms are two rows of three. Moods are two rows of four, like Flow, so the last row has no gap.
+  (615·B-Day-1-empty)
 - What refines a field sits in its card under a `border` line: Spotting under Flow, one severity line
-  under Symptoms, with a small pointer to the tile it edits. (513·G-Day-4-symptoms)
+  below both rows of Symptoms. That line has no pointer to a tile, because it names the symptom it
+  edits. (615·B-Day-2-symptoms)
 - Discharge textures are tiles two to a row: a round 40 px photo (`size-10`) with space around it, the
   label and a line that says what it is like. The text does the explaining: Sticky and Creamy look
   alike at this size, so their descriptions tell them apart. The two answers that replace the
   textures are a segmented control below. When a texture is not saved, the outline goes around the
   whole tile and the "!" takes the check badge's place. (616·A-Day-1-several, 616·A-Day-2-not-saved,
   616·A-Day-3-none-noticed)
-- When enlarged text leaves a day-detail card less than `17rem` of content width, Flow and Symptoms
-  take two tiles per row and Discharge one, Spotting's control goes under its name, and the
-  severity pointer hides. The two answers below the textures use `text-xs` there. (616·A-Day-4-enlarged, [#513](https://github.com/BraveHeart-tex/Bloom/issues/513))
+- When enlarged text leaves a day-detail card less than `17rem` of content width, Flow, Symptoms and
+  Mood take two tiles per row and Discharge one, and Spotting's control goes under its name. The two
+  answers below the textures use `text-xs` there. (616·A-Day-4-enlarged,
+  [#513](https://github.com/BraveHeart-tex/Bloom/issues/513),
+  [#615](https://github.com/BraveHeart-tex/Bloom/issues/615))
 - Protection methods are wider tiles, two to a row, with the icon before the label, under their
   group's heading. (85·A-Encounter, U1)
 - A choice between two or three words is a segmented control, not tiles. (85·A-Encounter,
@@ -289,13 +294,16 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
   current text color. (85·A-Settings, [#269](https://github.com/BraveHeart-tex/Bloom/issues/269))
 - Symptom and method icons are duotone, a tinted fill with a rounded stroke. Every logging and method
   icon is literal and has one meaning. (U1, 85·A-Encounter)
+- Lower back pain is a back with its spine and Leg pain is a leg, each with the bolt that Headache
+  uses. (615·B-Day-1-empty)
 - Flow counts drops: one for Light, a big and a small one for Medium, a big one with two small ones
   stacked on its right for Heavy. Drops are solid and upright on one baseline, and the big drop has
   one size. None is a crossed-out outline. (513·G-Day-1-empty)
 - Energy is a battery whose fill level tells Low, Usual and High apart: a third, about half and
   nearly full. Its outline is `muted-foreground`. (513·G-Day-1-empty)
 - A mood is a solid `mood-face` face with `butter-foreground` lines, on `mint` when chosen.
-  (513·G-Day-2-logged)
+  (513·G-Day-2-logged) Sensitive has welling eyes and no tear, so that it differs from Sad. Mood
+  swings is a happy face in front of a sad one. (615·B-Day-3-moods)
 - An icon has a text label beside it. Only the round header buttons, the info button and an
   alert's close button stand alone, with an accessible name. (85·A-Today-3-window,
   85·A-Calendar, 253·C-Today-sign-in-again-refused, spec)
