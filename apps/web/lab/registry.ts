@@ -41,6 +41,34 @@ import { LastDayAhead } from "./606/A-Today-2-last-day-ahead.tsx";
 import { OneDayExpected } from "./606/S-Calendar-1-expected.tsx";
 import { OneDayGone } from "./606/S-Calendar-2-passed.tsx";
 import { OneDayPassed } from "./606/S-Today-3-passed.tsx";
+import { TwoDatesEmpty } from "./602/A-Record-1-empty.tsx";
+import { TwoDatesFilled } from "./602/A-Record-2-filled.tsx";
+import { TwoDatesTooFar } from "./602/A-Record-3-too-far.tsx";
+import { TwoDatesToday } from "./602/A-Today-ahead.tsx";
+import { TwoDatesCalendar } from "./602/A-Calendar-ahead.tsx";
+import { TwoDatesLengthNotSet } from "./602/A-Length-1-not-set.tsx";
+import { TwoDatesLengthChoosing } from "./602/A-Length-2-choosing.tsx";
+import { TwoDatesLengthSet } from "./602/A-Length-3-set.tsx";
+import { TwoDatesLengthNotSaved } from "./602/A-Length-4-not-saved.tsx";
+import { OneQuestionEmpty } from "./602/B-Record-1-empty.tsx";
+import { OneQuestionFilled } from "./602/B-Record-2-filled.tsx";
+import { OneQuestionTooFar } from "./602/B-Record-3-too-far.tsx";
+import { OneQuestionToday } from "./602/B-Today-ahead.tsx";
+import { OneQuestionCalendar } from "./602/B-Calendar-ahead.tsx";
+import { OneQuestionLengthNotSet } from "./602/B-Length-1-not-set.tsx";
+import { OneQuestionLengthChoosing } from "./602/B-Length-2-choosing.tsx";
+import { OneQuestionLengthSet } from "./602/B-Length-3-set.tsx";
+import { OneQuestionLengthNotSaved } from "./602/B-Length-4-not-saved.tsx";
+import { StepperEmpty } from "./602/C-Record-1-empty.tsx";
+import { StepperFilled } from "./602/C-Record-2-filled.tsx";
+import { StepperTooFar } from "./602/C-Record-3-too-far.tsx";
+import { StepperToday } from "./602/C-Today-ahead.tsx";
+import { StepperCalendar } from "./602/C-Calendar-ahead.tsx";
+import { StepperLengthNotSet } from "./602/C-Length-1-not-set.tsx";
+import { StepperLengthChoosing } from "./602/C-Length-2-choosing.tsx";
+import { StepperLengthNotSaved } from "./602/C-Length-4-not-saved.tsx";
+import { ChangeLastDayFrame } from "./602/S-Change-last-day.tsx";
+import { DayAheadFrame } from "./602/S-Day-ahead.tsx";
 
 export const tickets: LabTickets = {
   606: {
@@ -248,6 +276,78 @@ export const tickets: LabTickets = {
         pitch: "Insights with nothing recorded. The same in every direction.",
         tradeOffs: "None: this does not depend on the direction.",
         frames: { "584·S-Insights-nothing": NothingRecorded },
+      },
+    ],
+  },
+  602: {
+    title: "Record a period whose last day is ahead",
+    directions: [
+      {
+        letter: "A",
+        name: "Two dates, one month",
+        pitch:
+          "Recording on Today uses the sheet Calendar already has: a first and a last day above one month. Days ahead look like any recorded day. The usual length is picked from 14 numbers in a sheet.",
+        tradeOffs:
+          "A last day in the next month takes a tap on its tile and a turn of the month.",
+        frames: {
+          "602·A-Record-1-empty": TwoDatesEmpty,
+          "602·A-Record-2-filled": TwoDatesFilled,
+          "602·A-Record-3-too-far": TwoDatesTooFar,
+          "602·A-Today-ahead": TwoDatesToday,
+          "602·A-Calendar-ahead": TwoDatesCalendar,
+          "602·A-Length-1-not-set": TwoDatesLengthNotSet,
+          "602·A-Length-2-choosing": TwoDatesLengthChoosing,
+          "602·A-Length-3-set": TwoDatesLengthSet,
+          "602·A-Length-4-not-saved": TwoDatesLengthNotSaved,
+        },
+      },
+      {
+        letter: "B",
+        name: "One question first",
+        pitch:
+          "The sheet still asks only for the first day, with the last day in a line below. Days ahead are outlined, on Today as a strip and in Calendar. The usual length is counted up or down in a sheet.",
+        tradeOffs:
+          "Adding a last day takes a second step, and the counter has to start at some number, which can read as a suggestion.",
+        frames: {
+          "602·B-Record-1-empty": OneQuestionEmpty,
+          "602·B-Record-2-filled": OneQuestionFilled,
+          "602·B-Record-3-too-far": OneQuestionTooFar,
+          "602·B-Today-ahead": OneQuestionToday,
+          "602·B-Calendar-ahead": OneQuestionCalendar,
+          "602·B-Length-1-not-set": OneQuestionLengthNotSet,
+          "602·B-Length-2-choosing": OneQuestionLengthChoosing,
+          "602·B-Length-3-set": OneQuestionLengthSet,
+          "602·B-Length-4-not-saved": OneQuestionLengthNotSaved,
+        },
+      },
+      {
+        letter: "C",
+        name: "Step the last day",
+        pitch:
+          "The month picks the first day, and minus and plus move the last day without a second month. A thin line marks days ahead. The usual length is changed in Settings itself, with no sheet, so choosing it and having it set look the same.",
+        tradeOffs:
+          "A last day far from the first takes many taps, and each tap in Settings saves.",
+        frames: {
+          "602·C-Record-1-empty": StepperEmpty,
+          "602·C-Record-2-filled": StepperFilled,
+          "602·C-Record-3-too-far": StepperTooFar,
+          "602·C-Today-ahead": StepperToday,
+          "602·C-Calendar-ahead": StepperCalendar,
+          "602·C-Length-1-not-set": StepperLengthNotSet,
+          "602·C-Length-2-choosing": StepperLengthChoosing,
+          "602·C-Length-4-not-saved": StepperLengthNotSaved,
+        },
+      },
+      {
+        letter: "S",
+        name: "Shared states",
+        pitch:
+          "Changing the last day from Today, and opening a day ahead in Calendar. The same in every direction.",
+        tradeOffs: "None: these do not depend on the direction.",
+        frames: {
+          "602·S-Change-last-day": ChangeLastDayFrame,
+          "602·S-Day-ahead": DayAheadFrame,
+        },
       },
     ],
   },
