@@ -194,6 +194,12 @@ const cardText = () =>
     .queryByRole("heading", { level: 2 })
     ?.closest("section")
     ?.textContent.trim();
+const rows = () => {
+  const values = screen.queryAllByRole("definition");
+  return screen
+    .queryAllByRole("term")
+    .map(({ textContent }, index) => [textContent, values[index]?.textContent]);
+};
 const selectedDays = () =>
   screen
     .queryAllByRole("button", { pressed: true })
@@ -246,10 +252,11 @@ test("a day with an entry shows its date and Edit, and closing a day whose log b
     }),
   );
   await tap("Saturday, December 5, period");
-  expect(cardText()).toBe("Saturday, Dec 5Edit");
+  expect(cardText()).toBe("Saturday, Dec 5EditPeriodDec 4 to 8");
   await screen.findByRole("button", { name: "Friday, December 11, logged" });
   await tap("Friday, December 11, logged");
-  expect(cardText()).toBe("Friday, Dec 11Edit");
+  await screen.findByRole("heading", { name: "Friday, Dec 11" });
+  expect(rows()).toEqual([["Spotting", "Not noticed"]]);
   await expectAccessible();
   await tap("Edit");
   expect(screen.getByRole("dialog", { name: "Friday, Dec 11" })).toBeDefined();
@@ -265,10 +272,158 @@ test("a day with an entry shows its date and Edit, and closing a day whose log b
     hidden: true,
   });
   await tap("Done");
-  expect(cardText()).toBe("Monday, Dec 14Edit");
+  expect(rows()).toEqual([["Flow", "Light"]]);
   expect(document.activeElement).toBe(
     screen.getByRole("button", { name: "Monday, December 14, logged" }),
   );
+
+  await tap("Edit");
+  await screen.findByRole("button", { name: "Light" });
+  await tap("Light");
+  await screen.findByRole("button", {
+    name: "Monday, December 14",
+    hidden: true,
+  });
+  await tap("Done");
+  expect(cardText()).toBe("Nothing loggedLog December 14");
+});
+
+async function logFullDay(account: AccountSession, date: string) {
+  for (const [field, value] of [
+    ["flow", "no-flow"],
+    ["spotting", "spotting-noticed"],
+    ["mood", ["sad", "calm"]],
+    ["energy", "low"],
+    ["discharge", ["creamy"]],
+  ] as const)
+    await commitForTest(
+      account.setObservationField({
+        date,
+        expectedRevision: await revisionOn(account, date),
+        field,
+        value,
+      } as Parameters<AccountSession["setObservationField"]>[0]),
+    );
+  await commitForTest(
+    account.setObservationField({
+      date,
+      expectedRevision: await revisionOn(account, date),
+      field: "symptoms",
+      value: { headache: "unspecified", "cramps-pain": "moderate" },
+    }),
+  );
+}
+
+async function revisionOn(account: AccountSession, date: string) {
+  const read = await account.readObservation(calendarDay(date));
+  return read.kind === "read" ? read.value?.revision : undefined;
+}
+
+test("the card lists each kind of entry in order, without severity, and intimacy only while its section is on", async () => {
+  const { account, tap, expectAccessible } = await renderCalendar();
+  const turn = (enabled: boolean) =>
+    commitForTest(account.setSexualActivityVisibility({ enabled }));
+  await turn(true);
+  await logFullDay(account, "2026-12-18");
+  for (let count = 0; count < 2; count += 1)
+    await commitForTest(account.addEncounter({ date: "2026-12-18" }));
+  const logged = "Friday, December 18, spotting, logged";
+  await screen.findByRole("button", { name: `${logged}, intimacy` });
+  await tap(`${logged}, intimacy`);
+  await screen.findByRole("heading", { name: "Friday, Dec 18" });
+
+  const observed = [
+    ["Flow", "None"],
+    ["Spotting", "Noticed"],
+    ["Symptoms", "Cramps or pain, Headache"],
+    ["Mood", "Calm, Sad"],
+    ["Energy", "Low"],
+    ["Discharge", "Creamy"],
+  ];
+  expect(rows()).toEqual([...observed, ["Intimacy", "Recorded"]]);
+  await expectAccessible();
+
+  await turn(false);
+  await screen.findByRole("button", { name: logged });
+  expect(rows()).toEqual(observed);
+});
+
+test.each<{
+  readonly name: string;
+  readonly period: PeriodDates;
+  readonly day: string;
+  readonly dates: string;
+}>([
+  {
+    name: "a past day",
+    period: ["2026-12-08", "2026-12-12"],
+    day: "Thursday, December 10, period",
+    dates: "Dec 8 to 12",
+  },
+  {
+    name: "a day ahead",
+    period: ["2026-12-20", "2027-01-02"],
+    day: "Thursday, December 24, period, ahead",
+    dates: "Dec 20 to Jan 2",
+  },
+  {
+    name: "a first day with an unknown last day",
+    period: ["2026-12-10"],
+    day: "Thursday, December 10, period",
+    dates: "Dec 10",
+  },
+])(
+  "$name in a recorded period shows its dates",
+  async ({ period, day, dates }) => {
+    const { tap } = await renderCalendar(period);
+    await tap(day);
+    expect(rows()).toEqual([["Period", dates]]);
+  },
+);
+
+test("a day in an incomplete gap shows History before what was logged", async () => {
+  const { account, tap } = await renderCalendar(["2026-12-10", "2026-12-14"]);
+  const periods = await account.readPeriods();
+  if (periods.kind !== "read" || !periods.value[0])
+    throw new Error("no period");
+  await commitForTest(
+    account.markHistoryGap({
+      anchor: { kind: "before-earliest", earliest: periods.value[0].id },
+    }),
+  );
+  await screen.findByRole("button", {
+    name: "Thursday, December 3, incomplete history",
+  });
+  await tap("Thursday, December 3, incomplete history");
+  expect(rows()).toEqual([["History", "Incomplete"]]);
+
+  await logFullDay(account, "2026-12-03");
+  await screen.findByText("Headache", { exact: false });
+  expect(rows().slice(0, 2)).toEqual([
+    ["History", "Incomplete"],
+    ["Flow", "None"],
+  ]);
+});
+
+test("a failed read of the selected day shows its message, never an empty day", async () => {
+  const { account, close } = await openTestAccount();
+  onTestFinished(close);
+  renderComponent(
+    <CalendarTab
+      account={{
+        ...account,
+        observeObservation: (_date, listener) => {
+          listener({ kind: "storage-failed", code: "unavailable" });
+          return () => undefined;
+        },
+      }}
+    />,
+  );
+
+  await screen.findByRole("heading", {
+    name: "Bloom could not open its storage",
+  });
+  expect(cardText()).toBeUndefined();
 });
 
 test("a future day says from when it can be logged and has no log button, and a day ahead in a period keeps Edit", async () => {
@@ -279,7 +434,7 @@ test("a future day says from when it can be logged and has no log button, and a 
   );
   await tap("Thursday, December 24, period, ahead");
   expect(cardText()).toBe(
-    "Thursday, Dec 24EditYou can log this day from December 24.",
+    "Thursday, Dec 24EditPeriodDec 20 to 25You can log this day from December 24.",
   );
 });
 
@@ -499,6 +654,8 @@ test.each([
 );
 
 const day = (name: string) => screen.getByRole("dialog", { name });
+const dayDetail = () =>
+  screen.getByRole("dialog", { name: /^\w+day, \w{3} \d+$/, hidden: true });
 const sheet = () => screen.queryByRole("dialog", { name: "Record period" });
 
 async function openRecordPeriod(
@@ -803,7 +960,7 @@ test("a failed save keeps both dates, and Retry saves them", async () => {
 
   view.device.failing = false;
   await choose("Retry");
-  expect(await screen.findByText("Nov 6 to 10")).toBeDefined();
+  expect(await within(dayDetail()).findByText("Nov 6 to 10")).toBeDefined();
   expect(await view.recorded()).toEqual([["2026-11-06", "2026-11-10"]]);
 });
 
@@ -963,7 +1120,7 @@ test.each([
           end: "2026-12-07",
         }),
       );
-    await screen.findByText("Dec 4 to 7");
+    await within(dayDetail()).findByText("Dec 4 to 7");
     await choose(action);
 
     expect(await problem()).toEqual([
@@ -1140,7 +1297,7 @@ test("deleting the overlapped period brings the unsaved dates back, ready to sav
   expect(dates()).toEqual(["First dayDecember 6", "Last dayDecember 9"]);
   expect(await view.recorded()).toEqual([]);
   await view.choose("Save period");
-  expect(await screen.findByText("Dec 6 to 9")).toBeDefined();
+  expect(await within(dayDetail()).findByText("Dec 6 to 9")).toBeDefined();
   expect(await view.recorded()).toEqual([["2026-12-06", "2026-12-09"]]);
 });
 

@@ -29,7 +29,7 @@ Calendar's marks in words **(product-owner decision, #632, 2026-12-31)**: no key
 
 Selected day in Calendar **(product-owner decision, #632, 2026-12-31)**: the first tap on a day selects it and shows its entries in a card under the month. A second tap on the selected day, **Edit** or the log button opens day detail with all entries and edit actions. A disc marks the selected day, and today has a line under its number while another day is selected. Calendar opens with today selected. In another month no day is selected until the user taps one, so no card shows. Whenever Calendar returns to today's month, by the today tab, after leaving Calendar or when the date changes, today is selected.
 
-- The card lists only what was entered: the period's dates, incomplete history as "History" with "Incomplete", flow, spotting, symptoms without severity, mood, energy, discharge and intimacy. While its section is on, intimacy reads "Intimacy" with "Recorded", with no detail or count. While it is off, intimacy appears nowhere.
+- The card lists only what was entered: the period's dates, or only its first day while the last day is unknown **(product-owner decision, #643, 2026-12-31)**, incomplete history as "History" with "Incomplete", flow, spotting, symptoms without severity, mood, energy, discharge and intimacy. While its section is on, intimacy reads "Intimacy" with "Recorded", with no detail or count. While it is off, intimacy appears nowhere.
 - A day up to today with nothing entered shows the companion and one button that names the day: "Nothing logged today" with **Log today**, or "Nothing logged" with **Log December 14**.
 - A future day has no log button. One line says from when it can be logged: "You can log this day from December 26."
 

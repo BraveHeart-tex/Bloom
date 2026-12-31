@@ -46,7 +46,9 @@ export const moods: readonly (Choice<Mood> & { readonly icon: ReactNode })[] = [
   { value: "mood-swings", label: "Mood swings", icon: <MoodSwingsIcon /> },
 ];
 
-const energies: readonly Choice<NonNullable<DailyObservation["energy"]>>[] = [
+export const energies: readonly Choice<
+  NonNullable<DailyObservation["energy"]>
+>[] = [
   { value: "low", label: "Low" },
   { value: "usual", label: "Usual" },
   { value: "high", label: "High" },
@@ -87,7 +89,7 @@ export const noTextures: readonly Choice<NoTexture>[] = [
   { value: "not-sure", label: "Not sure" },
 ];
 
-const discharges: readonly Choice<DischargeValue>[] = [
+export const discharges: readonly Choice<DischargeValue>[] = [
   ...textures,
   ...noTextures,
 ];

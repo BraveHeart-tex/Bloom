@@ -1,18 +1,80 @@
-import type { CalendarDate } from "@bloom/domain";
+import type { CalendarDate, DailyObservation, Period } from "@bloom/domain";
 import type { MouseEvent } from "react";
 import { Button } from "#ui/button";
 import { Companion } from "#ui/companion";
 import { HistoryPlaceholder } from "#ui/history-placeholder";
-import { monthDay, weekdayDate } from "./dates.ts";
+import { dateRange, monthDay, weekdayDate } from "./dates.ts";
+import type { Choice } from "./day-choices.tsx";
+import { flows, spottings, symptomTiles } from "./day-logging.tsx";
+import { discharges, energies, moods } from "./day-rows.tsx";
 
-interface DayCardProps {
+interface DayEntries {
+  readonly period: Period | undefined;
+  readonly isIncomplete: boolean;
+  readonly observation: DailyObservation | undefined;
+  readonly hasEncounter: boolean;
+}
+
+interface DayCardProps extends DayEntries {
   readonly day: CalendarDate;
   readonly today: CalendarDate;
-  readonly isEmpty: boolean;
   readonly onOpen: (opener: HTMLButtonElement) => void;
 }
 
-export function DayCard({ day, today, isEmpty, onOpen }: DayCardProps) {
+const labelsOf = <Value extends string>(
+  choices: readonly Choice<Value>[],
+  isChosen: (value: Value) => boolean,
+) =>
+  choices
+    .filter(({ value }) => isChosen(value))
+    .map(({ label }) => label)
+    .join(", ");
+
+const rowsOf = ({
+  period,
+  isIncomplete,
+  observation: seen,
+  hasEncounter,
+}: DayEntries) =>
+  [
+    {
+      name: "Period",
+      value:
+        period && dateRange(period.start, period.end ?? period.start, "short"),
+    },
+    { name: "History", value: isIncomplete && "Incomplete" },
+    { name: "Flow", value: labelsOf(flows, (flow) => flow === seen?.flow) },
+    {
+      name: "Spotting",
+      value: labelsOf(spottings, (spotting) => spotting === seen?.spotting),
+    },
+    {
+      name: "Symptoms",
+      value: labelsOf(
+        symptomTiles,
+        (symptom) => seen?.symptoms?.[symptom] !== undefined,
+      ),
+    },
+    {
+      name: "Mood",
+      value: labelsOf(moods, (mood) => seen?.mood?.includes(mood) === true),
+    },
+    {
+      name: "Energy",
+      value: labelsOf(energies, (energy) => energy === seen?.energy),
+    },
+    {
+      name: "Discharge",
+      value: labelsOf(discharges, (discharge) =>
+        (seen?.discharge ?? []).some((one) => one === discharge),
+      ),
+    },
+    { name: "Intimacy", value: hasEncounter && "Recorded" },
+  ].filter(({ value }) => value);
+
+export function DayCard({ day, today, onOpen, ...entries }: DayCardProps) {
+  const rows = rowsOf(entries);
+  const isEmpty = rows.length === 0;
   const open = ({ currentTarget }: MouseEvent<HTMLButtonElement>) => {
     onOpen(currentTarget);
   };
@@ -55,6 +117,16 @@ export function DayCard({ day, today, isEmpty, onOpen }: DayCardProps) {
           </Button>
         )}
       </div>
+      {!isEmpty && (
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-md">
+          {rows.map(({ name, value }) => (
+            <div key={name} className="contents">
+              <dt className="font-semibold text-muted-foreground">{name}</dt>
+              <dd className="font-extrabold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {day > today && (
         <p className="text-sm leading-[1.45] text-muted-foreground">
           You can log this day from {monthDay(day)}.

@@ -186,6 +186,9 @@ export function accountOf(scene: Scene) {
   return accountWith({
     today: scene.today,
     periods: periodsOf(scene),
+    gaps: scene.gap
+      ? [{ kind: "before-earliest", earliest: "synthetic-period-1" }]
+      : [],
     observations: days.flatMap((day) => observationOn(scene, day) ?? []),
     logged: days
       .map((date) => ({
@@ -201,7 +204,7 @@ export function accountOf(scene: Scene) {
 }
 
 export const periodsOf = ({ period, otherPeriods = [] }: Scene) =>
-  [...(period ? [period] : []), ...otherPeriods].map((recorded, index) => ({
+  [...otherPeriods, ...(period ? [period] : [])].map((recorded, index) => ({
     ...recorded,
     id: `synthetic-period-${String(index + 1)}`,
     revision: 1,
