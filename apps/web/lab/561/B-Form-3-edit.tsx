@@ -5,7 +5,7 @@ import { detailed, two } from "./encounters.ts";
 export function ShortFormEdit() {
   return (
     <DraftDay encounters={two}>
-      <DraftForm answers={detailed} isEdit />
+      <DraftForm answers={detailed} />
     </DraftDay>
   );
 }

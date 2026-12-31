@@ -121,11 +121,13 @@ export function DayLogging({
   log,
   choose,
   chooseDischarge,
+  children,
 }: {
   readonly initialField?: LoggingField | undefined;
   readonly log: DayLog;
   readonly choose: DayAutosave["choose"];
   readonly chooseDischarge: DayAutosave["chooseDischarge"];
+  readonly children: ReactNode;
 }) {
   const { answers, recorded } = log;
   const unsaved = <Key extends AnswerKey>(key: Key) => unsavedAnswer(log, key);
@@ -171,6 +173,7 @@ export function DayLogging({
       <MoodCard log={log} choose={choose} ref={cardRef("mood")} />
       <EnergyCard log={log} choose={choose} />
       <DischargeCard log={log} chooseDischarge={chooseDischarge} />
+      {children}
       {Object.entries(recorded).some(
         ([key, answer]) => answer !== undefined && isClearedByTap(key),
       ) && (

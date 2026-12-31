@@ -25,6 +25,7 @@ import {
   undoableChangeText,
 } from "./day-logging.tsx";
 import { DeletePeriod } from "./delete-period.tsx";
+import { Encounters } from "./encounter-card.tsx";
 import {
   type HistoryTime,
   historyTimeOf,
@@ -271,14 +272,28 @@ function DayDetail({
               setAnnounced(undefined);
               autosave.chooseDischarge(value, isPressed);
             }}
-          />
+          >
+            <Encounters
+              account={account}
+              day={day}
+              focusAfterForm={done}
+              onOpen={() => {
+                setAnnounced(undefined);
+              }}
+              onSaved={() => {
+                autosave.endUndo();
+                setOpening(opening + 1);
+                setAnnounced({ outcome: "Saved", opening: opening + 1 });
+              }}
+            />
+          </DayLogging>
         )}
         {seen === "storage-failed" && (
           <FailureMessage failure="storage-failed" />
         )}
       </div>
       {log && hasMessage && (
-        <MessageBand log={log} lastUsed={lastUsed}>
+        <MessageBand message={log} lastUsed={lastUsed}>
           <NotSavedAlert
             log={log}
             onRetry={() => {

@@ -1,10 +1,5 @@
-import { DraftDay } from "./draft-day.tsx";
-import { DraftForm } from "./draft-form.tsx";
+import { BuiltDay } from "./built-day.tsx";
 
 export function ShortFormNew() {
-  return (
-    <DraftDay encounters={[]}>
-      <DraftForm />
-    </DraftDay>
-  );
+  return <BuiltDay tap="Add encounter" />;
 }

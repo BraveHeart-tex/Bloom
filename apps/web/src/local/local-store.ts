@@ -94,7 +94,7 @@ interface EncounterDays {
   readonly dates: readonly CalendarDate[];
 }
 
-interface DayEncounters extends SexualActivitySection {
+export interface DayEncounters extends SexualActivitySection {
   readonly encounters: readonly StoredEncounter[];
 }
 

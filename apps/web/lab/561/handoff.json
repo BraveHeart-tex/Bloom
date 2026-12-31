@@ -93,22 +93,6 @@
       "knownDifferences": "none"
     },
     {
-      "id": "561·B-Form-2-methods",
-      "sha256": "not applicable",
-      "shows": "New encounter with the five method groups open, at Protection: Condom and Contraceptive pill chosen",
-      "nonColorCue": "Outline, check badge and heavier label on a chosen method",
-      "supersedes": "85·A-Encounter",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; no encounters",
-        "action": "tap December 10, tap \"Add encounter\", tap Partnered, tap Yes under Orgasm, tap \"Choose methods\", tap Condom, tap Contraceptive pill"
-      },
-      "knownDifferences": "none"
-    },
-    {
       "id": "561·B-Form-3-edit",
       "sha256": "not applicable",
       "shows": "\"Edit encounter\" with Partnered, Yes, Condom and Contraceptive pill; methods closed with **Show all methods**; **Delete encounter** at the end",
@@ -137,22 +121,6 @@
         "url": "/calendar",
         "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; December 10 has two encounters: Partnered, Orgasm Yes, Condom and Contraceptive pill; then Solo with nothing else",
         "action": "tap December 10, tap the first encounter, tap Yes under Orgasm, tap Condom"
-      },
-      "knownDifferences": "none"
-    },
-    {
-      "id": "561·B-Form-5-methods-end",
-      "sha256": "not applicable",
-      "shows": "New encounter, methods open, scrolled to the end: Non-hormonal, After sex, Other, **Show fewer**, then \"Or\" and No method used",
-      "nonColorCue": "Chevron points up and the action reads Show fewer",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; no encounters",
-        "action": "tap December 10, tap \"Add encounter\", tap Partnered, tap Yes under Orgasm, tap \"Choose methods\", tap Condom, tap Contraceptive pill, scroll to the end"
       },
       "knownDifferences": "none"
     },
@@ -187,58 +155,6 @@
         "action": "none"
       },
       "knownDifferences": "none"
-    },
-    {
-      "id": "561·S-Form-4-none-used",
-      "sha256": "not applicable",
-      "shows": "New encounter with only No method used chosen",
-      "nonColorCue": "Outline, check badge and heavier label",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; no encounters",
-        "action": "tap December 10, tap \"Add encounter\", tap No method used"
-      },
-      "knownDifferences": "none"
-    },
-    {
-      "id": "561·S-Form-5-saving",
-      "sha256": "not applicable",
-      "shows": "A slow save of a new encounter: \"Saving…\" beside the date, answers unchanged",
-      "nonColorCue": "Three dots and the word Saving",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; no encounters; saving does not finish",
-        "action": "tap December 10, tap \"Add encounter\", tap Partnered, tap Yes under Orgasm, tap \"Choose methods\", tap Condom, tap Contraceptive pill, tap \"Show fewer\", tap \"Done\", wait 1 second"
-      },
-      "knownDifferences": [
-        "The day behind the form holds two encounters in the frame; it is covered by the form"
-      ]
-    },
-    {
-      "id": "561·S-Form-6-not-saved",
-      "sha256": "not applicable",
-      "shows": "A failed save: \"Not saved\" beside the date; band \"Encounter wasn’t saved\", \"Your answers are still here.\" with **Retry**; answers kept",
-      "nonColorCue": "\"!\" and the words Not saved",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; no encounters; saving fails",
-        "action": "tap December 10, tap \"Add encounter\", tap Partnered, tap Yes under Orgasm, tap \"Choose methods\", tap Condom, tap Contraceptive pill, tap \"Show fewer\", tap \"Done\""
-      },
-      "knownDifferences": [
-        "The day behind the form holds two encounters in the frame; it is covered by the form"
-      ]
     },
     {
       "id": "561·S-Form-7-changed",
