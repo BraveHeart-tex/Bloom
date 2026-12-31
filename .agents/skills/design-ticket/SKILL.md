@@ -74,8 +74,9 @@ Work **lean**, by the rules this prints; leave the rest of that file unopened:
 
 6. **Complete the direction.** Draw every other listed state, copy first, and delete the rejected
    directions with their registry entries. Check as in step 4, and the Safari preset where it differs.
-   Give every value without a token a [decision](../../../docs/agents/design.md#approval). Run a new auditor on all the frames and settle its findings. Commit, push and send the
-   address as in step 5. Ask for approval of the frames, the token decisions and each open spec choice;
+   Give every value without a token a [decision](../../../docs/agents/design.md#approval). Run a new
+   auditor on all the frames and settle its findings. Check again after changes. Commit, push and send
+   the address as in step 5. Ask for approval of the frames, the token decisions and each open spec choice;
    repeat on requested changes.
    _Done when_ the product owner has approved them, the frames match the step 2 list, and the pushed commit
    they approved is the approval commit.
