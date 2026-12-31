@@ -217,14 +217,15 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
   (513·G-Day-1-empty, 513·G-Day-2-logged)
 - What refines a field sits in its card under a `border` line: Spotting under Flow, one severity line
   under Symptoms, with a small pointer to the tile it edits. (513·G-Day-4-symptoms)
-- Discharge textures are tiles two to a row: a 64 px photo (`size-16`, `rounded-xl`), the label and a
-  line that says what it is like. The photo is never smaller, because Sticky and Creamy look alike
-  at 48 px. The two answers that replace the textures are a segmented control below.
-  When a texture is not saved, the outline goes around the whole tile and the "!" takes the check
-  badge's place. (513·G-Day-5-discharge-several, 513·G-Day-12-none-noticed)
+- Discharge textures are tiles two to a row: a round 40 px photo (`size-10`) with space around it, the
+  label and a line that says what it is like. The text does the explaining: Sticky and Creamy look
+  alike at this size, so their descriptions tell them apart. The two answers that replace the
+  textures are a segmented control below. When a texture is not saved, the outline goes around the
+  whole tile and the "!" takes the check badge's place. (616·A-Day-1-several, 616·A-Day-2-not-saved,
+  616·A-Day-3-none-noticed)
 - When enlarged text leaves a day-detail card less than `17rem` of content width, Flow and Symptoms
   take two tiles per row and Discharge one, Spotting's control goes under its name, and the
-  severity pointer hides. The two answers below the textures use `text-xs` there. ([#513](https://github.com/BraveHeart-tex/Bloom/issues/513))
+  severity pointer hides. The two answers below the textures use `text-xs` there. (616·A-Day-4-enlarged, [#513](https://github.com/BraveHeart-tex/Bloom/issues/513))
 - Protection methods are wider tiles, two to a row, with the icon before the label, under their
   group's heading. (85·A-Encounter, U1)
 - A choice between two or three words is a segmented control, not tiles. (85·A-Encounter,
@@ -374,9 +375,9 @@ Every state carries a cue besides color: a shape, an icon or words. (spec)
 
 | State                                       | Cue besides color                                                                                                                              | Source                                                                                         |
 | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Chosen tile in day detail                   | Check badge with a white rim at the top right corner, on the corner of the tile and off any photo. No outline, which looks like keyboard focus | 513·G-Day-2-logged, 513·G-Day-5-discharge-several                                              |
+| Chosen tile in day detail                   | Check badge with a white rim at the top right corner, on the corner of the tile and off any photo. No outline, which looks like keyboard focus | 513·G-Day-2-logged, 616·A-Day-1-several                                                        |
 | Chosen protection method tile               | `ring` outline, check badge and heavier label                                                                                                  | 85·A-Encounter                                                                                 |
-| Chosen segment                              | Raised segment and check                                                                                                                       | 513·G-Day-2-logged, 513·G-Day-12-none-noticed                                                  |
+| Chosen segment                              | Raised segment and check                                                                                                                       | 513·G-Day-2-logged, 616·A-Day-3-none-noticed                                                   |
 | Chosen day in a date sheet                  | `ring` outline, check badge and heavier number                                                                                                 | 325·B-Record-period-1-default                                                                  |
 | Refused or unsaved day in a date sheet      | `destructive` outline and a "!" badge; a panel says why                                                                                        | 325·B-Record-period-2-future, 325·B-Add-last-day-5-not-saved                                   |
 | Chosen date tile in a sheet                 | `ring` outline on `card`; refused or unsaved, a `destructive` outline and a "!" badge                                                          | 343·A-Period-3-edit, 343·A-Period-6-before-first, 343·A-Period-8-not-saved                     |

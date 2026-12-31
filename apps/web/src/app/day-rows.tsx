@@ -54,25 +54,25 @@ export const textures: readonly (Choice<Texture> & {
   {
     value: "sticky",
     label: "Sticky",
-    note: "Like glue",
+    note: "Thick and tacky",
     photo: sticky,
   },
   {
     value: "creamy",
     label: "Creamy",
-    note: "Like lotion",
+    note: "Smooth, like lotion",
     photo: creamy,
   },
   {
     value: "watery",
     label: "Watery",
-    note: "Like water",
+    note: "Thin and wet",
     photo: watery,
   },
   {
     value: "stretchy-egg-white-like",
     label: "Stretchy",
-    note: "Like egg white",
+    note: "Slippery, like egg white",
     photo: stretchy,
   },
 ];

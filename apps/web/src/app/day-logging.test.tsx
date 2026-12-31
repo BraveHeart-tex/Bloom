@@ -327,10 +327,10 @@ test("every field is its own card with its choices in view and nothing to expand
     [
       "Discharge",
       [
-        "Sticky Like glue",
-        "Creamy Like lotion",
-        "Watery Like water",
-        "Stretchy Like egg white",
+        "Sticky Thick and tacky",
+        "Creamy Smooth, like lotion",
+        "Watery Thin and wet",
+        "Stretchy Slippery, like egg white",
         "None noticed",
         "Not sure",
       ],
@@ -353,8 +353,8 @@ test("the line about clearing stays away while only symptoms are logged", async 
 test("None noticed and Not sure replace the textures, and a texture replaces them", async () => {
   const { stored, tap } = await renderDay();
 
-  await tap("Creamy Like lotion");
-  await tap("Sticky Like glue");
+  await tap("Creamy Smooth, like lotion");
+  await tap("Sticky Thick and tacky");
   await status("Saved");
   expect(await stored()).toEqual({ discharge: ["sticky", "creamy"] });
 
@@ -368,7 +368,7 @@ test("None noticed and Not sure replace the textures, and a texture replaces the
   expect(chosen("Discharge, no texture")).toEqual(["Not sure"]);
   expect(await stored()).toEqual({ discharge: ["not-sure"] });
 
-  await tap("Watery Like water");
+  await tap("Watery Thin and wet");
   await status("Saved");
   expect(chosen("Discharge, no texture")).toEqual([]);
   expect(await stored()).toEqual({ discharge: ["watery"] });
@@ -400,7 +400,7 @@ test.each([
 test.each([
   ["Calm", "Calm, not saved", "Calm"],
   ["Low", "Low, not saved", "Energy"],
-  ["Sticky Like glue", "Sticky, not saved Like glue", "Sticky"],
+  ["Sticky Thick and tacky", "Sticky, not saved Thick and tacky", "Sticky"],
   ["None noticed", "None noticed, not saved", "Discharge"],
 ])(
   "a failed save of %s marks it as %s and names %s",
@@ -426,12 +426,12 @@ test.each([
   async ({ wasLogged, expected }) => {
     const { account, day, device, stored, tap } = await renderDay();
     if (wasLogged) {
-      await tap("Sticky Like glue");
+      await tap("Sticky Thick and tacky");
       await status("Saved");
     }
 
     device.failing = true;
-    await tap("Sticky Like glue");
+    await tap("Sticky Thick and tacky");
     await status("Not saved");
 
     device.failing = false;
@@ -520,13 +520,17 @@ test("a day that cannot be read says so instead of showing nothing logged", asyn
 
 test.each([
   {
-    taps: ["Sticky Like glue", "Creamy Like lotion"],
+    taps: ["Sticky Thick and tacky", "Creamy Smooth, like lotion"],
     erase: "None noticed",
     message: "Discharge set to None noticed",
     logged: { discharge: ["sticky", "creamy"] },
   },
   {
-    taps: ["Sticky Like glue", "Creamy Like lotion", "Watery Like water"],
+    taps: [
+      "Sticky Thick and tacky",
+      "Creamy Smooth, like lotion",
+      "Watery Thin and wet",
+    ],
     erase: "Not sure",
     message: "Discharge set to Not sure",
     logged: { discharge: ["sticky", "creamy", "watery"] },
@@ -572,15 +576,19 @@ test.each([
   { change: "a removed mood", taps: ["Calm", "Sad", "Calm"] },
   {
     change: "one of two textures",
-    taps: ["Sticky Like glue", "Creamy Like lotion", "Sticky Like glue"],
+    taps: [
+      "Sticky Thick and tacky",
+      "Creamy Smooth, like lotion",
+      "Sticky Thick and tacky",
+    ],
   },
   {
     change: "one texture replaced by None noticed",
-    taps: ["Sticky Like glue", "None noticed"],
+    taps: ["Sticky Thick and tacky", "None noticed"],
   },
   {
     change: "None noticed replaced by a texture",
-    taps: ["None noticed", "Sticky Like glue"],
+    taps: ["None noticed", "Sticky Thick and tacky"],
   },
 ])("$change offers no Undo", async ({ taps }) => {
   const { tap } = await renderDay();
