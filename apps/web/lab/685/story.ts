@@ -1,7 +1,7 @@
 import type { CalendarDate } from "@bloom/domain";
 import { date } from "../fixtures.ts";
 
-export interface Answer {
+interface Answer {
   readonly result?: string;
   readonly detail?: string;
   readonly text: readonly string[];
@@ -18,7 +18,6 @@ export interface Row {
   readonly name: RowName;
   readonly value: string;
   readonly answer: Answer;
-  readonly span?: Span;
 }
 
 export interface Scene {
@@ -33,15 +32,13 @@ export interface Scene {
   readonly rows?: readonly Row[];
 }
 
-const lastLine = "This is an estimate, not a tested forecast.";
-const recordedBasis =
-  "Based on your 5 recorded cycles from the past 6 months: average 29 days, shortest 27, longest 33.";
+const mayDiffer = "Your period may still start earlier or later.";
 
 const fromRecorded: Answer = {
   text: [
-    recordedBasis,
-    "The window covers your shortest to longest cycle, and at least 4 days either side of the average, because even regular cycles vary.",
-    lastLine,
+    "Your 5 cycles from the past 6 months averaged 29 days. The shortest was 27 and the longest was 33.",
+    "The dates cover all of these, and at least 4 days either side of the average.",
+    mayDiffer,
   ],
 };
 
@@ -60,9 +57,9 @@ export const starting: Scene = {
   words: "December 20 to 28",
   explanation: {
     text: [
-      "Bloom doesn’t have a full cycle from your history yet, so this assumes a 28-day cycle, a common length, counted from your last period start.",
-      "The window runs 4 days either side, because even regular cycles vary. Once you’ve recorded two periods in a row, Bloom uses your own cycles instead.",
-      lastLine,
+      "Bloom doesn’t have a full cycle from you yet, so this assumes 28 days, a common length. The dates cover 4 days either side.",
+      "Once you’ve recorded two periods in a row, Bloom uses your own cycles.",
+      mayDiffer,
     ],
   },
 };
@@ -76,9 +73,8 @@ export const setLength: Scene = {
   isOneDay: true,
   explanation: {
     text: [
-      "Based on the 28 days you set as your cycle length, counted from your last period start.",
-      "You can change it in Settings.",
-      lastLine,
+      "This uses the 28-day cycle you set in Settings, counted from the start of your last period.",
+      mayDiffer,
     ],
   },
 };
@@ -101,25 +97,48 @@ export const noLastDayPassed: Scene = {
   isPassed: true,
 };
 
-const ovulationSpan = { from: date("2026-12-05"), to: date("2026-12-19") };
-const fertileSpan = { from: date("2026-11-30"), to: date("2026-12-19") };
-const changeSpan = { from: date("2026-12-06"), to: date("2026-12-20") };
+const ownCycles = "your 5 recorded cycles";
+const startingCycle = "a 28-day cycle for now";
 
-const phaseText = [
-  recordedBasis,
-  "The follicular phase runs from the first day of your period through ovulation; the luteal phase runs from the day after ovulation until your next period. Bloom uses its ovulation estimate, 14 days before your next period may start, so the change could come anywhere from December 6 to December 20.",
-  "This is a calendar estimate: it doesn’t measure your hormones and can’t tell you how you’ll feel.",
+const ovulationText = (basis: string) => [
+  `Ovulation usually happens 10 to 16 days before a period. Using ${basis}, Bloom counts back 14 days from when your next one may start.`,
+  "A calendar can’t tell you if or when you ovulate.",
 ];
-const ovulationText = [
-  recordedBasis,
-  "Ovulation usually happens 10 to 16 days before a period starts; Bloom counts 14 days back from your average. The range covers 10 to 16 days back from your shortest to longest cycle.",
-  "This is a calendar estimate: it can’t tell you whether or when you ovulate.",
+const fertileText = (basis: string) => [
+  `The fertile window is the 5 days before ovulation and the day itself. These dates span longer because Bloom can only estimate when you ovulate, using ${basis}.`,
+  "Ovulation varies, even in regular cycles, so don’t use this to prevent pregnancy.",
 ];
-const fertileText = [
-  recordedBasis,
-  "The fertile window is the 5 days before ovulation and the day of ovulation. This estimate runs from 5 days before the earliest estimated ovulation date to the latest.",
-  "Ovulation timing varies, even in regular cycles, so don’t use this estimate to prevent pregnancy.",
+const phaseText = (change: string, basis = ownCycles) => [
+  "Your follicular phase runs from the start of your period through ovulation. Your luteal phase follows, until your next period.",
+  `Based on ${basis}, the change ${change}.`,
+  "A calendar can’t measure your hormones or tell you how you’ll feel.",
 ];
+
+const luteal = {
+  name: "Cycle phase",
+  value: "Luteal",
+  answer: {
+    result: "You may be in your luteal phase",
+    detail: "Since around December 12",
+    text: phaseText("could have come anywhere from December 6 to 20"),
+  },
+} as const;
+const ovulationPassed = {
+  name: "Ovulation",
+  value: "Was around Dec 11",
+  answer: {
+    result: "Your estimate was around December 11",
+    text: ovulationText(ownCycles),
+  },
+} as const;
+const fertilePassed = {
+  name: "Fertile window",
+  value: "Was Nov 30 to Dec 19",
+  answer: {
+    result: "Your estimate was November 30 to December 19",
+    text: fertileText(ownCycles),
+  },
+} as const;
 
 export const more: Scene = {
   ...recorded,
@@ -127,33 +146,71 @@ export const more: Scene = {
     {
       name: "Cycle phase",
       value: "Follicular",
-      span: changeSpan,
       answer: {
-        result: "Estimated phase: follicular",
+        result: "You may be in your follicular phase",
         detail: "Your luteal phase may start around December 12",
-        text: phaseText,
+        text: phaseText("could come anywhere from December 6 to 20"),
       },
     },
     {
       name: "Ovulation",
       value: "Around Dec 11",
-      span: ovulationSpan,
       answer: {
-        result: "Estimated ovulation: around December 11",
+        result: "Around December 11",
         detail: "Could be December 5 to 19",
-        text: ovulationText,
+        text: ovulationText(ownCycles),
       },
     },
     {
       name: "Fertile window",
       value: "Nov 30 to Dec 19",
-      span: fertileSpan,
       answer: {
-        result: "Fertile-window estimate: November 30 to December 19",
-        text: fertileText,
+        result: "May be November 30 to December 19",
+        text: fertileText(ownCycles),
       },
     },
   ],
+};
+
+export const moreStarting: Scene = {
+  ...starting,
+  rows: [
+    {
+      name: "Cycle phase",
+      value: "Follicular",
+      answer: {
+        result: "You may be in your follicular phase",
+        detail: "Your luteal phase may start around December 11",
+        text: phaseText(
+          "could come anywhere from December 5 to 19",
+          startingCycle,
+        ),
+      },
+    },
+    {
+      name: "Ovulation",
+      value: "Around Dec 10",
+      answer: {
+        result: "Around December 10",
+        detail: "Could be December 4 to 18",
+        text: ovulationText(startingCycle),
+      },
+    },
+    {
+      name: "Fertile window",
+      value: "Nov 29 to Dec 18",
+      answer: {
+        result: "May be November 29 to December 18",
+        text: fertileText(startingCycle),
+      },
+    },
+  ],
+};
+
+export const moreLuteal: Scene = {
+  ...recorded,
+  today: date("2026-12-20"),
+  rows: [luteal, ovulationPassed, fertilePassed],
 };
 
 export const morePassed: Scene = {
@@ -162,48 +219,37 @@ export const morePassed: Scene = {
   isPassed: true,
   rows: [
     {
-      name: "Cycle phase",
-      value: "Luteal",
-      span: changeSpan,
+      ...luteal,
       answer: {
-        result: "Estimated phase: luteal",
-        detail:
-          "Your period window has passed. This estimate updates when you record a period.",
-        text: phaseText,
+        ...luteal.answer,
+        detail: "This updates when you record a period.",
       },
     },
-    {
-      name: "Ovulation",
-      value: "Was around Dec 11",
-      span: ovulationSpan,
-      answer: {
-        result: "Estimated ovulation was around December 11",
-        text: ovulationText,
-      },
-    },
-    {
-      name: "Fertile window",
-      value: "Was Nov 30 to Dec 19",
-      span: fertileSpan,
-      answer: {
-        result: "Fertile-window estimate was November 30 to December 19",
-        text: fertileText,
-      },
-    },
+    ovulationPassed,
+    fertilePassed,
   ],
 };
 
-const varies: Answer = {
-  text: [
-    "Your recent cycles vary by more than 9 days, or include one shorter than 24 or longer than 38 days. A calendar estimate can’t follow that, so Bloom doesn’t show one.",
-  ],
-};
+const without = (text: readonly string[]) =>
+  (["Cycle phase", "Ovulation", "Fertile window"] as const).map((name) => ({
+    name,
+    value: "No estimate",
+    answer: { text },
+  }));
 
 export const moreWithout: Scene = {
   ...recorded,
   may: { from: date("2026-12-20"), to: date("2026-12-31") },
   words: "December 20 to 31",
-  rows: (["Cycle phase", "Ovulation", "Fertile window"] as const).map(
-    (name) => ({ name, value: "No estimate", answer: varies }),
-  ),
+  rows: without([
+    "Your recent cycles vary too much for a calendar estimate.",
+    "They differ by more than 9 days, or one was shorter than 24 or longer than 38 days.",
+  ]),
+};
+
+export const moreNotAnswered: Scene = {
+  ...recorded,
+  rows: without([
+    "To see this estimate, choose whether you use hormonal contraception in Settings.",
+  ]),
 };

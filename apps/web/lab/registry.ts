@@ -79,34 +79,10 @@ import { PlainMoreReason } from "./685/A-More-6-reason.tsx";
 import { PlainMorePassed } from "./685/A-More-7-passed.tsx";
 import { PlainMorePassedOvulation } from "./685/A-More-8-passed-ovulation.tsx";
 import { PlainMorePassedPhase } from "./685/A-More-9-passed-phase.tsx";
-import { LineExplainStarting } from "./685/B-Explain-1-starting.tsx";
-import { LineExplainSetLength } from "./685/B-Explain-2-set-length.tsx";
-import { LineExplainRecorded } from "./685/B-Explain-3-recorded.tsx";
-import { LineTodayNoLastDay } from "./685/B-Today-1-no-last-day.tsx";
-import { LineTodayNoLastDayPassed } from "./685/B-Today-2-no-last-day-passed.tsx";
-import { LineMoreList } from "./685/B-More-1-list.tsx";
-import { LineMoreOvulation } from "./685/B-More-2-ovulation.tsx";
-import { LineMoreFertileWindow } from "./685/B-More-3-fertile-window.tsx";
-import { LineMorePhase } from "./685/B-More-4-phase.tsx";
-import { LineMoreNoEstimate } from "./685/B-More-5-no-estimate.tsx";
-import { LineMoreReason } from "./685/B-More-6-reason.tsx";
-import { LineMorePassed } from "./685/B-More-7-passed.tsx";
-import { LineMorePassedOvulation } from "./685/B-More-8-passed-ovulation.tsx";
-import { LineMorePassedPhase } from "./685/B-More-9-passed-phase.tsx";
-import { PlaceExplainStarting } from "./685/C-Explain-1-starting.tsx";
-import { PlaceExplainSetLength } from "./685/C-Explain-2-set-length.tsx";
-import { PlaceExplainRecorded } from "./685/C-Explain-3-recorded.tsx";
-import { PlaceTodayNoLastDay } from "./685/C-Today-1-no-last-day.tsx";
-import { PlaceTodayNoLastDayPassed } from "./685/C-Today-2-no-last-day-passed.tsx";
-import { PlaceMoreList } from "./685/C-More-1-list.tsx";
-import { PlaceMoreOvulation } from "./685/C-More-2-ovulation.tsx";
-import { PlaceMoreFertileWindow } from "./685/C-More-3-fertile-window.tsx";
-import { PlaceMorePhase } from "./685/C-More-4-phase.tsx";
-import { PlaceMoreNoEstimate } from "./685/C-More-5-no-estimate.tsx";
-import { PlaceMoreReason } from "./685/C-More-6-reason.tsx";
-import { PlaceMorePassed } from "./685/C-More-7-passed.tsx";
-import { PlaceMorePassedOvulation } from "./685/C-More-8-passed-ovulation.tsx";
-import { PlaceMorePassedPhase } from "./685/C-More-9-passed-phase.tsx";
+import { PlainMoreLuteal } from "./685/A-More-10-luteal.tsx";
+import { PlainMoreStarting } from "./685/A-More-11-starting.tsx";
+import { PlainMoreNotAnswered } from "./685/A-More-12-not-answered.tsx";
+import { PlainMorePassedFertileWindow } from "./685/A-More-13-passed-fertile-window.tsx";
 
 export const tickets: LabTickets = {
   615: {
@@ -434,54 +410,10 @@ export const tickets: LabTickets = {
           "685·A-More-7-passed": PlainMorePassed,
           "685·A-More-8-passed-ovulation": PlainMorePassedOvulation,
           "685·A-More-9-passed-phase": PlainMorePassedPhase,
-        },
-      },
-      {
-        letter: "B",
-        name: "On your cycle",
-        pitch:
-          "The same sheet, with a drawing of the cycle above the words: the recorded period is solid and the estimate is hatched. More estimates comes before Log today. Add last day sits in a card that says why it is there.",
-        tradeOffs:
-          "The drawing makes an estimate look more exact, repeats the dates and pushes logging down. “Last day not recorded yet.” does not say which period it means.",
-        frames: {
-          "685·B-Explain-1-starting": LineExplainStarting,
-          "685·B-Explain-2-set-length": LineExplainSetLength,
-          "685·B-Explain-3-recorded": LineExplainRecorded,
-          "685·B-Today-1-no-last-day": LineTodayNoLastDay,
-          "685·B-Today-2-no-last-day-passed": LineTodayNoLastDayPassed,
-          "685·B-More-1-list": LineMoreList,
-          "685·B-More-2-ovulation": LineMoreOvulation,
-          "685·B-More-3-fertile-window": LineMoreFertileWindow,
-          "685·B-More-4-phase": LineMorePhase,
-          "685·B-More-5-no-estimate": LineMoreNoEstimate,
-          "685·B-More-6-reason": LineMoreReason,
-          "685·B-More-7-passed": LineMorePassed,
-          "685·B-More-8-passed-ovulation": LineMorePassedOvulation,
-          "685·B-More-9-passed-phase": LineMorePassedPhase,
-        },
-      },
-      {
-        letter: "C",
-        name: "In place",
-        pitch:
-          "Nothing covers Today: the explanation opens under the headline, and each row opens inside its card. Add last day is a link under the estimate.",
-        tradeOffs:
-          "Opening one pushes everything below it down, long text sits inside the headline area, and the last-day link competes with the estimate.",
-        frames: {
-          "685·C-Explain-1-starting": PlaceExplainStarting,
-          "685·C-Explain-2-set-length": PlaceExplainSetLength,
-          "685·C-Explain-3-recorded": PlaceExplainRecorded,
-          "685·C-Today-1-no-last-day": PlaceTodayNoLastDay,
-          "685·C-Today-2-no-last-day-passed": PlaceTodayNoLastDayPassed,
-          "685·C-More-1-list": PlaceMoreList,
-          "685·C-More-2-ovulation": PlaceMoreOvulation,
-          "685·C-More-3-fertile-window": PlaceMoreFertileWindow,
-          "685·C-More-4-phase": PlaceMorePhase,
-          "685·C-More-5-no-estimate": PlaceMoreNoEstimate,
-          "685·C-More-6-reason": PlaceMoreReason,
-          "685·C-More-7-passed": PlaceMorePassed,
-          "685·C-More-8-passed-ovulation": PlaceMorePassedOvulation,
-          "685·C-More-9-passed-phase": PlaceMorePassedPhase,
+          "685·A-More-10-luteal": PlainMoreLuteal,
+          "685·A-More-11-starting": PlainMoreStarting,
+          "685·A-More-12-not-answered": PlainMoreNotAnswered,
+          "685·A-More-13-passed-fertile-window": PlainMorePassedFertileWindow,
         },
       },
     ],

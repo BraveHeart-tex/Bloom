@@ -10,13 +10,9 @@ import type { Row, Span } from "./story.ts";
 const hatching = (color: string, strength: string) =>
   `repeating-linear-gradient(135deg, color-mix(in srgb, var(${color}) ${strength}, transparent) 0 2px, transparent 2px 6px)`;
 
-export const estimated = {
+const estimated = {
   style: { backgroundImage: hatching("--primary", "34%") },
   className: "border-dashed border-primary bg-accent",
-};
-export const pastEstimated = {
-  style: { backgroundImage: hatching("--past-estimate", "25%") },
-  className: "border-dashed border-past-estimate",
 };
 
 function Drawn({
@@ -42,27 +38,15 @@ function Drawn({
   );
 }
 
-export function InfoButton({
-  isOpen,
-  onPress,
-}: {
-  readonly isOpen?: boolean;
-  readonly onPress: () => void;
-}) {
+export function InfoButton({ onPress }: { readonly onPress: () => void }) {
   return (
     <button
       type="button"
       aria-label="How this is estimated"
-      aria-expanded={isOpen}
       onClick={onPress}
       className="-my-2.5 -mr-3 flex size-11 shrink-0 items-center justify-center text-accent-foreground"
     >
-      <span
-        className={cn(
-          "flex size-6 items-center justify-center rounded-full bg-card [&_svg]:size-4",
-          isOpen && "bg-accent-foreground text-card",
-        )}
-      >
+      <span className="flex size-6 items-center justify-center rounded-full bg-card [&_svg]:size-4">
         <Drawn width="2.6">
           <circle cx="12" cy="12" r="9" />
           <path d="M12 11v5M12 7.5h.01" />
