@@ -2,12 +2,12 @@ import { compareCalendarDates, inclusiveSpan } from "./calendar-date";
 import type { CalendarDate } from "./calendar-date";
 import type { IncompleteHistoryGap, PeriodId } from "./incomplete-history-gap";
 
-interface RecordedStart {
+export interface RecordedStart {
   readonly id: PeriodId;
   readonly start: CalendarDate;
 }
 
-interface CycleLength {
+export interface CycleLength {
   readonly from: CalendarDate;
   readonly to: CalendarDate;
   readonly days: number;
@@ -35,10 +35,14 @@ function gapSpans(
   });
 }
 
-export function cycleLengths(
+interface StartInterval extends CycleLength {
+  readonly holdsGap: boolean;
+}
+
+export function startIntervals(
   periods: readonly RecordedStart[],
   gaps: readonly IncompleteHistoryGap[],
-): readonly CycleLength[] {
+): readonly StartInterval[] {
   const starts = periods
     .map((period) => period.start)
     .sort(compareCalendarDates);
@@ -53,6 +57,15 @@ export function cycleLengths(
         compareCalendarDates(first, from) <= 0 &&
         compareCalendarDates(last, to) >= 0,
     );
-    return holdsGap ? [] : [{ from, to, days: inclusiveSpan(from, to) - 1 }];
+    return [{ from, to, days: inclusiveSpan(from, to) - 1, holdsGap }];
   });
+}
+
+export function cycleLengths(
+  periods: readonly RecordedStart[],
+  gaps: readonly IncompleteHistoryGap[],
+): readonly CycleLength[] {
+  return startIntervals(periods, gaps)
+    .filter(({ holdsGap }) => !holdsGap)
+    .map(({ from, to, days }) => ({ from, to, days }));
 }
