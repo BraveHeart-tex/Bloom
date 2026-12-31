@@ -21,9 +21,9 @@ The parentheses after a rule name its source. `85·`, `253·`, `325·`, `343·`,
 [#343](https://github.com/BraveHeart-tex/Bloom/issues/343),
 [#396](https://github.com/BraveHeart-tex/Bloom/issues/396) and
 [#414](https://github.com/BraveHeart-tex/Bloom/issues/414); "spec" is Presentation contracts; "U1"
-is the U1 record; "#278" is the product owner's review of this file, and any other `#n` is a design
-ticket. When a frame and this file seem to disagree, or neither covers your case, ask the product
-owner. A look no frame shows needs a [design ticket](docs/agents/design.md#design-tickets).
+is the U1 record; "#278" is the product owner's review of this file, and any other `#n` is the
+issue that settled the rule. When a frame and this file seem to disagree, or neither covers your case,
+ask the product owner. A look no frame shows needs a [design ticket](docs/agents/design.md#design-tickets).
 
 ## Foundations
 
