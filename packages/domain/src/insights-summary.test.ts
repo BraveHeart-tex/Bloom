@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, expectTypeOf, test } from "vitest";
 import {
+  addDays,
   summarizeCycles,
   summarizePeriodDurations,
   summarizeSymptoms,
@@ -106,34 +107,67 @@ describe("cycle summary", () => {
 });
 
 describe("period duration summary", () => {
-  test("uses exactly the periods with a known end and excludes exactly the others", async () => {
+  test("holds every period exactly once, as a value only when its last day is before today", async () => {
     await fc.assert(
-      fc.property(gappedHistories(), ({ ordered, periods }) => {
-        const values = ordered.flatMap(({ start, end, at }) =>
-          at.endOffset === undefined
-            ? []
-            : [{ start, end, days: at.endOffset - at.startOffset + 1 }],
-        );
-        const excluded = ordered
-          .filter(({ at }) => at.endOffset === undefined)
-          .map(({ start }) => ({ reason: "unknown-end", start }));
-        expect(summarizePeriodDurations(periods)).toEqual({
-          values,
-          ...expectedFigures(values.map(({ days }) => days)),
-          excluded,
-        });
-      }),
+      fc.property(
+        gappedHistories(),
+        fc.integer({ min: 0, max: 400 }),
+        ({ ordered, periods }, todayOffset) => {
+          const today = addDays(day("2024-01-01"), todayOffset);
+          const values = ordered.flatMap(({ start, end, at }) =>
+            at.endOffset !== undefined && at.endOffset < todayOffset
+              ? [{ start, end, days: at.endOffset - at.startOffset + 1 }]
+              : [],
+          );
+          const excluded = ordered.flatMap(({ start, end, at }) => {
+            if (at.endOffset === undefined)
+              return [{ reason: "unknown-end", start }];
+            return at.endOffset < todayOffset
+              ? []
+              : [{ reason: "end-not-passed", start, end }];
+          });
+          expect(values.length + excluded.length).toBe(periods.length);
+          expect(summarizePeriodDurations(periods, today)).toEqual({
+            values,
+            ...expectedFigures(values.map(({ days }) => days)),
+            excluded,
+          });
+        },
+      ),
+    );
+  });
+
+  test.each([
+    { ends: "tomorrow", today: "2025-01-03", counts: false },
+    { ends: "today", today: "2025-01-04", counts: false },
+    { ends: "yesterday", today: "2025-01-05", counts: true },
+  ])("a period that ends $ends counts: $counts", ({ today, counts }) => {
+    const period = { start: day("2024-12-31"), end: day("2025-01-04") };
+    expect(summarizePeriodDurations([period], day(today))).toEqual(
+      counts
+        ? {
+            values: [{ ...period, days: 5 }],
+            count: 1,
+            range: { shortest: 5, longest: 5 },
+            excluded: [],
+          }
+        : {
+            values: [],
+            count: 0,
+            excluded: [{ reason: "end-not-passed", ...period }],
+          },
     );
   });
 
   test("averages from 3 known durations, however many cycles there are", () => {
+    const today = day("2024-05-01");
     const periods = [
       { start: day("2024-01-01"), end: day("2024-01-04") },
       { start: day("2024-01-29"), end: day("2024-02-02") },
       { start: day("2024-02-26") },
       { start: day("2024-03-25") },
     ];
-    expect(summarizePeriodDurations(periods)).toEqual({
+    expect(summarizePeriodDurations(periods, today)).toEqual({
       values: [
         { start: "2024-01-01", end: "2024-01-04", days: 4 },
         { start: "2024-01-29", end: "2024-02-02", days: 5 },
@@ -146,16 +180,16 @@ describe("period duration summary", () => {
       ],
     });
     expect(
-      summarizePeriodDurations([
-        ...periods,
-        { start: day("2024-04-22"), end: day("2024-04-26") },
-      ]),
+      summarizePeriodDurations(
+        [...periods, { start: day("2024-04-22"), end: day("2024-04-26") }],
+        today,
+      ),
     ).toMatchObject({ count: 3, average: 5 });
   });
 
-  test("takes only periods", () => {
+  test("takes only periods and today", () => {
     expectTypeOf(summarizePeriodDurations).parameters.toEqualTypeOf<
-      [periods: readonly Period[]]
+      [periods: readonly Period[], today: CalendarDate]
     >();
   });
 });

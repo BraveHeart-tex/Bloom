@@ -13,7 +13,7 @@ import { HistoryPlaceholder } from "#ui/history-placeholder";
 import { CalendarIcon, MediumFlowIcon } from "#ui/icons";
 import type { AccountSession, PeriodHistory } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
-import { useToday } from "./dates.ts";
+import { monthDay, useToday } from "./dates.ts";
 import { gapOutline } from "./gap-swatch.tsx";
 import type { History } from "./history.ts";
 
@@ -89,7 +89,7 @@ function Summaries({
   readonly today: CalendarDate;
 }) {
   const cycles = summarizeCycles(periods, gaps);
-  const durations = summarizePeriodDurations(periods);
+  const durations = summarizePeriodDurations(periods, today);
   const earliest = periods
     .map(({ start }) => start)
     .sort(compareCalendarDates)[0];
@@ -313,10 +313,17 @@ function NotCounted({
             },
           ];
     }),
-    ...durations.excluded.map(({ start }) => ({
-      at: start,
-      dates: `Period from ${dateText(start, today)}`,
-      reason: "Last day not recorded",
+    ...durations.excluded.map((period) => ({
+      at: period.start,
+      ...(period.reason === "unknown-end"
+        ? {
+            dates: `Period from ${dateText(period.start, today)}`,
+            reason: "Last day not recorded",
+          }
+        : {
+            dates: periodText(period, today),
+            reason: `Last day is ${monthDay(period.end)}`,
+          }),
     })),
   ].sort((left, right) => compareCalendarDates(right.at, left.at));
   if (excluded.length === 0) return null;
@@ -389,6 +396,14 @@ const dateText = (date: CalendarDate, today: CalendarDate) =>
 
 const spanText = (from: CalendarDate, to: CalendarDate, today: CalendarDate) =>
   `${dateText(from, today)} to ${dateText(addDays(to, -1), today)}`;
+
+const periodText = (
+  { start, end }: { readonly start: CalendarDate; readonly end: CalendarDate },
+  today: CalendarDate,
+) =>
+  start === end
+    ? `Period on ${dateText(start, today)}`
+    : `Period from ${dateText(start, today)} to ${dateText(end, today)}`;
 
 function intervalText(
   from: CalendarDate | undefined,
