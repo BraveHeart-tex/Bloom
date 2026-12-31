@@ -1,0 +1,253 @@
+{
+  "designTicket": "649",
+  "baseCommit": "5f9fb67359c055cbbb6dddd350fb949a9fe72bac",
+  "u1Item": "none",
+  "direction": {
+    "letter": "A",
+    "name": "Quiet questions",
+    "compared": [
+      "A \"Quiet questions\"",
+      "B \"Bloom asks\"",
+      "C \"All in view\""
+    ],
+    "reviewRounds": "2"
+  },
+  "approval": {
+    "statement": "Given as picked answers, not free text. Round 1, asked \"Which direction should the onboarding sheet take?\", the product owner picked \"A. Quiet questions (Recommended)\"; asked which day is chosen when the first question opens, they picked \"No day chosen (Recommended)\". Round 2, asked \"Do you approve all six onboarding frames at commit fa0beec, with their copy, the skip and close behavior, no token changes, and the Record period refusal reused for a first day after today?\", with the copy listed in the message, they picked \"Approve all\".",
+    "date": "2026-12-31",
+    "source": {
+      "kind": "commit",
+      "version": "fa0beecb1dfcb76394331bf5aa64a01bb39fd8da",
+      "url": "https://github.com/BraveHeart-tex/Bloom/commit/fa0beecb1dfcb76394331bf5aa64a01bb39fd8da",
+      "approvedPage": "https://github.com/BraveHeart-tex/Bloom/tree/fa0beecb1dfcb76394331bf5aa64a01bb39fd8da/apps/web/lab/649"
+    }
+  },
+  "checks": {
+    "render": "pnpm lab:check 649 covered all 6 frames in WebKit at 402x874 with the installed safe areas, on the files of the approval commit; exit code 0. It reported no value without a token. It could not compute the contrast of most text over the dimmed screen, so the pairs were computed separately. A separate WebKit script measured 1-start-chosen, 3-last-day and 5-not-saved on the same files: no scrolling at 402x874 in Safari or at 360x800 installed; at 360x800 in Safari the sheet scrolls by 33, 18 and 89 px. Before the gaps were tightened, 2-no-last-day and 4-cycle already fitted at all three.",
+    "screenshots": "Opened: one half-size sheet each for A, B and C in round 1, the 6 crops of the changed last-day line, and the 6 changed crops of the approved frames. They showed the frames as described. Most crops of the approved frames end above the buttons; the round 1 sheet showed the buttons.",
+    "contrast": [
+      "#6d5560 on #ffffff, progress, description and skip lines on the sheet, 6.73:1, 4.5:1 required",
+      "#6d5560 on #fff5f7, supporting line in the last-day and Not saved panels, 6.30:1, 4.5:1 required",
+      "#2e1a22 on #fff5f7, text in those panels, 15.27:1, 4.5:1 required",
+      "#a11e4c on #ffdce7, icon of the close button, 5.93:1, 4.5:1 required",
+      "#a11e4c on #ffffff, Skip on the sheet, 7.49:1, 4.5:1 required",
+      "#ffffff on #c92f60, Save label, 5.17:1, 4.5:1 required"
+    ],
+    "notVerified": [
+      "A real device: the phone address was offered, but no device result was reported",
+      "VoiceOver and focus order between questions",
+      "Landscape",
+      "The change from one question to the next, which no frame draws",
+      "The failed save of the first question and of the cycle length, which are approved as copy and not drawn as frames"
+    ]
+  },
+  "frames": [
+    {
+      "id": "649·A-Onboarding-1-start",
+      "sha256": "not applicable",
+      "shows": "Question 1 as it opens over the empty Today screen: \"Question 1 of 3\", a round **Close** button, \"When did your last period start?\", \"Choose its first day.\", December 2026 with no day chosen, \"Not sure? Skip it. You can add it later in Calendar.\", **Save** disabled, **Skip**",
+      "nonColorCue": "No day has an outline or check, and the button reads only \"Save\" and is disabled",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 31, 2026; no recorded period, no usual period length, no cycle length, onboarding never closed",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the sheet is a lab draft: Skip does nothing, every save fails, and closing is not remembered"
+      ]
+    },
+    {
+      "id": "649·A-Onboarding-1-start-chosen",
+      "sha256": "not applicable",
+      "shows": "Question 1 with a day chosen: December 29 outlined with a check, **Save December 29**, **Skip**",
+      "nonColorCue": "Outline and check on the day, and the day named in the button",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 31, 2026; no recorded period, no usual period length, no cycle length, onboarding never closed",
+        "action": "tap \"December 29\""
+      },
+      "knownDifferences": [
+        "the sheet is a lab draft: Skip does nothing, every save fails, and closing is not remembered"
+      ]
+    },
+    {
+      "id": "649·A-Onboarding-2-no-last-day",
+      "sha256": "not applicable",
+      "shows": "Question 2 with no last day to show: \"Question 2 of 3\", \"How long does your period usually last?\", \"From the first day to the last, both included.\", the wheel on 4 \"days\", \"Not sure? Skip it. You can set it later in Settings.\", **Save 4 days**, **Skip**",
+      "nonColorCue": "The chosen number is heavier in a band with its unit, and is named in the button; there is no last-day panel",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 31, 2026; no recorded period before onboarding",
+        "action": "tap \"December 10\", tap \"Save December 10\""
+      },
+      "knownDifferences": [
+        "the sheet is a lab draft: Skip does nothing, every save fails, and closing is not remembered",
+        "the lab draws each question by itself; in the app Today behind the sheet shows what the earlier answers saved"
+      ]
+    },
+    {
+      "id": "649·A-Onboarding-3-last-day",
+      "sha256": "not applicable",
+      "shows": "Question 2 with the last day it gives: the same sheet with a panel \"Last day\", \"Saving adds it to your period\", \"January 1\"",
+      "nonColorCue": "The last day is written in words in its own panel",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 31, 2026; no recorded period before onboarding",
+        "action": "tap \"December 29\", tap \"Save December 29\""
+      },
+      "knownDifferences": [
+        "the sheet is a lab draft: Skip does nothing, every save fails, and closing is not remembered",
+        "the lab draws each question by itself; in the app Today behind the sheet shows what the earlier answers saved"
+      ]
+    },
+    {
+      "id": "649·A-Onboarding-4-cycle",
+      "sha256": "not applicable",
+      "shows": "Question 3: \"Question 3 of 3\", \"How long is your cycle?\", \"From the start of one period to the next.\", the wheel on 28 \"days\", \"Not sure? Skip it. You can set it later in Settings.\", **Save 28 days**, **Skip**",
+      "nonColorCue": "The chosen number is heavier in a band with its unit, and is named in the button",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 31, 2026; no recorded period before onboarding",
+        "action": "tap \"December 29\", tap \"Save December 29\", tap \"Save 4 days\""
+      },
+      "knownDifferences": [
+        "the sheet is a lab draft: Skip does nothing, every save fails, and closing is not remembered",
+        "the lab draws each question by itself; in the app Today behind the sheet shows what the earlier answers saved"
+      ]
+    },
+    {
+      "id": "649·A-Onboarding-5-not-saved",
+      "sha256": "not applicable",
+      "shows": "Question 2 after a failed save: 4 stays chosen with an outline and \"!\", the last-day panel stays, \"Not saved\", \"Your usual period length and last day are still not set. Try again.\", **Retry**, **Skip**, and the **Close** button",
+      "nonColorCue": "\"!\" badges, an outline and \"Not saved\" in words, and the button reads Retry",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 31, 2026; no recorded period before onboarding; saving the usual period length fails",
+        "action": "tap \"December 29\", tap \"Save December 29\", tap \"Save 4 days\""
+      },
+      "knownDifferences": [
+        "the sheet is a lab draft: Skip does nothing, every save fails, and closing is not remembered",
+        "the lab draws each question by itself; in the app Today behind the sheet shows what the earlier answers saved"
+      ]
+    }
+  ],
+  "sharedInEveryFrame": "Today in the production shell, dimmed behind the sheet. The sheet has a grabber, its question number and the round Close button; a swipe down or a tap outside also closes it. Where the screen is at most 46rem high, the gaps shrink and the text does not.",
+  "tokenDecisions": "none",
+  "decisions": [
+    {
+      "decision": "The first question opens with no day chosen, and Save is disabled until a day is chosen, so a wrong start cannot be saved by a stray tap. Record period still opens on today",
+      "copy": "\"Save\", then \"Save December 29\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Onboarding)"
+    },
+    {
+      "decision": "The questions, the line below each and the progress line. No copy presents 4 or 28 days as normal",
+      "copy": "\"Question 1 of 3\"; \"When did your last period start?\", \"Choose its first day.\"; \"How long does your period usually last?\", \"From the first day to the last, both included.\"; \"How long is your cycle?\", \"From the start of one period to the next.\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Onboarding)"
+    },
+    {
+      "decision": "Skip is a quiet button under Save on every question, with a line that says where to add the answer later. An error takes the place of that line",
+      "copy": "\"Skip\"; \"Not sure? Skip it. You can add it later in Calendar.\" on the first question; \"Not sure? Skip it. You can set it later in Settings.\" on the other two",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Onboarding)"
+    },
+    {
+      "decision": "The sheet closes with a round button at the top right named Close, a swipe down or a tap outside",
+      "copy": "\"Close\", as the accessible name of the button",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Onboarding)"
+    },
+    {
+      "decision": "Save names the answer, so a suggested number does not look already saved",
+      "copy": "\"Save December 29\", \"Save 4 days\", \"Save 1 day\", \"Save 28 days\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Onboarding)"
+    },
+    {
+      "decision": "The last day has its own panel under the wheel, and its wording says it is not saved yet",
+      "copy": "\"Last day\", \"Saving adds it to your period\", \"January 1\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Onboarding)"
+    },
+    {
+      "decision": "A failed save keeps the answer chosen, names what is still not set and turns Save into Retry",
+      "copy": "\"Not saved\", \"Retry\", and: \"Your period is still not recorded. Try again.\"; \"Your usual period length is still not set. Try again.\"; with a last day shown, \"Your usual period length and last day are still not set. Try again.\"; \"Your cycle length is still not set. Try again.\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Onboarding)"
+    },
+    {
+      "decision": "A first day after today is refused with the message the Record period sheet already has. It has no frame of its own",
+      "copy": "\"January 5 is in the future\", \"Nothing was saved. Choose today or an earlier day.\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Onboarding)"
+    }
+  ],
+  "dataNeeds": [
+    {
+      "need": "Whether onboarding should open: local data is read, no recorded period, neither length set and no record of closing",
+      "frames": ["649·A-Onboarding-1-start"]
+    },
+    {
+      "need": "Remembering for this account on this device that onboarding was closed or finished",
+      "frames": [
+        "649·A-Onboarding-1-start",
+        "649·A-Onboarding-1-start-chosen",
+        "649·A-Onboarding-2-no-last-day",
+        "649·A-Onboarding-3-last-day",
+        "649·A-Onboarding-4-cycle",
+        "649·A-Onboarding-5-not-saved"
+      ]
+    },
+    {
+      "need": "Saving a period start with no last day",
+      "frames": ["649·A-Onboarding-1-start-chosen"]
+    },
+    {
+      "need": "The start just saved in this sheet, and the last day it gives with the chosen length when that is today or later",
+      "frames": [
+        "649·A-Onboarding-2-no-last-day",
+        "649·A-Onboarding-3-last-day",
+        "649·A-Onboarding-5-not-saved"
+      ]
+    },
+    {
+      "need": "Saving the usual period length and the shown last day together or not at all",
+      "frames": ["649·A-Onboarding-3-last-day", "649·A-Onboarding-5-not-saved"]
+    },
+    {
+      "need": "Saving a cycle length from 15 to 90 days (#607)",
+      "frames": ["649·A-Onboarding-4-cycle"]
+    }
+  ],
+  "buildTickets": [
+    {
+      "ticket": "650",
+      "frames": [
+        "649·A-Onboarding-1-start",
+        "649·A-Onboarding-1-start-chosen",
+        "649·A-Onboarding-2-no-last-day",
+        "649·A-Onboarding-3-last-day",
+        "649·A-Onboarding-4-cycle",
+        "649·A-Onboarding-5-not-saved"
+      ]
+    }
+  ],
+  "openQuestions": "none"
+}
