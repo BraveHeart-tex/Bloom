@@ -1,0 +1,23 @@
+{
+  "button-press.journey.spec.ts": 12.9,
+  "calendar.journey.spec.ts": 89.1,
+  "design-check.spec.ts": 7.6,
+  "font.journey.spec.ts": 1.6,
+  "frames-check.spec.ts": 36.4,
+  "frames-outline.spec.ts": 2.1,
+  "grayscale.spec.ts": 1.8,
+  "history-placeholders.journey.spec.ts": 1.9,
+  "journey-checks.spec.ts": 3.0,
+  "lab-check.spec.ts": 30.0,
+  "lab-compare.spec.ts": 11.4,
+  "lab.spec.ts": 15.3,
+  "local-commands.spec.ts": 3.3,
+  "offline.journey.spec.ts": 22.0,
+  "seed-account.spec.ts": 4.0,
+  "shell.journey.spec.ts": 18.2,
+  "sign-in.journey.spec.ts": 2.5,
+  "sign-out.journey.spec.ts": 7.6,
+  "tab-pill.journey.spec.ts": 13.5,
+  "tab-places.journey.spec.ts": 2.6,
+  "today.journey.spec.ts": 35.0
+}

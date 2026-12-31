@@ -26,6 +26,7 @@
     "test": "node scripts/test-queue.ts vitest run",
     "test:browser": "node scripts/test-queue.ts pnpm --filter @bloom/web test:browser",
     "test:browser:median": "node scripts/browser-median.ts",
+    "test:browser:times": "node scripts/browser-times.ts",
     "test:related": "node scripts/test-related.ts",
     "issue:context": "node scripts/issue-context.ts",
     "issue:start": "node scripts/issue-start.ts",

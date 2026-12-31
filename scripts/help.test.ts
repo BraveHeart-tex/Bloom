@@ -5,6 +5,7 @@ import { expect, test } from "vitest";
 import { usage as accountsSql } from "./accounts-sql.ts";
 import { usage as artifactCheck } from "./artifact-check.ts";
 import { usage as browserMedian } from "./browser-median.ts";
+import { usage as browserTimes } from "./browser-times.ts";
 import { usage as bundleCheck } from "./bundle-check.ts";
 import { usage as closeoutPr } from "./closeout-pr.ts";
 import { usage as commitCheck } from "./commit-check.ts";
@@ -27,6 +28,7 @@ import { usage as prEvidenceHead } from "./pr-evidence-head.ts";
 import { usage as prEvidence } from "./pr-evidence.ts";
 import { usage as prRebase } from "./pr-rebase.ts";
 import { usage as prWait } from "./pr-wait.ts";
+import { usage as testBrowser } from "./test-browser.ts";
 import { usage as testQueue } from "./test-queue.ts";
 import { usage as testRelated } from "./test-related.ts";
 import { usage as ticketLint } from "./ticket-lint.ts";
@@ -41,7 +43,9 @@ import { usage as worktree } from "./worktree.ts";
 const recipes = {
   "pnpm --silent accounts:sql": accountsSql,
   "pnpm artifact:check": artifactCheck,
+  "pnpm test:browser": testBrowser,
   "pnpm test:browser:median": browserMedian,
+  "pnpm test:browser:times": browserTimes,
   "pnpm bundle:check": bundleCheck,
   "pnpm closeout:pr": closeoutPr,
   "pnpm commit:check": commitCheck,

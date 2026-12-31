@@ -108,6 +108,26 @@ one-time startup belongs there, never a test's own steps.
 Timeouts sit above the budgets and only stop hangs: 15 s per `tooling` or `app` test, 5 s per
 `worker` test, 15 s per browser test and 2 minutes per browser run.
 
+## Browser shards
+
+CI runs the browser suite in three shards, `pnpm test:browser --shard=<n>/3`. Each spec file runs
+whole in one shard. `scripts/lib/browser-shards.ts` lists the spec files and gives them out from the
+slowest to the fastest, each to the shard with the least test time so far. The times are in
+`scripts/lib/browser-times.json`. A spec file without a recorded time counts as the average one, so a
+new file gets a shard with nothing to add.
+
+Refresh the times when a shard's test time drifts to more than 1.25 times another's, or after
+adding or splitting a slow spec file:
+
+1. Pick at least three recent full verify runs that passed and include the change; more is better,
+   because one runner can take 1.5 times as long as another for the same tests:
+   `scripts/gh.sh run list --workflow verify.yml --status success`.
+2. Run `pnpm test:browser:times <run> <run> <run>`. It records each file's median from the logs of
+   the browser jobs.
+3. Commit `browser-times.json`.
+
+A spec file that takes more than a third of the suite's test time cannot be balanced: split it.
+
 ## Report new tests
 
 A pull request that adds tests lists them in its description, one line per file, with the

@@ -251,6 +251,7 @@ const GUARDRAIL_CHECKS = [
   "links-check",
   "merge-check",
   "outbound-check",
+  "test-browser",
   "test-queue",
   "types-check",
   "verify",
@@ -262,6 +263,7 @@ const GUARDRAIL_CHECKS = [
 
 const GUARDRAIL_FILES = new Set([
   "eslint.config.js",
+  "scripts/lib/browser-shards.ts",
   "scripts/lib/test-budget.ts",
   "knip.json",
   "commitlint.config.ts",
