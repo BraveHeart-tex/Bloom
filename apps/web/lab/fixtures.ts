@@ -81,7 +81,11 @@ export function accountWith({
       dates: encounterDates,
     }),
     observeEncounters: (_day, listener) =>
-      observed({ dataRevision, enabled: false, encounters: [] })(listener),
+      observed({
+        dataRevision,
+        enabled: isSexualActivityOn,
+        encounters: [],
+      })(listener),
     readStatus: notStored,
     recordPeriodStart: notStored,
     setPeriodEnd: notStored,

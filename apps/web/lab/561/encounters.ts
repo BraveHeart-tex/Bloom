@@ -1,6 +1,7 @@
 import type { ProtectionMethod } from "@bloom/domain";
 import { accountWith, date } from "../fixtures.ts";
-import { methodDrawings } from "./method-icons.tsx";
+import { activities, orgasms } from "../../src/app/encounter-answers.ts";
+import { methodDrawings } from "../../src/app/method-drawings.tsx";
 
 export interface Answers {
   readonly activity?: "solo" | "partnered" | undefined;
@@ -31,7 +32,6 @@ export const periods = [
   },
 ];
 
-export const blank: Answers = { methods: [] };
 export const detailed: Answers = {
   activity: "partnered",
   orgasm: "yes",
@@ -41,17 +41,6 @@ export const two: readonly Answers[] = [
   detailed,
   { activity: "solo", methods: [] },
 ];
-
-export const activities = [
-  { value: "solo", label: "Solo" },
-  { value: "partnered", label: "Partnered" },
-] as const;
-
-export const orgasms = [
-  { value: "yes", label: "Yes" },
-  { value: "no", label: "No" },
-  { value: "unsure", label: "Unsure" },
-] as const;
 
 export const nameOf = ({ activity }: Answers) =>
   activities.find(({ value }) => value === activity)?.label ?? "Encounter";

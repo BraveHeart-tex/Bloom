@@ -18,15 +18,10 @@ import { InTheDayEmptyMonth } from "./516/A-Calendar-1-empty-month.tsx";
 import { ShortDayNone } from "./561/B-Day-1-none.tsx";
 import { ShortDayTwo } from "./561/B-Day-2-two.tsx";
 import { ShortFormNew } from "./561/B-Form-1-new.tsx";
-import { ShortFormMethods } from "./561/B-Form-2-methods.tsx";
 import { ShortFormCleared } from "./561/B-Form-4-cleared.tsx";
-import { ShortFormMethodsEnd } from "./561/B-Form-5-methods-end.tsx";
 import { ShortFormEdit } from "./561/B-Form-3-edit.tsx";
 import { SettingsOn } from "./561/S-Settings-2-on.tsx";
 import { CalendarPresence } from "./561/S-Calendar-1-presence.tsx";
-import { FormNoneUsed } from "./561/S-Form-4-none-used.tsx";
-import { FormSaving } from "./561/S-Form-5-saving.tsx";
-import { FormNotSaved } from "./561/S-Form-6-not-saved.tsx";
 import { FormChanged } from "./561/S-Form-7-changed.tsx";
 import { DeleteQuestion } from "./561/S-Delete-1-question.tsx";
 import { DeleteNotDeleted } from "./561/S-Delete-2-not-deleted.tsx";
@@ -145,10 +140,8 @@ export const tickets: LabTickets = {
           "561·B-Day-1-none": ShortDayNone,
           "561·B-Day-2-two": ShortDayTwo,
           "561·B-Form-1-new": ShortFormNew,
-          "561·B-Form-2-methods": ShortFormMethods,
           "561·B-Form-3-edit": ShortFormEdit,
           "561·B-Form-4-cleared": ShortFormCleared,
-          "561·B-Form-5-methods-end": ShortFormMethodsEnd,
         },
       },
       {
@@ -160,9 +153,6 @@ export const tickets: LabTickets = {
         frames: {
           "561·S-Settings-2-on": SettingsOn,
           "561·S-Calendar-1-presence": CalendarPresence,
-          "561·S-Form-4-none-used": FormNoneUsed,
-          "561·S-Form-5-saving": FormSaving,
-          "561·S-Form-6-not-saved": FormNotSaved,
           "561·S-Form-7-changed": FormChanged,
           "561·S-Delete-1-question": DeleteQuestion,
           "561·S-Delete-2-not-deleted": DeleteNotDeleted,

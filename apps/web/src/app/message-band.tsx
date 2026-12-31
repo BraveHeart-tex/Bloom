@@ -1,15 +1,14 @@
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
-import type { DayLog } from "./day-autosave.ts";
 import { RefusedBadge } from "./period-saving.tsx";
 
 const focusRingRoom = 12;
 
 export function MessageBand({
-  log,
+  message,
   lastUsed,
   children,
 }: {
-  readonly log: DayLog;
+  readonly message: unknown;
   readonly lastUsed: RefObject<Element | null>;
   readonly children: ReactNode;
 }) {
@@ -30,7 +29,7 @@ export function MessageBand({
       keepClear.disconnect();
       sheet.style.scrollPaddingBottom = "";
     };
-  }, [log, lastUsed]);
+  }, [message, lastUsed]);
   return (
     <div
       ref={band}

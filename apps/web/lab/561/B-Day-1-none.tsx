@@ -1,5 +1,5 @@
-import { DraftDay } from "./draft-day.tsx";
+import { BuiltDay } from "./built-day.tsx";
 
 export function ShortDayNone() {
-  return <DraftDay encounters={[]} />;
+  return <BuiltDay />;
 }

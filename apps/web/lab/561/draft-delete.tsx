@@ -17,7 +17,7 @@ interface Problem {
 export function DraftDelete({ problem }: { readonly problem?: Problem }) {
   return (
     <DraftDay encounters={two}>
-      <DraftForm answers={detailed} isEdit>
+      <DraftForm answers={detailed}>
         <Drawer open>
           <DrawerContent className="gap-5 px-6 pt-5 pb-[max(1.25rem,var(--inset-bottom))]">
             <div className="-mb-4">

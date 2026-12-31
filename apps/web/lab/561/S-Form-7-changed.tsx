@@ -8,9 +8,7 @@ export function FormChanged() {
     <DraftDay encounters={two}>
       <DraftForm
         answers={detailed}
-        isEdit
         isRefused
-        status="not-saved"
         band={
           <BandAlert
             title="This encounter changed in another tab"
