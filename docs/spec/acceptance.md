@@ -28,7 +28,7 @@ Each criterion is observable through the named seam. Stories map in parentheses.
 
 **Insights (1, 2)**
 - A4a.1 Cycle-length and period-duration averages appear only with at least 3 eligible values, always with count and range, labeled as summaries of recorded history; with fewer, individual values and count are shown without an average. (74a)
-- A4a.2 Intervals containing an incomplete gap, open boundary intervals and periods with unknown end are excluded from averages, ranges and counts and shown as a visible excluded count; no other value is dropped. (75)
+- A4a.2 Intervals containing an incomplete gap, including at an open boundary, and periods with unknown end are excluded from averages, ranges and counts and listed with their dates and reason; the current cycle is neither counted nor listed; no other value is dropped. (75)
 - A4a.3 Averages never appear on Today, Calendar estimates or reminders, never use estimate styling or forecast wording, and are not inputs to prediction evaluation (type-enforced). (74a)
 - A4a.4 Symptom summaries show days recorded present and their dates only; unrecorded days are not counted as absence; no causal or pattern statement is rendered. (74b, 76)
 
