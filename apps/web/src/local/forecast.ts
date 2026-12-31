@@ -95,7 +95,7 @@ interface ForecastQuery {
   ) => Promise<QueryResult<T>>;
   readonly policies: PredictionPolicies;
   readonly referenceDate: () => CalendarDate;
-  readonly beforePublish: CommandProbes["beforePublish"];
+  readonly probes: CommandProbes;
 }
 
 export function forecastQuery({
@@ -103,7 +103,7 @@ export function forecastQuery({
   whileOpen,
   policies,
   referenceDate,
-  beforePublish,
+  probes,
 }: ForecastQuery): () => Promise<QueryResult<Forecast>> {
   const madeByOtherPolicy = (stored: StoredForecast) =>
     stored.policyId !== policies[stored.output].id ||
@@ -126,6 +126,7 @@ export function forecastQuery({
           result: forecast[output],
         })),
       );
+      probes.afterPublishWrites?.();
       return true;
     });
 
@@ -144,7 +145,7 @@ export function forecastQuery({
       evaluate(periods, gaps, context, referenceDate(), policies),
       dataRevision,
     );
-    await beforePublish?.();
+    await probes.beforePublish?.();
     const published = await publish(forecast, dataRevision);
     if (published.kind !== "read") {
       return published;

@@ -7,6 +7,7 @@ export interface CommandProbes {
   readonly afterValidation?: () => void | Promise<void>;
   readonly beforeCommit?: () => void;
   readonly beforePublish?: () => void | Promise<void>;
+  readonly afterPublishWrites?: () => void;
   readonly betweenAccessSteps?: () => void | Promise<void>;
 }
 

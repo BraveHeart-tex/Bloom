@@ -316,3 +316,19 @@ test("after sign-out the query publishes nothing, also when sign-out overtakes i
   expect(await opened.account.readForecast()).toEqual({ kind: "fenced" });
   expect((await dump(opened)).forecastState).toEqual([]);
 });
+
+test("a session that ends while the query publishes returns fenced and publishes nothing", async () => {
+  let endSession = (): void => undefined;
+  const opened = await testAccount({
+    probes: {
+      afterPublishWrites: () => {
+        endSession();
+      },
+    },
+  });
+  const before = await dump(opened);
+  endSession = opened.store.close;
+
+  expect(await opened.account.readForecast()).toEqual({ kind: "fenced" });
+  expect(await dump(opened)).toEqual(before);
+});

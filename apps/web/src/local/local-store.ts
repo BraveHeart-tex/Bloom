@@ -217,6 +217,8 @@ function lastChanged(
   return rows.toSorted((a, b) => b.version - a.version)[0];
 }
 
+class SessionEnded extends Error {}
+
 export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
   const storage = options.storage ?? browserStorage();
   const clock = options.clock ?? deviceClock;
@@ -295,10 +297,16 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
           if (!isActive() || !isOpenFor(meta, { accountId, accessVersion })) {
             return { kind: "fenced" as const };
           }
-          return { kind: "read" as const, value: await query(meta) };
+          const value = await query(meta);
+          if (!isActive()) {
+            throw new SessionEnded();
+          }
+          return { kind: "read" as const, value };
         });
       } catch (error) {
-        return storageFailed(error);
+        return error instanceof SessionEnded
+          ? { kind: "fenced" }
+          : storageFailed(error);
       }
     }
 
@@ -439,7 +447,7 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
         whileOpen,
         policies,
         referenceDate: () => today(clock),
-        beforePublish: probes.beforePublish,
+        probes,
       }),
       readStatus: () =>
         read(async (meta) => ({
