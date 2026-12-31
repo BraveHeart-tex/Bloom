@@ -47,9 +47,9 @@ const choose = (days: number) => {
   fireEvent.scroll(wheel());
 };
 
-test("with nothing set the wheel starts on 5, Cancel saves nothing and Save saves the chosen number", async () => {
+test("with nothing set the wheel starts on 4, Cancel saves nothing and Save saves the chosen number", async () => {
   const { user, expectAccessible } = await openSheet();
-  expect(chosen()).toBe("5 days");
+  expect(chosen()).toBe("4 days");
   expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
   await expectAccessible();
   choose(9);
@@ -57,10 +57,10 @@ test("with nothing set the wheel starts on 5, Cancel saves nothing and Save save
   await user.click(button("Cancel"));
 
   await user.click(await row("Not set"));
-  expect(chosen()).toBe("5 days");
+  expect(chosen()).toBe("4 days");
   await user.click(button("Save"));
-  expect(await row("5 days")).toBeDefined();
-  await screen.findByText("5 days", { selector: "button:focus *" });
+  expect(await row("4 days")).toBeDefined();
+  await screen.findByText("4 days", { selector: "button:focus *" });
 });
 
 test("the keyboard moves the wheel, up to a larger number, and stops at 1 and 14", async () => {

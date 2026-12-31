@@ -14,7 +14,7 @@ import { SaveActions, usePeriodSave } from "./period-saving.tsx";
 import { SettingsRow } from "./settings-row.tsx";
 
 const name = "Usual period length";
-const startsOn = 5;
+const startsOn = 4;
 const unit = (days: number) => (days === 1 ? "day" : "days");
 const inDays = (days: number | undefined) =>
   days === undefined ? "Not set" : `${String(days)} ${unit(days)}`;
