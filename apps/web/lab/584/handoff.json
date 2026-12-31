@@ -1,0 +1,306 @@
+{
+  "designTicket": "584",
+  "baseCommit": "ddba66306e3ca9a1e25b96f10c36e0fab353ad1d",
+  "u1Item": "none",
+  "direction": {
+    "letter": "D",
+    "name": "At a glance",
+    "compared": [
+      "A \"Expand in place\"",
+      "B \"In sheets\"",
+      "C \"Cycle bars\"",
+      "D \"At a glance\""
+    ],
+    "reviewRounds": "3"
+  },
+  "approval": {
+    "statement": "On the first round (A, B and C) the product owner answered: \"I like the ideas here but i think we should make better use of a better information hierarchy and letting the layout speak for itself without too much noise. Like who would want to see a gaint list like this? You can search the web for design inspo on this type of thing as well to make this even more polished. UX friendly is the way. Follow good design principles.\" On the second round (D) they answered: \"Much better. We are getting there but do another pass on the copy used here. Make it concise without sounding robotic. I dont want redundant or verbose copy.\" Then, asked \"Do you approve all 9 Insights frames of direction D \\\"At a glance\\\" at commit 14fcedc, with their copy?\", with the copy, the behavior and the statement that there are no new tokens listed, they chose \"Approve all\".",
+    "date": "2026-12-31",
+    "source": {
+      "kind": "commit",
+      "version": "14fcedc8a3b5385084d5b446e656c281b3bed6c8",
+      "url": "https://github.com/BraveHeart-tex/Bloom/commit/14fcedc8a3b5385084d5b446e656c281b3bed6c8",
+      "approvedPage": "https://github.com/BraveHeart-tex/Bloom/tree/14fcedc8a3b5385084d5b446e656c281b3bed6c8/apps/web/lab/584"
+    }
+  },
+  "checks": {
+    "render": "pnpm lab:check 584 covered all 9 frames in WebKit at 402x874 with the installed safe areas, run on the approval commit; exit code 0. It reported no value without a token. Its notes were content below the fold and contrast it could not compute. A separate WebKit script measured the frames at 360x800 and with the Safari preset at 402x874 (724 px high), before the last commit, which changed only exports: no sideways overflow and no wrapped period row; the long history sheets scroll by 31 to 59 px. pnpm verify passed on the approval commit; two earlier runs failed, one on unused exports, since fixed, and one because the review server was running.",
+    "screenshots": "Opened: one half-size sheet for each of A, B, C and S in the first round, a sheet for D in the second, then the changed crops the check printed for the frames. They showed 4 and 5 day periods drawn at the same length, fixed, and then the final states as described.",
+    "contrast": [
+      "Period days: #ffffff on #c92f60, 5.17:1; required 4.5:1",
+      "Unknown end \"?\": #a11e4c on card #ffffff, 7.49:1; required 4.5:1",
+      "Date on a disc: #2e1a22 on butter #fff0bc, 14.33:1; required 4.5:1",
+      "Empty symptoms text: #6d5560 on background #fff7f8, 6.38:1; required 4.5:1",
+      "Empty periods text: #6d5560 on blush #ffe3eb, 5.59:1; required 4.5:1",
+      "Period part on cycle bar: #c92f60 on secondary #ffdce7, 4.10:1; required 3:1",
+      "Gap outline: #6d5560 on card #ffffff, 6.73:1; required 3:1"
+    ],
+    "notVerified": [
+      "A physical phone: the session has no record of the product owner opening the lab on one",
+      "VoiceOver or any other screen reader",
+      "Enlarged text and landscape",
+      "The Safari and 360 px sizes were measured, not looked at",
+      "The light cycle bar (secondary on card) was not measured against 3:1; its length is always repeated as a number"
+    ]
+  },
+  "frames": [
+    {
+      "id": "584·D-Insights-page",
+      "sha256": "not applicable",
+      "shows": "The whole Insights page: the approved summaries, then \"Recent periods\" with the 3 latest and **See all**, then \"Symptoms\"",
+      "nonColorCue": "Dates and numbers in words, bar length, and a key",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/insights",
+        "data": "today is December 22, 2026; seven periods in 2026: Jun 14 (unknown end), Jul 11 to 15, Aug 10 to 13, Sep 5 to 10, Oct 7 to 11, Nov 9 to 13, Dec 8 to 12; an incomplete history gap between Sep 5 and Oct 7; cramps or pain on 27 days (23 in 2026, 4 in 2025), headache on 4 days, bloating on 1 day",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the summaries are drawn from this history to give context and belong to #585"
+      ]
+    },
+    {
+      "id": "584·D-Insights-below",
+      "sha256": "not applicable",
+      "shows": "The new sections: \"Recent periods\", three one-line bars, key \"Period\" and \"Cycle\", **See all**; \"Symptoms\" with one row each: icon, name, \"Last logged Dec 9\", \"27 days\" and a chevron",
+      "nonColorCue": "Dates and numbers in words, bar length, and a key; each symptom has its icon and name",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/insights",
+        "data": "today is December 22, 2026; seven periods in 2026: Jun 14 (unknown end), Jul 11 to 15, Aug 10 to 13, Sep 5 to 10, Oct 7 to 11, Nov 9 to 13, Dec 8 to 12; an incomplete history gap between Sep 5 and Oct 7; cramps or pain on 27 days (23 in 2026, 4 in 2025), headache on 4 days, bloating on 1 day",
+        "action": "scroll to Recent periods"
+      },
+      "knownDifferences": [
+        "the frame starts below the title and summaries so that the new sections are in view; in the app they follow \"Not counted\", which #585 builds"
+      ]
+    },
+    {
+      "id": "584·D-History-1-short",
+      "sha256": "not applicable",
+      "shows": "Sheet \"All periods\", 2026, seven periods with **Done**; no year buttons, because there is one year; key adds \"No end date\" and \"History gap\"",
+      "nonColorCue": "Dates and numbers in words, bar length, and a key; an unknown end is an outlined \"?\" and a gap is a dotted outline with \"?\", both named in the key",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/insights",
+        "data": "today is December 22, 2026; seven periods in 2026: Jun 14 (unknown end), Jul 11 to 15, Aug 10 to 13, Sep 5 to 10, Oct 7 to 11, Nov 9 to 13, Dec 8 to 12; an incomplete history gap between Sep 5 and Oct 7",
+        "action": "tap \"See all\""
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "584·D-History-2-long",
+      "sha256": "not applicable",
+      "shows": "Sheet \"All periods\", 2026, 12 of 25 periods; **Previous year** is active and **Next year** disabled",
+      "nonColorCue": "Dates and numbers in words, bar length, and a key; an unknown end is an outlined \"?\" and a gap is a dotted outline with \"?\", both named in the key; a disabled year button is faded and does not respond",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/insights",
+        "data": "today is December 22, 2026; 25 periods from January 2, 2025 to November 30, 2026 as in longHistory in apps/web/lab/584/history.ts; the period from June 6, 2026 has an unknown end and an incomplete history gap lies between August 28 and September 29, 2026",
+        "action": "tap \"See all\""
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "584·D-History-3-earlier-year",
+      "sha256": "not applicable",
+      "shows": "Sheet \"All periods\", 2025, 13 periods; **Next year** is active; the key has only \"Period\" and \"Cycle\"",
+      "nonColorCue": "Dates and numbers in words, bar length, and a key",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/insights",
+        "data": "today is December 22, 2026; 25 periods from January 2, 2025 to November 30, 2026 as in longHistory in apps/web/lab/584/history.ts; the period from June 6, 2026 has an unknown end and an incomplete history gap lies between August 28 and September 29, 2026",
+        "action": "tap \"See all\", tap \"Previous year\""
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "584·D-Symptoms-1-many-dates",
+      "sha256": "not applicable",
+      "shows": "Sheet \"Cramps or pain\", \"2026\" and \"23 days\", each month with its days as numbered discs; **Previous year** and **Next year**",
+      "nonColorCue": "Day numbers and month names in text",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/insights",
+        "data": "today is December 22, 2026; seven periods in 2026: Jun 14 (unknown end), Jul 11 to 15, Aug 10 to 13, Sep 5 to 10, Oct 7 to 11, Nov 9 to 13, Dec 8 to 12; an incomplete history gap between Sep 5 and Oct 7; cramps or pain on 27 days (23 in 2026, 4 in 2025), headache on 4 days, bloating on 1 day",
+        "action": "tap \"Cramps or pain\""
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "584·D-Symptoms-2-none",
+      "sha256": "not applicable",
+      "shows": "Periods but no symptoms: \"Symptoms you log will show up here.\"",
+      "nonColorCue": "Words",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/insights",
+        "data": "today is December 22, 2026; seven periods in 2026: Jun 14 (unknown end), Jul 11 to 15, Aug 10 to 13, Sep 5 to 10, Oct 7 to 11, Nov 9 to 13, Dec 8 to 12; an incomplete history gap between Sep 5 and Oct 7; no symptoms",
+        "action": "scroll to Recent periods"
+      },
+      "knownDifferences": [
+        "the frame starts below the title and summaries so that the new sections are in view; in the app they follow \"Not counted\", which #585 builds"
+      ]
+    },
+    {
+      "id": "584·D-Insights-no-periods",
+      "sha256": "not applicable",
+      "shows": "No periods, with symptoms: waving companion, \"No periods yet\", \"Record your first from Today or Calendar.\", then the symptom rows",
+      "nonColorCue": "Words",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/insights",
+        "data": "today is December 22, 2026; no periods; cramps or pain on 27 days (23 in 2026, 4 in 2025), headache on 4 days, bloating on 1 day",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "584·S-Insights-nothing",
+      "sha256": "not applicable",
+      "shows": "No periods and no symptoms: larger waving companion, \"No periods yet\", \"Record your first from Today or Calendar.\"; no Symptoms section",
+      "nonColorCue": "Words",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/insights",
+        "data": "today is December 22, 2026; nothing recorded",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    }
+  ],
+  "sharedInEveryFrame": "The production shell with its tab bar; the sheets have a title and **Done** over the dimmed page.",
+  "tokenDecisions": "none",
+  "decisions": [
+    {
+      "decision": "Insights shows only the 3 latest periods; the rest open in a sheet one year at a time, newest first, because the product owner did not want a giant list",
+      "copy": "\"Recent periods\", \"See all\", \"All periods\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Insights)"
+    },
+    {
+      "decision": "A period is one line: dates, then a bar as long as its cycle with the period in the dark part. The number in the dark part is the period days, the number at the end the cycle days. A cycle belongs to the period that starts it. The bars are to one scale, so lengths can be compared",
+      "copy": "\"Period\", \"Cycle\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Insights)"
+    },
+    {
+      "decision": "The latest period has no cycle bar or number, because the current cycle is not counted",
+      "copy": "not applicable",
+      "rule": "none"
+    },
+    {
+      "decision": "An unknown end shows the start date and an outlined \"?\"; an interval with a gap shows a dotted bar and \"?\" and never a number. The key names each mark only when it is on screen",
+      "copy": "\"No end date\", \"History gap\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Insights)"
+    },
+    {
+      "decision": "Each symptom logged at least once is a row with its total days and latest date; its dates open in a sheet by year and month. Symptoms never logged are not listed, so nothing says a symptom was absent",
+      "copy": "\"Last logged Dec 9\", \"27 days\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Insights)"
+    },
+    {
+      "decision": "Copy is concise: nothing repeats what the title, layout or a nearby number says. This dropped the counts from See all and the year heading, and the note \"Counts only the days you logged each symptom.\"",
+      "copy": "not applicable",
+      "rule": "none"
+    },
+    {
+      "decision": "The empty states",
+      "copy": "\"Symptoms you log will show up here.\", \"No periods yet\", \"Record your first from Today or Calendar.\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Insights)"
+    }
+  ],
+  "dataNeeds": [
+    {
+      "need": "Every recorded period, newest first, with its dates and its length when the end is known",
+      "frames": [
+        "584·D-Insights-page",
+        "584·D-Insights-below",
+        "584·D-History-1-short",
+        "584·D-History-2-long",
+        "584·D-History-3-earlier-year",
+        "584·D-Symptoms-2-none"
+      ]
+    },
+    {
+      "need": "For each period, the days to the start after it, or that a history gap lies between, or that it is the latest",
+      "frames": [
+        "584·D-Insights-page",
+        "584·D-Insights-below",
+        "584·D-History-1-short",
+        "584·D-History-2-long",
+        "584·D-History-3-earlier-year",
+        "584·D-Symptoms-2-none"
+      ]
+    },
+    {
+      "need": "Every recorded date of each symptom across all history, with the count and the latest date",
+      "frames": [
+        "584·D-Insights-page",
+        "584·D-Insights-below",
+        "584·D-Insights-no-periods",
+        "584·D-Symptoms-1-many-dates"
+      ]
+    },
+    {
+      "need": "Whether any period and any symptom is recorded",
+      "frames": [
+        "584·D-Symptoms-2-none",
+        "584·D-Insights-no-periods",
+        "584·S-Insights-nothing"
+      ]
+    }
+  ],
+  "buildTickets": [
+    {
+      "ticket": "586",
+      "frames": [
+        "584·D-History-1-short",
+        "584·D-History-2-long",
+        "584·D-History-3-earlier-year",
+        "584·S-Insights-nothing"
+      ]
+    },
+    {
+      "ticket": "592",
+      "frames": [
+        "584·D-Insights-page",
+        "584·D-Insights-below",
+        "584·D-Symptoms-1-many-dates",
+        "584·D-Symptoms-2-none",
+        "584·D-Insights-no-periods"
+      ]
+    }
+  ],
+  "openQuestions": [
+    "The spec changes of #40 that these frames follow (current cycle neither counted nor listed) were read from the open PR #587, which was not on main at approval. Owner: design-handoff",
+    "\"Last logged Dec 9\" has no year; a latest date in an earlier year was not drawn. Proposed: add the year when it is not the current one. Owner: design-handoff",
+    "With 3 periods or fewer the lab code hides See all; this was not drawn or put to the product owner. Owner: design-handoff",
+    "The approved top of Insights says \"Last day not recorded\" and \"Spans an incomplete history gap\" where the new key says \"No end date\" and \"History gap\". The product owner was told that aligning it needs a new design ticket and has not asked for one. Owner: product owner",
+    "Bars are scaled to 35 days in the lab; how a much longer cycle is drawn was not decided. Owner: design-handoff"
+  ]
+}
