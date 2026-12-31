@@ -22,6 +22,27 @@ import { ShortFormEdit } from "./561/B-Form-3-edit.tsx";
 import { SettingsOn } from "./561/S-Settings-2-on.tsx";
 import { CalendarPresence } from "./561/S-Calendar-1-presence.tsx";
 import { DeleteQuestion } from "./561/S-Delete-1-question.tsx";
+import { ExpandHistoryShort } from "./584/A-History-1-short.tsx";
+import { ExpandHistoryLong } from "./584/A-History-2-long.tsx";
+import { ExpandHistoryAll } from "./584/A-History-3-all.tsx";
+import { ExpandSymptomsMany } from "./584/A-Symptoms-1-many-dates.tsx";
+import { ExpandSymptomsNone } from "./584/A-Symptoms-2-none.tsx";
+import { ExpandNoPeriods } from "./584/A-Insights-no-periods.tsx";
+import { SheetsHistoryShort } from "./584/B-History-1-short.tsx";
+import { SheetsHistoryLong } from "./584/B-History-2-long.tsx";
+import { SheetsPage } from "./584/B-Insights-page.tsx";
+import { SheetsRows } from "./584/B-Insights-rows.tsx";
+import { SheetsSymptomsMany } from "./584/B-Symptoms-1-many-dates.tsx";
+import { SheetsSymptomsNone } from "./584/B-Symptoms-2-none.tsx";
+import { SheetsNoPeriods } from "./584/B-Insights-no-periods.tsx";
+import { StripsHistoryShort } from "./584/C-History-1-short.tsx";
+import { StripsHistoryLong } from "./584/C-History-2-long.tsx";
+import { StripsSymptomsMany } from "./584/C-Symptoms-1-many-dates.tsx";
+import { StripsSymptomsNone } from "./584/C-Symptoms-2-none.tsx";
+import { StripsNoPeriods } from "./584/C-Insights-no-periods.tsx";
+import { ExpandPage } from "./584/A-Insights-page.tsx";
+import { StripsPage } from "./584/C-Insights-page.tsx";
+import { NothingRecorded } from "./584/S-Insights-nothing.tsx";
 import { FlowerHomeScreen } from "./520/A-Icon-1-home-screen.tsx";
 import { FlowerSizes } from "./520/A-Icon-2-sizes.tsx";
 import { RowNotYet } from "./520/A-Settings-1-not-yet.tsx";
@@ -177,6 +198,68 @@ export const tickets: LabTickets = {
           "520·A-Settings-3-ready": RowReady,
           "520·A-Settings-4-failed": RowFailed,
         },
+      },
+    ],
+  },
+  584: {
+    title: "Insights period history, symptoms and empty state",
+    directions: [
+      {
+        letter: "A",
+        name: "Expand in place",
+        pitch:
+          "One page. Period history shows the latest 6 periods as rows under the summaries, and one button shows all of them under year headings. A symptom opens to its dates where it stands.",
+        tradeOffs:
+          "Showing two years makes the page long, and Symptoms sits below all of it until it is closed again.",
+        frames: {
+          "584·A-Insights-page": ExpandPage,
+          "584·A-History-1-short": ExpandHistoryShort,
+          "584·A-History-2-long": ExpandHistoryLong,
+          "584·A-History-3-all": ExpandHistoryAll,
+          "584·A-Symptoms-1-many-dates": ExpandSymptomsMany,
+          "584·A-Symptoms-2-none": ExpandSymptomsNone,
+          "584·A-Insights-no-periods": ExpandNoPeriods,
+        },
+      },
+      {
+        letter: "B",
+        name: "In sheets",
+        pitch:
+          "Insights stays short: one row for period history and one for each symptom. Each opens a sheet with only that list. Periods stand on a line, with the days from start to start between them.",
+        tradeOffs:
+          "Every date is one tap away, so Insights itself shows no list of periods, only the latest one.",
+        frames: {
+          "584·B-Insights-page": SheetsPage,
+          "584·B-Insights-rows": SheetsRows,
+          "584·B-History-1-short": SheetsHistoryShort,
+          "584·B-History-2-long": SheetsHistoryLong,
+          "584·B-Symptoms-1-many-dates": SheetsSymptomsMany,
+          "584·B-Symptoms-2-none": SheetsSymptomsNone,
+          "584·B-Insights-no-periods": SheetsNoPeriods,
+        },
+      },
+      {
+        letter: "C",
+        name: "Cycle bars",
+        pitch:
+          "Each period is a bar as long as its cycle, with the period in the dark part, one year at a time. Symptoms show their days as numbered discs, always open.",
+        tradeOffs:
+          "The densest to look at. It needs a note to read the bars, it repeats the cycle chart above, and a year takes a tap to change.",
+        frames: {
+          "584·C-Insights-page": StripsPage,
+          "584·C-History-1-short": StripsHistoryShort,
+          "584·C-History-2-long": StripsHistoryLong,
+          "584·C-Symptoms-1-many-dates": StripsSymptomsMany,
+          "584·C-Symptoms-2-none": StripsSymptomsNone,
+          "584·C-Insights-no-periods": StripsNoPeriods,
+        },
+      },
+      {
+        letter: "S",
+        name: "Shared states",
+        pitch: "Insights with nothing recorded. The same in every direction.",
+        tradeOffs: "None: this does not depend on the direction.",
+        frames: { "584·S-Insights-nothing": NothingRecorded },
       },
     ],
   },
