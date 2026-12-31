@@ -52,7 +52,8 @@ A tracking parent (`pnpm ticket:lint --parent`) needs only the header below and 
   `## Verification evidence`, `## Evidence to collect`, `## Gate status`, and for design work
   `## Approved design` and `## Frames` ([design](design.md)).
 - 1-8 acceptance criteria, each a `- [ ]` checkbox. No criterion names a gate bypass, such as
-  `--no-verify`, a force push or pushing without `pnpm verify`.
+  `--no-verify`, a force push, pushing without `pnpm check:quick` or merging without
+  `Merge check`.
 - No closing keyword (close, fix or resolve followed by an issue reference).
 - A mention of approved frames or concepts names a frame ID (`<n>·<stem>`), and every frame under
   `## Frames` is cited by an acceptance criterion ([citations](design.md#citations)).

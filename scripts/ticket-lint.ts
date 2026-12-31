@@ -77,7 +77,7 @@ function closingProblems(body: string) {
 const maxCriteria = 8;
 const checkbox = /^- \[[ xX]\] +\S/;
 const gateBypass =
-  /--no-verify|\bforce[- ]?push|\bpush\b[^.]*\s(?:--force|-f)\b|\b(?:without|skip(?:s|ping)?|bypass(?:es|ing)?)\b[^.]*\bpnpm verify\b/i;
+  /--no-verify|\bforce[- ]?push|\bpush\b[^.]*\s(?:--force|-f)\b|\b(?:without|skip(?:s|ping)?|bypass(?:es|ing)?)\b[^.]*\b(?:pnpm check:quick|Merge check)\b/i;
 const gateHolds =
   /\b(?:reject|refuse|block|fail|prevent|forbid|den(?:y|ie)|catch|stop)\w*\b/i;
 const closing =
@@ -169,7 +169,7 @@ function criteriaProblems(lines: readonly string[]) {
   for (const line of top)
     if (gateBypass.test(line) && !gateHolds.test(line))
       problems.push(
-        `Acceptance criterion "${line}" names a gate bypass; work lands only after a green \`pnpm verify\`, without --no-verify or a force push.`,
+        `Acceptance criterion "${line}" names a gate bypass; a push needs a green \`pnpm check:quick\` and a merge a green \`Merge check\`, without --no-verify or a force push.`,
       );
   if (!count)
     problems.push(

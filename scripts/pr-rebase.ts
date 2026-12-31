@@ -29,10 +29,11 @@ commits that touched it and its conflict hunks, and the files both sides changed
 conflict. It cuts hunks, never the rest, to print at most 7,000 characters, and says what it cut.
 Resolve the files, \`git add\` them, run \`git -c core.editor=true rebase --continue\` in the
 worktree, and run pnpm pr:rebase again; until then a rerun prints the stop again. Once the branch is
-on origin/main it runs pnpm verify and pnpm commit:check origin/main HEAD with the PR's title and
-its description, whose \`## Evidence\` \`Head commit:\` it sets to the rebased commit.
+on origin/main it runs pnpm install --frozen-lockfile, pnpm check:quick and pnpm commit:check
+origin/main HEAD with the PR's title and its description, whose \`## Evidence\` \`Head commit:\` it
+sets to the rebased commit. It runs no browser tests; CI does.
 
-When both pass it updates the description and pushes with a lease on the PR's last head; a failed
+When all pass it updates the description and pushes with a lease on the PR's last head; a failed
 push restores the old description. The report names each guardrail file (docs/agents/guardrails.md)
 whose patch is new or differs from the one on the PR's last head, each measured from its own merge
 base with origin/main, ignoring line numbers and the heading git prints after them. The new head
@@ -440,7 +441,8 @@ export async function prRebase(selector: string, deps: Deps): Promise<Outcome> {
       ? withHeadCommit(pr.body, rebased, pr.url)
       : undefined;
     const problem =
-      (await check(runner, path, ["verify"])) ??
+      (await check(runner, path, ["install", "--frozen-lockfile"])) ??
+      (await check(runner, path, ["check:quick"])) ??
       (await checkMetadata(runner, path, pr.title, evidence ?? pr.body));
     if (problem) return { status: 1, stderr: problem };
 
@@ -458,7 +460,7 @@ export async function prRebase(selector: string, deps: Deps): Promise<Outcome> {
       throw pushFailure(runner, pr, push.output, evidence ? rebased : null);
 
     const report = [
-      `${pr.url}: rebased ${pr.headRefName} from ${pr.headRefOid} to ${rebased} in ${path}; pnpm verify passed and the push succeeded.`,
+      `${pr.url}: rebased ${pr.headRefName} from ${pr.headRefOid} to ${rebased} in ${path}; pnpm check:quick passed and the push succeeded.`,
     ];
     if (guardrails.changed.length)
       report.push(

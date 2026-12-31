@@ -733,8 +733,6 @@ test.each([
   "scripts/verify-mode.test.ts",
   "scripts/verify-seeds.ts",
   "scripts/verify-seeds.test.ts",
-  "scripts/verify-tree.ts",
-  "scripts/verify-tree.test.ts",
   "scripts/commitlint.test.ts",
   "scripts/dependency-policy.test.ts",
   "scripts/eslint-boundaries.test.ts",

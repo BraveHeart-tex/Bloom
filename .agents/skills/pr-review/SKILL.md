@@ -56,7 +56,7 @@ the docs this skill links, but not the files in this skill's own folder: open th
 ## Hard Exclusions (Skip to Save Tokens)
 
 - `pnpm-lock.yaml`, `dist/`, generated files, snapshots and fixtures' bulk data.
-- Anything `pnpm verify` enforces: formatting, types, lint, knip, build, `bundle:check`
+- Anything `pnpm verify` enforces in CI: formatting, types, lint, knip, build, `bundle:check`
   (no health code in the Worker), `artifact:check`, `outbound:check`, `links:check`, tests passing.
 - Commit and PR title format, PR body shape and a stale `Head commit:` (`commit-metadata`),
   audit.

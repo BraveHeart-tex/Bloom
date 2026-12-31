@@ -1,9 +1,10 @@
 # Verification
 
-`pnpm verify` is the single verification entry point; the README lists its steps. CI runs the
-same steps in the `verify` workflow on every push to `main`, in one job, and on every pull request
-outside [Markdown mode](verify-modes.md), split between a non-browser job and three browser jobs
-(`pnpm verify --job <name>`, which records no pass for the `pre-push` hook).
+Before a push, an agent runs `pnpm check:quick` and the browser spec that covers its change. CI
+runs the full suite, `pnpm verify`, and gates the merge; the README lists its steps. The `verify`
+workflow runs them on every push to `main`, in one job, and on every pull request outside
+[Markdown mode](verify-modes.md), split between a non-browser job and three browser jobs
+(`pnpm verify --job <name>`).
 Work lands only through a pull request that the Mergify merge queue squash-merges
 ([ADR 0010](../adr/0010-pr-only-integration-through-a-merge-queue.md)): the `main` ruleset
 rejects a direct push and requires `Merge check`, so a change is checked before it lands.
@@ -30,30 +31,52 @@ Read these only when their condition holds:
    (`pnpm exec vitest run --project tooling scripts/<recipe>.test.ts`) when changing recipes.
    These are iteration aids, never the gate.
 
-2. **Before every push**, run `pnpm verify` on the final tree, with no edits in progress, and
-   push only on exit 0. Run it as a whole command: a trailing `echo` or `tail` replaces its exit
-   code. A pass records the tree it checked, and the `pre-push` hook refuses a commit whose tree
-   has none; it is a local safeguard, CI is the gate. When the commit's whole diff from its merge
-   base with `origin/main` selects [Markdown mode](verify-modes.md), `pnpm verify:markdown` is
-   enough. An environment blocker is not a pass: report the blocked check and do
-   not push. Check the branch's commit messages with `pnpm commit:check origin/main HEAD`.
+2. **Before every push**, a review fix included, run `pnpm check:quick` on the final tree, with no
+   edits in progress, and push only on exit 0. It checks what the branch changed since its merge
+   base with `origin/main`, and runs `pnpm verify:markdown` when that selects
+   [Markdown mode](verify-modes.md). It runs no browser tests: when the change touches the web app,
+   also run the affected spec with `pnpm test:browser <spec>`. Run each as a whole command: a
+   trailing `echo` or `tail` replaces its exit code. An environment blocker is not a pass: report
+   the blocked check and do not push. Check the branch's commit messages with
+   `pnpm commit:check origin/main HEAD`.
 
-   Locally, its Vitest and browser steps wait for one turn in the
-   [test queue](testing.md#test-queue), so start it once in the background and act on its exit.
-   It stops when files changed during that wait.
+   Both wait for a turn in the [test queue](testing.md#test-queue), so start each once in the
+   background and act on its exit.
+
+   A full local `pnpm verify` is right only when the maintainer asks for it or CI is down. No hook
+   checks any of this: a mistake the quick check misses, or an agent that skips it, shows up in CI.
 
 3. **Push the branch** and open or update its pull request ([handoff](#handoff)). Never push
    to `main`: the ruleset rejects it.
 
 4. **Wait for the PR's checks** with one background `pnpm pr:wait <n>` from the PR's branch
-   and act on its `result` ([handoff](#handoff) step 4).
+   and act on its `result` ([handoff](#handoff) step 4). A red run follows
+   [when CI is red](#when-ci-is-red).
 
 5. **After the merge**, a red verify on `main` or a failed closeout is handled per
    [after the merge](after-merge.md).
 
 History on `main` is never rewritten, and no push skips hooks with
    `--no-verify`. A PR branch is the exception that a rebase rewrites: `pnpm pr:rebase` pushes it
-   with a lease on the PR's last head, after a green `pnpm verify` on the rebased tree.
+   with a lease on the PR's last head, after a green `pnpm check:quick` on the rebased tree.
+
+## When CI is red
+
+Applies to a failed check on a pull request. A red `main` follows [after the merge](after-merge.md).
+
+1. **Read the report** that `pnpm pr:wait <n>` returned, or print it again with
+   `pnpm ci:failure <n>`.
+2. **Reproduce only the failed test** or step with the local command the report names. Do not run
+   the full `pnpm verify`.
+3. **Correct it and push** by [validation order](#validation-order) step 2, then wait again.
+
+**Limit: two attempts per PR.** An attempt is a push meant to correct a red run. When the run is
+still red after the second, stop and report to the maintainer what failed and what you tried.
+
+**A failure that looks unrelated to the diff** may be rerun once per PR, and does not count as an
+attempt. Rerun the failed jobs with `scripts/gh.sh run rerun <run> --failed`: first the `verify`
+run, then the `commit-metadata` run when its `Merge check` failed because of it. Name the test to
+the maintainer, in the handoff at the latest. A second failure counts as real: go to step 1.
 
 ## Handoff
 
@@ -87,8 +110,8 @@ maintainer's approval comes after, on the PR (step 6). An agent never marks a PR
 3. **Open it as a draft**: push the branch, then
    `gh pr create --draft --base main --title "<type(#n): subject>" --body-file <path>`.
 4. **Wait** with `pnpm pr:wait <n>` in the background and act on its `result`: `passed` hands
-   off, unless `mergeState` is `BEHIND`; `failed` means fix from each check's `report` and push
-   (`pnpm ci:failure <n>` prints the reports again); `conflict` or `BEHIND`
+   off, unless `mergeState` is `BEHIND`; `failed` means [when CI is red](#when-ci-is-red);
+   `conflict` or `BEHIND`
    means `pnpm pr:rebase <n>`, with the `pr-rebase` skill for conflicts; `head-changed` means
    push or pull, then wait again.
    Before each push to the PR, once the commit is final, run

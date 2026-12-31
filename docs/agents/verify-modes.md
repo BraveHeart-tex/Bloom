@@ -25,11 +25,10 @@ job publishes it:
   therefore verifies all steps once, through the `deploy` workflow's call of `verify.yml`
   ([deployment](../deployment.md#pipeline)).
 
-`pnpm verify:markdown` runs the `Markdown checks` steps locally and records a Markdown pass for the
-tree, apart from the full passes of `pnpm verify`. The `pre-push` hook classifies each pushed
-commit's diff from its merge base with the local `origin/main` by the same rule as CI, and accepts a
-Markdown pass only in Markdown mode. A diff in full mode, or one it cannot classify, such as with no
-`origin/main`, needs a full pass. A branch stacked on unmerged code is in full mode.
+`pnpm verify:markdown` runs the `Markdown checks` steps locally. `pnpm check:quick` classifies the
+branch's diff from its merge base with the local `origin/main`, uncommitted files included, by the
+same rule as CI, and runs `pnpm verify:markdown` alone in Markdown mode. A branch stacked on unmerged
+code is in full mode.
 `scripts/verify-markdown.test.ts` fails when the recipe's steps differ from the job's.
 
 A Markdown file that a build, test or lint step reads leaves the allowlist in the same change

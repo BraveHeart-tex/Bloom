@@ -38,7 +38,6 @@ import { usage as typesCheck } from "./types-check.ts";
 import { usage as verifyMarkdown } from "./verify-markdown.ts";
 import { usage as verifyMode } from "./verify-mode.ts";
 import { usage as verifySeeds } from "./verify-seeds.ts";
-import { usage as verifyTree } from "./verify-tree.ts";
 import { usage as verify } from "./verify.ts";
 import { usage as worktree } from "./worktree.ts";
 
@@ -79,7 +78,6 @@ const recipes = {
   "pnpm verify:markdown": verifyMarkdown,
   "pnpm verify:mode": verifyMode,
   "pnpm verify:seeds": verifySeeds,
-  "node scripts/verify-tree.ts": verifyTree,
   "pnpm verify": verify,
   "pnpm worktree": worktree,
 };

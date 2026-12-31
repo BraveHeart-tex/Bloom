@@ -1,14 +1,14 @@
 import { parseArgs } from "node:util";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
+import { workingTree } from "./lib/working-tree.ts";
 import { runCommand, type Session, withTurn } from "./test-queue.ts";
-import { recordVerify } from "./verify-tree.ts";
 
 export const usage = `Usage: pnpm verify [--job non-browser|browser-1|browser-2|browser-3]
 
-The single full verification entry point, which CI runs too. Runs these steps in order, stops at
-the first one that fails and exits with its code. When every step passes and no file changed
-meanwhile, it records the tree, so the pre-push hook accepts a commit of it.
---job runs one CI job's share of the steps and never records the tree: browser-1,
+The single full verification entry point, which CI runs. A push needs only pnpm check:quick; run
+this locally when the maintainer asks or CI is down. Runs these steps in order, stops at the first
+one that fails and exits with its code. Fails when files changed while the steps ran.
+--job runs one CI job's share of the steps, without that check: browser-1,
 browser-2 and browser-3 each run the install and one third of pnpm test:browser
 (scripts/test-browser.ts), non-browser every other step.
 pnpm test and pnpm test:browser share one turn in the local test queue (scripts/test-queue.ts), and
@@ -97,11 +97,11 @@ export async function verify(
   args: string[],
   deps: {
     run?: RunStep;
-    record?: typeof recordVerify;
+    tree?: (cwd: string) => string;
     session?: Session;
   } = {},
 ): Promise<Outcome> {
-  const { run, record = recordVerify, session } = deps;
+  const { run, tree = workingTree, session } = deps;
   let job: string | undefined;
   try {
     ({ job } = parseArgs({
@@ -111,10 +111,28 @@ export async function verify(
   } catch {
     return failed(new Error(help));
   }
-  if (job === undefined)
-    return record(process.cwd(), "full", (assertUnchanged) =>
-      runQueuedSteps(fullSteps, assertUnchanged, run, session),
-    );
+  if (job === undefined) {
+    const cwd = process.cwd();
+    const start = tree(cwd);
+    const assertUnchanged = () => {
+      if (tree(cwd) !== start)
+        throw new Error(
+          "Files changed while pnpm verify ran, so its result does not count. Run it again with no edits in progress.",
+        );
+    };
+    try {
+      const status = await runQueuedSteps(
+        fullSteps,
+        assertUnchanged,
+        run,
+        session,
+      );
+      if (status === 0) assertUnchanged();
+      return { status };
+    } catch (error) {
+      return failed(error);
+    }
+  }
   if (!isJob(job)) return failed(new Error(help));
   return {
     status: await runQueuedSteps(jobSteps[job], () => undefined, run, session),
