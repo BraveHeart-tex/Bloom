@@ -32,6 +32,11 @@ export {
 } from "./period";
 export type { Period } from "./period";
 export {
+  longestSetCycleLength,
+  shortestSetCycleLength,
+  validateSetCycleLength,
+} from "./set-cycle-length";
+export {
   changeContraceptionContext,
   contraceptionContextNotSet,
   validateContraceptionStatus,

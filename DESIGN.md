@@ -203,6 +203,9 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
 - A row reads icon square, name, value, then a chevron if it opens something or a switch if it
   toggles. (85·A-Settings)
 - A note that explains a group sits below its card, outside it. (85·A-Settings)
+- **Your cycle** is the first Settings group. Each row ends in its value or "Not set", and no note
+  explains it. The recorded average is the one line below the card, only while a cycle length is
+  set. (606·A-Settings-1-not-set, 606·A-Settings-3-set)
 - Never put a shadowed card inside another. Inside a sheet, use a flat `card-muted` panel.
   (85·A-Dialog-delete)
 
