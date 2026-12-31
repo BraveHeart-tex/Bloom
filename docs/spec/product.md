@@ -34,6 +34,7 @@ Estimates (possible-start window, estimated ovulation date, fertile-window estim
 15. As a user, I want Today to answer "Where am I with my period?" with one clear logging action, so that the most common task is one tap away.
 16. As a user whose period has started and whose last day is not yet recorded, I want Today to show when it started and offer to add the last day, without implying I am still bleeding, so that unknown stays unknown.
 17. As a user with an eligible estimate, I want a headline like "Your period may start December 24 to 28", so that I can prepare with honest uncertainty.
+17a. As a user whose cycle length doesn't change, I want to set it myself and see one expected day, such as "Your period may start around July 22", so that the estimate follows what I know about my cycle.
 18. As a user whose possible-start window passed without a new entry, I want the past estimate kept and an optional "Has your period started?" check-in with Log period and Not yet, so that the estimate is not silently rolled forward.
 19. As a user who answers Not yet, I want that answer to change nothing in my records or forecasts, so that a passing check-in does not become a fake observation.
 20. As a user, I want fertility and phase information available as secondary detail on Today, so that it does not compete with period status.
@@ -43,6 +44,8 @@ Estimates (possible-start window, estimated ovulation date, fertile-window estim
 ### Period history
 
 23. As a user, I want to record a period start date (defaulting to today) and add the last bleeding day later, so that daily logging is not required.
+23a. As a user who knows when my period will end, I want to choose a last day up to 14 days ahead when I record it, so that I don't have to come back to add it.
+23b. As a user whose periods usually last the same number of days, I want to set that length and have the last day filled in for me to check, so that recording a period is one step.
 24. As a user, I want period duration shown as the inclusive calendar span between start and end, so that December 1–5 is five days.
 25. As a user, I want to edit or delete a period's start or end date, so that I can correct mistakes.
 26. As a user, I want the app to reject an end date before the start date with a clear message, so that impossible periods are never stored.
@@ -120,6 +123,7 @@ Estimates (possible-start window, estimated ovulation date, fertile-window estim
 77. As a user, I want reminders off until I enable them through an intentional action, with the permission prompt only then, so that allowlisting is not treated as consent.
 78. As a user, I want install guidance if notifications require the Home Screen app, so that I can enable them.
 79. As a user, I want to choose period reminders, phase reminders or both, and a local delivery time, so that reminders fit my day.
+79a. As a user, I want the period reminder a few days early, 2 by default, so that I am prepared before my period or its symptoms start.
 80. As a user, I want generic reminder text by default and detailed text only if I separately opt in, so that my lock screen stays discreet.
 81. As a user, I want phase reminders to be occasional, never daily, and supportive without prescribing feelings, so that they are welcome.
 82. As a user, I want reminders only when an eligible current estimate exists, and none while paused, unavailable or signed out, so that reminders never rest on invented dates.
