@@ -79,7 +79,14 @@ test("a recorded period covers each of its days, and today is named", async () =
     within(key)
       .getAllByRole("listitem")
       .map(({ textContent }) => textContent),
-  ).toEqual(["Period", "?Incomplete", "Spotting", "Logged", "Today"]);
+  ).toEqual([
+    "Period",
+    "Days ahead",
+    "?Incomplete",
+    "Spotting",
+    "Logged",
+    "Today",
+  ]);
   await expectAccessible();
 });
 
@@ -95,6 +102,41 @@ test("a period that runs into the next month covers its days in both", async () 
     "Sunday, November 29, period",
     "Monday, November 30, period",
   ]);
+});
+
+function bandsWithPlusAfterOutlinedDays() {
+  const list = screen.getByRole("list", { name: month() });
+  return within(list)
+    .getAllByRole("button")
+    .map((button, index) => {
+      const outlined = button.querySelector(".bg-accent.border-primary");
+      const band = outlined ?? button.querySelector(".bg-primary");
+      if (!band) return "";
+      const isClosed = (side: "l" | "r") =>
+        band.classList.contains(`rounded-${side}-full`) &&
+        (!outlined || band.classList.contains(`border-${side}-2`));
+      return `${isClosed("l") ? "(" : " "}${String(index + 1)}${outlined ? "+" : ""}${isClosed("r") ? ")" : ""}`;
+    })
+    .join("");
+}
+
+test("a period is solid through today and outlined after it, as one run, in the next month too", async () => {
+  const { tap, expectAccessible } = await renderCalendar([
+    "2026-12-19",
+    "2027-01-04",
+  ]);
+
+  expect(bandsWithPlusAfterOutlinedDays()).toBe(
+    "(19 20)(21 22 23+ 24+ 25+ 26+ 27+)(28+ 29+ 30+ 31+)",
+  );
+  expect(periodDays().slice(2, 5)).toEqual([
+    "Monday, December 21, period",
+    "Tuesday, December 22, today, period",
+    "Wednesday, December 23, period, ahead",
+  ]);
+  await tap("Next month");
+  expect(bandsWithPlusAfterOutlinedDays()).toBe("(1+ 2+ 3+)(4+)");
+  await expectAccessible();
 });
 
 test("a period whose last day is unknown marks only its first day", async () => {
@@ -221,6 +263,7 @@ test("while sexual activity is on, a day with encounters shows one heart, and tu
   await screen.findByText("Intimacy");
   expect(keyNames()).toEqual([
     "Period",
+    "Days ahead",
     "?Incomplete",
     "Spotting",
     "Logged",
@@ -407,6 +450,13 @@ test.each<{
     opens: "Tuesday, December 22, today",
     title: "Tuesday, Dec 22",
     shows: "PeriodNone recordedRecord period",
+  },
+  {
+    of: "ahead in a period keeps Edit and says from when it can be logged",
+    periods: [["2026-12-20", "2026-12-25"]],
+    opens: "Thursday, December 24, period, ahead",
+    title: "Thursday, Dec 24",
+    shows: "PeriodDec 20 to 25EditYou can log this day from December 24.",
   },
   {
     of: "after today says from when one can be recorded",

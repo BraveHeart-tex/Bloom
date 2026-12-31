@@ -1,5 +1,8 @@
-import { DayAhead } from "./draft-shared.tsx";
+import { BuiltCalendar } from "./built-tab.tsx";
+import { midPeriod } from "./story.ts";
+
+const taps = ["31Thursday, December 31"];
 
 export function DayAheadFrame() {
-  return <DayAhead />;
+  return <BuiltCalendar account={midPeriod} taps={taps} />;
 }

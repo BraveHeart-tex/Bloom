@@ -2,17 +2,16 @@ import { webRoutes } from "@bloom/contracts/web-routes";
 import { useEffect } from "react";
 import type { AccountSession } from "../../src/local";
 import { ShellFrame } from "../shell-frame.tsx";
-import { TodayTab } from "../tabs.tsx";
+import { CalendarTab, TodayTab } from "../tabs.tsx";
 
 const none: readonly string[] = [];
 
-export function BuiltToday({
-  account,
-  taps = none,
-}: {
+interface BuiltProps {
   readonly account: AccountSession;
   readonly taps?: readonly string[];
-}) {
+}
+
+function useTaps(taps: readonly string[]) {
   useEffect(() => {
     const left = [...taps];
     const tapNext = () => {
@@ -34,9 +33,22 @@ export function BuiltToday({
       changes.disconnect();
     };
   }, [taps]);
+}
+
+export function BuiltToday({ account, taps = none }: BuiltProps) {
+  useTaps(taps);
   return (
     <ShellFrame account={account} path={webRoutes.today}>
       <TodayTab account={account} />
+    </ShellFrame>
+  );
+}
+
+export function BuiltCalendar({ account, taps = none }: BuiltProps) {
+  useTaps(taps);
+  return (
+    <ShellFrame account={account} path={webRoutes.calendar}>
+      <CalendarTab account={account} />
     </ShellFrame>
   );
 }
