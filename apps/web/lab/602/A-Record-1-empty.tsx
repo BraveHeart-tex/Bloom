@@ -1,4 +1,4 @@
-import { BuiltToday } from "./built-today.tsx";
+import { BuiltToday } from "./built-tab.tsx";
 import { beforeRecording } from "./story.ts";
 
 const taps = ["Record period"];

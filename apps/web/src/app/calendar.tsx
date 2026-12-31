@@ -258,6 +258,7 @@ function MonthDays({
         const column = (blanks + index) % 7;
         const isToday = date === today;
         const isRecorded = recorded[index] === true;
+        const isAhead = isRecorded && date > today;
         const isIncomplete = incomplete[index] === true;
         const { hasSpotting = false, hasOther = false } =
           logged.find((day) => day.date === date) ?? {};
@@ -274,7 +275,8 @@ function MonthDays({
               type="button"
               className={cn(
                 "relative flex h-12 w-full flex-col items-center text-lg font-extrabold focus-visible:z-10",
-                (isRecorded || isToday) && "font-black text-primary-foreground",
+                ((isRecorded && !isAhead) || isToday) &&
+                  "font-black text-primary-foreground",
               )}
               onClick={({ currentTarget }) => {
                 onOpen(date, currentTarget);
@@ -284,7 +286,15 @@ function MonthDays({
                 days={recorded}
                 index={index}
                 column={column}
-                className="inset-y-auto top-0 h-8 bg-primary"
+                className={cn(
+                  "inset-y-auto top-0 h-8",
+                  isAhead ? daysAhead : "bg-primary",
+                  isAhead && [
+                    "border-x-0",
+                    (column === 0 || !recorded[index - 1]) && "border-l-2",
+                    (column === 6 || !recorded[index + 1]) && "border-r-2",
+                  ],
+                )}
               />
               {isToday && <Disc className="top-0 size-8 bg-foreground" />}
               <span
@@ -295,6 +305,7 @@ function MonthDays({
               </span>
               <span className="sr-only">
                 {dayText(date, isToday, isRecorded)}
+                {isAhead && ", ahead"}
                 {isIncomplete && ", incomplete history"}
                 {hasSpotting && ", spotting"}
                 {hasOther && ", logged"}
@@ -346,8 +357,14 @@ function GapOutline({
   );
 }
 
+const daysAhead = "border-2 border-primary bg-accent";
+
 const markers = [
   { name: "Period", drawing: <Swatch className="w-7.5 bg-primary" /> },
+  {
+    name: "Days ahead",
+    drawing: <Swatch className={cn("w-7.5", daysAhead)} />,
+  },
   { name: "Incomplete", drawing: <GapSwatch /> },
   { name: "Spotting", drawing: <SpottingIcon /> },
   { name: "Logged", drawing: <LoggedIcon /> },

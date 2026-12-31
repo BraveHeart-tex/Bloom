@@ -13,11 +13,7 @@ export const recordedAhead = accountWith({
   periods: [...earlier, { start: today, end: lastDay }],
 });
 
-export const midPeriod = {
+export const midPeriod = accountWith({
   today: date("2026-12-29"),
-  period: { start: date("2026-12-28"), end: date("2027-01-01") },
-};
-export const midPeriodAccount = accountWith({
-  today: midPeriod.today,
-  periods: [...earlier, midPeriod.period],
+  periods: [...earlier, { start: date("2026-12-28"), end: date("2027-01-01") }],
 });

@@ -25,10 +25,10 @@ export function PeriodCard({
   readonly onEditPeriod: Open;
   readonly onEditMark: Open;
 }) {
-  const note = period
-    ? !period.end && "Last day not recorded yet."
-    : day > today &&
-      `You can log this day or record a period from ${monthDay(day)}.`;
+  const note =
+    day > today
+      ? `You can log this day${period ? "" : " or record a period"} from ${monthDay(day)}.`
+      : period && !period.end && "Last day not recorded yet.";
   return (
     <section
       aria-labelledby="day-detail-period"

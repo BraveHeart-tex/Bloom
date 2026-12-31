@@ -1,5 +1,6 @@
-import { CalendarAhead } from "./draft-calendar.tsx";
+import { BuiltCalendar } from "./built-tab.tsx";
+import { midPeriod } from "./story.ts";
 
 export function CalendarAheadFrame() {
-  return <CalendarAhead />;
+  return <BuiltCalendar account={midPeriod} />;
 }
