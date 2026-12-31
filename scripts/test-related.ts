@@ -15,6 +15,12 @@ const appTests = "{apps/web,packages/*}/src/**/*.test.{ts,tsx}";
 const workerTests = "apps/api/src/**/*.test.ts";
 
 const TESTS_OUTSIDE_IMPORT_GRAPH: [match: RegExp, ...tests: string[]][] = [
+  [
+    /^vitest\.config\.ts$/,
+    "{scripts,tests}/**/*.test.ts",
+    appTests,
+    workerTests,
+  ],
   [/^apps\/api\//, "tests/worker-serves-web.test.ts"],
   [/^apps\/api\/wrangler\.jsonc$/, "scripts/verify-seeds.test.ts"],
   [/^apps\/api\/(wrangler\.jsonc|vitest\.config\.ts)$/, workerTests],

@@ -111,6 +111,18 @@ test.each([
   expect(withReaders([file])).toContain(reader);
 });
 
+test("selects a test of every project for the root Vitest config", () => {
+  expect(withReaders(["vitest.config.ts"])).toEqual(
+    expect.arrayContaining([
+      "scripts/test-related.test.ts",
+      "tests/worker-serves-web.test.ts",
+      "apps/web/src/app/tokens.test.ts",
+      "packages/domain/src/calendar-date.test.ts",
+      "apps/api/src/store/migrations.test.ts",
+    ]),
+  );
+});
+
 test("rejects a call without files with its usage", () => {
   const outcome = testRelated([], { cwd, stdio: "pipe" });
   expect(outcome.status).toBe(1);
