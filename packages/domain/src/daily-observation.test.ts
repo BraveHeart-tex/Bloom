@@ -105,6 +105,28 @@ describe("daily observation symptoms", () => {
     );
   });
 
+  test.each(["lower-back-pain", "leg-pain"])(
+    "%s is stored with each intensity, alone and with every other symptom",
+    (symptom) => {
+      const others = {
+        "cramps-pain": "severe",
+        "lower-back-pain": "moderate",
+        "leg-pain": "mild",
+        headache: "unspecified",
+        bloating: "mild",
+        "breast-tenderness": "moderate",
+      } as const;
+      for (const intensity of symptomIntensities)
+        for (const record of [
+          { [symptom]: intensity },
+          { ...others, [symptom]: intensity },
+        ])
+          expect(observedWith({ symptoms: record })).toEqual(
+            stored({ date, symptoms: record }),
+          );
+    },
+  );
+
   test("presence without an intensity is unspecified, never Mild", () => {
     expect(observedWith({ symptoms: { headache: "unspecified" } })).toEqual(
       stored({ date, symptoms: { headache: "unspecified" } }),
