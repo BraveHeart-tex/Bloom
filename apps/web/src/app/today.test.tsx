@@ -1,9 +1,10 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { gapId } from "@bloom/domain";
 import type { PredictionPolicies } from "@bloom/domain";
-import { localClock } from "@bloom/domain/test-support/calendar-dates";
+import { day, localClock } from "@bloom/domain/test-support/calendar-dates";
 import {
   availablePolicies,
+  possibleStartPolicies,
   unavailablePolicies,
 } from "@bloom/domain/test-support/prediction-policies";
 import { act, screen, within } from "@testing-library/react";
@@ -61,7 +62,7 @@ async function renderToday({
     </MemoryRouter>,
   );
   await screen.findByRole("button", {
-    name: /^(Record (a new )?period|Change last day)$/,
+    name: /^(Record (a new )?period|Log period|Change last day)$/,
   });
   const starts = async () => {
     const read = await account.readPeriods();
@@ -746,3 +747,175 @@ test("when the forecast can't be read, Today still shows the last period", async
   );
   expect(await headline("Your last period August 3 to 7")).toBeDefined();
 });
+
+const mayStart = (
+  first: string,
+  last = first,
+  basis: Parameters<typeof possibleStartPolicies>[1] = {
+    kind: "starting-cycle",
+  },
+) => possibleStartPolicies({ first: day(first), last: day(last) }, basis);
+const latest: PeriodDates = ["2026-11-26", "2026-11-30"];
+const weekDays = () =>
+  within(screen.getByRole("list", { name: "This week" }))
+    .getAllByRole("listitem")
+    .map((item) => item.querySelector(".sr-only")?.textContent);
+
+test("Today shows the possible start with its week, and Log period opens the Record period sheet", async () => {
+  const { tap, expectAccessible } = await renderToday({
+    today: "2026-12-22",
+    periods: [latest],
+    policies: mayStart("2026-12-24", "2026-12-27"),
+  });
+
+  await headline("Your period may start December 24 to 27");
+  expect(weekDays()).toEqual([
+    "Tuesday, December 22, today",
+    "Wednesday, December 23",
+    "Thursday, December 24, period may start",
+    "Friday, December 25, period may start",
+    "Saturday, December 26, period may start",
+    "Sunday, December 27, period may start",
+    "Monday, December 28",
+  ]);
+  expect(screen.queryByText(/last period|Estimate$/)).toBeNull();
+  await expectAccessible();
+
+  await tap("Log period");
+  expect(screen.getByRole("dialog", { name: "Record period" })).toBeDefined();
+});
+
+test.each([
+  { first: "2027-01-03", isShown: true },
+  { first: "2027-01-04", isShown: false },
+])(
+  "on December 28, the week strip for a possible start from $first is shown: $isShown",
+  async ({ first, isShown }) => {
+    await renderToday({
+      today: "2026-12-28",
+      periods: [latest],
+      policies: mayStart(first, "2027-01-08"),
+    });
+
+    await headline(`Your period may start January ${first.slice(-1)} to 8`);
+    expect(screen.queryByRole("list", { name: "This week" }) !== null).toBe(
+      isShown,
+    );
+  },
+);
+
+test("Today keeps the estimate through its last day, and the next day shows the latest period", async () => {
+  const { device } = await renderToday({
+    today: "2026-12-28",
+    periods: [latest],
+    policies: mayStart("2026-12-24", "2026-12-28"),
+  });
+  await headline("Your period may start December 24 to 28");
+  expect(weekDays()[0]).toBe("Monday, December 28, today, period may start");
+
+  device.clock = localClock("2026-12-29", "12:00", "UTC");
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await headline("Your last period November 26 to 30");
+  expect(screen.getByRole("button", { name: "Record period" })).toBeDefined();
+});
+
+test.each<{ periods: readonly PeriodDates[]; name: string }>([
+  { periods: [["2026-12-16"]], name: "Your period started December 16" },
+  {
+    periods: [["2026-12-16", "2026-12-19"]],
+    name: "Your period December 16 to 19",
+  },
+])("$name comes before an available estimate", async ({ periods, name }) => {
+  await renderToday({ periods, policies: availablePolicies });
+  await headline(name);
+  expect(
+    screen.queryByRole("button", { name: "How this is estimated" }),
+  ).toBeNull();
+});
+
+const mayDiffer = "Your period may still start earlier or later.";
+const range = "Your period may start December 24 to 28";
+
+test.each<{
+  basis: Parameters<typeof possibleStartPolicies>[1];
+  last?: string;
+  title: string;
+  text: readonly string[];
+}>([
+  {
+    basis: { kind: "starting-cycle" },
+    title: range,
+    text: [
+      "Bloom has no recent full cycle to use, so this assumes 28 days, a common length. The dates cover 4 days either side.",
+      "Once you record your next period, Bloom uses your own cycles.",
+      mayDiffer,
+    ],
+  },
+  {
+    basis: { kind: "set-cycle-length", days: 28 },
+    last: "2026-12-24",
+    title: "Your period may start around December 24",
+    text: [
+      "This uses the 28-day cycle you set in Settings, counted from the start of your last period.",
+      mayDiffer,
+    ],
+  },
+  {
+    basis: {
+      kind: "recorded-cycles",
+      count: 1,
+      mean: 29,
+      shortest: 29,
+      longest: 29,
+    },
+    title: range,
+    text: [
+      "Your one cycle from the past 6 months was 29 days.",
+      "The dates cover 4 days either side.",
+      mayDiffer,
+    ],
+  },
+  {
+    basis: {
+      kind: "recorded-cycles",
+      count: 5,
+      mean: 29,
+      shortest: 27,
+      longest: 33,
+    },
+    title: range,
+    text: [
+      "Your 5 cycles from the past 6 months averaged 29 days. The shortest was 27 and the longest was 33.",
+      "The dates cover all of these, and at least 4 days either side of the average.",
+      mayDiffer,
+    ],
+  },
+])(
+  "How this is estimated explains $basis.kind $basis.count, and Done returns to it",
+  async ({ basis, last = "2026-12-28", title, text }) => {
+    const { tap, expectAccessible } = await renderToday({
+      periods: [latest],
+      policies: mayStart("2026-12-24", last, basis),
+    });
+    await headline(title);
+
+    await tap("How this is estimated");
+    const explanation = screen.getByRole("dialog", {
+      name: "How this is estimated",
+    });
+    expect(
+      [...explanation.querySelectorAll("p")].map(
+        ({ textContent }) => textContent,
+      ),
+    ).toEqual(text);
+    await expectAccessible();
+
+    await tap("Done");
+    expect(sheet()).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "How this is estimated" }),
+    );
+  },
+);

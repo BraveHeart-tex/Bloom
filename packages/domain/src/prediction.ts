@@ -30,7 +30,7 @@ interface EstimatedCyclePhase {
 }
 
 type UncertaintyBasis =
-  | { readonly kind: "set-cycle-length" }
+  | { readonly kind: "set-cycle-length"; readonly days: number }
   | { readonly kind: "starting-cycle" }
   | {
       readonly kind: "recorded-cycles";

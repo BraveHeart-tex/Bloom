@@ -21,6 +21,7 @@ import type { History } from "./history.ts";
 import { Onboarding } from "./onboarding.tsx";
 import { PeriodDateForm, type RecordedPeriod } from "./period-date-form.tsx";
 import type { Split } from "./period-saving.tsx";
+import { PossibleStart } from "./possible-start.tsx";
 import { RecordPeriodForm } from "./record-period-form.tsx";
 import { questionSheetClassName, SplitQuestion } from "./split-question.tsx";
 import { useUsualDays } from "./use-projection.ts";
@@ -139,11 +140,12 @@ function PeriodToday({
   const latest = periods.at(-1);
   const isEndUnknown = latest !== undefined && latest.end === undefined;
   const isAhead = latest?.end !== undefined && latest.end >= today;
-  const unavailable =
-    latest?.end !== undefined &&
-    !isAhead &&
-    possibleStart?.kind === "unavailable"
-      ? possibleStart.reason
+  const shown =
+    latest?.end !== undefined && !isAhead ? possibleStart : undefined;
+  const unavailable = shown?.kind === "unavailable" ? shown.reason : undefined;
+  const available =
+    shown?.kind === "available" && today <= shown.estimate.last
+      ? shown
       : undefined;
   const noEstimate =
     latest && unavailable && noEstimateReason(unavailable, latest);
@@ -166,12 +168,21 @@ function PeriodToday({
           title="No estimate right now"
           text={noEstimate}
         />
+      ) : available ? (
+        <FocalArea
+          pose="waving"
+          className="pb-6"
+          companionClassName="size-37.5"
+        >
+          <PossibleStart today={today} possibleStart={available} />
+        </FocalArea>
       ) : (
         <LatestPeriod period={latest} isAhead={isAhead} />
       )}
       <div
         className={cn(
-          "mt-[min(0.5rem,var(--inset-top))] flex flex-col items-center self-stretch",
+          "flex flex-col items-center self-stretch",
+          !available && "mt-[min(0.5rem,var(--inset-top))]",
           calendarLink ? "gap-3.5" : "gap-2",
         )}
       >
@@ -199,7 +210,9 @@ function PeriodToday({
             ? "Change last day"
             : isEndUnknown
               ? "Record a new period"
-              : "Record period"}
+              : available
+                ? "Log period"
+                : "Record period"}
         </Button>
         {calendarLink && (
           <Link
@@ -215,6 +228,7 @@ function PeriodToday({
         periods={periods}
         gaps={gaps}
         fallbackFocus={primary}
+        className={available ? undefined : "mt-4"}
       />
       <p role="status" aria-live="polite" className="sr-only">
         {isSaved && "Saved"}
@@ -375,7 +389,7 @@ function FocalArea({
     >
       <div className="absolute -top-22.5 -left-15 size-65 rounded-full bg-card/40" />
       <Companion pose={pose} className={companionClassName} />
-      <div className="relative flex flex-col items-center gap-2.5">
+      <div className="relative flex flex-col items-center gap-2.5 self-stretch">
         {children}
       </div>
     </section>
@@ -408,7 +422,9 @@ function TodayLogging({
   periods,
   gaps,
   fallbackFocus,
+  className,
 }: {
+  readonly className: string | undefined;
   readonly fallbackFocus: RefObject<HTMLButtonElement | null>;
   readonly account: AccountSession;
   readonly periods: PeriodHistory["periods"];
@@ -428,7 +444,7 @@ function TodayLogging({
       {periods.length > 0 && (
         <section
           aria-labelledby="today-logging"
-          className="mt-4 flex flex-col gap-3 self-stretch"
+          className={cn("flex flex-col gap-3 self-stretch", className)}
         >
           <h2 id="today-logging" className="text-2xl font-black">
             Log today

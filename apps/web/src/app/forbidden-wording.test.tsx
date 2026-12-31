@@ -2,11 +2,13 @@ import type { UnavailableReason } from "@bloom/domain";
 import { day } from "@bloom/domain/test-support/calendar-dates";
 import {
   availablePolicies,
+  possibleStartPolicies,
   unavailablePolicies,
 } from "@bloom/domain/test-support/prediction-policies";
 import { screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { expect, onTestFinished, test } from "vitest";
+import type { AccountSession } from "../local";
 import {
   commitForTest,
   openTestAccount,
@@ -45,6 +47,17 @@ const openAccount = async (policies = availablePolicies) => {
   return account;
 };
 
+function TodayTab({ account }: { readonly account: AccountSession }) {
+  return <Today account={account} history={useHistory(account)} />;
+}
+
+const renderToday = (account: AccountSession) =>
+  renderComponent(
+    <MemoryRouter>
+      <TodayTab account={account} />
+    </MemoryRouter>,
+  );
+
 test.each([
   ["These are your safe days", "safe days"],
   ["99% effective", "effectiveness"],
@@ -64,20 +77,33 @@ test.each([
 });
 
 test.each(reasons)("Today with %s has no forbidden wording", async (reason) => {
-  const account = await openAccount(unavailablePolicies(reason));
-  function TodayTab() {
-    return <Today account={account} history={useHistory(account)} />;
-  }
-  renderComponent(
-    <MemoryRouter>
-      <TodayTab />
-    </MemoryRouter>,
-  );
+  renderToday(await openAccount(unavailablePolicies(reason)));
   await screen.findByRole("button", { name: "Record period" });
   const texts = renderedTexts(document.body);
   expect(texts).toContain("Record period");
   expect(forbiddenWording(texts)).toEqual([]);
 });
+
+test.each<Parameters<typeof possibleStartPolicies>[1]>([
+  { kind: "starting-cycle" },
+  { kind: "set-cycle-length", days: 28 },
+  { kind: "recorded-cycles", count: 1, mean: 29, shortest: 29, longest: 29 },
+  { kind: "recorded-cycles", count: 5, mean: 29, shortest: 27, longest: 33 },
+])(
+  "Today with an estimate from $kind $count and its explanation have no forbidden wording",
+  async (basis) => {
+    const dates = { first: day("2026-09-01"), last: day("2026-09-08") };
+    const { user } = renderToday(
+      await openAccount(possibleStartPolicies(dates, basis)),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "How this is estimated" }),
+    );
+    const texts = renderedTexts(document.body);
+    expect(texts).toContain("Your period may still start earlier or later.");
+    expect(forbiddenWording(texts)).toEqual([]);
+  },
+);
 
 test("Insights has no forbidden wording", () => {
   renderComponent(

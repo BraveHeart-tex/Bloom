@@ -1,8 +1,8 @@
-import { DraftToday } from "./draft-today.tsx";
+import { BuiltExplanation } from "./built-explanation.tsx";
 import { starting } from "./story.ts";
 
-const taps = ["How this is estimated"];
+const basis = { kind: "starting-cycle" } as const;
 
 export function PlainExplainStarting() {
-  return <DraftToday scene={starting} taps={taps} />;
+  return <BuiltExplanation scene={starting} basis={basis} />;
 }

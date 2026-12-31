@@ -1,8 +1,14 @@
-import { DraftToday } from "./draft-today.tsx";
+import { BuiltExplanation } from "./built-explanation.tsx";
 import { recorded } from "./story.ts";
 
-const taps = ["How this is estimated"];
+const basis = {
+  kind: "recorded-cycles",
+  count: 5,
+  mean: 29,
+  shortest: 27,
+  longest: 33,
+} as const;
 
 export function PlainExplainRecorded() {
-  return <DraftToday scene={recorded} taps={taps} />;
+  return <BuiltExplanation scene={recorded} basis={basis} />;
 }

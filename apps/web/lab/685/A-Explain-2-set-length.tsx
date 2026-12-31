@@ -1,8 +1,8 @@
-import { DraftToday } from "./draft-today.tsx";
+import { BuiltExplanation } from "./built-explanation.tsx";
 import { setLength } from "./story.ts";
 
-const taps = ["How this is estimated"];
+const basis = { kind: "set-cycle-length", days: 28 } as const;
 
 export function PlainExplainSetLength() {
-  return <DraftToday scene={setLength} taps={taps} />;
+  return <BuiltExplanation scene={setLength} basis={basis} />;
 }
