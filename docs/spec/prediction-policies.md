@@ -47,9 +47,10 @@ Label and explanation: every available or passed window is worded as an estimate
 - Available, set cycle length: "Your period may start around July 22".
 - Passed, set cycle length: "Your estimate was around July 22", from July 23, then the same check-in.
 - Passed: "Your estimate was December 24 to 28", then "Has your period started?" with Log period and Not yet.
-- Explanation, starting cycle: "Bloom doesn’t have a full cycle from you yet, so this assumes 28 days, a common length. The dates cover 4 days either side. Once you’ve recorded two periods in a row, Bloom uses your own cycles. Your period may still start earlier or later."
+- Explanation, starting cycle: "Bloom has no recent full cycle to use, so this assumes 28 days, a common length. The dates cover 4 days either side. Once you record your next period, Bloom uses your own cycles. Your period may still start earlier or later." It also holds when recorded cycles exist but are not usable (step 6) **(product-owner decision, #43, 2027-01-01)**.
 - Explanation, set cycle length: "This uses the 28-day cycle you set in Settings, counted from the start of your last period. Your period may still start earlier or later."
 - Explanation, recorded cycles: "Your 5 cycles from the past 6 months averaged 29 days. The shortest was 27 and the longest was 33. The dates cover all of these, and at least 4 days either side of the average. Your period may still start earlier or later."
+- Explanation, one recorded cycle: "Your one cycle from the past 6 months was 29 days. The dates cover 4 days either side. Your period may still start earlier or later." **(product-owner decision, #43, 2027-01-01)**
 
 Known limitations: the sources define normal cycle variation and describe a baseline; none validates this window's coverage. FIGO norms are not well defined below 18 or after 45 ([S3]). Unrecorded periods inflate the mean and widen the window ([S2]); marking an incomplete gap removes that interval. Recent changes in cycle length take up to 6 months to leave the calculation. A set cycle length shows one day even when recorded cycles vary, and stays wrong until the user changes it; Settings shows the recorded average beside it.
 
