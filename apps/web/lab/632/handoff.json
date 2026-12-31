@@ -497,6 +497,26 @@
       "decision": "The months in the period date sheets keep their near-black disc for today",
       "copy": "not applicable",
       "rule": "none"
+    },
+    {
+      "decision": "Answered at the handoff, 2026-12-31: the selected day follows the shown month. Whenever Calendar returns to today's month, by the today tab, after leaving Calendar or at midnight, today is selected",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar)"
+    },
+    {
+      "decision": "Answered at the handoff, 2026-12-31: the card names an incomplete-history day in a row",
+      "copy": "\"History\", \"Incomplete\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar)"
+    },
+    {
+      "decision": "Answered at the handoff, 2026-12-31: logged spotting \"Not noticed\" also removes the heads-up on its day",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar)"
+    },
+    {
+      "decision": "Answered at the handoff, 2026-12-31: the timing of the heads-up is a product choice and needs no health source",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar)"
     }
   ],
   "dataNeeds": [
@@ -580,8 +600,37 @@
   ],
   "buildTickets": [
     {
-      "ticket": "623",
-      "frames": ["632·D-Calendar-4-first-day", "632·D-Calendar-15-day-ahead"]
+      "ticket": "641",
+      "frames": ["632·S-Calendar-past-none", "632·D-Key-1-busy"]
+    },
+    {
+      "ticket": "642",
+      "frames": [
+        "632·D-Calendar-1-recorded",
+        "632·D-Calendar-2-only-today",
+        "632·D-Calendar-10-empty-day",
+        "632·D-Calendar-loading"
+      ]
+    },
+    {
+      "ticket": "643",
+      "frames": [
+        "632·D-Calendar-3-busy",
+        "632·D-Calendar-11-full-day",
+        "632·D-Calendar-14-period-day",
+        "632·D-Calendar-15-day-ahead"
+      ]
+    },
+    {
+      "ticket": "644",
+      "frames": [
+        "632·D-Calendar-4-first-day",
+        "632·D-Calendar-5-last-day",
+        "632·D-Calendar-6-spotting-logged",
+        "632·D-Calendar-9-heads-up-over",
+        "632·D-Calendar-12-heads-up-after",
+        "632·D-Calendar-13-heads-up-today"
+      ]
     },
     {
       "ticket": "614",
@@ -592,11 +641,5 @@
       ]
     }
   ],
-  "openQuestions": [
-    "#632 describes a key, marks and a heads-up, but the approved design also changes what a tap on a day does. The description needs that added. Owner: design-handoff",
-    "#623 and #614 cite a key and the frames 602·A-Calendar-ahead and 606·S-Calendar-1-expected, which these frames replace. Move their criteria to the marks sheet and the new frames. 606·S-Calendar-2-passed also shows the old key and today mark, and no frame here redraws a passed estimate. Owner: design-handoff",
-    "The selected day after the user leaves Calendar and returns, after the today tab tap, and when the date changes at midnight was not decided. Proposed: follow the shown month's existing rules, with today selected whenever Calendar returns to today's month. Not shown to the product owner. Owner: the build ticket for selecting a day",
-    "D-Key-1-busy and the card show Incomplete history as \"History\", \"Incomplete\" in the code, but no approved frame selects such a day. The row's words were not shown to the product owner. Owner: the build ticket for selecting a day",
-    "Whether a heads-up needs a source for its timing: the copy only says it is possible and gives the date it counts from. Owner: the build ticket for the heads-up"
-  ]
+  "openQuestions": "none"
 }
