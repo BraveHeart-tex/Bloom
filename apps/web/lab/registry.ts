@@ -26,6 +26,12 @@ import { FormChanged } from "./561/S-Form-7-changed.tsx";
 import { DeleteQuestion } from "./561/S-Delete-1-question.tsx";
 import { DeleteNotDeleted } from "./561/S-Delete-2-not-deleted.tsx";
 import { DeleteChanged } from "./561/S-Delete-3-changed.tsx";
+import { FlowerHomeScreen } from "./520/A-Icon-1-home-screen.tsx";
+import { FlowerSizes } from "./520/A-Icon-2-sizes.tsx";
+import { RowNotYet } from "./520/A-Settings-1-not-yet.tsx";
+import { RowPreparing } from "./520/A-Settings-2-preparing.tsx";
+import { RowReady } from "./520/A-Settings-3-ready.tsx";
+import { RowFailed } from "./520/A-Settings-4-failed.tsx";
 
 export const tickets: LabTickets = {
   526: {
@@ -157,6 +163,27 @@ export const tickets: LabTickets = {
           "561·S-Delete-1-question": DeleteQuestion,
           "561·S-Delete-2-not-deleted": DeleteNotDeleted,
           "561·S-Delete-3-changed": DeleteChanged,
+        },
+      },
+    ],
+  },
+  520: {
+    title: "Home Screen icon and offline readiness",
+    directions: [
+      {
+        letter: "A",
+        name: "One row",
+        pitch:
+          "The icon is the companion’s flower, white on rose, and shows no character. Settings gets one more row, Offline use, with its state as the value and a note below the card, like the rest of Settings.",
+        tradeOffs:
+          "The state is one short value at the end of a row, so it is easy to miss, and the icon says less about who Bloom is.",
+        frames: {
+          "520·A-Icon-1-home-screen": FlowerHomeScreen,
+          "520·A-Icon-2-sizes": FlowerSizes,
+          "520·A-Settings-1-not-yet": RowNotYet,
+          "520·A-Settings-2-preparing": RowPreparing,
+          "520·A-Settings-3-ready": RowReady,
+          "520·A-Settings-4-failed": RowFailed,
         },
       },
     ],
