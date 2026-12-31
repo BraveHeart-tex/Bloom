@@ -243,10 +243,12 @@
         "649·A-Onboarding-1-start",
         "649·A-Onboarding-1-start-chosen",
         "649·A-Onboarding-2-no-last-day",
-        "649·A-Onboarding-3-last-day",
-        "649·A-Onboarding-4-cycle",
-        "649·A-Onboarding-5-not-saved"
+        "649·A-Onboarding-4-cycle"
       ]
+    },
+    {
+      "ticket": "678",
+      "frames": ["649·A-Onboarding-3-last-day", "649·A-Onboarding-5-not-saved"]
     }
   ],
   "openQuestions": "none"
