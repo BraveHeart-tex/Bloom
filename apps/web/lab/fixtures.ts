@@ -4,6 +4,7 @@ import type {
   DailyObservation,
   GapAnchor,
   Period,
+  SexualEncounter,
 } from "@bloom/domain";
 import type { AccountSession, LoggedDay, QueryResult } from "../src/local";
 
@@ -15,6 +16,7 @@ interface SyntheticAccount {
   readonly observations?: readonly DailyObservation[];
   readonly isSexualActivityOn?: boolean;
   readonly encounterDates?: readonly CalendarDate[];
+  readonly encounters?: readonly SexualEncounter[];
 }
 
 const accountId = "synthetic-lab-account";
@@ -46,6 +48,7 @@ export function accountWith({
   observations = [],
   isSexualActivityOn = false,
   encounterDates = [],
+  encounters = [],
 }: SyntheticAccount): AccountSession {
   const stored = periods.map((period, index) => ({
     ...period,
@@ -80,11 +83,18 @@ export function accountWith({
       dataRevision,
       dates: encounterDates,
     }),
-    observeEncounters: (_day, listener) =>
+    observeEncounters: (day, listener) =>
       observed({
         dataRevision,
         enabled: isSexualActivityOn,
-        encounters: [],
+        encounters: encounters
+          .filter(({ date }) => date === day)
+          .map((encounter, index) => ({
+            ...encounter,
+            id: `synthetic-encounter-${String(index + 1)}`,
+            revision: 1,
+            addedRevision: index + 1,
+          })),
       })(listener),
     readStatus: notStored,
     recordPeriodStart: notStored,

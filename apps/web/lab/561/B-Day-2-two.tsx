@@ -1,6 +1,6 @@
-import { DraftDay } from "./draft-day.tsx";
+import { BuiltDay } from "./built-day.tsx";
 import { two } from "./encounters.ts";
 
 export function ShortDayTwo() {
-  return <DraftDay encounters={two} />;
+  return <BuiltDay encounters={two} />;
 }

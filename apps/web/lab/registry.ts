@@ -18,14 +18,10 @@ import { InTheDayEmptyMonth } from "./516/A-Calendar-1-empty-month.tsx";
 import { ShortDayNone } from "./561/B-Day-1-none.tsx";
 import { ShortDayTwo } from "./561/B-Day-2-two.tsx";
 import { ShortFormNew } from "./561/B-Form-1-new.tsx";
-import { ShortFormCleared } from "./561/B-Form-4-cleared.tsx";
 import { ShortFormEdit } from "./561/B-Form-3-edit.tsx";
 import { SettingsOn } from "./561/S-Settings-2-on.tsx";
 import { CalendarPresence } from "./561/S-Calendar-1-presence.tsx";
-import { FormChanged } from "./561/S-Form-7-changed.tsx";
 import { DeleteQuestion } from "./561/S-Delete-1-question.tsx";
-import { DeleteNotDeleted } from "./561/S-Delete-2-not-deleted.tsx";
-import { DeleteChanged } from "./561/S-Delete-3-changed.tsx";
 import { FlowerHomeScreen } from "./520/A-Icon-1-home-screen.tsx";
 import { FlowerSizes } from "./520/A-Icon-2-sizes.tsx";
 import { RowNotYet } from "./520/A-Settings-1-not-yet.tsx";
@@ -147,7 +143,6 @@ export const tickets: LabTickets = {
           "561·B-Day-2-two": ShortDayTwo,
           "561·B-Form-1-new": ShortFormNew,
           "561·B-Form-3-edit": ShortFormEdit,
-          "561·B-Form-4-cleared": ShortFormCleared,
         },
       },
       {
@@ -159,10 +154,7 @@ export const tickets: LabTickets = {
         frames: {
           "561·S-Settings-2-on": SettingsOn,
           "561·S-Calendar-1-presence": CalendarPresence,
-          "561·S-Form-7-changed": FormChanged,
           "561·S-Delete-1-question": DeleteQuestion,
-          "561·S-Delete-2-not-deleted": DeleteNotDeleted,
-          "561·S-Delete-3-changed": DeleteChanged,
         },
       },
     ],

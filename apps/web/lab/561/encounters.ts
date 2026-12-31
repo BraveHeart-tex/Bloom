@@ -1,13 +1,5 @@
-import type { ProtectionMethod } from "@bloom/domain";
-import { accountWith, date } from "../fixtures.ts";
-import { activities, orgasms } from "../../src/app/encounter-answers.ts";
-import { methodDrawings } from "../../src/app/method-drawings.tsx";
-
-export interface Answers {
-  readonly activity?: "solo" | "partnered" | undefined;
-  readonly orgasm?: "yes" | "no" | "unsure" | undefined;
-  readonly methods: readonly ProtectionMethod[];
-}
+import type { SexualEncounter } from "@bloom/domain";
+import { type accountWith, date } from "../fixtures.ts";
 
 export const day = date("2026-12-10");
 const today = date("2026-12-22");
@@ -22,7 +14,6 @@ export const synthetic: Parameters<typeof accountWith>[0] = {
   ],
   observations: [{ date: day, spotting: "spotting-noticed", mood: ["calm"] }],
 };
-export const account = accountWith(synthetic);
 export const periods = [
   {
     id: "synthetic-period-1",
@@ -32,30 +23,12 @@ export const periods = [
   },
 ];
 
-export const detailed: Answers = {
-  activity: "partnered",
-  orgasm: "yes",
-  methods: ["condom", "contraceptive-pill"],
-};
-export const two: readonly Answers[] = [
-  detailed,
-  { activity: "solo", methods: [] },
+export const two: readonly SexualEncounter[] = [
+  {
+    date: day,
+    activityLabel: "partnered",
+    ownOrgasm: "yes",
+    reportedProtectionMethods: ["condom", "contraceptive-pill"],
+  },
+  { date: day, activityLabel: "solo" },
 ];
-
-export const nameOf = ({ activity }: Answers) =>
-  activities.find(({ value }) => value === activity)?.label ?? "Encounter";
-
-export function methodsText({ methods }: Answers) {
-  const [first, second, ...others] = methods.map(
-    (method) => methodDrawings[method].label,
-  );
-  const named = [first, second].filter(Boolean).join(", ");
-  return others.length > 0
-    ? `${named} and ${String(others.length)} more`
-    : named;
-}
-
-export function orgasmText({ orgasm }: Answers) {
-  const answer = orgasms.find(({ value }) => value === orgasm)?.label;
-  return answer && `Orgasm: ${answer}`;
-}

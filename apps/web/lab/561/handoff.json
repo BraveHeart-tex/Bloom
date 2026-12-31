@@ -109,22 +109,6 @@
       "knownDifferences": "none"
     },
     {
-      "id": "561·B-Form-4-cleared",
-      "sha256": "not applicable",
-      "shows": "Edit encounter after clearing Orgasm and Condom: Condom stays in view, not chosen",
-      "nonColorCue": "Condom has no outline or check; no Orgasm segment is raised",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; December 10 has two encounters: Partnered, Orgasm Yes, Condom and Contraceptive pill; then Solo with nothing else",
-        "action": "tap December 10, tap the first encounter, tap Yes under Orgasm, tap Condom"
-      },
-      "knownDifferences": "none"
-    },
-    {
       "id": "561·S-Settings-2-on",
       "sha256": "not applicable",
       "shows": "Settings, sexual activity on: \"Log sexual activity\" and \"Turning this off hides the section. Saved entries are kept.\"",
@@ -157,22 +141,6 @@
       "knownDifferences": "none"
     },
     {
-      "id": "561·S-Form-7-changed",
-      "sha256": "not applicable",
-      "shows": "Edit refused: band \"This encounter changed in another tab\", \"Nothing was saved. Cancel to see the change.\"; **Done** disabled",
-      "nonColorCue": "\"!\", the words Not saved and the message; Done is disabled",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; December 10 has two encounters: Partnered, Orgasm Yes, Condom and Contraceptive pill; then Solo with nothing else; the encounter changes in another tab while the form is open",
-        "action": "tap December 10, tap the first encounter, tap \"Done\""
-      },
-      "knownDifferences": "none"
-    },
-    {
       "id": "561·S-Delete-1-question",
       "sha256": "not applicable",
       "shows": "\"Delete this encounter?\", \"The partnered encounter on December 10 will be removed from your history. This can’t be undone.\" with **Delete encounter** and **Cancel**",
@@ -185,38 +153,6 @@
         "url": "/calendar",
         "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; December 10 has two encounters: Partnered, Orgasm Yes, Condom and Contraceptive pill; then Solo with nothing else",
         "action": "tap December 10, tap the first encounter, tap \"Delete encounter\""
-      },
-      "knownDifferences": "none"
-    },
-    {
-      "id": "561·S-Delete-2-not-deleted",
-      "sha256": "not applicable",
-      "shows": "A failed delete: \"Not deleted\", \"This encounter is still recorded. Try again.\" with **Retry** and **Cancel**",
-      "nonColorCue": "\"!\" and the words Not deleted",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; December 10 has two encounters: Partnered, Orgasm Yes, Condom and Contraceptive pill; then Solo with nothing else; deleting fails",
-        "action": "tap December 10, tap the first encounter, tap \"Delete encounter\", tap \"Delete encounter\" in the question"
-      },
-      "knownDifferences": "none"
-    },
-    {
-      "id": "561·S-Delete-3-changed",
-      "sha256": "not applicable",
-      "shows": "A refused delete: \"This encounter changed in another tab\", \"Nothing was deleted. Cancel to see the change.\"",
-      "nonColorCue": "\"!\" and the message",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is December 22, 2026; period December 1 to 5, 2026; December 10 has spotting noticed and Calm; sexual activity on; December 10 has two encounters: Partnered, Orgasm Yes, Condom and Contraceptive pill; then Solo with nothing else; the encounter changes in another tab while the question is open",
-        "action": "tap December 10, tap the first encounter, tap \"Delete encounter\", tap \"Delete encounter\" in the question"
       },
       "knownDifferences": "none"
     }

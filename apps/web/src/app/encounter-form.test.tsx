@@ -8,7 +8,7 @@ import {
 } from "@bloom/domain/test-support/calendar-dates";
 import { act, screen, within } from "@testing-library/react";
 import { expect, onTestFinished, test, vi } from "vitest";
-import type { AccountSession } from "../local";
+import type { AccountSession, DayEncounters } from "../local";
 import { quotaExceeded } from "../local/test-support/account-stores";
 import {
   commitForTest,
@@ -25,7 +25,9 @@ async function renderDay({
   ...replaced
 }: {
   readonly date?: string;
-} & Partial<Pick<AccountSession, "addEncounter" | "observeEncounters">> = {}) {
+} & Partial<
+  Pick<AccountSession, "addEncounter" | "deleteEncounter" | "observeEncounters">
+> = {}) {
   const device = { failing: false, held: Promise.resolve() };
   const { account, close } = await openTestAccount({
     clock: localClock("2026-12-22", "12:00", "UTC"),
@@ -62,38 +64,85 @@ async function renderDay({
   );
   const tap = async (name: string) =>
     rendered.user.click(await screen.findByRole("button", { name }));
-  const stored = () =>
-    new Promise((resolve) => {
+  const recorded = () =>
+    new Promise<DayEncounters["encounters"]>((resolve) => {
       const stop = account.observeEncounters(day, (seen) => {
         if (seen.kind !== "read") throw new Error(seen.kind);
-        resolve(
-          seen.value.encounters.map((encounter) =>
-            Object.fromEntries(
-              Object.entries(encounter).filter(
-                ([key]) => !["id", "revision", "addedRevision"].includes(key),
-              ),
-            ),
-          ),
-        );
+        resolve(seen.value.encounters);
         queueMicrotask(() => {
           stop();
         });
       });
     });
-  return { ...rendered, account, device, stored, tap, turn };
+  const stored = async () =>
+    (await recorded()).map((encounter) =>
+      Object.fromEntries(
+        Object.entries(encounter).filter(
+          ([key]) => !["id", "revision", "addedRevision"].includes(key),
+        ),
+      ),
+    );
+  const add = async (
+    ...encounters: Parameters<AccountSession["addEncounter"]>[0][]
+  ) => {
+    for (const encounter of encounters)
+      await act(() => commitForTest(account.addEncounter(encounter)));
+  };
+  const changeInAnotherTab = async () => {
+    const [first] = await recorded();
+    if (!first) throw new Error("no encounter to change");
+    await act(() =>
+      commitForTest(
+        account.editEncounter({
+          id: first.id,
+          expectedRevision: first.revision,
+          details: { ownOrgasm: "unsure" },
+        }),
+      ),
+    );
+  };
+  const openRow = async (position: number) =>
+    rendered.user.click(
+      await screen.findByRole("button", {
+        name: new RegExp(`^Edit encounter ${String(position)},`),
+      }),
+    );
+  return {
+    ...rendered,
+    account,
+    add,
+    changeInAnotherTab,
+    device,
+    openRow,
+    stored,
+    tap,
+    turn,
+  };
 }
 
+const detailed = {
+  date: "2026-12-10",
+  activityLabel: "partnered",
+  ownOrgasm: "yes",
+  reportedProtectionMethods: ["condom", "contraceptive-pill"],
+} as const;
+const solo = { date: "2026-12-10", activityLabel: "solo" } as const;
+
 const form = () => screen.queryByRole("dialog", { name: "New encounter" });
+const editForm = () => screen.queryByRole("dialog", { name: "Edit encounter" });
+const question = () =>
+  screen.queryByRole("dialog", { name: "Delete this encounter?" });
 const formStatus = () =>
-  within(screen.getByRole("dialog", { name: "New encounter" })).getByRole(
-    "status",
-  ).textContent;
+  within(screen.getByRole("dialog", { name: /encounter$/ })).getByRole("status")
+    .textContent;
 const card = () => screen.queryByRole("region", { name: "Sexual activity" });
 const rows = () =>
   within(screen.getByRole("region", { name: "Sexual activity" }))
     .queryAllByRole("listitem")
     .map((row) =>
-      [...row.querySelectorAll("p")].map(({ textContent }) => textContent),
+      [...row.querySelectorAll("button > span > span")].map(
+        ({ textContent }) => textContent,
+      ),
     );
 const chosen = (group: string) =>
   within(screen.getByRole("group", { name: group }))
@@ -341,4 +390,192 @@ test("encounters that cannot be read say so instead of offering a new one", asyn
   });
   await screen.findByRole("alert");
   expect(card()).toBeNull();
+});
+
+test("a row opens exactly its own answers, and Cancel or a dismissal changes nothing", async () => {
+  const { add, expectAccessible, openRow, stored, tap, user } =
+    await renderDay();
+  await add(detailed, solo);
+  await openRow(1);
+  expect(editForm()).not.toBeNull();
+  expect(chosen("Activity")).toEqual(["Partnered"]);
+  expect(chosen("Orgasm")).toEqual(["Yes"]);
+  expect(chosen("Chosen methods")).toEqual(["Condom", "Contraceptive pill"]);
+  expect(chosen("Or")).toEqual([]);
+  await expectAccessible();
+  await tap("Solo");
+  await tap("Cancel");
+  expect(editForm()).toBeNull();
+  expect(document.activeElement?.textContent).toMatch(/^Edit encounter 1,/);
+
+  await openRow(2);
+  expect(chosen("Activity")).toEqual(["Solo"]);
+  expect(chosen("Orgasm")).toEqual([]);
+  expect(groupNames()).toEqual(["Activity", "Orgasm", "Or"]);
+  await tap("No method used");
+  await user.keyboard("{Escape}");
+  expect(editForm()).toBeNull();
+  expect(await stored()).toEqual([detailed, solo]);
+});
+
+test("Done replaces only the opened encounter in its place, and every answer can be cleared", async () => {
+  const { add, openRow, stored, tap } = await renderDay();
+  await add(detailed, detailed);
+  await openRow(1);
+  for (const answer of ["Partnered", "Yes", "Condom", "Contraceptive pill"])
+    await tap(answer);
+  await tap("Done");
+  await screen.findByRole("button", { name: /^Edit encounter 1, ?Encounter$/ });
+  expect(editForm()).toBeNull();
+  within(screen.getByRole("status")).getByText("Saved");
+  expect(await stored()).toEqual([{ date: "2026-12-10" }, detailed]);
+});
+
+test("a saved method that is cleared stays in view, not chosen, until the form closes", async () => {
+  const { add, openRow, tap } = await renderDay();
+  await add(detailed);
+  await openRow(1);
+  const condom = () =>
+    within(screen.getByRole("group", { name: "Chosen methods" })).queryByRole(
+      "button",
+      { name: "Condom" },
+    );
+  await tap("Condom");
+  expect(condom()?.getAttribute("aria-pressed")).toBe("false");
+  expect(document.activeElement).toBe(condom());
+  expect(chosen("Chosen methods")).toEqual(["Contraceptive pill"]);
+  await tap("Show all methods");
+  await tap("Implant");
+  await tap("Show fewer");
+  expect(chosen("Chosen methods")).toEqual(["Contraceptive pill", "Implant"]);
+  expect(condom()).not.toBeNull();
+  await tap("Done");
+  await screen.findByText("Contraceptive pill, Implant");
+  await openRow(1);
+  expect(condom()).toBeNull();
+});
+
+test("an encounter that changed in another tab refuses the save, with Done disabled and no Retry", async () => {
+  const { add, changeInAnotherTab, expectAccessible, openRow, stored, tap } =
+    await renderDay();
+  await add(detailed);
+  await openRow(1);
+  await changeInAnotherTab();
+  await tap("Done");
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "!This encounter changed in another tabNothing was saved. Cancel to see the change.",
+  );
+  expect(formStatus()).toBe("!Not saved");
+  expect(
+    screen.getByRole("button", { name: "Done" }).hasAttribute("disabled"),
+  ).toBe(true);
+  expect(document.activeElement).toBe(editForm());
+  expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  await expectAccessible();
+  await tap("Cancel");
+  expect(rows()).toEqual([["Encounter", "Orgasm: Unsure"]]);
+  expect(await stored()).toEqual([{ date: "2026-12-10", ownOrgasm: "unsure" }]);
+});
+
+test("Delete encounter asks first and names the saved encounter, and Cancel or turning the section off deletes nothing", async () => {
+  const { add, expectAccessible, openRow, stored, tap, turn } =
+    await renderDay();
+  const plain = { date: "2026-12-10" } as const;
+  await add(detailed, solo, plain);
+  for (const [index, name] of [
+    "The partnered encounter",
+    "The solo encounter",
+    "The encounter",
+  ].entries()) {
+    await openRow(index + 1);
+    await tap("Delete encounter");
+    expect(question()?.textContent).toContain(
+      `${name} on December 10 will be removed from your history. This can’t be undone.`,
+    );
+    if (index === 0) await expectAccessible();
+    await tap("Cancel");
+    expect(question()).toBeNull();
+    expect(document.activeElement?.textContent).toBe("Delete encounter");
+    await tap("Cancel");
+  }
+  await openRow(1);
+  await tap("Delete encounter");
+  await turn(false);
+  expect(question()).toBeNull();
+  expect(editForm()).toBeNull();
+  await turn(true);
+  await screen.findByRole("button", { name: "Add another encounter" });
+  expect(await stored()).toEqual([detailed, solo, plain]);
+});
+
+test("confirming deletes only that encounter once it is committed, and returns to the day", async () => {
+  const { add, device, openRow, stored, tap, user } = await renderDay();
+  await add(detailed, solo);
+  await openRow(1);
+  await tap("Delete encounter");
+  const { promise, resolve } = Promise.withResolvers<undefined>();
+  device.held = promise.then(() => undefined);
+  await tap("Delete encounter");
+  await tap("Cancel");
+  await user.keyboard("{Escape}");
+  expect(question()).not.toBeNull();
+  expect(screen.queryByText("Encounter deleted")).toBeNull();
+  resolve(undefined);
+  await screen.findByText("Encounter deleted");
+  await screen.findByRole("button", { name: /^Edit encounter 1, ?Solo$/ });
+  expect(rows()).toEqual([["Solo"]]);
+  expect(question()).toBeNull();
+  expect(editForm()).toBeNull();
+  expect(document.activeElement?.textContent).toBe("Add another encounter");
+  expect(await stored()).toEqual([solo]);
+});
+
+test("a failed delete keeps the encounter and offers Retry, and a changed one offers none", async () => {
+  const {
+    add,
+    changeInAnotherTab,
+    device,
+    expectAccessible,
+    openRow,
+    stored,
+    tap,
+  } = await renderDay();
+  await add(detailed);
+  await openRow(1);
+  await tap("Delete encounter");
+  device.failing = true;
+  await tap("Delete encounter");
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "!Not deletedThis encounter is still recorded. Try again.",
+  );
+  await expectAccessible();
+  expect(await stored()).toEqual([detailed]);
+  device.failing = false;
+  await changeInAnotherTab();
+  await tap("Retry");
+  await screen.findByText("This encounter changed in another tab");
+  expect(screen.getByRole("alert").textContent).toContain(
+    "Nothing was deleted. Cancel to see the change.",
+  );
+  expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  expect(screen.queryByText("Encounter deleted")).toBeNull();
+  expect(await stored()).toHaveLength(1);
+});
+
+test("a delete refused by a sign-out in another tab reports no deletion and shows no alert", async () => {
+  const refused = vi.fn<AccountSession["deleteEncounter"]>(() =>
+    Promise.resolve({ kind: "fenced" }),
+  );
+  const { add, openRow, tap } = await renderDay({ deleteEncounter: refused });
+  await add(detailed);
+  await openRow(1);
+  await tap("Delete encounter");
+  await tap("Delete encounter");
+  await act(async () => {
+    await refused.mock.results[0]?.value;
+  });
+  expect(refused).toHaveBeenCalledOnce();
+  expect(question()).not.toBeNull();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.queryByText("Encounter deleted")).toBeNull();
 });

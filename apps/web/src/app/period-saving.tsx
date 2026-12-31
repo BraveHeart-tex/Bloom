@@ -20,6 +20,8 @@ interface Problem {
 }
 
 const changedElsewhere = "Your period changed in another tab";
+export const encounterChangedElsewhere =
+  "This encounter changed in another tab";
 
 export function problemWith(
   refusal: Refusal,
@@ -91,6 +93,23 @@ export function deleteProblem(refusal: Refusal, dates: string): Problem {
       };
 }
 
+export function deleteEncounterProblem(refusal: Refusal): Problem | undefined {
+  // CONSTRAINT: signing out or turning the section off in another tab closes the question, with no alert over intimate answers.
+  if (refusal.kind === "fenced") return undefined;
+  if (refusal.kind !== "conflict")
+    return {
+      title: "Not deleted",
+      detail: "This encounter is still recorded. Try again.",
+      canRetry: true,
+    };
+  return refusal.reason === "section-disabled"
+    ? undefined
+    : {
+        title: encounterChangedElsewhere,
+        detail: "Nothing was deleted. Cancel to see the change.",
+      };
+}
+
 const historyChangedElsewhere = "Your history changed in another tab";
 
 export function markProblem({ kind }: Refusal): Problem {
@@ -130,7 +149,7 @@ export function usePeriodSave({
 }: {
   readonly isSavingRef: RefObject<boolean>;
   readonly command: () => Promise<CommandResult<unknown>>;
-  readonly explain: (refusal: Refusal) => Problem;
+  readonly explain: (refusal: Refusal) => Problem | undefined;
   readonly onSaved: () => void;
   readonly onRefused?: (problem: Problem) => void;
   readonly onOverlap?: ((periods: Overlap["periods"]) => void) | undefined;
@@ -164,7 +183,7 @@ export function usePeriodSave({
         const refused = explain(result);
         setProblem(refused);
         setAttempt(attempt + 1);
-        onRefused?.(refused);
+        if (refused) onRefused?.(refused);
       }
     },
   };
