@@ -24,10 +24,7 @@ import { CalendarPresence } from "./561/S-Calendar-1-presence.tsx";
 import { DeleteQuestion } from "./561/S-Delete-1-question.tsx";
 import { FlowerHomeScreen } from "./520/A-Icon-1-home-screen.tsx";
 import { FlowerSizes } from "./520/A-Icon-2-sizes.tsx";
-import { RowNotYet } from "./520/A-Settings-1-not-yet.tsx";
-import { RowPreparing } from "./520/A-Settings-2-preparing.tsx";
 import { RowReady } from "./520/A-Settings-3-ready.tsx";
-import { RowFailed } from "./520/A-Settings-4-failed.tsx";
 
 export const tickets: LabTickets = {
   526: {
@@ -172,10 +169,7 @@ export const tickets: LabTickets = {
         frames: {
           "520·A-Icon-1-home-screen": FlowerHomeScreen,
           "520·A-Icon-2-sizes": FlowerSizes,
-          "520·A-Settings-1-not-yet": RowNotYet,
-          "520·A-Settings-2-preparing": RowPreparing,
           "520·A-Settings-3-ready": RowReady,
-          "520·A-Settings-4-failed": RowFailed,
         },
       },
     ],

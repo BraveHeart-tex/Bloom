@@ -14,6 +14,7 @@ import {
   type PeriodDates,
   recordPeriodForTest,
 } from "../local/test-support/fake-indexeddb";
+import { fakeReadiness } from "../test-support/fake-readiness.ts";
 import { renderComponent } from "../test-support/render-component.ts";
 import type { AccessState } from "./access-state.ts";
 import { App } from "./app.tsx";
@@ -116,7 +117,7 @@ function renderTabs(path: string, account: AccountSession, opening = false) {
     isOnline: () => true,
     close: doNothing,
   };
-  renderComponent(<App access={access} />);
+  renderComponent(<App access={access} readiness={fakeReadiness("ready")} />);
   return (next: typeof view) => {
     act(() => {
       view = next;
