@@ -1,0 +1,243 @@
+import * as fc from "fast-check";
+import { describe, expect, expectTypeOf, test } from "vitest";
+import {
+  addDays,
+  contraceptionContextNotSet,
+  evaluate,
+  shippedPolicies,
+  summarizeCycles,
+} from "./index";
+import type {
+  CalendarDate,
+  DailyObservation,
+  IncompleteHistoryGap,
+  OngoingContraceptionContext,
+  PredictionContext,
+  PredictionPolicies,
+  SexualEncounter,
+} from "./index";
+import { calendarDates, day } from "./test-support/calendar-dates";
+import {
+  dailyObservations,
+  sexualEncounters,
+} from "./test-support/logging-records";
+import { gappedHistories } from "./test-support/periods";
+import {
+  availablePolicies,
+  unavailablePolicies,
+} from "./test-support/prediction-policies";
+
+const referenceDate = day("2024-03-10");
+const unpaused: PredictionContext = {
+  contraception: contraceptionContextNotSet,
+  manualPause: false,
+};
+const outputs = [
+  "possibleStartWindow",
+  "estimatedOvulationDate",
+  "fertileWindowEstimate",
+  "estimatedCyclePhase",
+] as const;
+
+const forEveryOutput = <T>(value: T) =>
+  Object.fromEntries(outputs.map((output) => [output, value]));
+
+const unpausedContexts = (): fc.Arbitrary<PredictionContext> =>
+  fc
+    .tuple(
+      fc.constantFrom<OngoingContraceptionContext>(
+        {},
+        { status: "not-using" },
+        { status: "not-using", lastChangedAwayFromUsing: day("2024-02-01") },
+      ),
+      fc.option(fc.integer({ min: 15, max: 90 }), { nil: undefined }),
+    )
+    .map(([contraception, setCycleLength]) => ({
+      contraception,
+      manualPause: false,
+      ...(setCycleLength === undefined ? {} : { setCycleLength }),
+    }));
+
+describe("prediction evaluation", () => {
+  test("enables no shipped output for any unpaused history (A5.1)", async () => {
+    await fc.assert(
+      fc.property(
+        gappedHistories(),
+        unpausedContexts(),
+        calendarDates(),
+        ({ periods, gaps }, context, date) => {
+          expect(
+            evaluate(periods, gaps, context, date, shippedPolicies),
+          ).toEqual(
+            forEveryOutput({
+              kind: "unavailable",
+              reason: "output-not-enabled",
+            }),
+          );
+        },
+      ),
+    );
+  });
+
+  test.each<{
+    name: string;
+    context: PredictionContext;
+    reason: string;
+  }>([
+    {
+      name: "manual pause",
+      context: { ...unpaused, manualPause: true },
+      reason: "manual-pause",
+    },
+    {
+      name: "contraception Using",
+      context: { ...unpaused, contraception: { status: "using" } },
+      reason: "hormonal-contraception",
+    },
+  ])("pauses every output on $name", ({ context, reason }) => {
+    expect(evaluate([], [], context, referenceDate, availablePolicies)).toEqual(
+      forEveryOutput({ kind: "paused", reason }),
+    );
+  });
+
+  test("records the policy and reference date on every available result", () => {
+    const results = evaluate(
+      [],
+      [],
+      unpaused,
+      referenceDate,
+      availablePolicies,
+    );
+
+    for (const output of outputs) {
+      expect(results[output]).toMatchObject({
+        kind: "available",
+        provenance: {
+          policyId: availablePolicies[output].id,
+          policyVersion: availablePolicies[output].version,
+          referenceDate,
+        },
+      });
+    }
+  });
+
+  test.each(outputs)("changes only %s when its policy changes", (output) => {
+    const evaluateWith = (policies: PredictionPolicies) =>
+      evaluate([], [], unpaused, referenceDate, policies);
+    const unavailable = unavailablePolicies("insufficient-history");
+
+    expect(
+      evaluateWith({ ...availablePolicies, [output]: unavailable[output] }),
+    ).toEqual({
+      ...evaluateWith(availablePolicies),
+      [output]: { kind: "unavailable", reason: "insufficient-history" },
+    });
+  });
+
+  test("changes no result when observations and encounters change", async () => {
+    const readWholeInput = (input: { referenceDate: CalendarDate }) => {
+      const date = addDays(input.referenceDate, JSON.stringify(input).length);
+      return {
+        kind: "available",
+        estimate: { first: date, last: date },
+        basis: { kind: "starting-cycle" },
+      } as const;
+    };
+    const inputReadingPolicies: PredictionPolicies = {
+      ...availablePolicies,
+      possibleStartWindow: {
+        ...availablePolicies.possibleStartWindow,
+        evaluate: readWholeInput,
+      },
+      fertileWindowEstimate: {
+        ...availablePolicies.fertileWindowEstimate,
+        evaluate: readWholeInput,
+      },
+    };
+
+    await fc.assert(
+      fc.property(
+        gappedHistories(),
+        unpausedContexts(),
+        fc.array(dailyObservations(), { maxLength: 5 }),
+        fc.array(sexualEncounters(), { maxLength: 5 }),
+        ({ periods, gaps }, context, observations, encounters) => {
+          const everythingRecorded = { ...context, observations, encounters };
+          expect(
+            evaluate(
+              periods,
+              gaps,
+              everythingRecorded,
+              referenceDate,
+              inputReadingPolicies,
+            ),
+          ).toEqual(
+            evaluate(
+              periods,
+              gaps,
+              context,
+              referenceDate,
+              inputReadingPolicies,
+            ),
+          );
+        },
+      ),
+    );
+  });
+
+  test("gives the set cycle length to the possible-start policy only", () => {
+    const seen: Record<string, boolean> = {};
+    const recording = Object.fromEntries(
+      outputs.map((output) => [
+        output,
+        {
+          ...availablePolicies[output],
+          evaluate: (input: object) => {
+            seen[output] = "setCycleLength" in input;
+            return { kind: "unavailable", reason: "insufficient-history" };
+          },
+        },
+      ]),
+    ) as unknown as PredictionPolicies;
+
+    evaluate(
+      [],
+      [],
+      { ...unpaused, setCycleLength: 30 },
+      referenceDate,
+      recording,
+    );
+
+    expect(seen).toEqual({
+      possibleStartWindow: true,
+      estimatedOvulationDate: false,
+      fertileWindowEstimate: false,
+      estimatedCyclePhase: false,
+    });
+  });
+
+  test("admits only the Prediction contract's inputs", () => {
+    expectTypeOf(evaluate).parameters.toEqualTypeOf<
+      [
+        periodHistory: readonly {
+          readonly id: string;
+          readonly start: CalendarDate;
+          readonly end?: CalendarDate;
+        }[],
+        gaps: readonly IncompleteHistoryGap[],
+        context: {
+          readonly contraception: OngoingContraceptionContext;
+          readonly manualPause: boolean;
+          readonly setCycleLength?: number;
+        },
+        referenceDate: CalendarDate,
+        policy: PredictionPolicies,
+      ]
+    >();
+    type History = Parameters<typeof evaluate>[0];
+    expectTypeOf<readonly DailyObservation[]>().not.toExtend<History>();
+    expectTypeOf<readonly SexualEncounter[]>().not.toExtend<History>();
+    expectTypeOf<ReturnType<typeof summarizeCycles>>().not.toExtend<History>();
+    expectTypeOf<"usualPeriodLength">().not.toExtend<keyof PredictionContext>();
+  });
+});
