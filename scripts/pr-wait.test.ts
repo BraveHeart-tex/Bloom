@@ -158,11 +158,14 @@ test("passes once every required check on the local HEAD succeeds", async () => 
   expect(started[0]?.killed).toBe(true);
 });
 
-test("fails with each failing check and an excerpt of its failing job log", async () => {
+test("fails with each failing check and a report of why its job failed", async () => {
   const log = [
-    "verify\tRun pnpm verify\t2026-01-01T00:00:00.0000000Z > vitest run",
-    "verify\tRun pnpm verify\t2026-01-01T00:00:01.0000000Z FAIL scripts/example.test.ts",
+    "verify\tRun pnpm verify\t2026-01-01T00:00:00.0000000Z $ vitest run",
+    "verify\tRun pnpm verify\t2026-01-01T00:00:01.0000000Z  FAIL  |tooling| scripts/example.test.ts > adds",
+    "verify\tRun pnpm verify\t2026-01-01T00:00:01.0000000Z Error: expected 1 to be 2",
+    "verify\tRun pnpm verify\t2026-01-01T00:00:01.0000000Z  ❯ scripts/example.test.ts:5:13",
     "verify\tRun pnpm verify\t2026-01-01T00:00:02.0000000Z ##[error]Process completed with exit code 1.",
+    "verify\tRun pnpm verify\t2026-01-01T00:00:03.0000000Z Post job cleanup.",
   ].join("\n");
   const { outcome, json } = await wait(
     [
@@ -189,17 +192,20 @@ test("fails with each failing check and an excerpt of its failing job log", asyn
         name: "verify",
         conclusion: "FAILURE",
         url: "https://github.com/BraveHeart-tex/Bloom/actions/runs/1/job/42",
-        log: [
-          "> vitest run",
-          "FAIL scripts/example.test.ts",
-          "##[error]Process completed with exit code 1.",
+        report: [
+          "Failed step: unknown",
+          "",
+          "scripts/example.test.ts > adds",
+          "  At: scripts/example.test.ts:5",
+          "  Error: expected 1 to be 2",
+          "  Rerun: pnpm test --project tooling scripts/example.test.ts -t adds",
         ].join("\n"),
       },
     ],
   });
 });
 
-test("reports a failing check whose log cannot be read without an excerpt", async () => {
+test("reports a failing check whose log cannot be read with the command that prints it", async () => {
   const { json } = await wait([pr([suite("FAILURE")])], {
     extra: [
       ["gh run view --job 42", new Error("gh run view failed: log not found")],
@@ -211,7 +217,8 @@ test("reports a failing check whose log cannot be read without an excerpt", asyn
       name: "Merge check",
       conclusion: "FAILURE",
       url: "https://github.com/BraveHeart-tex/Bloom/actions/runs/1/job/42",
-      log: null,
+      report:
+        "Its log cannot be read. Full log: scripts/gh.sh run view --job 42 --log --repo BraveHeart-tex/Bloom",
     },
   ]);
 });

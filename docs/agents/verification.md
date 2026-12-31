@@ -87,7 +87,8 @@ maintainer's approval comes after, on the PR (step 6). An agent never marks a PR
 3. **Open it as a draft**: push the branch, then
    `gh pr create --draft --base main --title "<type(#n): subject>" --body-file <path>`.
 4. **Wait** with `pnpm pr:wait <n>` in the background and act on its `result`: `passed` hands
-   off, unless `mergeState` is `BEHIND`; `failed` means fix and push; `conflict` or `BEHIND`
+   off, unless `mergeState` is `BEHIND`; `failed` means fix from each check's `report` and push
+   (`pnpm ci:failure <n>` prints the reports again); `conflict` or `BEHIND`
    means `pnpm pr:rebase <n>`, with the `pr-rebase` skill for conflicts; `head-changed` means
    push or pull, then wait again.
    Before each push to the PR, once the commit is final, run

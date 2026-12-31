@@ -1,13 +1,13 @@
 import { parseArgs } from "node:util";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
-import { failedJobLog, logExcerpt } from "./lib/job-log.ts";
+import { failureReport } from "./lib/failure-report.ts";
 import { type Process, type Runner, systemRunner } from "./lib/runner.ts";
 
 export const usage = `Usage: pnpm pr:wait [pr number|url|branch] [--timeout <seconds>]
 
 Waits for every check on the local HEAD of a pull request, then prints one JSON line:
 { result, url, head, mergeState, ... } where result is passed, failed (with each failing check and
-an excerpt of its failing job log), conflict, head-changed or timeout. Run it from the PR's branch:
+a report of why its job failed), conflict, head-changed or timeout. Run it from the PR's branch:
 checks of an older push never count. Progress goes to stderr.
 Exit: 0 passed, 8 timeout, 1 otherwise. Default timeout: 3600 seconds.`;
 
@@ -102,7 +102,7 @@ function parts(url: string) {
   return { owner, name, number };
 }
 
-function readPr(runner: Runner, url: string) {
+export function readPr(runner: Runner, url: string) {
   const { owner, name, number } = parts(url);
   const args = [
     "-F",
@@ -137,18 +137,14 @@ function latestRuns(commit: Commit) {
   return [...latest.values()];
 }
 
-const waiting = ({ conclusion }: Check) =>
+export const isWaiting = ({ conclusion }: Check) =>
   ["PENDING", "EXPECTED"].includes(conclusion);
 const succeeded = ({ conclusion }: Check) =>
   ["SUCCESS", "NEUTRAL", "SKIPPED"].includes(conclusion);
+export const hasFailed = (check: Check) =>
+  !succeeded(check) && !isWaiting(check);
 
-function judge(pr: PullRequest, commit: Commit): Judgement {
-  if (pr.mergeable === "CONFLICTING") return { result: "conflict" };
-
-  const runs = commit.checkSuites.nodes.filter((suite) => suite.workflowRun);
-  if (!runs.length || runs.some((run) => run.status !== "COMPLETED"))
-    return { result: "pending" };
-
+export function checksOf(commit: Commit): Check[] {
   const checks: Check[] = latestRuns(commit).map((run) => ({
     name: run.name,
     conclusion:
@@ -166,6 +162,17 @@ function judge(pr: PullRequest, commit: Commit): Judgement {
       job: null,
     });
   }
+  return checks;
+}
+
+function judge(pr: PullRequest, commit: Commit): Judgement {
+  if (pr.mergeable === "CONFLICTING") return { result: "conflict" };
+
+  const runs = commit.checkSuites.nodes.filter((suite) => suite.workflowRun);
+  if (!runs.length || runs.some((run) => run.status !== "COMPLETED"))
+    return { result: "pending" };
+
+  const checks = checksOf(commit);
 
   const contexts =
     pr.baseRef?.branchProtectionRule?.requiredStatusCheckContexts ?? [];
@@ -176,19 +183,22 @@ function judge(pr: PullRequest, commit: Commit): Judgement {
   const missing = contexts.some(
     (name) => !checks.some((check) => check.name === name),
   );
-  if (missing || required.some(waiting)) return { result: "pending" };
+  if (missing || required.some(isWaiting)) return { result: "pending" };
   if (required.every(succeeded)) return { result: "passed" };
   return {
     result: "failed",
-    failing: checks.filter((check) => !succeeded(check) && !waiting(check)),
+    failing: checks.filter(hasFailed),
   };
 }
 
-function failedLog(runner: Runner, url: string, job: number | null) {
+export function failingJobReport(
+  runner: Runner,
+  url: string,
+  job: number | null,
+) {
   if (job === null) return null;
   const { owner, name } = parts(url);
-  const log = failedJobLog(runner, `${owner}/${name}`, job);
-  return log && logExcerpt(log);
+  return failureReport(runner, `${owner}/${name}`, job);
 }
 
 function checkProgress(write: (line: string) => void) {
@@ -346,7 +356,7 @@ export async function waitPr(
                 name,
                 conclusion,
                 url: checkUrl,
-                log: failedLog(runner, url, job),
+                report: failingJobReport(runner, url, job),
               }),
             ),
           };

@@ -1,0 +1,118 @@
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:44.1696968Z ##[group]Run pnpm install --frozen-lockfile
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:44.1697265Z ^[[36;1mpnpm install --frozen-lockfile^[[0m
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:44.1697652Z shell: bash --noprofile --norc -e -o pipefail {0}
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:44.1697892Z ##[endgroup]
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:46.6724006Z ##[group]Run pnpm verify --job browser-1
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:46.6724359Z ^[[36;1mpnpm verify --job browser-1^[[0m
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:46.6724928Z shell: bash --noprofile --norc -e -o pipefail {0}
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:46.6725238Z ##[endgroup]
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:46.7254096Z $ node scripts/verify.ts --job browser-1
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:46.8459655Z 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:46.8460835Z ✓ Lockfile passes supply-chain policies
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:46.8461604Z · Lockfile is up to date, resolution step is skipped
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:46.8461857Z 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:46.8462389Z Done in 44ms using pnpm v12.30.1
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:46.8634216Z $ node scripts/test-queue.ts pnpm --filter @bloom/web test:browser --shard=1/3
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:46.9354109Z $ playwright install webkit && playwright test --config browser-tests --shard=1/3
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:48.5415045Z [WebServer] [plugin builtin:vite-reporter] 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:48.5415559Z [WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:48.5416424Z [WebServer] - Using dynamic import() to code-split the application
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:48.5417191Z [WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:27:48.5418031Z [WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:52.8806459Z   ✓  47 [webkit] › browser-tests/tab-pill.journey.spec.ts:144:3 › with reduced motion, the tab changes at once with no slide (1.2s)
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:52.9575959Z   ✓  48 [webkit] › browser-tests/tab-pill.journey.spec.ts:144:3 › without the View Transition API, the tab changes at once with no slide (1.1s)
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0340797Z 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0343511Z 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0357496Z   1) [webkit] › browser-tests/calendar.journey.spec.ts:864:1 › a time marked as incomplete and then unmarked stays so after each reload 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0358176Z 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0358369Z     Error: expect(locator).toBeHidden() failed
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0358670Z 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0359277Z     Locator:  getByRole('dialog', { name: 'Don’t remember the dates?' })
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0359818Z     Expected: hidden
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0360124Z     Received: visible
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0360465Z     Timeout:  5000ms
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0360698Z 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0360805Z     Call log:
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0361550Z       - Expect "toBeHidden" getByRole('dialog', { name: 'Don’t remember the dates?' }) with timeout 5000ms
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0362328Z       - waiting for getByRole('dialog', { name: 'Don’t remember the dates?' })
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0365267Z         14 × locator resolved to <div id="_r_4_" data-open="" role="dialog" tabindex="-1" data-nested="" data-base-ui-focusable="" data-swipe-direction="down" aria-labelledby="base-ui-_r_15_" aria-describedby="base-ui-_r_16_" class="fixed inset-x-0 bottom-0 mx-auto flex max-w-2xl transform-[translateY(var(--drawer-swipe-movement-y,0px))] flex-col transition-transform duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none will-change-transform after:absolute after:inset-x-0 after:top-full after:h-12 after:bg-inherit data-endi…>…</div>
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0367590Z            - unexpected value "visible"
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0368028Z 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0368036Z 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0368230Z       894 |   await checkPage();
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0368778Z       895 |   await question.getByRole("button", { name: "Mark as incomplete" }).tap();
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0369695Z     > 896 |   await expect(question).toBeHidden();
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0370085Z           |                          ^
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0370576Z       897 |   await expect(detail.getByText("Oct 7 to Nov 30")).toBeVisible();
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0371202Z       898 |   await expect(detail.getByRole("button", { name: "Done" })).toBeFocused();
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0371729Z       899 |   await checkPage();
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0372238Z         at /__w/Bloom/Bloom/apps/web/browser-tests/calendar.journey.spec.ts:896:26
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0372533Z 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0372700Z     Error: automatic journey checks
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0372898Z 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0373103Z     expect(received).toEqual(expected) // deep equality
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0373386Z 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0373506Z     - Expected  - 1
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0373805Z     + Received  + 3
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0373958Z 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0374086Z     - Array []
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0374310Z     + Array [
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0374785Z     +   "uncaught error: Unhandled Promise Rejection: TypeError: undefined is not an object (evaluating 'e.current')",
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0375273Z     + ]
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0375411Z 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0375529Z        at journey.ts:127
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0375680Z 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0375891Z       125 |       await testInfo.attach("final page", { path });
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0376209Z       126 |     }
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0376539Z     > 127 |     expect(problems, "automatic journey checks").toEqual([]);
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0376990Z           |                                                  ^
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0377260Z       128 |   },
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0377558Z       129 |   seed: async ({ context, seedAccount }, use) => {
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0377915Z       130 |     await use((record) => seedAccount(context, record));
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0378342Z         at Object.page (/__w/Bloom/Bloom/apps/web/browser-tests/journey.ts:127:50)
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0378627Z 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0379052Z     attachment #1: final page (image/png) ──────────────────────────────────────────────────────────
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0380089Z     node_modules/.tmp/browser-tests/results/calendar.journey-a-time-ma-f9d60--stays-so-after-each-reload-webkit/attachments/final-page-f94e2965e1a7692439f2a10febb353fd7e7fc760.png
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0380956Z     ────────────────────────────────────────────────────────────────────────────────────────────────
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0381209Z 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0381636Z     Error Context: node_modules/.tmp/browser-tests/results/calendar.journey-a-time-ma-f9d60--stays-so-after-each-reload-webkit/error-context.md
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0382088Z 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0382231Z   1 failed
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0382761Z     [webkit] › browser-tests/calendar.journey.spec.ts:864:1 › a time marked as incomplete and then unmarked stays so after each reload 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0383227Z   47 passed (1.1m)
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0398913Z ##[warning]Test budget: button-press.journey.spec.ts > a button of each Bloom variant squishes and changes its fill while pressed: 5.3s, over the browser test limit of 5.0s
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0406039Z ##[warning]Test budget: calendar.journey.spec.ts > a period corrected and then deleted from its day keeps the keyboard focus and stays after a reload: 5.0s, over the browser test limit of 5.0s
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0408193Z ##[warning]Test budget: calendar.journey.spec.ts > an overlap keeps the keyboard inside its dialog, and the unsaved dates come back once the recorded period is edited: 5.5s, over the browser test limit of 5.0s
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0410256Z ##[warning]Test budget: calendar.journey.spec.ts > a time marked as incomplete and then unmarked stays so after each reload: 7.5s, over the browser test limit of 5.0s
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0411705Z ##[warning]Test budget: the browser tests took 59.4s of wall time, over the run limit of 30.0s
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0452134Z [ELIFECYCLE] Command failed with exit code 1.
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0459465Z Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0459799Z 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0460231Z   × "pnpm recursive run" failed in /__w/Bloom/Bloom/apps/web
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0460444Z 
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0512019Z [ELIFECYCLE] Command failed with exit code 1.
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0569598Z [ELIFECYCLE] Command failed with exit code 1.
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0612073Z ##[error]Process completed with exit code 1.
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0705969Z Post job cleanup.
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.0713503Z ##[command]/usr/bin/docker exec  322b792b6670ae0699f86e01089d480497e69602e97b0c7fa07b6df67e260771 sh -c "cat /etc/*release | grep ^ID"
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.2031693Z [command]/usr/bin/git version
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.2058285Z git version 2.43.0
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.2087532Z Temporarily overriding HOME='/__w/_temp/a2dcd279-3a32-4511-b45a-27aa043b6ecd' before making global git config changes
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.2088531Z Adding repository directory to the temporary git global config as a safe directory
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.2090348Z [command]/usr/bin/git config --global --add safe.directory /__w/Bloom/Bloom
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.2113542Z Removing SSH command configuration
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.2116945Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.2141175Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.2319622Z Removing HTTP extra header
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.2321814Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.2344828Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.2516105Z Removing includeIf entries pointing to credentials config files
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.2516790Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.2539382Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.2863808Z Stop and remove container: 02cd56acf260419dbbfe2ba046305b75_mcrmicrosoftcomplaywrightv1661noblesha2566e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199_4ff879
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.2869730Z ##[command]/usr/bin/docker rm --force 322b792b6670ae0699f86e01089d480497e69602e97b0c7fa07b6df67e260771
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.3579490Z 322b792b6670ae0699f86e01089d480497e69602e97b0c7fa07b6df67e260771
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.3601985Z Remove container network: github_network_7b7e1bcdb9b54e2fb47fdb09e46d563c
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.3605076Z ##[command]/usr/bin/docker network rm github_network_7b7e1bcdb9b54e2fb47fdb09e46d563c
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.4671557Z github_network_7b7e1bcdb9b54e2fb47fdb09e46d563c
+Full verify (browser 1/3)	UNKNOWN STEP	2026-12-30T09:28:53.4746313Z Cleaning up orphan processes
