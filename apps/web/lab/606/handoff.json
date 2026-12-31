@@ -1,0 +1,318 @@
+{
+  "designTicket": "606",
+  "baseCommit": "e1cf66080404188247fc54a16f818b9d1215c764",
+  "u1Item": "none",
+  "direction": {
+    "letter": "A",
+    "name": "Same place, one day",
+    "compared": [
+      "A \"Same place, one day\"",
+      "B \"In one sentence\"",
+      "C \"Two weeks ahead\""
+    ],
+    "reviewRounds": "2"
+  },
+  "approval": {
+    "statement": "Round 1 (A, B and C): \"I like direction A but i want a proper wheel picker experience like a true mobile app, also reduce redudant copy there below the trigger i see if your bla bla is fixed you can use this bla bla, remove that noise.\" In the same round they chose \"28 (Recommended)\" as the number the picker starts on and \"When set, and in the sheet (Recommended)\" for the recorded average. Round 2, asked \"Do you approve all 9 frames of #606 at commit c5bb1a0, with their copy and the choices listed: Clear beside the title, the group name \\\"Your cycle\\\", the estimate card below Change last day, and the darker past estimate in Calendar?\", they answered: \"this is good. but i see a your period may start around july 22 alert on 606·A-Today-2-last-day-ahead that doesnt make sense when the start date is just faar away and im on a period. But i approve this direction other than my feedback, if you fix it too its ready to go.\" The approval commit is c5bb1a0 with only that fix: the estimate card is gone from 606·A-Today-2-last-day-ahead, and the direction's pitch says so. The product owner was not asked again after the fix.",
+    "date": "2026-12-31",
+    "source": {
+      "kind": "commit",
+      "version": "3f9f24c2fbb5353be8cbb4f65ccb8632fc0efc24",
+      "url": "https://github.com/BraveHeart-tex/Bloom/commit/3f9f24c2fbb5353be8cbb4f65ccb8632fc0efc24",
+      "approvedPage": "https://github.com/BraveHeart-tex/Bloom/tree/3f9f24c2fbb5353be8cbb4f65ccb8632fc0efc24/apps/web/lab/606"
+    }
+  },
+  "checks": {
+    "render": "pnpm lab:check 606 covered all 9 frames in WebKit at 402x874 with the installed safe areas, on the files of the approval commit; exit code 0. It reported no value without a token. Its notes were wheel numbers scrolled out of view and contrast it could not compute. A separate WebKit script measured the 9 frames at 360x800 and at 402x724, the height left in Safari, before the wheel's scroll fix and the last change to 606·A-Today-2-last-day-ahead: no sideways overflow, no scrolling inside the sheet. Another drove the built wheel after its fix: it reached 15 and 90, came to rest on whole days and answered arrow and page keys.",
+    "screenshots": "Opened: one half-size sheet each for A, B, C and S in the first round, then every changed crop the check printed. The crops showed the wheel, its not-saved outline, the darker past estimate and Today without the estimate card, as described.",
+    "contrast": [
+      "Expected day number: #2e1a22 on the hatch stripe #eda1b9, 8.08:1; required 4.5:1",
+      "Expected day outline: #c92f60 on accent #ffdce7, 4.10:1; required 3:1",
+      "Past estimate number: #6d5560 on the 25% hatch stripe #ddd8db, 4.78:1; required 4.5:1",
+      "Past estimate outline: #786470 on card #ffffff, 5.45:1; required 3:1",
+      "Chosen number on the wheel: #2e1a22 on secondary #ffdce7, 12.93:1; required 4.5:1",
+      "Other numbers on the wheel: #6d5560 on card #ffffff, 6.73:1; required 4.5:1",
+      "Not-saved outline: #b3261e on card #ffffff, 6.54:1; required 3:1"
+    ],
+    "notVerified": [
+      "A physical phone: the session has no record of the product owner opening the lab on one",
+      "VoiceOver or any other screen reader, on the wheel above all",
+      "Touch flicks on the wheel: it was driven with a mouse wheel, keys and scripted scrolling only",
+      "Enlarged text and landscape",
+      "The 360 px and Safari sizes were measured, not looked at",
+      "The numbers that fade at the wheel's top and bottom edges fall below 4.5:1 while they fade; each is readable once it scrolls nearer the middle"
+    ]
+  },
+  "frames": [
+    {
+      "id": "606·A-Settings-1-not-set",
+      "sha256": "not applicable",
+      "shows": "Settings, cycle length not set: a \"Your cycle\" group first, with the row \"Cycle length\", \"Not set\" and a chevron, and no line below it",
+      "nonColorCue": "The words \"Not set\"",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/settings",
+        "data": "three or more eligible recorded cycles that average 31 days; no cycle length set",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the frame shows only Cycle length in \"Your cycle\"; the Usual period length row of #602 joins the same group"
+      ]
+    },
+    {
+      "id": "606·A-Settings-2-choosing",
+      "sha256": "not applicable",
+      "shows": "The \"Cycle length\" sheet from not set: \"From the start of one period to the next.\", a wheel picker on 28 \"days\", \"Your recorded cycles average 31 days\", **Save**, **Cancel**",
+      "nonColorCue": "The chosen number is larger in weight, sits in the band and has \"days\" beside it",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/settings",
+        "data": "three or more eligible recorded cycles that average 31 days; no cycle length set",
+        "action": "tap \"Cycle length\""
+      },
+      "knownDifferences": [
+        "the frame's wheel is a custom draft with role slider; the build may choose other semantics, such as a native adjustable control, if it looks and moves the same"
+      ]
+    },
+    {
+      "id": "606·A-Settings-3-set",
+      "sha256": "not applicable",
+      "shows": "Settings, cycle length set: \"Cycle length\", \"28 days\", with \"Your recorded cycles average 31 days\" below the card",
+      "nonColorCue": "The value in words",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/settings",
+        "data": "three or more eligible recorded cycles that average 31 days; cycle length 28 days",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the frame shows only Cycle length in \"Your cycle\"; the Usual period length row of #602 joins the same group"
+      ]
+    },
+    {
+      "id": "606·A-Settings-4-not-saved",
+      "sha256": "not applicable",
+      "shows": "A failed save in the sheet: 30 stays chosen with an outline and \"!\", \"Not saved\", \"Your cycle length is still 28 days. Try again.\", **Retry**, **Cancel**, and **Clear** beside the title",
+      "nonColorCue": "\"!\" badges and the words \"Not saved\"",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/settings",
+        "data": "three or more eligible recorded cycles that average 31 days; cycle length 28 days; saving fails",
+        "action": "tap \"Cycle length\", choose 30, tap \"Save\""
+      },
+      "knownDifferences": [
+        "the frame's wheel is a custom draft with role slider; the build may choose other semantics, such as a native adjustable control, if it looks and moves the same"
+      ]
+    },
+    {
+      "id": "606·A-Today-1-expected",
+      "sha256": "not applicable",
+      "shows": "Today with one expected day: \"Your period may start around\", \"July 22\", the info button, the week with July 22 hatched and dashed, **Log period**, log tiles",
+      "nonColorCue": "\"may start around\", and a hatched, dashed day",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is July 18, 2026; latest period June 24 to 28, 2026; set cycle length 28 days, so the expected day is July 22, 2026",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the frame draws the info icon and the 2 px hatching inline, as 414·A-Today-3-window does"
+      ]
+    },
+    {
+      "id": "606·A-Today-2-last-day-ahead",
+      "sha256": "not applicable",
+      "shows": "Today while the last day is ahead: \"Your period\", \"June 24 to 28\", **Change last day**, log tiles, and no estimate even though one is available",
+      "nonColorCue": "The dates in words",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is June 26, 2026; latest period June 24 to 28, 2026; set cycle length 28 days, so the expected day is July 22, 2026",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the headline above the dates and the action's name are placeholders until #602 approves its own frame of this state"
+      ]
+    },
+    {
+      "id": "606·S-Today-3-passed",
+      "sha256": "not applicable",
+      "shows": "Today after the expected day: \"Your estimate was around July 22\", \"Has your period started?\", **Log period**, **Not yet**, \"Not yet keeps your history as it is.\"",
+      "nonColorCue": "\"Your estimate was\", and the question",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is July 24, 2026; latest period June 24 to 28, 2026; set cycle length 28 days, so the expected day is July 22, 2026",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "606·S-Calendar-1-expected",
+      "sha256": "not applicable",
+      "shows": "Calendar, July 2026, before the expected day: July 22 hatched in a dashed outline, and a key that names \"Period may start\" and \"Past estimate\"",
+      "nonColorCue": "Hatching, a dashed outline and the key",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is July 18, 2026; latest period June 24 to 28, 2026; set cycle length 28 days, so the expected day is July 22, 2026",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the hatching is a drawn pattern of 2 px stripes, not a token"
+      ]
+    },
+    {
+      "id": "606·S-Calendar-2-passed",
+      "sha256": "not applicable",
+      "shows": "Calendar, July 2026, after the expected day: July 22 struck through in a grey hatched, dashed outline, with the same key",
+      "nonColorCue": "Struck-through number, hatching, a dashed outline and the key",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is July 24, 2026; latest period June 24 to 28, 2026; set cycle length 28 days, so the expected day is July 22, 2026",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the hatching is a drawn pattern of 2 px stripes, not a token"
+      ]
+    }
+  ],
+  "sharedInEveryFrame": "Today and Calendar are in the production shell with its tab bar. Settings shows its other groups as context.",
+  "tokenDecisions": [
+    {
+      "value": "The number of a past estimate in Calendar, past-estimate in 85·A-Calendar",
+      "decision": "Moved to the existing token muted-foreground, and the hatch stripes from 30% to 25% of past-estimate, because the approved pair was 3.62:1 on a stripe. The outline keeps past-estimate. No new token",
+      "frames": ["606·S-Calendar-2-passed"]
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "While the last day of the latest period has not passed, Today shows no estimate, even when one is available: a date weeks away makes no sense during a period. This settles that state 9 comes before states 3 and 4. Calendar still marks the expected day",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Today states, 9)"
+    },
+    {
+      "decision": "The cycle length is chosen on a phone-style wheel in a sheet, one whole day at a time from 15 to 90, saved with Save. Only valid lengths can be chosen",
+      "copy": "\"Cycle length\", \"From the start of one period to the next.\", \"days\", \"Save\", \"Cancel\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Cycle and period length in Settings)"
+    },
+    {
+      "decision": "With nothing set, the wheel starts on 28, the length the estimate already assumes, not on the recorded average. Nothing is saved until Save",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Cycle and period length in Settings)"
+    },
+    {
+      "decision": "With at least 3 eligible cycles, the average shows below the Settings row once a length is set, and in the sheet whether or not one is set. It does not show below the row while nothing is set",
+      "copy": "\"Your recorded cycles average 31 days\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Cycle and period length in Settings)"
+    },
+    {
+      "decision": "No line explains the setting below its row; the product owner called it noise",
+      "copy": "\"Not set\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Cycle and period length in Settings)"
+    },
+    {
+      "decision": "Clear stands beside the sheet's title, only when a length is set",
+      "copy": "\"Clear\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Cycle and period length in Settings)"
+    },
+    {
+      "decision": "The setting is in a group of its own at the top of Settings, which the usual period length can join",
+      "copy": "\"Your cycle\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Cycle and period length in Settings)"
+    },
+    {
+      "decision": "A failed save keeps the sheet open and the chosen number, and Save becomes Retry",
+      "copy": "\"Not saved\", \"Your cycle length is still 28 days. Try again.\", \"Retry\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Cycle and period length in Settings)"
+    }
+  ],
+  "dataNeeds": [
+    {
+      "need": "The set cycle length, or that none is set, and commands to set and clear it that can fail",
+      "frames": [
+        "606·A-Settings-1-not-set",
+        "606·A-Settings-2-choosing",
+        "606·A-Settings-3-set",
+        "606·A-Settings-4-not-saved"
+      ]
+    },
+    {
+      "need": "The average of the eligible recorded cycles in whole days, once there are at least 3",
+      "frames": [
+        "606·A-Settings-2-choosing",
+        "606·A-Settings-3-set",
+        "606·A-Settings-4-not-saved"
+      ]
+    },
+    {
+      "need": "A one-day possible-start result, and whether that day has passed",
+      "frames": [
+        "606·A-Today-1-expected",
+        "606·S-Today-3-passed",
+        "606·S-Calendar-1-expected",
+        "606·S-Calendar-2-passed"
+      ]
+    },
+    {
+      "need": "Whether the last day of the latest period is today or later, checked before the estimate",
+      "frames": ["606·A-Today-2-last-day-ahead"]
+    }
+  ],
+  "buildTickets": [
+    {
+      "ticket": "607",
+      "frames": [
+        "606·A-Settings-1-not-set",
+        "606·A-Settings-2-choosing",
+        "606·A-Settings-3-set",
+        "606·A-Settings-4-not-saved"
+      ]
+    },
+    {
+      "ticket": "43",
+      "frames": [
+        "606·A-Today-1-expected",
+        "606·A-Today-2-last-day-ahead",
+        "606·S-Today-3-passed",
+        "606·S-Calendar-1-expected",
+        "606·S-Calendar-2-passed"
+      ]
+    }
+  ],
+  "openQuestions": [
+    "606·A-Today-2-last-day-ahead shows the screen that #602 is designing. #606 decides only that no estimate appears there. When #602 is approved, make sure one build ticket owns that screen and its frame wins on the headline and action. Owner: design-handoff",
+    "The failed-save copy names the old length. A failed first save, with nothing set before, and a failed Clear have no approved copy. Proposed: \"Your cycle length is still not set. Try again.\" and the same line as now for Clear. Owner: #607, with the product owner",
+    "docs/spec/prediction-policies.md asks for a visible \"Estimate\" label and a \"How this is calculated\" link; these frames keep the approved look, with no label and a button named \"How this is estimated\". The sheet behind that button is not drawn, though the spec has its copy for a set cycle length. Owner: #43, with the product owner",
+    "The past estimate's contrast fix also applies to a past range, which 85·A-Calendar draws with the lower contrast. Owner: #43",
+    "DESIGN.md has no rule for a wheel picker or for \"Your cycle\". The usual period length of #602 should use the same wheel. Owner: #607, or #605 if it is built first"
+  ]
+}
