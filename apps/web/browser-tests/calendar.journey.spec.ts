@@ -958,3 +958,68 @@ test("the split question with a failed save fits above Safari's toolbar without 
   expect(scrolls).toBe(false);
   await checkPage();
 });
+
+test("below a full card the marks link scrolls clear of the tab bar", async ({
+  page,
+  seed,
+  checkPage,
+}) => {
+  await page.clock.setFixedTime("2026-12-22T12:00:00");
+  await seed(async (account) => {
+    const date = "2026-12-18";
+    const results = [
+      await account.recordPeriodStart({
+        start: "2026-12-16",
+        end: "2026-12-19",
+      }),
+      await account.setSexualActivityVisibility({ enabled: true }),
+      await account.addEncounter({ date }),
+    ];
+    const logged = [];
+    let expectedRevision: number | undefined;
+    for (const change of [
+      { field: "flow", value: "no-flow" },
+      { field: "spotting", value: "spotting-noticed" },
+      {
+        field: "symptoms",
+        value: { "cramps-pain": "moderate", headache: "unspecified" },
+      },
+      { field: "mood", value: ["calm", "sad"] },
+      { field: "energy", value: "low" },
+      { field: "discharge", value: ["creamy"] },
+    ] as const) {
+      const saved = await account.setObservationField({
+        date,
+        expectedRevision,
+        ...change,
+      });
+      logged.push(saved);
+      if (saved.kind === "committed")
+        expectedRevision = saved.value.observation?.revision;
+    }
+    return [...results, ...logged];
+  });
+  await page.goto("/calendar");
+  await page.getByRole("button", { name: /^Friday, December 18/ }).tap();
+  await expect(page.getByRole("term")).toHaveText([
+    "Period",
+    "Flow",
+    "Spotting",
+    "Symptoms",
+    "Mood",
+    "Energy",
+    "Discharge",
+    "Intimacy",
+  ]);
+  await checkPage();
+
+  await page.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+  });
+  const link = await page
+    .getByRole("button", { name: "What do the marks mean?" })
+    .boundingBox();
+  const tabs = await page.getByRole("navigation").boundingBox();
+  if (!link || !tabs) throw new Error("The link or the tab bar is not shown");
+  expect(link.y + link.height).toBeLessThanOrEqual(tabs.y);
+});

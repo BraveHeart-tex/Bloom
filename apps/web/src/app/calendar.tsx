@@ -18,6 +18,7 @@ import {
   Band,
   dayText,
   Disc,
+  isInPeriod,
   MonthName,
   MonthTurns,
   recordedDays,
@@ -50,6 +51,7 @@ export function Calendar({
           logged={history.logged}
           encounters={history.encounters}
           sexualActivity={history.sexualActivity}
+          observation={history.observation}
           isLoading={history.isCalendarLoading}
           shown={history.shown}
           selected={history.selected}
@@ -73,6 +75,7 @@ function PeriodCalendar({
   logged,
   encounters,
   sexualActivity,
+  observation,
   isLoading,
   shown,
   selected,
@@ -82,6 +85,7 @@ function PeriodCalendar({
   readonly logged: History["logged"];
   readonly encounters: History["encounters"];
   readonly sexualActivity: History["sexualActivity"];
+  readonly observation: History["observation"];
   readonly isLoading: boolean;
   readonly shown: CalendarDate;
   readonly selected: CalendarDate | undefined;
@@ -92,7 +96,8 @@ function PeriodCalendar({
   const returnTo = useRef<HTMLButtonElement>(null);
   const firstDay = useRef<HTMLButtonElement>(null);
   const selectedDay = useRef<HTMLButtonElement>(null);
-  const reads = [logged, encounters, sexualActivity];
+  const monthReads = [logged, encounters, sexualActivity];
+  const reads = [...monthReads, observation];
   if (reads.some(({ kind }) => kind === "fenced")) return null;
   if (reads.some(({ kind }) => kind === "storage-failed"))
     return <FailureMessage failure="storage-failed" />;
@@ -105,6 +110,10 @@ function PeriodCalendar({
     logged: logged.kind === "read" ? logged.value.days : [],
     encounterDates: encounters.kind === "read" ? encounters.value.dates : [],
   };
+  const isDayRead =
+    monthReads.every(({ kind }) => kind === "read") &&
+    (observation.kind === "read" ||
+      !recorded.logged.some(({ date }) => date === selected));
   const open = (date: CalendarDate, opener: HTMLButtonElement) => {
     returnTo.current = opener;
     setOpened({ day: date, opening: opening + 1 });
@@ -120,11 +129,22 @@ function PeriodCalendar({
         belowDays={
           <>
             {selected &&
-              (reads.every(({ kind }) => kind === "read") ? (
+              (isDayRead ? (
                 <DayCard
                   day={selected}
                   today={today}
-                  isEmpty={isEmptyDay(selected, recorded)}
+                  period={periods.find((period) =>
+                    isInPeriod(selected, period),
+                  )}
+                  isIncomplete={incompleteDays([selected], recorded).includes(
+                    true,
+                  )}
+                  observation={
+                    observation.kind === "read"
+                      ? observation.value.observation
+                      : undefined
+                  }
+                  hasEncounter={recorded.encounterDates.includes(selected)}
                   onOpen={(opener) => {
                     open(selected, opener);
                   }}
@@ -257,12 +277,6 @@ const incompleteDays = (
     (date) =>
       date <= today && isMarkedIncomplete(historyTimeOf(date, periods), gaps),
   );
-
-const isEmptyDay = (day: CalendarDate, month: RecordedMonth) =>
-  !recordedDays([day], month.periods).includes(true) &&
-  !incompleteDays([day], month).includes(true) &&
-  !month.logged.some(({ date }) => date === day) &&
-  !month.encounterDates.includes(day);
 
 function marksIn(month: RecordedMonth) {
   const { today, shown, periods, logged, encounterDates } = month;

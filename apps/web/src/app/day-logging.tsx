@@ -41,7 +41,7 @@ import {
 import { BandAlert } from "./message-band.tsx";
 import { RefusedBadge, SavingStatus } from "./period-saving.tsx";
 
-const flows: readonly (Choice<NonNullable<DailyObservation["flow"]>> & {
+export const flows: readonly (Choice<NonNullable<DailyObservation["flow"]>> & {
   readonly icon: ReactNode;
 })[] = [
   { value: "no-flow", label: "None", icon: <NoFlowIcon /> },
@@ -50,11 +50,12 @@ const flows: readonly (Choice<NonNullable<DailyObservation["flow"]>> & {
   { value: "heavy", label: "Heavy", icon: <HeavyFlowIcon /> },
 ];
 
-const spottings: readonly Choice<NonNullable<DailyObservation["spotting"]>>[] =
-  [
-    { value: "spotting-noticed", label: "Noticed" },
-    { value: "no-spotting-noticed", label: "Not noticed" },
-  ];
+export const spottings: readonly Choice<
+  NonNullable<DailyObservation["spotting"]>
+>[] = [
+  { value: "spotting-noticed", label: "Noticed" },
+  { value: "no-spotting-noticed", label: "Not noticed" },
+];
 
 export const symptomTiles: readonly (Choice<Symptom> & {
   readonly icon: ReactNode;

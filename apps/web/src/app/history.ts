@@ -1,5 +1,5 @@
 import { calendarMonth } from "@bloom/domain";
-import type { CalendarDate } from "@bloom/domain";
+import type { CalendarDate, DailyObservation } from "@bloom/domain";
 import { useMemo, useState } from "react";
 import type { AccountSession, QueryResult } from "../local";
 import { useToday } from "./dates.ts";
@@ -41,6 +41,16 @@ export function useHistory(account: AccountSession) {
   const encountersThisMonth = useMonth(account.observeEncounterDays, thisMonth);
   const encountersOther = useMonth(account.observeEncounterDays, otherMonth);
   const sexualActivity = useProjection(account.observeSexualActivityVisibility);
+  const { observeObservation } = account;
+  const observedDay = periods.kind === "read" ? selected : undefined;
+  const observeSelected = useMemo(
+    ():
+      | Observe<{ readonly observation?: DailyObservation | undefined }>
+      | undefined =>
+      observedDay && ((listener) => observeObservation(observedDay, listener)),
+    [observeObservation, observedDay],
+  );
+  const observation = useProjection(observeSelected);
   const usualPeriodLength = useProjection(account.observeUsualPeriodLength);
   return {
     periods,
@@ -49,6 +59,7 @@ export function useHistory(account: AccountSession) {
     logged: isThisMonth ? loggedThisMonth : loggedOther,
     encounters: isThisMonth ? encountersThisMonth : encountersOther,
     sexualActivity,
+    observation,
     usualPeriodLength,
     shown,
     selected,

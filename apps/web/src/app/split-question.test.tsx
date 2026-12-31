@@ -115,6 +115,8 @@ async function openTab(
 }
 
 const sheet = () => screen.findByRole("dialog", { name: question });
+const dayDetail = () =>
+  screen.getByRole("dialog", { name: /^\w+day, \w{3} \d+$/, hidden: true });
 const rows = async () =>
   within(await sheet())
     .getAllByRole("listitem")
@@ -233,7 +235,7 @@ test("Save period waits for both answers, then saves the dates and answers toget
   await view.answer(afterwards, "Complete");
   await view.tap("Save period");
 
-  expect(await screen.findByText("Nov 10 to 14")).toBeDefined();
+  expect(await within(dayDetail()).findByText("Nov 10 to 14")).toBeDefined();
   expect(screen.queryByRole("dialog", { name: question })).toBeNull();
   expect(await view.saved()).toEqual({
     starts: ["2026-10-02", "2026-11-10", "2026-12-01"],
@@ -291,7 +293,7 @@ test("a failed save keeps the dates and answers, and Retry saves them", async ()
 
   view.device.failing = false;
   await view.tap("Retry");
-  expect(await screen.findByText("Nov 10 to 14")).toBeDefined();
+  expect(await within(dayDetail()).findByText("Nov 10 to 14")).toBeDefined();
   expect((await view.saved()).gaps).toEqual(["between 2026-10-02 2026-11-10"]);
 });
 
