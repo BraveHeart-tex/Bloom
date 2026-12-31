@@ -1,0 +1,546 @@
+{
+  "designTicket": "685",
+  "baseCommit": "1d7405ba4e3dc62cbf0b0af86b921815ebccd6a8",
+  "u1Item": "none",
+  "direction": {
+    "letter": "A",
+    "name": "Plain answer",
+    "compared": ["A \"Plain answer\"", "B \"On your cycle\"", "C \"In place\""],
+    "reviewRounds": "3"
+  },
+  "approval": {
+    "statement": "Round 1, asked which direction to complete, the product owner wrote: \"I like the plan answer direction, but before i approve it make it the copy more concise and less redundant without making it sound robotic. i just want simple wording and sentences\", and picked \"Sprout icon\", \"Week strip when useful\" and \"Short passed wording\". Round 2, shown the 18 frames with the new copy listed in the message, they wrote \"Nice work.\" and asked for ovulation dates in Calendar. Round 3, on three Calendar options, they wrote \"let's skip the ovulation part for now.\" Asked \"Do you approve the 18 Today frames (direction A, commit 42b0abc), with their simpler copy replacing the spec wording, plus the sprout icon, the week strip only when useful, and the short passed wording?\", with the note that no value lacks a token, they picked \"Approve\".",
+    "date": "2026-12-31",
+    "source": {
+      "kind": "commit",
+      "version": "42b0abca2629e41de62d2a50053a8c8d14246c6c",
+      "url": "https://github.com/BraveHeart-tex/Bloom/commit/42b0abca2629e41de62d2a50053a8c8d14246c6c",
+      "approvedPage": "https://github.com/BraveHeart-tex/Bloom/tree/42b0abca2629e41de62d2a50053a8c8d14246c6c/apps/web/lab/685"
+    }
+  },
+  "checks": {
+    "render": "pnpm lab:check 685 covered all 18 frames in WebKit at 402x874 with the installed safe areas, on the files of the approval commit; exit code 0. It reported no value without a token. It could not compute the contrast of some text, mostly in the sheets, so the pairs were computed separately.",
+    "screenshots": "Opened: one half-size sheet each for A, B and C in round 1, then every changed crop of direction A as a combined image after each copy change. They showed the frames as described. The final crops of the open rows end above the last paragraph; the crops before the last copy change showed the sheets down to the last line.",
+    "contrast": [
+      "#2e1a22 on #ffffff, explanation text on the sheet, 16.32:1, 4.5:1 required",
+      "#2e1a22 on #fff5f7, result in its panel, 15.27:1, 4.5:1 required",
+      "#6d5560 on #fff5f7, second line in that panel, 6.30:1, 4.5:1 required",
+      "#6d5560 on #ffffff, value of a row, 6.73:1, 4.5:1 required",
+      "#6d5560 on #fff7f8, notes on the ground, 6.38:1, 4.5:1 required",
+      "#a11e4c on #fff7f8, Add last day, 7.10:1, 4.5:1 required",
+      "#5b3e9e on #ece3ff, cycle phase icon, 6.47:1, 3:1 required",
+      "#7d5606 on #fff0bc, ovulation icon, 5.75:1, 3:1 required",
+      "#1d6a47 on #d9f2e6, sprout icon, 5.55:1, 3:1 required",
+      "#a11e4c on #ffffff, info icon, 7.49:1, 3:1 required"
+    ],
+    "notVerified": [
+      "The 360x800 size and Safari's shorter window: neither was viewed",
+      "A real device: the phone address was offered, but no device result was reported",
+      "VoiceOver, and focus returning to the button or row that opened the sheet",
+      "Landscape",
+      "The part of Today below the first 874 px, which lab:check does not capture"
+    ]
+  },
+  "frames": [
+    {
+      "id": "685·A-Explain-1-starting",
+      "sha256": "not applicable",
+      "shows": "Today over which **How this is estimated** has opened a sheet with that title and **Done**: \"Bloom doesn’t have a full cycle from you yet, so this assumes 28 days, a common length. The dates cover 4 days either side.\", \"Once you’ve recorded two periods in a row, Bloom uses your own cycles.\", \"Your period may still start earlier or later.\"",
+      "nonColorCue": "The words name the 28-day assumption",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 8, 2026; latest period November 26 to 30, 2026; no complete cycle, so the possible start is December 20 to 28, 2026",
+        "action": "tap \"How this is estimated\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "685·A-Explain-2-set-length",
+      "sha256": "not applicable",
+      "shows": "The same sheet for a set cycle length: \"This uses the 28-day cycle you set in Settings, counted from the start of your last period.\", \"Your period may still start earlier or later.\" Behind it \"Your period may start around July 22\" with the week strip",
+      "nonColorCue": "The words name the length set in Settings",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is July 18, 2026; latest period June 24 to 28, 2026; set cycle length 28 days, so the expected day is July 22, 2026",
+        "action": "tap \"How this is estimated\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons",
+        "the hatching is a drawn pattern of 2 px primary stripes at 34%, not a token, as in 414·A-Today-3-window"
+      ]
+    },
+    {
+      "id": "685·A-Explain-3-recorded",
+      "sha256": "not applicable",
+      "shows": "The same sheet for recorded cycles: \"Your 5 cycles from the past 6 months averaged 29 days. The shortest was 27 and the longest was 33.\", \"The dates cover all of these, and at least 4 days either side of the average.\", \"Your period may still start earlier or later.\"",
+      "nonColorCue": "The words name the recorded cycles",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 8, 2026; latest period November 26 to 30, 2026; 5 recorded cycles in the past 6 months, average 29 days, shortest 27, longest 33, so the possible start is December 21 to 29, 2026",
+        "action": "tap \"How this is estimated\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "685·A-Today-1-no-last-day",
+      "sha256": "not applicable",
+      "shows": "Today with an estimate and no last day: \"Your period may start\", \"December 21 to 29\", the week strip from today, **Log period**, then **Add last day** as a quiet ghost button, then Log today",
+      "nonColorCue": "The action is named in words and has a plus sign; possible days are hatched in a dashed outline",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 18, 2026, the 23rd day of a period that started November 26, 2026 and has no last day; 5 recorded cycles in the past 6 months, average 29 days, shortest 27, longest 33, so the possible start is December 21 to 29, 2026",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons",
+        "the hatching is a drawn pattern of 2 px primary stripes at 34%, not a token, as in 414·A-Today-3-window"
+      ]
+    },
+    {
+      "id": "685·A-Today-2-no-last-day-passed",
+      "sha256": "not applicable",
+      "shows": "The same period once the estimate has passed: \"Your estimate was December 21 to 29\", \"Has your period started?\", **Log period**, **Not yet**, \"Not yet keeps your history as it is.\", then **Add last day** as a quiet ghost button, then Log today",
+      "nonColorCue": "The headline is a question, and the estimate is worded in the past",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 30, 2026; the latest period started November 26, 2026 and has no last day; 5 recorded cycles in the past 6 months, average 29 days, shortest 27, longest 33, so the possible start is December 21 to 29, 2026",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "685·A-More-1-list",
+      "sha256": "not applicable",
+      "shows": "Today with **Log period**, the Log today tiles and below them \"More estimates\": \"Cycle phase\" \"Follicular\", \"Ovulation\" \"Around Dec 11\", \"Fertile window\" \"Nov 30 to Dec 19\", and \"Don’t use these to prevent pregnancy.\" There is no week strip, because none of its days is in the estimate",
+      "nonColorCue": "Each row has its own icon, name and value",
+      "supersedes": "85·A-Today-7-secondary",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 8, 2026; latest period November 26 to 30, 2026; 5 recorded cycles in the past 6 months, average 29 days, shortest 27, longest 33, so the possible start is December 21 to 29, 2026; phase, ovulation and fertile-window outputs enabled by test-only policies; hormonal contraception set to Not using",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "685·A-More-2-ovulation",
+      "sha256": "not applicable",
+      "shows": "The Ovulation row open in a sheet: \"Around December 11\", \"Could be December 5 to 19\", \"Ovulation usually happens 10 to 16 days before a period. Using your 5 recorded cycles, Bloom counts back 14 days from when your next one may start.\", \"A calendar can’t tell you if or when you ovulate.\"",
+      "nonColorCue": "The sheet's title names the estimate, and the result is worded as an estimate",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 8, 2026; latest period November 26 to 30, 2026; 5 recorded cycles in the past 6 months, average 29 days, shortest 27, longest 33, so the possible start is December 21 to 29, 2026; phase, ovulation and fertile-window outputs enabled by test-only policies; hormonal contraception set to Not using",
+        "action": "tap \"Ovulation\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "685·A-More-3-fertile-window",
+      "sha256": "not applicable",
+      "shows": "The Fertile window row open: \"May be November 30 to December 19\", \"The fertile window is the 5 days before ovulation and the day itself. These dates span longer because Bloom can only estimate when you ovulate, using your 5 recorded cycles.\", \"Ovulation varies, even in regular cycles, so don’t use this to prevent pregnancy.\"",
+      "nonColorCue": "The sheet's title names the estimate, and the result is worded as an estimate",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 8, 2026; latest period November 26 to 30, 2026; 5 recorded cycles in the past 6 months, average 29 days, shortest 27, longest 33, so the possible start is December 21 to 29, 2026; phase, ovulation and fertile-window outputs enabled by test-only policies; hormonal contraception set to Not using",
+        "action": "tap \"Fertile window\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "685·A-More-4-phase",
+      "sha256": "not applicable",
+      "shows": "The Cycle phase row open in the follicular phase: \"You may be in your follicular phase\", \"Your luteal phase may start around December 12\", \"Your follicular phase runs from the start of your period through ovulation. Your luteal phase follows, until your next period.\", \"Based on your 5 recorded cycles, the change could come anywhere from December 6 to 20.\", \"A calendar can’t measure your hormones or tell you how you’ll feel.\"",
+      "nonColorCue": "The sheet's title names the estimate, and the result is worded as an estimate",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 8, 2026; latest period November 26 to 30, 2026; 5 recorded cycles in the past 6 months, average 29 days, shortest 27, longest 33, so the possible start is December 21 to 29, 2026; phase, ovulation and fertile-window outputs enabled by test-only policies; hormonal contraception set to Not using",
+        "action": "tap \"Cycle phase\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "685·A-More-5-no-estimate",
+      "sha256": "not applicable",
+      "shows": "\"More estimates\" with all three rows reading \"No estimate\"",
+      "nonColorCue": "\"No estimate\" in words",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 8, 2026; latest period November 26 to 30, 2026; recorded cycles that vary by more than 9 days, with a possible start of December 20 to 31, 2026; phase, ovulation and fertile-window outputs enabled by test-only policies; hormonal contraception set to Not using",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "685·A-More-6-reason",
+      "sha256": "not applicable",
+      "shows": "A row without an estimate open: \"Your recent cycles vary too much for a calendar estimate.\", \"They differ by more than 9 days, or one was shorter than 24 or longer than 38 days.\"",
+      "nonColorCue": "The reason is written in words, and there is no result panel",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 8, 2026; latest period November 26 to 30, 2026; recorded cycles that vary by more than 9 days, with a possible start of December 20 to 31, 2026; phase, ovulation and fertile-window outputs enabled by test-only policies; hormonal contraception set to Not using",
+        "action": "tap \"Ovulation\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "685·A-More-7-passed",
+      "sha256": "not applicable",
+      "shows": "Today after every estimate has passed, with **Log period**, **Not yet**, Log today and \"More estimates\": \"Luteal\", \"Was around Dec 11\", \"Was Nov 30 to Dec 19\", each value under its name",
+      "nonColorCue": "The values start with \"Was\"",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 30, 2026; latest period November 26 to 30, 2026; 5 recorded cycles in the past 6 months, average 29 days, shortest 27, longest 33, so the possible start is December 21 to 29, 2026; phase, ovulation and fertile-window outputs enabled by test-only policies; hormonal contraception set to Not using",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "685·A-More-8-passed-ovulation",
+      "sha256": "not applicable",
+      "shows": "The Ovulation row open after it passed: \"Your estimate was around December 11\", \"Ovulation usually happens 10 to 16 days before a period. Using your 5 recorded cycles, Bloom counts back 14 days from when your next one may start.\", \"A calendar can’t tell you if or when you ovulate.\"",
+      "nonColorCue": "The result is worded in the past",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 30, 2026; latest period November 26 to 30, 2026; 5 recorded cycles in the past 6 months, average 29 days, shortest 27, longest 33, so the possible start is December 21 to 29, 2026; phase, ovulation and fertile-window outputs enabled by test-only policies; hormonal contraception set to Not using",
+        "action": "tap \"Ovulation\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "685·A-More-9-passed-phase",
+      "sha256": "not applicable",
+      "shows": "The Cycle phase row open after the period window passed: \"You may be in your luteal phase\", \"This updates when you record a period.\", \"Your follicular phase runs from the start of your period through ovulation. Your luteal phase follows, until your next period.\", \"Based on your 5 recorded cycles, the change could have come anywhere from December 6 to 20.\", \"A calendar can’t measure your hormones or tell you how you’ll feel.\"",
+      "nonColorCue": "The second line says when it updates",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 30, 2026; latest period November 26 to 30, 2026; 5 recorded cycles in the past 6 months, average 29 days, shortest 27, longest 33, so the possible start is December 21 to 29, 2026; phase, ovulation and fertile-window outputs enabled by test-only policies; hormonal contraception set to Not using",
+        "action": "tap \"Cycle phase\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "685·A-More-10-luteal",
+      "sha256": "not applicable",
+      "shows": "The Cycle phase row open in the luteal phase: \"You may be in your luteal phase\", \"Since around December 12\", \"Your follicular phase runs from the start of your period through ovulation. Your luteal phase follows, until your next period.\", \"Based on your 5 recorded cycles, the change could have come anywhere from December 6 to 20.\", \"A calendar can’t measure your hormones or tell you how you’ll feel.\"",
+      "nonColorCue": "The sheet's title names the estimate, and the result is worded as an estimate",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 20, 2026; latest period November 26 to 30, 2026; 5 recorded cycles in the past 6 months, average 29 days, shortest 27, longest 33, so the possible start is December 21 to 29, 2026; phase, ovulation and fertile-window outputs enabled by test-only policies; hormonal contraception set to Not using",
+        "action": "tap \"Cycle phase\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons",
+        "the hatching is a drawn pattern of 2 px primary stripes at 34%, not a token, as in 414·A-Today-3-window"
+      ]
+    },
+    {
+      "id": "685·A-More-11-starting",
+      "sha256": "not applicable",
+      "shows": "The Ovulation row open with the starting cycle: \"Around December 10\", \"Could be December 4 to 18\", \"Ovulation usually happens 10 to 16 days before a period. Using a 28-day cycle for now, Bloom counts back 14 days from when your next one may start.\", \"A calendar can’t tell you if or when you ovulate.\"",
+      "nonColorCue": "The words name the 28-day assumption",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 8, 2026; latest period November 26 to 30, 2026; no complete cycle, so the possible start is December 20 to 28, 2026; phase, ovulation and fertile-window outputs enabled by test-only policies; hormonal contraception set to Not using",
+        "action": "tap \"Ovulation\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "685·A-More-12-not-answered",
+      "sha256": "not applicable",
+      "shows": "A row open while the contraception setting is not answered: \"To see this estimate, choose whether you use hormonal contraception in Settings.\"",
+      "nonColorCue": "The reason is written in words, and there is no result panel",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 8, 2026; latest period November 26 to 30, 2026; 5 recorded cycles in the past 6 months, average 29 days, shortest 27, longest 33, so the possible start is December 21 to 29, 2026; phase, ovulation and fertile-window outputs enabled by test-only policies; hormonal contraception not set",
+        "action": "tap \"Ovulation\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "685·A-More-13-passed-fertile-window",
+      "sha256": "not applicable",
+      "shows": "The Fertile window row open after it passed: \"Your estimate was November 30 to December 19\", \"The fertile window is the 5 days before ovulation and the day itself. These dates span longer because Bloom can only estimate when you ovulate, using your 5 recorded cycles.\", \"Ovulation varies, even in regular cycles, so don’t use this to prevent pregnancy.\"",
+      "nonColorCue": "The result is worded in the past",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 30, 2026; latest period November 26 to 30, 2026; 5 recorded cycles in the past 6 months, average 29 days, shortest 27, longest 33, so the possible start is December 21 to 29, 2026; phase, ovulation and fertile-window outputs enabled by test-only policies; hormonal contraception set to Not using",
+        "action": "tap \"Fertile window\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    }
+  ],
+  "sharedInEveryFrame": "Today in the production shell, with its date, Settings button and tab bar. An open explanation is a sheet as tall as its content over the dimmed screen, with a grabber, its title and Done.",
+  "tokenDecisions": "none",
+  "decisions": [
+    {
+      "decision": "How this is estimated and every row of More estimates open the same small sheet: the result first in a flat panel, then the explanation in short paragraphs. The sheet of the possible start has no result, because Today's headline already shows it",
+      "copy": "\"How this is estimated\", \"Ovulation\", \"Fertile window\", \"Cycle phase\" as titles, and \"Done\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Today states)"
+    },
+    {
+      "decision": "The explanations of the possible start are rewritten to be shorter and simpler, at the product owner's request. \"This is an estimate, not a tested forecast.\" gives way to \"Your period may still start earlier or later.\"",
+      "copy": "Starting cycle: \"Bloom doesn’t have a full cycle from you yet, so this assumes 28 days, a common length. The dates cover 4 days either side. Once you’ve recorded two periods in a row, Bloom uses your own cycles. Your period may still start earlier or later.\" Set cycle length: \"This uses the 28-day cycle you set in Settings, counted from the start of your last period. Your period may still start earlier or later.\" Recorded cycles: \"Your 5 cycles from the past 6 months averaged 29 days. The shortest was 27 and the longest was 33. The dates cover all of these, and at least 4 days either side of the average. Your period may still start earlier or later.\"",
+      "rule": "docs/spec/prediction-policies.md, Possible-start window policy (Label and explanation)"
+    },
+    {
+      "decision": "The ovulation and fertile-window results no longer repeat the title, and their explanations leave the average, shortest and longest cycle to How this is estimated",
+      "copy": "Ovulation: \"Around December 11\", \"Could be December 5 to 19\"; passed \"Your estimate was around December 11\"; \"Ovulation usually happens 10 to 16 days before a period. Using your 5 recorded cycles, Bloom counts back 14 days from when your next one may start.\", \"A calendar can’t tell you if or when you ovulate.\". Fertile window: \"May be November 30 to December 19\"; passed \"Your estimate was November 30 to December 19\"; \"The fertile window is the 5 days before ovulation and the day itself. These dates span longer because Bloom can only estimate when you ovulate, using your 5 recorded cycles.\", \"Ovulation varies, even in regular cycles, so don’t use this to prevent pregnancy.\". With the starting cycle, \"a 28-day cycle for now\" replaces \"your 5 recorded cycles\".",
+      "rule": "docs/spec/prediction-policies.md, Ovulation and fertile-window policies (Label and explanation)"
+    },
+    {
+      "decision": "The phase result is worded as a possibility, and its explanation is shorter",
+      "copy": "\"You may be in your follicular phase\", \"Your luteal phase may start around December 12\"; \"You may be in your luteal phase\", \"Since around December 12\"; passed \"You may be in your luteal phase\", \"This updates when you record a period.\"; \"Your follicular phase runs from the start of your period through ovulation. Your luteal phase follows, until your next period.\", \"Based on your 5 recorded cycles, the change could come anywhere from December 6 to 20.\", \"A calendar can’t measure your hormones or tell you how you’ll feel.\"; in the luteal phase \"the change could have come anywhere from December 6 to 20\". With the starting cycle, \"Based on a 28-day cycle for now\" replaces \"Based on your 5 recorded cycles\".",
+      "rule": "docs/spec/prediction-policies.md, Estimated cycle phase policy (Label and explanation)"
+    },
+    {
+      "decision": "The reason for cycles that vary too much is split into a plain sentence and its limits. It is the same for all three outputs. The other reasons keep their copy",
+      "copy": "\"Your recent cycles vary too much for a calendar estimate. They differ by more than 9 days, or one was shorter than 24 or longer than 38 days.\"",
+      "rule": "docs/spec/prediction-policies.md, Ovulation and fertile-window policies and Estimated cycle phase policy (Unavailable reasons, unsupported variability)"
+    },
+    {
+      "decision": "The Fertile window row has a sprout icon in place of the heart of 85·A-Today-7-secondary, because Bloom now uses that same heart for Sexual activity, and nothing about sexual activity may appear with estimates",
+      "copy": "not applicable",
+      "rule": "none"
+    },
+    {
+      "decision": "The week strip under the headline shows only when one of its seven days is in the possible start. Otherwise it would be seven plain dates",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Today states)"
+    },
+    {
+      "decision": "Log today comes before More estimates, so logging stays near the main action and the secondary estimates stay secondary",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Today states)"
+    },
+    {
+      "decision": "A passed row says so in short words, with the value under the name. When any row starts with Was, all the rows are stacked that way",
+      "copy": "\"Was around Dec 11\", \"Was Nov 30 to Dec 19\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Today states)"
+    },
+    {
+      "decision": "Add last day is the ghost button Today already uses for a quieter action: below Log period, and once the estimate has passed below Not yet and its note",
+      "copy": "\"Add last day\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Today states)"
+    },
+    {
+      "decision": "Possible ovulation dates in Calendar were drawn in three ways (D a line and a sun, E a hatched band, F one sun; commit e173d99) and skipped for now by the product owner. None is approved, and the lab no longer has them",
+      "copy": "not applicable",
+      "rule": "none"
+    }
+  ],
+  "dataNeeds": [
+    {
+      "need": "The uncertainty basis of the possible start: starting cycle, set cycle length, or the count, mean, shortest and longest recorded cycle",
+      "frames": [
+        "685·A-Explain-1-starting",
+        "685·A-Explain-2-set-length",
+        "685·A-Explain-3-recorded"
+      ]
+    },
+    {
+      "need": "The day of the latest period today is, so the estimate shows from the 15th day while the last day is unknown",
+      "frames": [
+        "685·A-Today-1-no-last-day",
+        "685·A-Today-2-no-last-day-passed"
+      ]
+    },
+    {
+      "need": "Opening the Add last day sheet for the latest period while an estimate shows",
+      "frames": [
+        "685·A-Today-1-no-last-day",
+        "685·A-Today-2-no-last-day-passed"
+      ]
+    },
+    {
+      "need": "Whether any of the seven days from today is in the possible start",
+      "frames": [
+        "685·A-Explain-2-set-length",
+        "685·A-Today-1-no-last-day",
+        "685·A-More-1-list",
+        "685·A-More-10-luteal"
+      ]
+    },
+    {
+      "need": "The ovulation date and range, the fertile window and whether each has passed",
+      "frames": [
+        "685·A-More-1-list",
+        "685·A-More-2-ovulation",
+        "685·A-More-3-fertile-window",
+        "685·A-More-7-passed",
+        "685·A-More-8-passed-ovulation",
+        "685·A-More-11-starting",
+        "685·A-More-13-passed-fertile-window"
+      ]
+    },
+    {
+      "need": "The phase, the estimated luteal start with its range and whether the result has passed",
+      "frames": [
+        "685·A-More-1-list",
+        "685·A-More-4-phase",
+        "685·A-More-7-passed",
+        "685·A-More-9-passed-phase",
+        "685·A-More-10-luteal"
+      ]
+    },
+    {
+      "need": "Whether the secondary results use recorded cycles or the starting cycle, and the number of recorded cycles",
+      "frames": [
+        "685·A-More-2-ovulation",
+        "685·A-More-3-fertile-window",
+        "685·A-More-4-phase",
+        "685·A-More-8-passed-ovulation",
+        "685·A-More-9-passed-phase",
+        "685·A-More-10-luteal",
+        "685·A-More-11-starting",
+        "685·A-More-13-passed-fertile-window"
+      ]
+    },
+    {
+      "need": "The reason a secondary result is unavailable",
+      "frames": [
+        "685·A-More-5-no-estimate",
+        "685·A-More-6-reason",
+        "685·A-More-12-not-answered"
+      ]
+    }
+  ],
+  "buildTickets": [
+    {
+      "ticket": "43",
+      "frames": [
+        "685·A-Explain-1-starting",
+        "685·A-Explain-2-set-length",
+        "685·A-Explain-3-recorded",
+        "685·A-Today-1-no-last-day"
+      ]
+    },
+    {
+      "ticket": "613",
+      "frames": ["685·A-Today-2-no-last-day-passed"]
+    },
+    {
+      "ticket": "687",
+      "frames": [
+        "685·A-More-1-list",
+        "685·A-More-2-ovulation",
+        "685·A-More-3-fertile-window",
+        "685·A-More-4-phase",
+        "685·A-More-5-no-estimate",
+        "685·A-More-6-reason",
+        "685·A-More-7-passed",
+        "685·A-More-8-passed-ovulation",
+        "685·A-More-9-passed-phase",
+        "685·A-More-10-luteal",
+        "685·A-More-11-starting",
+        "685·A-More-12-not-answered",
+        "685·A-More-13-passed-fertile-window"
+      ]
+    }
+  ],
+  "openQuestions": [
+    "The copy for exactly one recorded cycle is not drawn: \"Your 5 cycles from the past 6 months averaged 29 days\" and \"your 5 recorded cycles\" need a singular form. Owner: #43 for the possible start and #687 for the rows, with the product owner",
+    "#48 names Calendar presentation of ovulation and the fertile window, which the product owner skipped for now. Owner: #48, with the product owner",
+    "#687 has 13 frames to build, which may be too many for one ticket. Owner: the design handoff, which can split it"
+  ]
+}
