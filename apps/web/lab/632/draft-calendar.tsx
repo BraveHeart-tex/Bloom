@@ -5,9 +5,10 @@ import { IntimacyIcon, SpottingIcon } from "#ui/icons";
 import { gapOutline } from "../../src/app/gap-swatch.tsx";
 import { Band, dayText } from "../../src/app/month.tsx";
 import { DayDetailDrawer } from "../../src/app/day-detail.tsx";
+import { MarksLink } from "../../src/app/marks-link.tsx";
+import { useTaps } from "../use-taps.ts";
 import { DayCard } from "./day-card.tsx";
 import { DraftMonth } from "./draft-month.tsx";
-import { MarksLink } from "./marks-link.tsx";
 import {
   EstimateMark,
   keyOf,
@@ -24,6 +25,9 @@ import {
   type Scene,
 } from "./scenes.ts";
 
+const none: readonly string[] = [];
+const openKey = ["What do the marks mean?"];
+
 export function DraftCalendar({
   scene,
   isKeyOpen = false,
@@ -32,13 +36,13 @@ export function DraftCalendar({
   readonly isKeyOpen?: boolean;
 }) {
   const { today } = scene;
+  useTaps(isKeyOpen ? openKey : none);
   const [account] = useState(() => accountOf(scene));
   const [selected, setSelected] = useState(scene.selected ?? today);
   const [opening, setOpening] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   const returnTo = useRef<HTMLButtonElement>(null);
   const marks = marksOf(scene);
-  const entries = keyOf(marks);
   const open = (opener: HTMLButtonElement) => {
     returnTo.current = opener;
     setOpening(opening + 1);
@@ -51,9 +55,7 @@ export function DraftCalendar({
       below={
         <>
           <DayCard scene={scene} day={selected} onOpen={open} />
-          {entries.length > 0 && (
-            <MarksLink entries={entries} month={today} startsOpen={isKeyOpen} />
-          )}
+          <MarksLink shown={today} marks={keyOf(marks)} />
           <DayDetailDrawer
             isOpen={isOpen}
             opening={opening}
