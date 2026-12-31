@@ -29,6 +29,11 @@ export function findOverlaps(page: Page) {
       const { backgroundColor, backgroundImage } = getComputedStyle(element);
       return backgroundImage !== "none" || !isSeeThrough(backgroundColor);
     };
+    // CONSTRAINT: WebKit rounds boxes when it hit-tests, so it reports a neighbor that starts up to 1.5px after the point.
+    const reaches = (element: Element, x: number) => {
+      const { left, right } = element.getBoundingClientRect();
+      return left <= x && x <= right;
+    };
     const floatsOver = (element: Element, other: Element) => {
       let painted = false;
       for (
@@ -126,6 +131,7 @@ export function findOverlaps(page: Page) {
           if (above.contains(element)) break;
           if (
             element.contains(above) ||
+            !reaches(above, x) ||
             !isVisible(above) ||
             !isPainted(above) ||
             floatsOver(above, element)

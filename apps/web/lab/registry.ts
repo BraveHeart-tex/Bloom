@@ -40,6 +40,18 @@ import { LastDayAhead } from "./606/A-Today-2-last-day-ahead.tsx";
 import { OneDayExpected } from "./606/S-Calendar-1-expected.tsx";
 import { OneDayGone } from "./606/S-Calendar-2-passed.tsx";
 import { OneDayPassed } from "./606/S-Today-3-passed.tsx";
+import { CalendarAheadFrame } from "./602/A-Calendar-ahead.tsx";
+import { ChangeLastDayFrame } from "./602/A-Change-last-day.tsx";
+import { DayAheadFrame } from "./602/A-Day-ahead.tsx";
+import { LengthNotSet } from "./602/A-Length-1-not-set.tsx";
+import { LengthChoosing } from "./602/A-Length-2-choosing.tsx";
+import { LengthSet } from "./602/A-Length-3-set.tsx";
+import { LengthNotSaved } from "./602/A-Length-4-not-saved.tsx";
+import { TwoDatesEmpty } from "./602/A-Record-1-empty.tsx";
+import { TwoDatesFilled } from "./602/A-Record-2-filled.tsx";
+import { TwoDatesTooFar } from "./602/A-Record-3-too-far.tsx";
+import { TwoDatesLastDay } from "./602/A-Record-4-last-day.tsx";
+import { TwoDatesToday } from "./602/A-Today-ahead.tsx";
 
 export const tickets: LabTickets = {
   616: {
@@ -261,6 +273,33 @@ export const tickets: LabTickets = {
         pitch: "Insights with nothing recorded. The same in every direction.",
         tradeOffs: "None: this does not depend on the direction.",
         frames: { "584·S-Insights-nothing": NothingRecorded },
+      },
+    ],
+  },
+  602: {
+    title: "Record a period whose last day is ahead",
+    directions: [
+      {
+        letter: "A",
+        name: "Two dates, one month",
+        pitch:
+          "Recording on Today uses the sheet Calendar already has: a first and a last day above one month, with the last day filled in from the usual period length. The length is picked on a wheel in Settings. In Calendar a period is solid up to today and outlined after it.",
+        tradeOffs:
+          "A last day in the next month takes a tap on its tile and a turn of the month.",
+        frames: {
+          "602·A-Calendar-ahead": CalendarAheadFrame,
+          "602·A-Change-last-day": ChangeLastDayFrame,
+          "602·A-Day-ahead": DayAheadFrame,
+          "602·A-Length-1-not-set": LengthNotSet,
+          "602·A-Length-2-choosing": LengthChoosing,
+          "602·A-Length-3-set": LengthSet,
+          "602·A-Length-4-not-saved": LengthNotSaved,
+          "602·A-Record-1-empty": TwoDatesEmpty,
+          "602·A-Record-2-filled": TwoDatesFilled,
+          "602·A-Record-3-too-far": TwoDatesTooFar,
+          "602·A-Record-4-last-day": TwoDatesLastDay,
+          "602·A-Today-ahead": TwoDatesToday,
+        },
       },
     ],
   },

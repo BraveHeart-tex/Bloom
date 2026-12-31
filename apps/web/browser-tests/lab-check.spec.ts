@@ -79,7 +79,7 @@ test("each failing case is reported under its own frame, without an image path",
   expect(status).toBe(1);
 });
 
-test("a floating layer, a filled background and a covering tap area are no overlap", async ({
+test("a floating layer, a filled background, a touching neighbor and a covering tap area are no overlap", async ({
   browser,
 }) => {
   const { stderr } = await check(browser, {
@@ -87,6 +87,7 @@ test("a floating layer, a filled background and a covering tap area are no overl
       [frame]: `${sound}<p ${at(20, 800)}>Scrolls under the bar</p>
 <nav style="position:fixed;left:0;right:0;top:780px;background:#fff"><a href="#" style="display:block;height:60px">Calendar</a></nav>
 <span ${at(20, 300, "width:40px;height:40px;border-radius:50%;background:#fff")}></span><b ${at(28, 304)}>12</b>
+<div style="position:fixed;left:0;right:0;top:590px;transform:translateY(0);will-change:transform"><div style="display:grid;grid-template-columns:repeat(7,1fr);margin:0 16px">${[28, 29, 30, 31].map((day) => `<button type="button" style="position:relative;height:44px">${day === 31 ? `<span style="position:absolute;inset:2px 0;background:#fcd"></span>` : ""}<span style="position:relative">${String(day)}</span></button>`).join("")}</div></div>
 <p ${at(20, 400)}>Open the day</p><button type="button" aria-label="Open" ${at(0, 390, "width:200px;height:60px")}></button>`,
     },
   });
