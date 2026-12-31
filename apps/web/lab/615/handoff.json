@@ -1,0 +1,167 @@
+{
+  "designTicket": "615",
+  "baseCommit": "8b7c21498e1980bd83e0aa12e3532edd4db5178b",
+  "u1Item": "none",
+  "direction": {
+    "letter": "B",
+    "name": "Four across",
+    "compared": [
+      "A \"Three across\"",
+      "B \"Four across\"",
+      "C \"Side by side\""
+    ],
+    "reviewRounds": "2: three directions, then the completed direction B"
+  },
+  "approval": {
+    "statement": "Asked which direction to take, the product owner chose \"B. Four across (Recommended)\". Asked about the enlarged-text frame in the ticket, they chose \"Leave it out (Recommended)\". Asked \"Do you approve the four frames at commit 5036266, together with the four points above?\" (no new colors or sizes; Mood drops to two tiles per row under 17rem of content width; the enlarged-text visual review leaves #618; #618 is built first and owns the symptoms frame, then #619 owns the other three), they answered: \"i approve\"",
+    "date": "2026-12-31",
+    "source": {
+      "kind": "commit",
+      "version": "50362665a3744062088afe82cb2d4c50f47950ac",
+      "url": "https://github.com/BraveHeart-tex/Bloom/commit/50362665a3744062088afe82cb2d4c50f47950ac",
+      "approvedPage": "https://github.com/BraveHeart-tex/Bloom/tree/50362665a3744062088afe82cb2d4c50f47950ac/apps/web/lab/615"
+    }
+  },
+  "checks": {
+    "render": "pnpm lab:check 615 covered all 4 frames in WebKit at 402x874; exit code 0. A separate WebKit script measured 615·B-Day-4-full at 360x800 and 402x874: every symptom and mood label stays inside its tile, and the smallest tile is 69x72 px",
+    "screenshots": "Opened: the sheet of each direction, zooms of the Symptoms and Mood tiles in all three directions, crops of the corrected icons, and the full-day frame. The four new icons are distinct at 28 px, badges are clear of the labels and all six severities show",
+    "contrast": [
+      "Icon lines #7d5606 on mood face #ffd54a: 4.64:1, required 3:1",
+      "Symptom icon #7d5606 on card-muted #fff5f7: 6.13:1, required 3:1",
+      "Symptom icon #7d5606 on butter #fff0bc: 5.75:1, required 3:1",
+      "Mood outline #7d5606 on mint #d9f2e6: 5.55:1, required 3:1"
+    ],
+    "notVerified": [
+      "Assistive technology",
+      "Rendering on a physical phone, by the agent",
+      "The two-per-row Mood layout under 17rem of content width: no frame shows it"
+    ]
+  },
+  "frames": [
+    {
+      "id": "615·B-Day-1-empty",
+      "sha256": "not applicable",
+      "shows": "Day detail scrolled to Symptoms, nothing logged: six symptoms in two rows of three (Cramps or pain, Lower back pain, Leg pain, then Headache, Bloating, Breast tenderness) and eight moods in two rows of four (Happy, Calm, Neutral, Irritable, then Anxious, Sad, Sensitive, Mood swings)",
+      "nonColorCue": "No tile has a check badge",
+      "supersedes": "513·G-Day-1-empty",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 22, 2026; one period December 1 to 5; day detail of December 3 with nothing logged",
+        "action": "scroll to Symptoms"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "615·B-Day-2-symptoms",
+      "sha256": "not applicable",
+      "shows": "Cramps or pain \"Severe\", Lower back pain, Leg pain \"Mild\" and Headache chosen; one severity line below both rows edits \"Lower back pain\" with **Remove** and \"Mild\", \"Moderate\", \"Severe\", Moderate chosen; no pointer",
+      "nonColorCue": "Check badge on each chosen tile; the severity line names the symptom it edits and has a check on \"Moderate\"",
+      "supersedes": "513·G-Day-4-symptoms",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 22, 2026; one period December 1 to 5; day detail of December 3 with Cramps or pain Severe, Lower back pain Moderate, Leg pain Mild and Headache with no severity logged",
+        "action": "tap \"Lower back pain\"; scroll to Symptoms"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "615·B-Day-3-moods",
+      "sha256": "not applicable",
+      "shows": "Day detail scrolled to Mood with Calm, Sensitive and Mood swings chosen; no severity",
+      "nonColorCue": "Check badge on each chosen tile",
+      "supersedes": "513·G-Day-3-from-today",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 22, 2026; one period December 1 to 5; day detail of December 3 with Calm, Sensitive and Mood swings logged",
+        "action": "scroll to Mood"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "615·B-Day-4-full",
+      "sha256": "not applicable",
+      "shows": "The busiest Symptoms and Mood cards: Cramps or pain \"Severe\", Lower back pain \"Moderate\", Leg pain \"Mild\", Headache \"Severe\", Bloating \"Moderate\", Breast tenderness \"Mild\", and all eight moods; no severity line, because no symptom is being edited",
+      "nonColorCue": "Check badge on each chosen tile, and each severity in words under its symptom",
+      "supersedes": "513·G-Day-9-full",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 22, 2026; one period December 1 to 5; day detail of December 3 with Cramps or pain Severe, Lower back pain Moderate, Leg pain Mild, Headache Severe, Bloating Moderate, Breast tenderness Mild and all eight moods logged",
+        "action": "scroll to Symptoms"
+      },
+      "knownDifferences": "none"
+    }
+  ],
+  "sharedInEveryFrame": "Day detail of Thursday, Dec 3 over Today in the production shell, with the date and **Done** in the header. Flow, Energy and Discharge are the unchanged production cards with nothing logged.",
+  "tokenDecisions": "none",
+  "decisions": [
+    {
+      "decision": "Symptoms are two rows of three. The severity line stays below both rows and has no pointer, because it names the symptom",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Tiles"
+    },
+    {
+      "decision": "Moods are two rows of four, like Flow, so the last row has no gap and the card stays short",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Tiles"
+    },
+    {
+      "decision": "Under 17rem of content width Mood takes two tiles per row, as Flow and Symptoms do. The mention of the severity pointer hiding there goes, since the pointer is gone",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Tiles"
+    },
+    {
+      "decision": "No enlarged-text frame and no enlarged-text visual review. Remove the enlarged-text state from #615 and the visual-review criterion for 17rem from #618; the layout rule itself stays",
+      "copy": "not applicable",
+      "rule": "none"
+    },
+    {
+      "decision": "Lower back pain is a back with its spine and Leg pain is a leg, each with the bolt that Headache uses. Sensitive is a face with welling eyes, no tear, so that it differs from Sad. Mood swings is a happy face in front of a sad one. The drawings are in apps/web/lab/615/draft-icons.tsx at the approval commit",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Icons"
+    },
+    {
+      "decision": "Build #618 first, then #619, because the empty and full frames need both changes. #619 needs a native dependency on #618",
+      "copy": "not applicable",
+      "rule": "none"
+    }
+  ],
+  "dataNeeds": [
+    {
+      "need": "lower-back-pain and leg-pain as symptoms after cramps-pain, each with an optional severity; criterion of #618",
+      "frames": [
+        "615·B-Day-1-empty",
+        "615·B-Day-2-symptoms",
+        "615·B-Day-4-full"
+      ]
+    },
+    {
+      "need": "sensitive and mood-swings as moods after sad; criterion of #619",
+      "frames": ["615·B-Day-1-empty", "615·B-Day-3-moods", "615·B-Day-4-full"]
+    }
+  ],
+  "buildTickets": [
+    {
+      "ticket": "618",
+      "frames": ["615·B-Day-2-symptoms"]
+    },
+    {
+      "ticket": "619",
+      "frames": ["615·B-Day-1-empty", "615·B-Day-3-moods", "615·B-Day-4-full"]
+    }
+  ],
+  "openQuestions": [
+    "#618 and #619: the lab frame 513·G-Day-2-logged renders the production cards, so its Symptoms and Mood cards will change with these builds and differ from its approved look. The build tickets decide how to settle that frame"
+  ]
+}
