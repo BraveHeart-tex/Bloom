@@ -5,9 +5,14 @@ const earlier = [
   { start: date("2026-12-01"), end: date("2026-12-05") },
 ];
 
-export const today = date("2026-12-31");
+const today = date("2026-12-31");
 const lastDay = date("2027-01-04");
 export const beforeRecording = accountWith({ today, periods: earlier });
+export const beforeRecordingUsual = accountWith({
+  today,
+  periods: earlier,
+  usualPeriodLength: 5,
+});
 export const recordedAhead = accountWith({
   today,
   periods: [...earlier, { start: today, end: lastDay }],

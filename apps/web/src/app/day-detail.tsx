@@ -40,6 +40,7 @@ import { OverlapQuestion } from "./overlap-question.tsx";
 import type { Split } from "./period-saving.tsx";
 import { type PeriodEntry, RecordPeriodForm } from "./record-period-form.tsx";
 import { questionSheetClassName, SplitQuestion } from "./split-question.tsx";
+import { useUsualDays } from "./use-projection.ts";
 
 type PeriodSheet =
   | { readonly kind: "dates"; readonly entry: PeriodEntry }
@@ -132,6 +133,7 @@ function DayDetail({
   readonly autosaveRef: RefObject<DayAutosave | null>;
 }) {
   const today = useToday(account);
+  const usualDays = useUsualDays(account);
   const [autosave] = useState(() => dayAutosave(account, day));
   useImperativeHandle(autosaveRef, () => autosave, [autosave]);
   const seen = useSyncExternalStore(autosave.subscribe, autosave.read);
@@ -454,14 +456,11 @@ function DayDetail({
                   account={account}
                   isSavingRef={isSavingRef}
                   entry={sheet.entry}
+                  usualDays={usualDays}
                   opensOn="end"
                   onCancel={close}
-                  onOverlap={(dates, recorded) => {
-                    show({
-                      kind: "overlap",
-                      entry: { ...sheet.entry, dates },
-                      recorded,
-                    });
+                  onOverlap={(entered, recorded) => {
+                    show({ kind: "overlap", entry: entered, recorded });
                   }}
                   onSplit={(dates, split) => {
                     show({

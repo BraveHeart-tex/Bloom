@@ -21,6 +21,7 @@ import { PeriodDateForm, type RecordedPeriod } from "./period-date-form.tsx";
 import type { Split } from "./period-saving.tsx";
 import { RecordPeriodForm } from "./record-period-form.tsx";
 import { questionSheetClassName, SplitQuestion } from "./split-question.tsx";
+import { useUsualDays } from "./use-projection.ts";
 
 export function Today({
   account,
@@ -108,6 +109,7 @@ function PeriodToday({
     readonly opening: number;
   }>({ opening: 0 });
   const [isSaved, setIsSaved] = useState(false);
+  const usualDays = useUsualDays(account);
   const ask = (opener: HTMLButtonElement, ending?: RecordedPeriod) => {
     returnTo.current = opener;
     setIsSaved(false);
@@ -261,6 +263,7 @@ function PeriodToday({
                   account={account}
                   isSavingRef={isSavingRef}
                   entry={{ dates: { start: today } }}
+                  usualDays={usualDays}
                   opensOn="start"
                   onCancel={close}
                   onSplit={askAboutSplit}
