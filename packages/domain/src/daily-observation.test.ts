@@ -193,6 +193,26 @@ describe("daily observation mood", () => {
     );
   });
 
+  test.each(["sensitive", "mood-swings"] as const)(
+    "%s is stored alone and with every other mood",
+    (mood) => {
+      const every = [
+        "happy",
+        "calm",
+        "neutral",
+        "irritable",
+        "anxious",
+        "sad",
+        "sensitive",
+        "mood-swings",
+      ] as const;
+      for (const set of [[mood], every])
+        expect(observedWith({ mood: set })).toEqual(
+          stored({ date, mood: set }),
+        );
+    },
+  );
+
   test("Neutral is an explicit value of its own", () => {
     expect(observedWith({ mood: ["neutral"] })).toEqual(
       stored({ date, mood: ["neutral"] }),

@@ -45,6 +45,8 @@ export const moodValues = [
   "irritable",
   "anxious",
   "sad",
+  "sensitive",
+  "mood-swings",
 ] as const;
 type Mood = (typeof moodValues)[number];
 
