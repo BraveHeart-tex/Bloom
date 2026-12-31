@@ -32,6 +32,7 @@ export function useHistory(account: AccountSession) {
   const encountersThisMonth = useMonth(account.observeEncounterDays, thisMonth);
   const encountersOther = useMonth(account.observeEncounterDays, otherMonth);
   const sexualActivity = useProjection(account.observeSexualActivityVisibility);
+  const usualPeriodLength = useProjection(account.observeUsualPeriodLength);
   return {
     periods,
     symptoms,
@@ -39,6 +40,7 @@ export function useHistory(account: AccountSession) {
     logged: isThisMonth ? loggedThisMonth : loggedOther,
     encounters: isThisMonth ? encountersThisMonth : encountersOther,
     sexualActivity,
+    usualPeriodLength,
     shown,
     setShown,
   };
