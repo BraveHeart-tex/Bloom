@@ -58,6 +58,13 @@ catalog:
   workbox-routing: 7.4.1
   wrangler: 4.176.0
   zod: 4.6.7
+
+# Patched versions of transitive packages whose parents still require a vulnerable one. Reasons and
+# removal conditions: docs/dependencies.md, Compatibility constraints.
+overrides:
+  "miniflare>ws": 8.23.4
+  "workbox-build>glob": 15.0.20
+
 strictDepBuilds: true
 allowBuilds:
   esbuild: false
