@@ -62,6 +62,8 @@ import { MarksEmptyDay } from "./632/D-Calendar-10-empty-day.tsx";
 import { MarksFullDay } from "./632/D-Calendar-11-full-day.tsx";
 import { MarksHeadsUpAfter } from "./632/D-Calendar-12-heads-up-after.tsx";
 import { MarksHeadsUpToday } from "./632/D-Calendar-13-heads-up-today.tsx";
+import { MarksPeriodDay } from "./632/D-Calendar-14-period-day.tsx";
+import { MarksDayAhead } from "./632/D-Calendar-15-day-ahead.tsx";
 import { MarksLoading } from "./632/D-Calendar-loading.tsx";
 import { SheetBusy } from "./632/D-Key-1-busy.tsx";
 import { SheetHeadsUp } from "./632/D-Key-2-heads-up.tsx";
@@ -321,9 +323,9 @@ export const tickets: LabTickets = {
         letter: "D",
         name: "The day below",
         pitch:
-          "Tapping a day outlines it and shows its entries in a card under the month; tapping it again opens the day. A day with nothing logged shows Bloom and a button that names the day. One link, What do the marks mean?, opens a small sheet that names the marks of the shown month, and it is absent when there are none. Today is a white disc on a period and the dark disc elsewhere, and is not listed as a mark. Other logs are a blue dot. Possible spotting is a hollow drop, and logged spotting stays a filled one.",
+          "Tapping a day moves the disc to it and shows its entries in a card under the month; tapping it again opens the day. A day with nothing logged shows Bloom and a button that names the day. One link, What do the marks mean?, opens a small sheet that names the marks of the shown month, and it is absent when there are none. The disc is white on a period and dark elsewhere. Calendar opens with it on today, and today has a line under its number while another day is selected. Neither is listed as a mark. Other logs are a blue dot. Possible spotting is a hollow drop, and logged spotting stays a filled one.",
         tradeOffs:
-          "Opening a day other than the selected one takes two taps, looking up a mark takes one, and today has two looks.",
+          "Opening a day other than the selected one takes two taps, looking up a mark takes one, and today is quieter while another day is selected.",
         frames: {
           "632·D-Calendar-1-recorded": MarksRecorded,
           "632·D-Calendar-2-only-today": MarksOnlyToday,
@@ -338,6 +340,8 @@ export const tickets: LabTickets = {
           "632·D-Calendar-11-full-day": MarksFullDay,
           "632·D-Calendar-12-heads-up-after": MarksHeadsUpAfter,
           "632·D-Calendar-13-heads-up-today": MarksHeadsUpToday,
+          "632·D-Calendar-14-period-day": MarksPeriodDay,
+          "632·D-Calendar-15-day-ahead": MarksDayAhead,
           "632·D-Calendar-loading": MarksLoading,
           "632·D-Key-1-busy": SheetBusy,
           "632·D-Key-2-heads-up": SheetHeadsUp,

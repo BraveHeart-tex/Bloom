@@ -22,12 +22,30 @@ export function LogMark() {
   return <span className="size-2 rounded-full bg-sky-foreground" />;
 }
 
-export function TodayMark({ isOnBand }: { readonly isOnBand: boolean }) {
+export function SelectedMark({
+  isOnPeriod,
+  isOnBand,
+}: {
+  readonly isOnPeriod: boolean;
+  readonly isOnBand: boolean;
+}) {
   return (
     <span
       className={cn(
         "absolute left-1/2 -translate-x-1/2 rounded-full",
-        isOnBand ? "top-0.5 size-7 bg-card" : "top-0 size-8 bg-foreground",
+        isOnBand ? "top-0.5 size-7" : "top-0 size-8",
+        isOnPeriod ? "bg-card" : "bg-foreground",
+      )}
+    />
+  );
+}
+
+export function TodayLine({ isOnPeriod }: { readonly isOnPeriod: boolean }) {
+  return (
+    <span
+      className={cn(
+        "absolute top-6.25 left-1/2 h-0.75 w-4 -translate-x-1/2 rounded-full",
+        isOnPeriod ? "bg-card" : "bg-foreground",
       )}
     />
   );

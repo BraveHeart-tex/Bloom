@@ -73,6 +73,16 @@ export const firstDay: Scene = {
   headsUp: december(28, 29),
 };
 
+export const periodDay: Scene = {
+  ...recordedMonth,
+  selected: date("2026-12-10"),
+};
+
+export const dayAhead: Scene = {
+  ...firstDay,
+  selected: date("2026-12-27"),
+};
+
 export const lastDay: Scene = {
   today: date("2026-12-25"),
   period: ended,

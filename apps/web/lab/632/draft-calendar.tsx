@@ -13,7 +13,8 @@ import {
   keyOf,
   LogMark,
   PossibleSpottingIcon,
-  TodayMark,
+  SelectedMark,
+  TodayLine,
 } from "./marks.tsx";
 import {
   accountOf,
@@ -100,7 +101,12 @@ function Days({
         const run = { index, column };
         const isToday = marks.today[index] === true;
         const isPassed = passed[index] === true;
-        const isCutOut = isToday && isPassed;
+        const isSelected = day === selected;
+        const isOnBand =
+          isPassed ||
+          ahead[index] === true ||
+          incomplete[index] === true ||
+          marks.estimate[index] === true;
         return (
           <li
             key={day}
@@ -113,12 +119,9 @@ function Days({
             <WeekRun {...run} days={marks.estimate}>
               <EstimateMark className="block h-8" />
             </WeekRun>
-            {day === selected && (
-              <span className="pointer-events-none absolute inset-x-0 -top-1.5 -bottom-0.75 rounded-md border-2 border-ring" />
-            )}
             <button
               type="button"
-              aria-pressed={day === selected}
+              aria-pressed={isSelected}
               onClick={({ currentTarget }) => {
                 onPress(day, currentTarget);
               }}
@@ -126,8 +129,8 @@ function Days({
                 "relative flex h-12 w-full flex-col items-center text-lg font-extrabold focus-visible:z-10",
                 isPassed && "font-black text-primary-foreground",
                 isToday && "font-black",
-                isToday && !isPassed && "text-primary-foreground",
-                isCutOut && "text-primary",
+                isSelected && "font-black text-primary-foreground",
+                isSelected && isPassed && "text-primary",
               )}
             >
               <Band
@@ -148,7 +151,10 @@ function Days({
                   (column === 6 || !ahead[index + 1]) && "border-r-2",
                 )}
               />
-              {isToday && <TodayMark isOnBand={isPassed} />}
+              {isSelected && (
+                <SelectedMark isOnPeriod={isPassed} isOnBand={isOnBand} />
+              )}
+              {isToday && !isSelected && <TodayLine isOnPeriod={isPassed} />}
               <span
                 aria-hidden="true"
                 className="relative flex h-8 items-center"
