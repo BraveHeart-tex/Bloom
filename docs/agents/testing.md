@@ -105,6 +105,10 @@ median time over five runs is over 5 s. Make that test cheaper.
 runner compiles WebKit's shaders on the first render, which took longer than a tap may wait. Only
 one-time startup belongs there, never a test's own steps.
 
+`tests/start-workerd.ts` runs `workerd --version` once before Vitest's tests, because the first run
+of a new `workerd` binary takes seconds on macOS and each worktree installs its own. Without it, that
+cost lands in the 10 s start hook of `tests/worker-serves-web.test.ts`.
+
 Timeouts sit above the budgets and only stop hangs: 15 s per `tooling` or `app` test, 5 s per
 `worker` test, 15 s per browser test and 2 minutes per browser run.
 
