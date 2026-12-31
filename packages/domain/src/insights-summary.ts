@@ -36,6 +36,12 @@ interface UnknownDuration {
   readonly start: CalendarDate;
 }
 
+interface UnfinishedDuration {
+  readonly reason: "end-not-passed";
+  readonly start: CalendarDate;
+  readonly end: CalendarDate;
+}
+
 interface SymptomSummary {
   readonly symptom: Symptom;
   readonly dates: readonly CalendarDate[];
@@ -105,14 +111,17 @@ export function summarizeCycles(
 
 export function summarizePeriodDurations(
   periods: readonly Period[],
-): DaysSummary<KnownDuration, UnknownDuration> {
+  today: CalendarDate,
+): DaysSummary<KnownDuration, UnknownDuration | UnfinishedDuration> {
   const values: KnownDuration[] = [];
-  const excluded: UnknownDuration[] = [];
+  const excluded: (UnknownDuration | UnfinishedDuration)[] = [];
   for (const period of byStart(periods)) {
     const { start, end } = period;
     const days = periodDuration(period);
     if (end === undefined || days === undefined) {
       excluded.push({ reason: "unknown-end", start });
+    } else if (compareCalendarDates(end, today) >= 0) {
+      excluded.push({ reason: "end-not-passed", start, end });
     } else {
       values.push({ start, end, days });
     }

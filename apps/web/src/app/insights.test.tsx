@@ -9,8 +9,6 @@ import { Insights } from "./insights.tsx";
 
 type Dates = readonly [start: string, end?: string];
 
-const account = { today: () => day("2026-12-22") };
-
 const read = (
   periods: readonly Dates[],
   gaps: readonly GapAnchor[] = [],
@@ -29,8 +27,10 @@ const read = (
   },
 });
 
-const show = (periods: History["periods"]) =>
-  renderComponent(<Insights account={account} history={{ periods }} />);
+const show = (periods: History["periods"], today = "2026-12-22") =>
+  renderComponent(
+    <Insights account={{ today: () => day(today) }} history={{ periods }} />,
+  );
 
 const itemsOf = (name: string) =>
   within(screen.getByRole("list", { name }))
@@ -162,6 +162,27 @@ test("Not counted lists every exclusion, newest first, with its dates and reason
     `Period from Nov 20, 2025${end}`,
   ]);
   await expectAccessible();
+});
+
+test("Not counted lists a period until its last day passes, with its dates and last day", async () => {
+  const { expectAccessible } = show(
+    read([
+      ["2027-01-01", "2027-01-04"],
+      ["2026-12-03", "2026-12-06"],
+    ]),
+    "2027-01-03",
+  );
+  expect(itemsOf("Not counted")).toEqual([
+    "Period from Jan 1 to Jan 4Last day is January 4",
+  ]);
+  await expectAccessible();
+});
+
+test("Not counted names a one-day period by its day", () => {
+  show(read([["2026-12-22", "2026-12-22"]]));
+  expect(itemsOf("Not counted")).toEqual([
+    "Period on Dec 22Last day is December 22",
+  ]);
 });
 
 test("Not counted is absent when every value counts", () => {
