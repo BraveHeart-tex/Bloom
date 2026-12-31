@@ -1,6 +1,6 @@
 import { DraftCalendar } from "./draft-calendar.tsx";
 import { expectedRange } from "./scenes.ts";
 
-export function RingExpectedRange() {
-  return <DraftCalendar scene={expectedRange} look="ring" />;
+export function MarksExpectedRange() {
+  return <DraftCalendar scene={expectedRange} />;
 }

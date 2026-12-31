@@ -4,8 +4,6 @@ import { IntimacyIcon, SpottingIcon } from "#ui/icons";
 import { gapOutline } from "../../src/app/gap-swatch.tsx";
 import type { Mark } from "./scenes.ts";
 
-export type Look = "ring" | "cutout" | "underline";
-
 export function PossibleSpottingIcon() {
   return (
     <svg
@@ -20,49 +18,16 @@ export function PossibleSpottingIcon() {
   );
 }
 
-export function LogMark({ look }: { readonly look: Look }) {
-  if (look === "ring")
-    return <span className="size-2 rounded-full bg-sky-foreground" />;
-  if (look === "cutout")
-    return <span className="h-0.75 w-3 rounded-full bg-muted-foreground" />;
-  return (
-    <svg
-      aria-hidden="true"
-      className="size-3 fill-none stroke-mint-foreground"
-      viewBox="0 0 12 12"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="m2 6.5 2.7 2.7L10 3.4" />
-    </svg>
-  );
+export function LogMark() {
+  return <span className="size-2 rounded-full bg-sky-foreground" />;
 }
 
-export function TodayMark({
-  look,
-  isOnBand,
-}: {
-  readonly look: Look;
-  readonly isOnBand: boolean;
-}) {
-  if (look === "underline")
-    return (
-      <span
-        className={cn(
-          "absolute top-6.25 left-1/2 h-0.75 w-4 -translate-x-1/2 rounded-full",
-          isOnBand ? "bg-card" : "bg-foreground",
-        )}
-      />
-    );
+export function TodayMark({ isOnBand }: { readonly isOnBand: boolean }) {
   return (
     <span
       className={cn(
         "absolute left-1/2 -translate-x-1/2 rounded-full",
-        look === "ring" && "top-0.5 size-7 border-2",
-        look === "ring" && (isOnBand ? "border-card" : "border-foreground"),
-        look === "cutout" && isOnBand && "top-0.5 size-7 bg-card",
-        look === "cutout" && !isOnBand && "top-0 size-8 bg-foreground",
+        isOnBand ? "top-0.5 size-7 bg-card" : "top-0 size-8 bg-foreground",
       )}
     />
   );
@@ -84,14 +49,6 @@ export function EstimateMark({ className }: { readonly className: string }) {
   );
 }
 
-function TodaySwatch({ look }: { readonly look: Look }) {
-  if (look === "ring")
-    return <span className="size-4 rounded-full border-2 border-foreground" />;
-  if (look === "cutout")
-    return <span className="size-4 rounded-full bg-foreground" />;
-  return <span className="h-0.75 w-4 rounded-full bg-foreground" />;
-}
-
 const swatch = "h-4 w-6 rounded-full";
 
 export interface KeyEntry {
@@ -100,7 +57,7 @@ export interface KeyEntry {
   readonly days: readonly boolean[];
 }
 
-export const keyOf = (marks: Mark, look: Look): readonly KeyEntry[] =>
+export const keyOf = (marks: Mark): readonly KeyEntry[] =>
   [
     {
       name: "Period",
@@ -140,11 +97,6 @@ export const keyOf = (marks: Mark, look: Look): readonly KeyEntry[] =>
       days: marks.headsUp,
       drawing: <PossibleSpottingIcon />,
     },
-    { name: "Logged", days: marks.logs, drawing: <LogMark look={look} /> },
+    { name: "Logged", days: marks.logs, drawing: <LogMark /> },
     { name: "Intimacy", days: marks.intimacy, drawing: <IntimacyIcon /> },
-    {
-      name: "Today",
-      days: marks.today,
-      drawing: <TodaySwatch look={look} />,
-    },
   ].filter(({ days }) => days.includes(true));

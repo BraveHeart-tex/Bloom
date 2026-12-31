@@ -1,6 +1,0 @@
-import { DraftCalendar } from "./draft-calendar.tsx";
-import { recordedMonth } from "./scenes.ts";
-
-export function RingRecorded() {
-  return <DraftCalendar scene={recordedMonth} look="ring" />;
-}

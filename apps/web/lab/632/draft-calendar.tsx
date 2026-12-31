@@ -1,23 +1,14 @@
-import { webRoutes } from "@bloom/contracts/web-routes";
 import { cn } from "cn";
 import type { ReactNode } from "react";
 import { IntimacyIcon, SpottingIcon } from "#ui/icons";
 import { gapOutline } from "../../src/app/gap-swatch.tsx";
-import {
-  Band,
-  dayText,
-  MonthName,
-  MonthTurns,
-  WeekdayLetters,
-} from "../../src/app/month.tsx";
-import { accountWith } from "../fixtures.ts";
-import { ShellFrame } from "../shell-frame.tsx";
-import { KeyFooter, KeyLine, KeyOnRequest } from "./keys.tsx";
+import { Band, dayText } from "../../src/app/month.tsx";
+import { DraftMonth } from "./draft-month.tsx";
+import { MarksLink } from "./marks-link.tsx";
 import {
   EstimateMark,
   keyOf,
   LogMark,
-  type Look,
   PossibleSpottingIcon,
   TodayMark,
 } from "./marks.tsx";
@@ -25,47 +16,32 @@ import { type Mark, marksOf, type Scene } from "./scenes.ts";
 
 export function DraftCalendar({
   scene,
-  look,
   isKeyOpen = false,
   children,
 }: {
   readonly scene: Scene;
-  readonly look: Look;
   readonly isKeyOpen?: boolean;
   readonly children?: ReactNode;
 }) {
   const { today } = scene;
   const marks = marksOf(scene);
-  const entries = keyOf(marks, look);
+  const entries = keyOf(marks);
   return (
-    <ShellFrame account={accountWith({ today })} path={webRoutes.calendar}>
-      <div className="-mr-2 -mb-1 flex min-h-14 flex-wrap items-center gap-2.5 self-stretch">
-        <h1 id="draft-month" className="flex-auto narrow:text-4xl">
-          <MonthName shown={today} yearClassName="font-extrabold" />
-        </h1>
-        <div className="ml-auto flex gap-2.5">
-          <MonthTurns
-            shown={today}
-            onTurn={() => undefined}
-            className="bg-card text-card-foreground shadow-control"
-          />
-        </div>
-      </div>
-      <div className="-mx-2.5 flex flex-col gap-2 self-stretch rounded-3xl bg-card px-[clamp(0px,(100%+1.25rem-308px)/2,0.625rem)] pt-3.5 pb-2 text-card-foreground shadow-card">
-        <WeekdayLetters />
-        <Days marks={marks} look={look} />
-        {look === "underline" && <KeyFooter entries={entries} />}
-      </div>
-      {look === "ring" && <KeyLine entries={entries} />}
-      {look === "cutout" && (
-        <KeyOnRequest entries={entries} month={today} startsOpen={isKeyOpen} />
-      )}
+    <DraftMonth
+      today={today}
+      below={
+        entries.length > 0 && (
+          <MarksLink entries={entries} month={today} startsOpen={isKeyOpen} />
+        )
+      }
+    >
+      <Days marks={marks} />
       {children}
-    </ShellFrame>
+    </DraftMonth>
   );
 }
 
-function Days({ marks, look }: { readonly marks: Mark; readonly look: Look }) {
+function Days({ marks }: { readonly marks: Mark }) {
   const { days, blanks, passed, ahead, incomplete } = marks;
   return (
     <ol
@@ -77,7 +53,7 @@ function Days({ marks, look }: { readonly marks: Mark; readonly look: Look }) {
         const run = { index, column };
         const isToday = marks.today[index] === true;
         const isPassed = passed[index] === true;
-        const isCutOut = isToday && isPassed && look === "cutout";
+        const isCutOut = isToday && isPassed;
         return (
           <li
             key={day}
@@ -90,21 +66,13 @@ function Days({ marks, look }: { readonly marks: Mark; readonly look: Look }) {
             <WeekRun {...run} days={marks.estimate}>
               <EstimateMark className="block h-8" />
             </WeekRun>
-            {look === "underline" && (
-              <WeekRun {...run} days={marks.headsUp}>
-                <span className="mx-2 mt-8.25 block h-4.5 rounded-full bg-secondary" />
-              </WeekRun>
-            )}
             <button
               type="button"
               className={cn(
                 "relative flex h-12 w-full flex-col items-center text-lg font-extrabold focus-visible:z-10",
                 isPassed && "font-black text-primary-foreground",
                 isToday && "font-black",
-                isToday &&
-                  !isPassed &&
-                  look === "cutout" &&
-                  "text-primary-foreground",
+                isToday && !isPassed && "text-primary-foreground",
                 isCutOut && "text-primary",
               )}
             >
@@ -126,7 +94,7 @@ function Days({ marks, look }: { readonly marks: Mark; readonly look: Look }) {
                   (column === 6 || !ahead[index + 1]) && "border-r-2",
                 )}
               />
-              {isToday && <TodayMark look={look} isOnBand={isPassed} />}
+              {isToday && <TodayMark isOnBand={isPassed} />}
               <span
                 aria-hidden="true"
                 className="relative flex h-8 items-center"
@@ -154,7 +122,7 @@ function Days({ marks, look }: { readonly marks: Mark; readonly look: Look }) {
                 )}
                 {marks.spotting[index] && <SpottingIcon />}
                 {marks.headsUp[index] && <PossibleSpottingIcon />}
-                {marks.logs[index] && <LogMark look={look} />}
+                {marks.logs[index] && <LogMark />}
                 {marks.intimacy[index] && <IntimacyIcon />}
               </span>
             </button>

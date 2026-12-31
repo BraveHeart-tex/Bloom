@@ -64,6 +64,12 @@ export const afterPeriod: Scene = {
   headsUp: december(26, 27),
 };
 
+export const headsUpOver: Scene = {
+  today: date("2026-12-28"),
+  period: ended,
+  logs: december(21, 22, 25),
+};
+
 export const spottingLogged: Scene = {
   today: date("2026-12-26"),
   period: ended,

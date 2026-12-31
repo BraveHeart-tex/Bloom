@@ -49,31 +49,18 @@ import { FourAcrossEmpty } from "./615/B-Day-1-empty.tsx";
 import { FourAcrossSymptoms } from "./615/B-Day-2-symptoms.tsx";
 import { FourAcrossMoods } from "./615/B-Day-3-moods.tsx";
 import { FourAcrossFull } from "./615/B-Day-4-full.tsx";
-import { RingRecorded } from "./632/A-Calendar-1-recorded.tsx";
-import { RingOnlyToday } from "./632/A-Calendar-2-only-today.tsx";
-import { RingBusy } from "./632/A-Calendar-3-busy.tsx";
-import { RingFirstDay } from "./632/A-Calendar-4-first-day.tsx";
-import { RingLastDay } from "./632/A-Calendar-5-last-day.tsx";
-import { RingSpottingLogged } from "./632/A-Calendar-6-spotting-logged.tsx";
-import { RingExpectedDay } from "./632/A-Calendar-7-expected-day.tsx";
-import { RingExpectedRange } from "./632/A-Calendar-8-expected-range.tsx";
-import { CutOutRecorded } from "./632/B-Calendar-1-recorded.tsx";
-import { CutOutOnlyToday } from "./632/B-Calendar-2-only-today.tsx";
-import { CutOutBusy } from "./632/B-Calendar-3-busy.tsx";
-import { CutOutFirstDay } from "./632/B-Calendar-4-first-day.tsx";
-import { CutOutLastDay } from "./632/B-Calendar-5-last-day.tsx";
-import { CutOutSpottingLogged } from "./632/B-Calendar-6-spotting-logged.tsx";
-import { CutOutExpectedDay } from "./632/B-Calendar-7-expected-day.tsx";
-import { CutOutExpectedRange } from "./632/B-Calendar-8-expected-range.tsx";
-import { UnderlineRecorded } from "./632/C-Calendar-1-recorded.tsx";
-import { UnderlineOnlyToday } from "./632/C-Calendar-2-only-today.tsx";
-import { UnderlineBusy } from "./632/C-Calendar-3-busy.tsx";
-import { UnderlineFirstDay } from "./632/C-Calendar-4-first-day.tsx";
-import { UnderlineLastDay } from "./632/C-Calendar-5-last-day.tsx";
-import { UnderlineSpottingLogged } from "./632/C-Calendar-6-spotting-logged.tsx";
-import { UnderlineExpectedDay } from "./632/C-Calendar-7-expected-day.tsx";
-import { UnderlineExpectedRange } from "./632/C-Calendar-8-expected-range.tsx";
-import { CutOutKeyOpen } from "./632/B-Key-open.tsx";
+import { MarksRecorded } from "./632/D-Calendar-1-recorded.tsx";
+import { MarksOnlyToday } from "./632/D-Calendar-2-only-today.tsx";
+import { MarksBusy } from "./632/D-Calendar-3-busy.tsx";
+import { MarksFirstDay } from "./632/D-Calendar-4-first-day.tsx";
+import { MarksLastDay } from "./632/D-Calendar-5-last-day.tsx";
+import { MarksSpottingLogged } from "./632/D-Calendar-6-spotting-logged.tsx";
+import { MarksExpectedDay } from "./632/D-Calendar-7-expected-day.tsx";
+import { MarksExpectedRange } from "./632/D-Calendar-8-expected-range.tsx";
+import { MarksHeadsUpOver } from "./632/D-Calendar-9-heads-up-over.tsx";
+import { MarksLoading } from "./632/D-Calendar-loading.tsx";
+import { SheetBusy } from "./632/D-Key-1-busy.tsx";
+import { SheetHeadsUp } from "./632/D-Key-2-heads-up.tsx";
 import { DayBeforeStart } from "./632/S-Day-1-before-start.tsx";
 import { DayAfterPeriod } from "./632/S-Day-2-after-period.tsx";
 import { PastMonthNoMarks } from "./632/S-Calendar-past-none.tsx";
@@ -329,57 +316,24 @@ export const tickets: LabTickets = {
     title: "Calmer Calendar key, marks and spotting heads-up",
     directions: [
       {
-        letter: "A",
-        name: "Quiet line",
+        letter: "D",
+        name: "Marks on request",
         pitch:
-          "The key is one small line under the month, with no card or heading, and names only what the month shows. Today is a ring around its number, white on a period. Other logs are a blue dot. The spotting heads-up is a hollow drop, and logged spotting stays a filled one.",
-        tradeOffs:
-          "The labels are small, and a ring is quieter than today's disc.",
-        frames: {
-          "632·A-Calendar-1-recorded": RingRecorded,
-          "632·A-Calendar-2-only-today": RingOnlyToday,
-          "632·A-Calendar-3-busy": RingBusy,
-          "632·A-Calendar-4-first-day": RingFirstDay,
-          "632·A-Calendar-5-last-day": RingLastDay,
-          "632·A-Calendar-6-spotting-logged": RingSpottingLogged,
-          "632·A-Calendar-7-expected-day": RingExpectedDay,
-          "632·A-Calendar-8-expected-range": RingExpectedRange,
-        },
-      },
-      {
-        letter: "B",
-        name: "On request",
-        pitch:
-          "The key becomes one link that opens the marks of the month in a small sheet. The spotting heads-up is a hollow drop and a sentence under the month. Today is a white disc on a period and keeps the dark disc elsewhere. Other logs are a short gray line.",
+          "Nothing is listed under the month. One link, What do the marks mean?, opens a small sheet that names the marks of the shown month, and it is absent when there are none. Today is a white disc on a period and the dark disc elsewhere, and is not listed as a mark. Other logs are a blue dot. Possible spotting is a hollow drop, and logged spotting stays a filled one.",
         tradeOffs: "Looking up a mark takes a tap, and today has two looks.",
         frames: {
-          "632·B-Calendar-1-recorded": CutOutRecorded,
-          "632·B-Calendar-2-only-today": CutOutOnlyToday,
-          "632·B-Calendar-3-busy": CutOutBusy,
-          "632·B-Calendar-4-first-day": CutOutFirstDay,
-          "632·B-Calendar-5-last-day": CutOutLastDay,
-          "632·B-Calendar-6-spotting-logged": CutOutSpottingLogged,
-          "632·B-Calendar-7-expected-day": CutOutExpectedDay,
-          "632·B-Calendar-8-expected-range": CutOutExpectedRange,
-          "632·B-Key-open": CutOutKeyOpen,
-        },
-      },
-      {
-        letter: "C",
-        name: "In the card",
-        pitch:
-          "The key is the last line of the month's card and gives the dates of the spotting heads-up and the estimate. The two heads-up days share a soft strip. Today is an underlined number. Other logs are a green check.",
-        tradeOffs:
-          "The strip adds a shape to the month, the underline is easy to miss, and a check can read as a task that is done.",
-        frames: {
-          "632·C-Calendar-1-recorded": UnderlineRecorded,
-          "632·C-Calendar-2-only-today": UnderlineOnlyToday,
-          "632·C-Calendar-3-busy": UnderlineBusy,
-          "632·C-Calendar-4-first-day": UnderlineFirstDay,
-          "632·C-Calendar-5-last-day": UnderlineLastDay,
-          "632·C-Calendar-6-spotting-logged": UnderlineSpottingLogged,
-          "632·C-Calendar-7-expected-day": UnderlineExpectedDay,
-          "632·C-Calendar-8-expected-range": UnderlineExpectedRange,
+          "632·D-Calendar-1-recorded": MarksRecorded,
+          "632·D-Calendar-2-only-today": MarksOnlyToday,
+          "632·D-Calendar-3-busy": MarksBusy,
+          "632·D-Calendar-4-first-day": MarksFirstDay,
+          "632·D-Calendar-5-last-day": MarksLastDay,
+          "632·D-Calendar-6-spotting-logged": MarksSpottingLogged,
+          "632·D-Calendar-7-expected-day": MarksExpectedDay,
+          "632·D-Calendar-8-expected-range": MarksExpectedRange,
+          "632·D-Calendar-9-heads-up-over": MarksHeadsUpOver,
+          "632·D-Calendar-loading": MarksLoading,
+          "632·D-Key-1-busy": SheetBusy,
+          "632·D-Key-2-heads-up": SheetHeadsUp,
         },
       },
       {

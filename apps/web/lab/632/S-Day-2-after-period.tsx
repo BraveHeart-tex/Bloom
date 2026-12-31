@@ -5,7 +5,7 @@ import { afterPeriod } from "./scenes.ts";
 
 export function DayAfterPeriod() {
   return (
-    <DraftCalendar scene={afterPeriod} look="ring">
+    <DraftCalendar scene={afterPeriod}>
       <DraftDay
         day={date("2026-12-26")}
         today={afterPeriod.today}
