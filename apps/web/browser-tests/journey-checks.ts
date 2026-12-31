@@ -28,6 +28,8 @@ const refusedStyle = {
   csp: /^style-src-elem blocked inline$/,
 };
 
+const failedRequest = /^(Failed to load resource|Cannot load) ?/;
+
 function reportFromPage() {
   const { report } = window as unknown as {
     report: (kind: "title" | "csp", text: string) => Promise<void>;
@@ -59,6 +61,7 @@ export async function watchJourney(
     playwrightStyleRefusals[kind] -= 1;
     return true;
   };
+  let offline = false;
   const checkPrivacy = (place: string, text: string) => {
     const found = privateValueIn(text);
     if (found) problems.add(`${found} in a ${place}: ${text}`);
@@ -87,6 +90,7 @@ export async function watchJourney(
   context.on("console", (message) => {
     if (
       message.type() === "error" &&
+      !(offline && failedRequest.test(message.text())) &&
       !isPlaywrightStyle("console", message.text())
     )
       problems.add(`console error: ${message.text()}`);
@@ -106,6 +110,10 @@ export async function watchJourney(
 
   return {
     problems,
+    goOffline: async () => {
+      offline = true;
+      await context.setOffline(true);
+    },
     checkPage: async (page: Page) => {
       if (!(await page.evaluate(() => Reflect.has(window, "axe"))))
         await page.evaluate(axe.source);

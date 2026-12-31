@@ -24,6 +24,9 @@ Every direct dependency, its workspace and its purpose. Versions are pinned exac
 | `class-variance-authority`         | `@bloom/web`                       | Typed variant and size classes of the owned Button, as in shadcn's source                                   |
 | `tailwindcss`, `@tailwindcss/vite` | `@bloom/web`                       | Utility classes compiled at build time by a Vite plugin (architecture stack: Tailwind)                      |
 | `vite`                             | `@bloom/web`                       | Web build and dev server (architecture stack: Vite)                                                         |
+| `vite-plugin-pwa`                  | `@bloom/web`                       | Builds the service worker and lists the files it precaches (ADR 0002)                                       |
+| `workbox-precaching`               | `@bloom/web`                       | Precache of the static shell in the service worker (ADR 0002)                                               |
+| `workbox-routing`                  | `@bloom/web`                       | App-route navigation fallback in the service worker (ADR 0002)                                              |
 | `@vitejs/plugin-react`             | `@bloom/web`                       | JSX transform for Vite                                                                                      |
 | `@types/react`, `@types/react-dom` | `@bloom/web`                       | React type definitions                                                                                      |
 | `@types/node`                      | root, `@bloom/web`, `@bloom/tests` | Node type definitions for config files and tests                                                            |

@@ -15,12 +15,13 @@ export default defineConfig({
   use: {
     ...devices["iPhone 17"],
     viewport: { width: 402, height: 874 },
+    serviceWorkers: "block",
     ...(workerPort && { baseURL: `http://localhost:${workerPort}` }),
   },
   projects: [{ name: "webkit" }],
   webServer: {
     command:
-      "vite build .. && vite build && vite build lab && pnpm --filter @bloom/api exec wrangler dev --port 0 --inspector-port 0",
+      "vite build .. && vite build .. --assetsDir next --outDir node_modules/.tmp/browser-tests/next-build && vite build && vite build lab && pnpm --filter @bloom/api exec wrangler dev --port 0 --inspector-port 0",
     env: {
       NO_COLOR: "1",
       NODE_NO_WARNINGS: "1",
