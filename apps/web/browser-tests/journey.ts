@@ -11,7 +11,10 @@ export type Seed = (
 ) => Promise<readonly { readonly kind: string }[]>;
 
 interface JourneyFixtures {
-  seed: (record?: Seed) => Promise<void>;
+  seed: (
+    record?: Seed,
+    options?: { readonly isOnboardingOpen?: boolean },
+  ) => Promise<void>;
   storage: () => Promise<Readonly<Record<string, StoreDump>>>;
   focusByKeyboard: (target: Locator) => Promise<void>;
   checkPage: () => Promise<void>;
@@ -130,7 +133,7 @@ export const test = base.extend<
     expect(problems, "automatic journey checks").toEqual([]);
   },
   seed: async ({ context, seedAccount }, use) => {
-    await use((record) => seedAccount(context, record));
+    await use((record, options) => seedAccount(context, record, options));
   },
   storage: async ({ page }, use) => {
     await use(() => readEveryDatabase(page));

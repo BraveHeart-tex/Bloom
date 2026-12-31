@@ -16,6 +16,7 @@ import {
   accountTables,
   openAccountDatabase,
   openControlDatabase,
+  readAccountMeta,
 } from "./databases";
 import type { Migration } from "./migrations";
 import type {
@@ -41,6 +42,8 @@ import { gapCommands } from "./gap-commands";
 import type { GapCommands } from "./gap-commands";
 import { observationCommands } from "./observation-commands";
 import type { ObservationCommands } from "./observation-commands";
+import { isOnboardingDue, onboardingCommands } from "./onboarding-commands";
+import type { OnboardingCommands } from "./onboarding-commands";
 import { periodCommands } from "./period-commands";
 import type { PeriodCommands } from "./period-commands";
 import { projections } from "./projections";
@@ -135,9 +138,13 @@ export interface AccountSession
     GapCommands,
     ObservationCommands,
     EncounterCommands,
-    LengthCommands {
+    LengthCommands,
+    OnboardingCommands {
   readonly accountId: string;
   readonly today: () => CalendarDate;
+  readonly readOnboarding: () => Promise<
+    QueryResult<{ readonly isDue: boolean }>
+  >;
   readonly readPeriods: () => Promise<QueryResult<readonly StoredPeriod[]>>;
   readonly observePeriods: (
     listener: ProjectionListener<PeriodHistory>,
@@ -293,7 +300,7 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
     ): Promise<QueryResult<T>> {
       try {
         return await db.transaction(mode, accountTables(db), async () => {
-          const meta = await db.meta.get("account");
+          const meta = await readAccountMeta(db);
           if (!isActive() || !isOpenFor(meta, { accountId, accessVersion })) {
             return { kind: "fenced" as const };
           }
@@ -323,6 +330,9 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
       ...observationCommands(context, clock),
       ...encounterCommands(context, clock, newId),
       ...lengthCommands(context),
+      ...onboardingCommands(context),
+      readOnboarding: () =>
+        read(async () => ({ isDue: await isOnboardingDue(db) })),
       readObservation: (date) => read(() => db.dailyObservations.get(date)),
       observeObservation: (date, listener) =>
         live.observe(

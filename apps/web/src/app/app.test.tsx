@@ -6,7 +6,9 @@ import { apiClient } from "../api/client";
 import { openLocalStore } from "../local";
 import type { LocalStoreOptions } from "../local";
 import {
+  commitForTest,
   freshStorage,
+  openTestAccount,
   setControlAccessForTest,
   upgradeControlDatabaseForTest,
 } from "../local/test-support/fake-indexeddb";
@@ -44,6 +46,12 @@ const destinations = [
 async function grantedStorage() {
   const storage = freshStorage();
   await setControlAccessForTest(storage, "account-a", false);
+  const { account, close } = await openTestAccount({
+    storage,
+    accountId: "account-a",
+  });
+  await commitForTest(account.closeOnboarding());
+  close();
   return storage;
 }
 

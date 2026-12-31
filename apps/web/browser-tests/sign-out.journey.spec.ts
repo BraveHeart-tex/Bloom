@@ -78,6 +78,10 @@ test("signing out in one tab clears both, a reload stays signed out, and a secon
 
   await answerStatus("account-test-2");
   await page.getByRole("button", { name: "Continue with Google" }).tap();
+  await expect(
+    page.getByRole("dialog", { name: "When did your last period start?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).tap();
   await expect(heading("Hi, I’m Bloom")).toBeVisible();
 
   const databases = Object.entries(await storage());

@@ -44,5 +44,6 @@ export const dateText = (date: CalendarDate, today: CalendarDate) =>
     ...yearUnlessCurrent(date, today),
   });
 
-export const daysText = (days: number) =>
-  `${String(days)} ${days === 1 ? "day" : "days"}`;
+export const dayUnit = (days: number) => (days === 1 ? "day" : "days");
+
+export const daysText = (days: number) => `${String(days)} ${dayUnit(days)}`;

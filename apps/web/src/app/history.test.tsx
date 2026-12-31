@@ -55,6 +55,7 @@ async function accountOn(
 ) {
   const { account, close } = await openTestAccount({ clock, ...options });
   onTestFinished(close);
+  await commitForTest(account.closeOnboarding());
   for (const period of periods) await recordPeriodForTest(account, period);
   await commitForTest(
     account.setObservationField({

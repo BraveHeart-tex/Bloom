@@ -15,7 +15,9 @@ export function createAccountSeeder(
       const harness = await openHarness(context);
       await harness.evaluate(async () => {
         const account = await window.localHarness.openMarkedTestAccount();
+        const { kind } = await account.closeOnboarding();
         account.close();
+        if (kind !== "committed") throw new Error(`onboarding: ${kind}`);
       });
       await harness.close();
       return await context.storageState({ indexedDB: true });
@@ -23,8 +25,12 @@ export function createAccountSeeder(
       await context.close();
     }
   };
-  return async (context: BrowserContext, record?: Seed) => {
-    if (!record) {
+  return async (
+    context: BrowserContext,
+    record?: Seed,
+    { isOnboardingOpen = false } = {},
+  ) => {
+    if (!record && !isOnboardingOpen) {
       snapshot ??= initialize();
       await context.setStorageState(await snapshot);
       return;
@@ -34,7 +40,11 @@ export function createAccountSeeder(
       const account = await harness.evaluateHandle(() =>
         window.localHarness.openMarkedTestAccount(),
       );
-      const results = await account.evaluate(record);
+      const results = [...(record ? await account.evaluate(record) : [])];
+      if (!isOnboardingOpen)
+        results.push(
+          await account.evaluate((opened) => opened.closeOnboarding()),
+        );
       await account.evaluate((opened) => {
         opened.close();
       });

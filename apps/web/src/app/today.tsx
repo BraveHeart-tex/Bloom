@@ -17,6 +17,7 @@ import { dateRange, daysText, monthDay, useToday } from "./dates.ts";
 import { DayDetailDrawer } from "./day-detail.tsx";
 import type { LoggingField } from "./day-logging.tsx";
 import type { History } from "./history.ts";
+import { Onboarding } from "./onboarding.tsx";
 import { PeriodDateForm, type RecordedPeriod } from "./period-date-form.tsx";
 import type { Split } from "./period-saving.tsx";
 import { RecordPeriodForm } from "./record-period-form.tsx";
@@ -200,6 +201,7 @@ function PeriodToday({
       <p role="status" aria-live="polite" className="sr-only">
         {isSaved && "Saved"}
       </p>
+      <Onboarding account={account} finalFocus={primary} />
       <Drawer
         open={isOpen}
         onOpenChange={(_, change) => {

@@ -60,7 +60,9 @@ test("Calendar opens by keyboard", async ({ page, seed, focusByKeyboard }) => {
   against the real local commands. Return every command result: one that did not commit fails
   the test. Seed before `page.goto`. Without a callback, it restores a pristine IndexedDB
   snapshot initialized lazily once per Playwright worker, into the test's fresh context. The
-  snapshot stays in memory; callbacks always use the real-command harness. Seeding preserves
+  snapshot stays in memory; callbacks always use the real-command harness. Every seed
+  records onboarding as closed, so Today opens with nothing over it; pass
+  `{ isOnboardingOpen: true }` as the second argument to leave it open. Seeding preserves
   the page's fixed clock. Skip `seed` for a device without a marker.
 - **`storage()`** returns the records of every database, by database and store name.
 - **`focusByKeyboard(target)`** tabs to the control and fails unless its focus is visible.

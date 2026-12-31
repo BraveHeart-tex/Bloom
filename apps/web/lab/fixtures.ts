@@ -23,6 +23,7 @@ interface SyntheticAccount {
   readonly encounters?: readonly SexualEncounter[];
   readonly usualPeriodLength?: number | undefined;
   readonly cycleLength?: number | undefined;
+  readonly isOnboardingDue?: boolean;
 }
 
 const accountId = "synthetic-lab-account";
@@ -57,6 +58,7 @@ export function accountWith({
   encounters = [],
   usualPeriodLength,
   cycleLength,
+  isOnboardingDue = false,
 }: SyntheticAccount): AccountSession {
   const stored = periods.map((period, index) => ({
     ...period,
@@ -70,6 +72,8 @@ export function accountWith({
   return {
     accountId,
     today: () => today,
+    readOnboarding: () =>
+      Promise.resolve({ kind: "read", value: { isDue: isOnboardingDue } }),
     readPeriods: () => Promise.resolve({ kind: "read", value: stored }),
     observePeriods: observed({
       accountId,
@@ -137,6 +141,7 @@ export function accountWith({
     clearUsualPeriodLength: notStored,
     setCycleLength: notStored,
     clearCycleLength: notStored,
+    closeOnboarding: notStored,
     setSexualActivityVisibility: notStored,
     addEncounter: notStored,
     editEncounter: notStored,
