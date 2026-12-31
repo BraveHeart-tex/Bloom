@@ -3,9 +3,10 @@ import hugging from "./companion/hugging.svg?raw";
 import sleeping from "./companion/sleeping.svg?raw";
 import surprised from "./companion/surprised.svg?raw";
 import thinking from "./companion/thinking.svg?raw";
+import watering from "./companion/watering.svg?raw";
 import waving from "./companion/waving.svg?raw";
 
-const poses = { hugging, sleeping, surprised, thinking, waving };
+const poses = { hugging, sleeping, surprised, thinking, watering, waving };
 
 export type CompanionPose = keyof typeof poses;
 
