@@ -209,6 +209,38 @@ test.each([
     ],
   },
   {
+    name: "eslint, with the file of an error that follows a warning",
+    lines: [
+      "$ eslint --max-warnings=0 .",
+      "/repo/a.ts",
+      "##[warning]  3:1  warning  Unused directive",
+      "##[error]  5:1  error  Bad  no-bad",
+    ],
+    expected: [
+      "eslint --max-warnings=0 .",
+      "  /repo/a.ts",
+      "    3:1  warning  Unused directive",
+      "    5:1  error  Bad  no-bad",
+      "  Rerun: pnpm lint",
+    ],
+  },
+  {
+    name: "prettier, with the files listed before one named after an error",
+    lines: [
+      "$ prettier --check .",
+      "Checking formatting...",
+      "[warn] a.ts",
+      "[warn] error.ts",
+    ],
+    expected: [
+      "prettier --check .",
+      "  Checking formatting...",
+      "  [warn] a.ts",
+      "  [warn] error.ts",
+      "  Rerun: pnpm format:check",
+    ],
+  },
+  {
     name: "a test over its time budget",
     lines: [
       "$ playwright test",

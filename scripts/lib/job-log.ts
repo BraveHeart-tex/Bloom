@@ -7,6 +7,7 @@ const LOG_LINES = 30;
 const VERIFY = /^node scripts\/verify\.ts(?: --job \S+)?$/;
 const SHARD = / --shard=\S+/;
 const SILENT_FIRST_STEP = "pnpm install --frozen-lockfile";
+const BUILD = /^(?:vite build|wrangler deploy)\b/;
 const STEP = "##[group]Run ";
 const STEP_FAILED = "##[error]Process completed with exit code";
 const ESCAPE_SHOWN_AS_TEXT = /\^\[\[[\d;]*m/g;
@@ -191,17 +192,19 @@ function rerunCheck(commands: readonly string[], command: string) {
   return command;
 }
 
-function checkErrors(lines: readonly string[]) {
+function checkErrors(lines: readonly string[], command: string) {
   const start = lines.findLastIndex(
     (line) => line.startsWith("$ ") || line === "##[endgroup]",
   );
   const output = [...new Set(lines.slice(start + 1))].filter(
     (line) => !line.startsWith(STEP_FAILED),
   );
-  const firstError = output.findIndex((line) => /\berror\b/i.test(line));
+  const firstError = BUILD.test(command)
+    ? output.findIndex((line) => /\berror\b/i.test(line))
+    : 0;
   return output
     .slice(Math.max(firstError - 1, 0))
-    .map((line) => line.replace("##[error]", ""));
+    .map((line) => line.replace(/^##\[(?:error|warning)\]/, ""));
 }
 
 export function namedFailures(lines: readonly string[]): Failure[] {
@@ -232,7 +235,7 @@ export function namedFailures(lines: readonly string[]): Failure[] {
           name: command,
           command,
           wholeCheck: true,
-          errors: checkErrors(ran),
+          errors: checkErrors(ran, command),
           rerun,
         },
       ]
