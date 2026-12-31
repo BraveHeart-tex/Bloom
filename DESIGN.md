@@ -45,7 +45,7 @@ One rose accent on blush and white. Pastels support it and never compete with it
 | Token                                       | Use it for                                                                                                   | Source                                                                                          |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
 | `background`, `foreground`                  | The ground of every screen and full-height sheet, and its main text                                          | 85·A-Calendar, 85·A-Day-saved                                                                   |
-| `foreground` as a fill                      | The disc behind today's date, and the undo toast                                                             | 85·A-Calendar, 85·A-Day-saved                                                                   |
+| `foreground` as a fill                      | The disc behind the selected day in Calendar and behind today in a date sheet, and the undo toast            | 632·D-Calendar-1-recorded, 85·A-Day-saved                                                       |
 | `blush`                                     | The one area that holds the focal point: the top of Today and of the access screens, the average on Insights | 85·A-Today-3-window, 85·A-Insights, 253·C-Sign-in-1-default                                     |
 | `card`                                      | Cards, tiles, list groups, round header buttons and dialog sheets                                            | 85·A-Settings, 85·A-Dialog-delete                                                               |
 | `card-muted`                                | Panels inside a dialog sheet, and an unchosen choice in day detail                                           | 85·A-Dialog-delete, 513·G-Day-1-empty                                                           |
@@ -69,8 +69,8 @@ One rose accent on blush and white. Pastels support it and never compete with it
 ([Icons](#icons)). On logging tiles the color stays with the subject: `secondary` for flow,
 `butter` for symptoms, `mint` for mood, `lilac` for energy, `sky` for discharge.
 (85·A-Today-3-window, 513·G-Day-10-full-end) In Calendar the drop for
-spotting is `primary` and the dot for other logs is `butter-foreground`.
-(414·A-Calendar-1-december)
+spotting is `primary` and the dot for other logs is `sky-foreground`.
+(632·D-Calendar-1-recorded)
 
 ### Text
 
@@ -100,9 +100,8 @@ Nunito is the only typeface (U1). Size and weight make the hierarchy:
   step down from `text-5xl` to `text-4xl`, and Today's date from `text-6xl` to `text-5xl`. From
   400 px up they keep their size. (414·A-Calendar-1-december, 414·A-Insights,
   414·A-Today-3-window)
-- Calendar's day numbers stay `text-lg` and the labels of its key `text-base` at every width. The key
-  has two columns while two of 8.25rem fit, and one column otherwise. (414·A-Calendar-1-december,
-  414·A-Calendar-3-enlarged-text)
+- Calendar's day numbers stay `text-lg` at every width, and the names in its marks sheet are
+  `text-md` in two columns. (632·D-Calendar-1-recorded, 632·D-Key-1-busy)
 - Only group headings are in capitals. (85·A-Settings, 85·A-Encounter)
 - Center text in the focal area of Today and of the access screens. Align it to the start
   everywhere else. (85·A-Today-3-window, 253·C-Sign-in-1-default, 85·A-Dialog-delete)
@@ -331,8 +330,9 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
 ### Companion
 
 - The companion is one drawn character. It appears on Today, on Insights while history is short,
-  and on the sign-in and access screens. (85·A-Today-1-no-history, 85·A-Insights-min,
-  253·C-Sign-in-1-default)
+  on the sign-in and access screens, and in Calendar, waving, on a selected day up to today with
+  nothing entered. (85·A-Today-1-no-history, 85·A-Insights-min, 253·C-Sign-in-1-default,
+  632·D-Calendar-2-only-today, 632·D-Calendar-10-empty-day)
 - Its pose follows the screen's state and never reacts to logged data. (U1)
 - Use [Companion](apps/web/src/ui/companion.tsx). Its artwork is one SVG file per pose and keeps
   its own colors, which are not tokens.
@@ -407,7 +407,8 @@ Every state carries a cue besides color: a shape, an icon or words. (spec)
 | Access screen that is not the first sign-in | The headline says what happened; the companion's pose and a round icon on it follow                                                            | 253·C-Sign-in-2-refused, 253·C-Sign-in-3-failed, 253·C-Sign-in-4-offline, 253·C-Access-removed |
 | No connection                               | Crossed-out signal icon and words                                                                                                              | 253·C-Settings-sign-in-again-offline, 85·A-Dialog-delete                                       |
 | Erased, kept                                | A cross or a check before each line, under a heading in words                                                                                  | 85·A-Dialog-delete                                                                             |
-| Today's date                                | Solid disc                                                                                                                                     | 85·A-Calendar                                                                                  |
+| Selected day in Calendar                    | Solid disc                                                                                                                                     | 632·D-Calendar-1-recorded                                                                      |
+| Today's date                                | Solid disc while selected in Calendar and in date sheets; a line under the number while another day is selected                                | 632·D-Calendar-10-empty-day                                                                    |
 
 ### Records and estimates
 
@@ -427,13 +428,18 @@ hatching. Its words mark it as an estimate. (85·A-Today-3-window, 85·A-Today-7
 | Period may start               | Hatched `secondary` band, dashed `primary` outline                                          | 85·A-Calendar, 85·A-Today-3-window       |
 | Past estimate                  | Hatched, dashed `past-estimate` outline, numbers struck through                             | 85·A-Calendar                            |
 | History gap                    | Dotted `muted-foreground` outline along each week, one "?" under its first day in the month | 516·S-Calendar-1-whole-month             |
-| Spotting, other logs, intimacy | A drop, a dot or a heart tucked under its own number                                        | 85·A-Calendar, 414·A-Calendar-1-december |
+| Spotting, other logs, intimacy | A drop, a dot or a heart tucked under its own number                                        | 85·A-Calendar, 632·D-Calendar-1-recorded |
+| Spotting possible              | A hollow drop with a `primary` outline                                                      | 632·D-Calendar-12-heads-up-after         |
 
 - In a sheet with a first and a last day, the day that is not being chosen is a solid `primary`
   disc and a plain `secondary` band joins it to the chosen day. (325·B-Add-last-day-1-default,
   343·A-Period-3-edit, 343·A-Period-4-edit-first-day)
 - Consecutive days join into one band, rounded only where it starts and ends. (85·A-Calendar)
-- Calendar has a key that names every marker in words. (414·A-Calendar-1-december)
+- Calendar has no key under the month. A link opens a sheet that names the marks of the shown month in
+  words. (632·D-Key-1-busy, 632·S-Calendar-past-none)
+- The disc behind the selected day is `card` on a recorded period and `foreground` elsewhere, and
+  smaller inside an outlined or hatched band. (632·D-Calendar-14-period-day,
+  632·D-Calendar-15-day-ahead)
 - The words are "may start", "Your estimate was" and "More estimates". There is no Estimate badge.
   (U1, 85·A-Today-7-secondary)
 - An average of recorded cycles is a record. Show it solid. (85·A-Insights, spec)

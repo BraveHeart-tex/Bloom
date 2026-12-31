@@ -1,0 +1,645 @@
+{
+  "designTicket": "632",
+  "baseCommit": "8c244be31d956dc4fec300368ebf458388514f72",
+  "u1Item": "none",
+  "direction": {
+    "letter": "D",
+    "name": "The day below",
+    "compared": [
+      "A \"Quiet line\"",
+      "B \"On request\"",
+      "C \"In the card\"",
+      "D, built from A's marks and B's today mark and key sheet; first named \"Marks on request\""
+    ],
+    "reviewRounds": "5"
+  },
+  "approval": {
+    "statement": "Round 1: \"Let's remove the legends below the calendar all together, since they are just noise at that point. i like the today marker of Direction B, and the other keys of direction A. So do a new direction that way. we can also use the 632 b key open frame look and have a single trigger button with the word what do the marks mean (if there are any, today is not a marker btw) and we oepn the sheet and show a list of markers.\" On the date sheets they chose \"Leave sheets as they are (Recommended)\". Round 2: \"632·D-Calendar-2-only-today a little too empty, i think we can use a small section with the bloom mascot and a cta with small concise text.\" Round 3: \"I think we should make it so that the mascot shows the select date in log button not just today. so the button should change with the selected day from the calendar.\", then \"When we press a day we should show the details below the calendar for that day for the entered things. And when we press again, the sheet opens.\" Round 4: \"I dont like that outline on the date cells, we already have an active day marker.\" Round 5: \"i approve this direction.\" Then, shown a table of the choices to record and told to reply \"approve all\" if they agreed with all of them, they answered: \"approve all\"",
+    "date": "2026-12-31",
+    "source": {
+      "kind": "commit",
+      "version": "f772055c38609dd7dc82ab84b1142ffe246a4711",
+      "url": "https://github.com/BraveHeart-tex/Bloom/commit/f772055c38609dd7dc82ab84b1142ffe246a4711",
+      "approvedPage": "https://github.com/BraveHeart-tex/Bloom/tree/f772055c38609dd7dc82ab84b1142ffe246a4711/apps/web/lab/632"
+    }
+  },
+  "checks": {
+    "render": "pnpm lab:check 632 covered all 19 frames in WebKit at 402x874 on the files of the approval commit; exit code 0. It reported no value without a token. It could not compute contrast over hatching or inside open sheets; the pairs drawn there are computed below.",
+    "screenshots": "Opened: a half-size sheet each for A, B, C and S in round 1 and for D in round 2, and every changed crop after that. In the last round, 13 of the 17 changed crops were opened as one combined sheet and the other 4 singly. They showed the frames as described.",
+    "contrast": [
+      "selected number on the dark disc: #ffffff on #2e1a22, 16.32:1, needs 4.5:1",
+      "selected number on the white disc on a period: #c92f60 on #ffffff, 5.17:1, needs 4.5:1",
+      "today's line on card: #2e1a22 on #ffffff, 16.32:1, needs 3:1",
+      "today's line on a period: #ffffff on #c92f60, 5.17:1, needs 3:1",
+      "blue dot on card: #1e5c97 on #ffffff, 6.92:1, needs 3:1",
+      "hollow drop on card: #c92f60 on #ffffff, 5.17:1, needs 3:1",
+      "number on the darkest estimate stripe: #2e1a22 on #eda1ba, 8.09:1, needs 4.5:1",
+      "entry names in the card: #6d5560 on #ffffff, 6.73:1, needs 4.5:1",
+      "log button: #ffffff on #c92f60, 5.17:1, needs 4.5:1",
+      "marks link: #a11e4c on #fff7f8, 7.10:1, needs 4.5:1"
+    ],
+    "notVerified": [
+      "A physical phone: the network address was sent each round, but the session has no record of it being opened on one",
+      "VoiceOver or any other screen reader, and how a change of selected day is announced",
+      "The two taps: they are wired in the lab but no script or test pressed them",
+      "360x800, landscape and the Safari sizes were not looked at",
+      "Six-week months with the card and the marks link"
+    ]
+  },
+  "frames": [
+    {
+      "id": "632·D-Calendar-1-recorded",
+      "sha256": "not applicable",
+      "shows": "Calendar, December 2026, a recorded period, logged spotting and other logs, today outside a period and selected: Bloom, \"Nothing logged today\", **Log today**, **What do the marks mean?**",
+      "nonColorCue": "Disc behind the selected number; a drop, dot, heart or hollow drop under its own number",
+      "supersedes": "414·A-Calendar-1-december",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; period December 8 to 12; spotting noticed on December 4 and 17; other logs on December 4, 9, 10, 15 and 20",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the month, card and sheet are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "632·D-Calendar-2-only-today",
+      "sha256": "not applicable",
+      "shows": "Calendar in a month with no marks, today selected: Bloom, \"Nothing logged today\", **Log today**, and no marks link",
+      "nonColorCue": "Disc behind the selected number; a drop, dot, heart or hollow drop under its own number",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; no periods and no logs",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the month, card and sheet are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "632·D-Calendar-3-busy",
+      "sha256": "not applicable",
+      "shows": "Calendar in a busy month, today selected in the middle of a period with days ahead: \"Tuesday, Dec 29\", **Edit**, Period \"Dec 28 to Jan 1\", Flow \"Medium\", Symptoms \"Cramps or pain\", **What do the marks mean?**",
+      "nonColorCue": "Disc behind the selected number; a drop, dot, heart or hollow drop under its own number; dotted outline and \"?\" for incomplete history; outlined band for days ahead",
+      "supersedes": "516·S-Calendar-1-whole-month",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 29, 2026; periods December 10 to 14 and December 28, 2026 to January 1, 2027; history marked incomplete December 1 to 9; spotting noticed on December 3, 18 and 24; other logs on December 3, 11, 12, 18, 21, 24, 28 and 29; intimacy section on, with an encounter on December 6, 18 and 22; December 29 has medium flow and cramps or pain",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the month, card and sheet are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "632·D-Calendar-4-first-day",
+      "sha256": "not applicable",
+      "shows": "Today selected on the first day of a period that runs ahead, heads-up on December 28 and 29: \"Wednesday, Dec 23\", **Edit**, Period \"Dec 23 to 27\", Flow, Symptoms, **What do the marks mean?**",
+      "nonColorCue": "Disc behind the selected number; a drop, dot, heart or hollow drop under its own number; outlined band for days ahead",
+      "supersedes": "602·A-Calendar-ahead",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 23, 2026; period December 23 to 27, 2026; other logs on December 16 and 23, with medium flow and cramps or pain on December 23",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the month, card and sheet are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "632·D-Calendar-5-last-day",
+      "sha256": "not applicable",
+      "shows": "Today selected on the last day of a period, heads-up on December 26 and 27: \"Friday, Dec 25\", **Edit**, Period \"Dec 21 to 25\", Flow, Symptoms, **What do the marks mean?**",
+      "nonColorCue": "Disc behind the selected number; a drop, dot, heart or hollow drop under its own number",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 25, 2026; period December 21 to 25, 2026; other logs on December 21, 22 and 25, with medium flow and cramps or pain on December 25",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the month, card and sheet are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "632·D-Calendar-6-spotting-logged",
+      "sha256": "not applicable",
+      "shows": "Today is a heads-up day with logged spotting: one filled drop on December 26, a hollow drop on December 27, \"Saturday, Dec 26\", **Edit**, Spotting \"Noticed\", **What do the marks mean?**",
+      "nonColorCue": "Filled drop for logged spotting, hollow drop for possible spotting",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 26, 2026; period December 21 to 25, 2026; other logs on December 21 and 22; spotting noticed on December 26",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the month, card and sheet are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "632·D-Calendar-7-expected-day",
+      "sha256": "not applicable",
+      "shows": "A one-day estimate on December 24 with the heads-up on December 23 and 24, today selected: Bloom, \"Nothing logged today\", **Log today**, **What do the marks mean?**",
+      "nonColorCue": "Disc behind the selected number; a drop, dot, heart or hollow drop under its own number; hatching in a dashed outline for the estimate",
+      "supersedes": "606·S-Calendar-1-expected",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 18, 2026; latest period November 26 to 30, 2026; set cycle length 28 days, so the expected day is December 24, 2026; other logs on December 9 and 14",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the month, card and sheet are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing",
+        "the hatching is a drawn pattern of 2 px stripes, not a token"
+      ]
+    },
+    {
+      "id": "632·D-Calendar-8-expected-range",
+      "sha256": "not applicable",
+      "shows": "An estimate of December 24 to 28 with the heads-up on December 23 and 24; December 23 is selected: \"Wednesday, Dec 23\", \"Spotting possible\", \"Your period may start Dec 24 to 28.\", \"You can log this day from December 23.\", **What do the marks mean?**",
+      "nonColorCue": "Disc behind the selected number; a drop, dot, heart or hollow drop under its own number; a line under today's number; hatching in a dashed outline for the estimate",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 18, 2026; latest period November 26 to 30, 2026; an estimate of December 24 to 28, 2026 from a test-only policy; other logs on December 9 and 14",
+        "action": "tap December 23"
+      },
+      "knownDifferences": [
+        "the month, card and sheet are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing",
+        "the hatching is a drawn pattern of 2 px stripes, not a token"
+      ]
+    },
+    {
+      "id": "632·D-Calendar-9-heads-up-over",
+      "sha256": "not applicable",
+      "shows": "Three days after a period ended: no heads-up is left on December 26 and 27, today selected: Bloom, \"Nothing logged today\", **Log today**, **What do the marks mean?**",
+      "nonColorCue": "Disc behind the selected number; a drop, dot, heart or hollow drop under its own number",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 28, 2026; period December 21 to 25, 2026; other logs on December 21, 22 and 25",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the month, card and sheet are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "632·D-Calendar-10-empty-day",
+      "sha256": "not applicable",
+      "shows": "A past day with nothing entered is selected: Bloom, \"Nothing logged\", **Log December 14**, **What do the marks mean?**",
+      "nonColorCue": "Disc behind the selected number; a drop, dot, heart or hollow drop under its own number; a line under today's number",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; period December 8 to 12; spotting noticed on December 4 and 17; other logs on December 4, 9, 10, 15 and 20",
+        "action": "tap December 14"
+      },
+      "knownDifferences": [
+        "the month, card and sheet are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "632·D-Calendar-11-full-day",
+      "sha256": "not applicable",
+      "shows": "A day with many entries is selected: \"Friday, Dec 18\", **Edit**, Flow \"None\", Spotting \"Noticed\", Symptoms \"Cramps or pain, Headache\", Mood \"Calm, Sad\", Energy \"Low\", Discharge \"Creamy\", Intimacy \"Recorded\"; **What do the marks mean?** is behind the tab bar until the page scrolls",
+      "nonColorCue": "Disc behind the selected number; a drop, dot, heart or hollow drop under its own number; a line under today's number",
+      "supersedes": "561·S-Calendar-1-presence",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 29, 2026; periods December 10 to 14 and December 28, 2026 to January 1, 2027; history marked incomplete December 1 to 9; spotting noticed on December 3, 18 and 24; other logs on December 3, 11, 12, 18, 21, 24, 28 and 29; intimacy section on, with an encounter on December 6, 18 and 22; December 29 has medium flow and cramps or pain; December 18 has flow None, spotting noticed, moderate cramps or pain, headache, moods Calm and Sad, energy Low and creamy discharge",
+        "action": "tap December 18"
+      },
+      "knownDifferences": [
+        "the month, card and sheet are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "632·D-Calendar-12-heads-up-after",
+      "sha256": "not applicable",
+      "shows": "A future heads-up day after a period is selected: \"Saturday, Dec 26\", \"Spotting possible\", \"Your period ended Dec 25.\", \"You can log this day from December 26.\", **What do the marks mean?**",
+      "nonColorCue": "Disc behind the selected number; a drop, dot, heart or hollow drop under its own number; a line under today's number",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 25, 2026; period December 21 to 25, 2026; other logs on December 21, 22 and 25, with medium flow and cramps or pain on December 25",
+        "action": "tap December 26"
+      },
+      "knownDifferences": [
+        "the month, card and sheet are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "632·D-Calendar-13-heads-up-today",
+      "sha256": "not applicable",
+      "shows": "Today is a heads-up day with nothing entered: Bloom, \"Nothing logged today\", \"Spotting possible\", \"Your period ended Dec 25.\", **Log today**, **What do the marks mean?**",
+      "nonColorCue": "Disc behind the selected number; a drop, dot, heart or hollow drop under its own number",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 26, 2026; period December 21 to 25, 2026; no logs",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the month, card and sheet are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "632·D-Calendar-14-period-day",
+      "sha256": "not applicable",
+      "shows": "A day of a past period is selected, white disc on the band: \"Thursday, Dec 10\", **Edit**, Period \"Dec 8 to 12\", Flow \"Medium\", Symptoms \"Cramps or pain\", **What do the marks mean?**",
+      "nonColorCue": "Disc behind the selected number; a drop, dot, heart or hollow drop under its own number; a line under today's number",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; period December 8 to 12; spotting noticed on December 4 and 17; other logs on December 4, 9, 10, 15 and 20; December 10 has medium flow and cramps or pain",
+        "action": "tap December 10"
+      },
+      "knownDifferences": [
+        "the month, card and sheet are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "632·D-Calendar-15-day-ahead",
+      "sha256": "not applicable",
+      "shows": "A day ahead in a period is selected, a smaller dark disc inside the outlined band: \"Sunday, Dec 27\", **Edit**, Period \"Dec 23 to 27\", \"You can log this day from December 27.\", **What do the marks mean?**",
+      "nonColorCue": "Disc behind the selected number; a drop, dot, heart or hollow drop under its own number; a line under today's number; outlined band for days ahead",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 23, 2026; period December 23 to 27, 2026; other logs on December 16 and 23, with medium flow and cramps or pain on December 23",
+        "action": "tap December 27"
+      },
+      "knownDifferences": [
+        "the month, card and sheet are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "632·D-Calendar-loading",
+      "sha256": "not applicable",
+      "shows": "Calendar while its history loads: the month's day placeholders, a blank card in place of the selected day, and no marks link",
+      "nonColorCue": "Placeholders have no text and look the same for everyone",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "history not read yet",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the month, card and sheet are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing",
+        "the state lasts until periods and logged days are read, so it is reached with a held read"
+      ]
+    },
+    {
+      "id": "632·D-Key-1-busy",
+      "sha256": "not applicable",
+      "shows": "The sheet \"Marks in December\" over D-Calendar-3-busy: Period, Days ahead, Incomplete, Spotting, Logged, Intimacy, **Done**; today is not listed",
+      "nonColorCue": "Each mark is drawn beside its name",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 29, 2026; periods December 10 to 14 and December 28, 2026 to January 1, 2027; history marked incomplete December 1 to 9; spotting noticed on December 3, 18 and 24; other logs on December 3, 11, 12, 18, 21, 24, 28 and 29; intimacy section on, with an encounter on December 6, 18 and 22; December 29 has medium flow and cramps or pain",
+        "action": "tap \"What do the marks mean?\""
+      },
+      "knownDifferences": [
+        "the month, card and sheet are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "632·D-Key-2-heads-up",
+      "sha256": "not applicable",
+      "shows": "The sheet \"Marks in December\" over D-Calendar-7-expected-day: Period may start, Spotting possible, Logged, **Done**",
+      "nonColorCue": "Each mark is drawn beside its name",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 18, 2026; latest period November 26 to 30, 2026; set cycle length 28 days, so the expected day is December 24, 2026; other logs on December 9 and 14",
+        "action": "tap \"What do the marks mean?\""
+      },
+      "knownDifferences": [
+        "the month, card and sheet are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing",
+        "the hatching is a drawn pattern of 2 px stripes, not a token"
+      ]
+    },
+    {
+      "id": "632·S-Calendar-past-none",
+      "sha256": "not applicable",
+      "shows": "A past month with no marks and no selected day: \"No period recorded in November.\", **Don’t remember the dates?**, no card and no marks link",
+      "nonColorCue": "Words",
+      "supersedes": "516·A-Calendar-1-empty-month",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 22, 2026; period December 8 to 12, 2026",
+        "action": "tap \"Previous month\""
+      },
+      "knownDifferences": [
+        "the month, card and sheet are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    }
+  ],
+  "sharedInEveryFrame": "The production shell with its tab bar, the month heading with Previous month and Next month, and the weekday letters, all unchanged",
+  "tokenDecisions": [
+    {
+      "value": "the dot for other logs, butter-foreground until now",
+      "decision": "moved to the existing token sky-foreground, which also colors discharge icons",
+      "frames": [
+        "632·D-Calendar-1-recorded",
+        "632·D-Calendar-3-busy",
+        "632·D-Calendar-4-first-day",
+        "632·D-Calendar-5-last-day",
+        "632·D-Calendar-6-spotting-logged",
+        "632·D-Calendar-7-expected-day",
+        "632·D-Calendar-8-expected-range",
+        "632·D-Calendar-9-heads-up-over",
+        "632·D-Calendar-10-empty-day",
+        "632·D-Calendar-11-full-day",
+        "632·D-Calendar-12-heads-up-after",
+        "632·D-Calendar-14-period-day",
+        "632·D-Calendar-15-day-ahead",
+        "632·D-Key-1-busy",
+        "632·D-Key-2-heads-up"
+      ]
+    },
+    {
+      "value": "hatching of the estimate, 2 px stripes of primary at 34%",
+      "decision": "accepted difference: a drawn pattern, as already accepted in #606",
+      "frames": [
+        "632·D-Calendar-7-expected-day",
+        "632·D-Calendar-8-expected-range",
+        "632·D-Key-2-heads-up"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "The first tap on a day selects it and shows its entries in a card under the month. A second tap on the selected day, Edit or the log button opens day detail. It replaces the rule that a day opens day detail at once",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar)"
+    },
+    {
+      "decision": "The card lists only what was entered: period dates, incomplete history, flow, spotting, symptoms without severity, mood, energy, discharge and intimacy",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar)"
+    },
+    {
+      "decision": "The disc marks the selected day: white on a recorded period, dark elsewhere, smaller inside an outlined or hatched band. Calendar opens with today selected. Today has a line under its number while another day is selected",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar)"
+    },
+    {
+      "decision": "In another month no day is selected until the user taps one, so no card shows",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar)"
+    },
+    {
+      "decision": "A day up to today with nothing entered shows Bloom, waving, and one button that names the day. It is Bloom's first place in Calendar",
+      "copy": "\"Nothing logged today\", \"Log today\", \"Nothing logged\", \"Log December 14\"",
+      "rule": "DESIGN.md, Companion"
+    },
+    {
+      "decision": "A future day has no log button",
+      "copy": "\"You can log this day from December 26.\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar)"
+    },
+    {
+      "decision": "The key under the month is gone. One link opens a sheet that names only the marks in the shown month. Today is not a mark, and with no marks there is no link",
+      "copy": "\"What do the marks mean?\", \"Marks in December\", \"Done\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar)"
+    },
+    {
+      "decision": "The spotting heads-up covers the day before the expected start and the expected day, counted from the first day of a range, and the two days after a recorded last day. It shows only on today and later days, so never in the past",
+      "copy": "\"Spotting possible\"; \", spotting possible\" in the accessible name of the day",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar)"
+    },
+    {
+      "decision": "Logged spotting replaces the heads-up on its day: one filled drop",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar)"
+    },
+    {
+      "decision": "The card of a heads-up day gives the reason. The sheet has no note of its own",
+      "copy": "\"Spotting possible\", \"Your period may start Dec 24.\", \"Your period may start Dec 24 to 28.\", \"Your period ended Dec 25.\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar)"
+    },
+    {
+      "decision": "While history loads a blank card stands in place of the selected day, and there is no marks link",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Opening Bloom)"
+    },
+    {
+      "decision": "With its section on, intimacy is only named in the card, with no detail or count. With it off, it appears nowhere",
+      "copy": "\"Intimacy\", \"Recorded\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar)"
+    },
+    {
+      "decision": "Other logs are a sky-foreground dot instead of a brown one",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Color"
+    },
+    {
+      "decision": "The months in the period date sheets keep their near-black disc for today",
+      "copy": "not applicable",
+      "rule": "none"
+    },
+    {
+      "decision": "Answered at the handoff, 2026-12-31: the selected day follows the shown month. Whenever Calendar returns to today's month, by the today tab, after leaving Calendar or at midnight, today is selected",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar)"
+    },
+    {
+      "decision": "Answered at the handoff, 2026-12-31: the card names an incomplete-history day in a row",
+      "copy": "\"History\", \"Incomplete\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar)"
+    },
+    {
+      "decision": "Answered at the handoff, 2026-12-31: logged spotting \"Not noticed\" also removes the heads-up on its day",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar)"
+    },
+    {
+      "decision": "Answered at the handoff, 2026-12-31: the timing of the heads-up is a product choice and needs no health source",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar)"
+    }
+  ],
+  "dataNeeds": [
+    {
+      "need": "The selected day, starting as today in the current month and as none in another month",
+      "frames": [
+        "632·D-Calendar-1-recorded",
+        "632·D-Calendar-2-only-today",
+        "632·D-Calendar-3-busy",
+        "632·D-Calendar-4-first-day",
+        "632·D-Calendar-5-last-day",
+        "632·D-Calendar-6-spotting-logged",
+        "632·D-Calendar-7-expected-day",
+        "632·D-Calendar-8-expected-range",
+        "632·D-Calendar-9-heads-up-over",
+        "632·D-Calendar-10-empty-day",
+        "632·D-Calendar-11-full-day",
+        "632·D-Calendar-12-heads-up-after",
+        "632·D-Calendar-13-heads-up-today",
+        "632·D-Calendar-14-period-day",
+        "632·D-Calendar-15-day-ahead"
+      ]
+    },
+    {
+      "need": "The full observation of the selected day, not only whether it has logs",
+      "frames": [
+        "632·D-Calendar-3-busy",
+        "632·D-Calendar-4-first-day",
+        "632·D-Calendar-5-last-day",
+        "632·D-Calendar-6-spotting-logged",
+        "632·D-Calendar-11-full-day",
+        "632·D-Calendar-14-period-day"
+      ]
+    },
+    {
+      "need": "Whether the selected day has an encounter, only while the section is on",
+      "frames": ["632·D-Calendar-11-full-day"]
+    },
+    {
+      "need": "The heads-up days after the latest recorded last day, today or later",
+      "frames": [
+        "632·D-Calendar-4-first-day",
+        "632·D-Calendar-5-last-day",
+        "632·D-Calendar-6-spotting-logged",
+        "632·D-Calendar-12-heads-up-after",
+        "632·D-Calendar-13-heads-up-today"
+      ]
+    },
+    {
+      "need": "The heads-up days before an available possible-start estimate, from the first day of its range; not enabled in the released app (#47)",
+      "frames": [
+        "632·D-Calendar-7-expected-day",
+        "632·D-Calendar-8-expected-range",
+        "632·D-Key-2-heads-up"
+      ]
+    },
+    {
+      "need": "Which kinds of marks the shown month holds",
+      "frames": [
+        "632·D-Calendar-1-recorded",
+        "632·D-Calendar-2-only-today",
+        "632·D-Calendar-3-busy",
+        "632·D-Calendar-4-first-day",
+        "632·D-Calendar-5-last-day",
+        "632·D-Calendar-6-spotting-logged",
+        "632·D-Calendar-7-expected-day",
+        "632·D-Calendar-8-expected-range",
+        "632·D-Calendar-9-heads-up-over",
+        "632·D-Calendar-10-empty-day",
+        "632·D-Calendar-11-full-day",
+        "632·D-Calendar-12-heads-up-after",
+        "632·D-Calendar-13-heads-up-today",
+        "632·D-Calendar-14-period-day",
+        "632·D-Calendar-15-day-ahead",
+        "632·D-Calendar-loading",
+        "632·D-Key-1-busy",
+        "632·D-Key-2-heads-up",
+        "632·S-Calendar-past-none"
+      ]
+    }
+  ],
+  "buildTickets": [
+    {
+      "ticket": "641",
+      "frames": ["632·S-Calendar-past-none", "632·D-Key-1-busy"]
+    },
+    {
+      "ticket": "642",
+      "frames": [
+        "632·D-Calendar-1-recorded",
+        "632·D-Calendar-2-only-today",
+        "632·D-Calendar-10-empty-day",
+        "632·D-Calendar-loading"
+      ]
+    },
+    {
+      "ticket": "643",
+      "frames": [
+        "632·D-Calendar-3-busy",
+        "632·D-Calendar-11-full-day",
+        "632·D-Calendar-14-period-day",
+        "632·D-Calendar-15-day-ahead"
+      ]
+    },
+    {
+      "ticket": "644",
+      "frames": [
+        "632·D-Calendar-4-first-day",
+        "632·D-Calendar-5-last-day",
+        "632·D-Calendar-6-spotting-logged",
+        "632·D-Calendar-9-heads-up-over",
+        "632·D-Calendar-12-heads-up-after",
+        "632·D-Calendar-13-heads-up-today"
+      ]
+    },
+    {
+      "ticket": "614",
+      "frames": [
+        "632·D-Calendar-7-expected-day",
+        "632·D-Calendar-8-expected-range",
+        "632·D-Key-2-heads-up"
+      ]
+    }
+  ],
+  "openQuestions": "none"
+}

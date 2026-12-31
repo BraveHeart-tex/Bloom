@@ -49,6 +49,25 @@ import { FourAcrossEmpty } from "./615/B-Day-1-empty.tsx";
 import { FourAcrossSymptoms } from "./615/B-Day-2-symptoms.tsx";
 import { FourAcrossMoods } from "./615/B-Day-3-moods.tsx";
 import { FourAcrossFull } from "./615/B-Day-4-full.tsx";
+import { MarksRecorded } from "./632/D-Calendar-1-recorded.tsx";
+import { MarksOnlyToday } from "./632/D-Calendar-2-only-today.tsx";
+import { MarksBusy } from "./632/D-Calendar-3-busy.tsx";
+import { MarksFirstDay } from "./632/D-Calendar-4-first-day.tsx";
+import { MarksLastDay } from "./632/D-Calendar-5-last-day.tsx";
+import { MarksSpottingLogged } from "./632/D-Calendar-6-spotting-logged.tsx";
+import { MarksExpectedDay } from "./632/D-Calendar-7-expected-day.tsx";
+import { MarksExpectedRange } from "./632/D-Calendar-8-expected-range.tsx";
+import { MarksHeadsUpOver } from "./632/D-Calendar-9-heads-up-over.tsx";
+import { MarksEmptyDay } from "./632/D-Calendar-10-empty-day.tsx";
+import { MarksFullDay } from "./632/D-Calendar-11-full-day.tsx";
+import { MarksHeadsUpAfter } from "./632/D-Calendar-12-heads-up-after.tsx";
+import { MarksHeadsUpToday } from "./632/D-Calendar-13-heads-up-today.tsx";
+import { MarksPeriodDay } from "./632/D-Calendar-14-period-day.tsx";
+import { MarksDayAhead } from "./632/D-Calendar-15-day-ahead.tsx";
+import { MarksLoading } from "./632/D-Calendar-loading.tsx";
+import { SheetBusy } from "./632/D-Key-1-busy.tsx";
+import { SheetHeadsUp } from "./632/D-Key-2-heads-up.tsx";
+import { PastMonthNoMarks } from "./632/S-Calendar-past-none.tsx";
 
 export const tickets: LabTickets = {
   615: {
@@ -221,7 +240,7 @@ export const tickets: LabTickets = {
         name: "Shared states",
         pitch:
           "Settings, the Calendar heart, the outcomes of a save and the delete question. Drawn on the Short form; the messages do not depend on it.",
-        tradeOffs: "None: these do not depend on the direction.",
+        tradeOffs: "None: this does not depend on the direction.",
         frames: {
           "561·S-Settings-2-on": SettingsOn,
           "561·S-Calendar-1-presence": CalendarPresence,
@@ -293,6 +312,48 @@ export const tickets: LabTickets = {
           "602·A-Record-2-filled": TwoDatesFilled,
           "602·A-Record-4-last-day": TwoDatesLastDay,
           "602·A-Today-ahead": TwoDatesToday,
+        },
+      },
+    ],
+  },
+  632: {
+    title: "Calmer Calendar key, marks and spotting heads-up",
+    directions: [
+      {
+        letter: "D",
+        name: "The day below",
+        pitch:
+          "Tapping a day moves the disc to it and shows its entries in a card under the month; tapping it again opens the day. A day with nothing logged shows Bloom and a button that names the day. One link, What do the marks mean?, opens a small sheet that names the marks of the shown month, and it is absent when there are none. The disc is white on a period and dark elsewhere. Calendar opens with it on today, and today has a line under its number while another day is selected. Neither is listed as a mark. Other logs are a blue dot. Possible spotting is a hollow drop, and logged spotting stays a filled one.",
+        tradeOffs:
+          "Opening a day other than the selected one takes two taps, looking up a mark takes one, and today is quieter while another day is selected.",
+        frames: {
+          "632·D-Calendar-1-recorded": MarksRecorded,
+          "632·D-Calendar-2-only-today": MarksOnlyToday,
+          "632·D-Calendar-3-busy": MarksBusy,
+          "632·D-Calendar-4-first-day": MarksFirstDay,
+          "632·D-Calendar-5-last-day": MarksLastDay,
+          "632·D-Calendar-6-spotting-logged": MarksSpottingLogged,
+          "632·D-Calendar-7-expected-day": MarksExpectedDay,
+          "632·D-Calendar-8-expected-range": MarksExpectedRange,
+          "632·D-Calendar-9-heads-up-over": MarksHeadsUpOver,
+          "632·D-Calendar-10-empty-day": MarksEmptyDay,
+          "632·D-Calendar-11-full-day": MarksFullDay,
+          "632·D-Calendar-12-heads-up-after": MarksHeadsUpAfter,
+          "632·D-Calendar-13-heads-up-today": MarksHeadsUpToday,
+          "632·D-Calendar-14-period-day": MarksPeriodDay,
+          "632·D-Calendar-15-day-ahead": MarksDayAhead,
+          "632·D-Calendar-loading": MarksLoading,
+          "632·D-Key-1-busy": SheetBusy,
+          "632·D-Key-2-heads-up": SheetHeadsUp,
+        },
+      },
+      {
+        letter: "S",
+        name: "Shared states",
+        pitch: "A past month with no marks and no selected day.",
+        tradeOffs: "None: this does not depend on the direction.",
+        frames: {
+          "632·S-Calendar-past-none": PastMonthNoMarks,
         },
       },
     ],
