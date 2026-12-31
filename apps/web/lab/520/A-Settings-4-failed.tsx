@@ -1,5 +1,3 @@
-import { DraftRow } from "./draft-row.tsx";
+import { builtSettings } from "./built-settings.tsx";
 
-export function RowFailed() {
-  return <DraftRow readiness="failed" />;
-}
+export const RowFailed = builtSettings("failed");

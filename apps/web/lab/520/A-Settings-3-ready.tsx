@@ -1,5 +1,3 @@
-import { DraftRow } from "./draft-row.tsx";
+import { builtSettings } from "./built-settings.tsx";
 
-export function RowReady() {
-  return <DraftRow readiness="ready" />;
-}
+export const RowReady = builtSettings("ready");

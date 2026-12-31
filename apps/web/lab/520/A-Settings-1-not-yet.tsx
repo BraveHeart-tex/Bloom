@@ -1,5 +1,3 @@
-import { DraftRow } from "./draft-row.tsx";
+import { builtSettings } from "./built-settings.tsx";
 
-export function RowNotYet() {
-  return <DraftRow readiness="not-yet" />;
-}
+export const RowNotYet = builtSettings("not-yet");

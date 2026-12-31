@@ -10,6 +10,7 @@ import {
   setControlAccessForTest,
   upgradeControlDatabaseForTest,
 } from "../local/test-support/fake-indexeddb";
+import { fakeReadiness } from "../test-support/fake-readiness.ts";
 import { renderComponent } from "../test-support/render-component.ts";
 import { accessState } from "./access-state.ts";
 import { App } from "./app.tsx";
@@ -88,7 +89,9 @@ function renderLaunch(
   });
   onTestFinished(access.close);
   return {
-    ...renderComponent(<App access={access} />),
+    ...renderComponent(
+      <App access={access} readiness={fakeReadiness("ready")} />,
+    ),
     access,
     device,
     openedPages,
