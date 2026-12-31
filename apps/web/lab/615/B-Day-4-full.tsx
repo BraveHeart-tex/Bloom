@@ -1,27 +1,21 @@
-import { DraftDay } from "./draft-day.tsx";
+import { moodValues } from "@bloom/domain";
+import { BuiltDay } from "./built-day.tsx";
 
 export function FourAcrossFull() {
   return (
-    <DraftDay
-      symptoms={{
-        "cramps-pain": "severe",
-        "lower-back-pain": "moderate",
-        "leg-pain": "mild",
-        headache: "severe",
-        bloating: "moderate",
-        "breast-tenderness": "mild",
+    <BuiltDay
+      logged={{
+        symptoms: {
+          "cramps-pain": "severe",
+          "lower-back-pain": "moderate",
+          "leg-pain": "mild",
+          headache: "severe",
+          bloating: "moderate",
+          "breast-tenderness": "mild",
+        },
+        mood: moodValues,
       }}
-      moods={[
-        "happy",
-        "calm",
-        "neutral",
-        "irritable",
-        "anxious",
-        "sad",
-        "sensitive",
-        "mood-swings",
-      ]}
-      startsAt="symptoms"
+      startsAt="Symptoms"
     />
   );
 }

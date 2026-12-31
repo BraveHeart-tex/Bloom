@@ -6,8 +6,10 @@ import {
   CalmIcon,
   HappyIcon,
   IrritableIcon,
+  MoodSwingsIcon,
   NeutralIcon,
   SadIcon,
+  SensitiveIcon,
 } from "#ui/icons";
 import { ToggleGroup } from "#ui/toggle-group";
 import {
@@ -19,6 +21,7 @@ import {
 import {
   Card,
   type Choice,
+  narrowTiles,
   PhotoTile,
   Segments,
   Tile,
@@ -39,6 +42,8 @@ export const moods: readonly (Choice<Mood> & { readonly icon: ReactNode })[] = [
   { value: "irritable", label: "Irritable", icon: <IrritableIcon /> },
   { value: "anxious", label: "Anxious", icon: <AnxiousIcon /> },
   { value: "sad", label: "Sad", icon: <SadIcon /> },
+  { value: "sensitive", label: "Sensitive", icon: <SensitiveIcon /> },
+  { value: "mood-swings", label: "Mood swings", icon: <MoodSwingsIcon /> },
 ];
 
 const energies: readonly Choice<NonNullable<DailyObservation["energy"]>>[] = [
@@ -122,7 +127,7 @@ export function MoodCard({
         multiple
         variant="tile"
         aria-label="Mood"
-        className="grid-cols-3"
+        className={narrowTiles}
         value={moods
           .map(({ value }) => value)
           .filter((value) => log.answers[value])}

@@ -9,6 +9,8 @@ export interface Choice<Value extends string> {
   readonly label: string;
 }
 
+export const narrowTiles = "@max-[17rem]:grid-cols-2";
+
 export function Card({
   title,
   ref,

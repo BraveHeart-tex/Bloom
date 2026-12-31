@@ -1,7 +1,10 @@
-import { DraftDay } from "./draft-day.tsx";
+import { BuiltDay } from "./built-day.tsx";
 
 export function FourAcrossMoods() {
   return (
-    <DraftDay moods={["calm", "sensitive", "mood-swings"]} startsAt="mood" />
+    <BuiltDay
+      logged={{ mood: ["calm", "sensitive", "mood-swings"] }}
+      startsAt="Mood"
+    />
   );
 }

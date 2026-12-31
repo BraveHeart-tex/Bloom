@@ -153,6 +153,14 @@ test("the symptoms are three to a row, and the severity line has no pointer to a
   expect(line?.querySelector(":scope > svg")).toBeNull();
 });
 
+test("the moods are four to a row, and two in a narrow card", async () => {
+  await renderDay();
+  const tiles = await screen.findByRole("group", { name: "Mood" });
+  expect(tiles.classList).toContain("grid-cols-4");
+  expect(tiles.classList).not.toContain("grid-cols-3");
+  expect(tiles.classList).toContain("@max-[17rem]:grid-cols-2");
+});
+
 test("Remove clears the symptom with its severity and returns focus to its tile", async () => {
   const { stored, tap } = await renderDay();
   for (const name of ["Bloating", "Headache", "Severe"]) await tap(name);
@@ -366,7 +374,19 @@ test("every field is its own card with its choices in view and nothing to expand
         "Breast tenderness",
       ],
     ],
-    ["Mood", ["Happy", "Calm", "Neutral", "Irritable", "Anxious", "Sad"]],
+    [
+      "Mood",
+      [
+        "Happy",
+        "Calm",
+        "Neutral",
+        "Irritable",
+        "Anxious",
+        "Sad",
+        "Sensitive",
+        "Mood swings",
+      ],
+    ],
     ["Energy", ["Low", "Usual", "High"]],
     [
       "Discharge",
@@ -420,6 +440,8 @@ test("None noticed and Not sure replace the textures, and a texture replaces the
 
 test.each([
   ["Calm", { mood: ["calm"] }],
+  ["Sensitive", { mood: ["sensitive"] }],
+  ["Mood swings", { mood: ["mood-swings"] }],
   ["Usual", { energy: "usual" }],
   ["Not sure", { discharge: ["not-sure"] }],
 ])(
@@ -443,6 +465,8 @@ test.each([
 
 test.each([
   ["Calm", "Calm, not saved", "Calm"],
+  ["Sensitive", "Sensitive, not saved", "Sensitive"],
+  ["Mood swings", "Mood swings, not saved", "Mood swings"],
   ["Low", "Low, not saved", "Energy"],
   ["Sticky Thick and tacky", "Sticky, not saved Thick and tacky", "Sticky"],
   ["None noticed", "None noticed, not saved", "Discharge"],
