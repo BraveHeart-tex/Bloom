@@ -70,7 +70,7 @@ export function Symptoms({
                   <span className="font-extrabold">{label}</span>
                   {latest && (
                     <span className="text-sm font-bold text-muted-foreground">
-                      Latest {monthDay(latest, "short")}
+                      Last logged {monthDay(latest, "short")}
                     </span>
                   )}
                 </span>
@@ -96,7 +96,7 @@ export function Symptoms({
           <ByYear
             years={groupBy(record.dates, yearOf).map(([year]) => year)}
             noteOf={(year) =>
-              `Logged on ${daysOf(record.dates.filter((day) => yearOf(day) === year).length)}`
+              daysOf(record.dates.filter((day) => yearOf(day) === year).length)
             }
           >
             {(year) => <SymptomYear record={record} year={year} />}

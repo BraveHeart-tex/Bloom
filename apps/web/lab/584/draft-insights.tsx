@@ -236,7 +236,7 @@ export function NoSymptoms() {
   return (
     <Section id="symptoms" title="Symptoms">
       <p className="mx-1 font-semibold text-muted-foreground">
-        No symptoms recorded. Their dates appear here once you log them.
+        Symptoms you log will show up here.
       </p>
     </Section>
   );
@@ -260,10 +260,10 @@ export function NoPeriods({
       <Companion pose="waving" className={companionClassName} />
       <div className="flex flex-col gap-1">
         <h2 id="no-periods" className="text-2xl font-black">
-          No periods recorded
+          No periods yet
         </h2>
         <p className="font-semibold text-muted-foreground">
-          Record one on Today or in Calendar to see your history here.
+          Record your first from Today or Calendar.
         </p>
       </div>
     </section>

@@ -196,7 +196,7 @@ export const tickets: LabTickets = {
         letter: "D",
         name: "At a glance",
         pitch:
-          "Insights shows the latest 3 periods and one row for each symptom. A period is one line: its dates and a bar whose dark part holds the period days and whose end holds the cycle days. Everything older opens in a sheet, one year at a time, so a year fits on one screen.",
+          "Insights shows the latest 3 periods and one row for each symptom. A period is one line: its dates and a bar whose dark part holds the period days and whose end holds the cycle days. Everything older opens in a sheet, one year at a time.",
         tradeOffs:
           "Older periods and symptom dates are one tap away, and a small key explains the bars.",
         frames: {

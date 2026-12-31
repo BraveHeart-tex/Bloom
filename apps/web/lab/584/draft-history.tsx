@@ -28,12 +28,12 @@ const cyclesOf = (history: readonly RecordedPeriod[]) =>
 
 const spokenLength = (length: Cycle["length"]) => {
   if (length === "current") return "";
-  if (length === "gap") return ", then incomplete history";
+  if (length === "gap") return ", then a history gap";
   return `, ${daysOf(length)} from start to start`;
 };
 
 const spoken = ({ period, length }: Cycle) =>
-  `${period.days === undefined ? "last day not recorded" : `period of ${daysOf(period.days)}`}${spokenLength(length)}`;
+  `${period.days === undefined ? "no end date" : `period of ${daysOf(period.days)}`}${spokenLength(length)}`;
 
 const widthOf = (days: number) => ({
   width: `${String((days / widestCycle) * 100)}%`,
@@ -84,15 +84,15 @@ function CycleRow({ cycle }: { readonly cycle: Cycle }) {
 
 function Key({ cycles }: { readonly cycles: readonly Cycle[] }) {
   const entries = [
-    { name: "Period days", swatch: "bg-primary", isShown: true },
-    { name: "Cycle days", swatch: "bg-secondary", isShown: true },
+    { name: "Period", swatch: "bg-primary", isShown: true },
+    { name: "Cycle", swatch: "bg-secondary", isShown: true },
     {
-      name: "Last day not recorded",
+      name: "No end date",
       swatch: "border-2 border-primary bg-card",
       isShown: cycles.some(({ period }) => !period.end),
     },
     {
-      name: "Incomplete history",
+      name: "History gap",
       swatch: "border-2 border-dotted border-muted-foreground",
       isShown: cycles.some(({ length }) => length === "gap"),
     },
@@ -142,7 +142,7 @@ export function PeriodHistory({
   return (
     <Section
       id="period-history"
-      title="Latest periods"
+      title="Recent periods"
       aside={
         history.length > latestShown && (
           <Button
@@ -153,27 +153,20 @@ export function PeriodHistory({
               setIsOpen(true);
             }}
           >
-            See all {history.length}
+            See all
           </Button>
         )
       }
     >
       <CycleCard cycles={cycles.slice(0, latestShown)} />
       <Sheet
-        title="Period history"
+        title="All periods"
         isOpen={isOpen}
         onClose={() => {
           setIsOpen(false);
         }}
       >
-        <ByYear
-          years={years.map(([year]) => year)}
-          shownAtFirst={yearAtFirst}
-          noteOf={(year) => {
-            const count = inYear(year).length;
-            return `${String(count)} ${count === 1 ? "period" : "periods"}`;
-          }}
-        >
+        <ByYear years={years.map(([year]) => year)} shownAtFirst={yearAtFirst}>
           {(year) => <CycleCard cycles={inYear(year)} />}
         </ByYear>
       </Sheet>

@@ -46,7 +46,7 @@ export function ByYear({
 }: {
   readonly years: readonly string[];
   readonly shownAtFirst?: number;
-  readonly noteOf: (year: string) => string;
+  readonly noteOf?: (year: string) => string;
   readonly children: (year: string) => ReactNode;
 }) {
   const [shown, setShown] = useState(shownAtFirst);
@@ -60,9 +60,11 @@ export function ByYear({
       <div className="flex min-h-11 items-center pl-1.5">
         <p role="status" className="flex flex-1 items-baseline gap-2">
           <span className="text-2xl font-black">{year}</span>
-          <span className="text-sm font-bold text-muted-foreground">
-            {noteOf(year)}
-          </span>
+          {noteOf && (
+            <span className="text-sm font-bold text-muted-foreground">
+              {noteOf(year)}
+            </span>
+          )}
         </p>
         {years.length > 1 &&
           turns.map(({ name, to, Icon }) => (
