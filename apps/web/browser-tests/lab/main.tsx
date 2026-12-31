@@ -1,5 +1,9 @@
+import { webRoutes } from "@bloom/contracts/web-routes";
+import { accountWith, date } from "../../lab/fixtures.ts";
 import { showLab } from "../../lab/lab.tsx";
 import { tickets } from "../../lab/registry.ts";
+import { ShellFrame } from "../../lab/shell-frame.tsx";
+import { TodayTab } from "../../lab/tabs.tsx";
 
 declare global {
   interface Window {
@@ -23,6 +27,13 @@ const fromMarkup = (markup: string) => () => (
   />
 );
 
+const noEstimate = accountWith({
+  today: date("2026-12-22"),
+  periods: [{ start: date("2026-10-03"), end: date("2026-10-07") }],
+  gaps: [{ kind: "after-latest", latest: "synthetic-period-1" }],
+  noEstimate: "incomplete-history",
+});
+
 const testTickets = {
   ...tickets,
   1: { title: "Synthetic ticket", directions: ["A", "B", "C"].map(direction) },
@@ -39,6 +50,21 @@ const testTickets = {
         ),
       }),
     ),
+  },
+  3: {
+    title: "States the released app cannot reach",
+    directions: [
+      {
+        ...direction("A"),
+        frames: {
+          "3·A-Today-unavailable": () => (
+            <ShellFrame account={noEstimate} path={webRoutes.today}>
+              <TodayTab account={noEstimate} />
+            </ShellFrame>
+          ),
+        },
+      },
+    ],
   },
 };
 window.labTicketTitles = Object.fromEntries(

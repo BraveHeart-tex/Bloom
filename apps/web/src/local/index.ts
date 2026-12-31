@@ -11,6 +11,7 @@ export type {
   LocalStoreOptions,
   OpenAccountResult,
 } from "./local-store";
+export type { Forecast } from "./databases";
 export type { AccessFailure, EndAccessResult } from "./access-commands";
 export type { GapAnswers } from "./gap-commands";
 export type { CommandResult, GapSide, QueryResult } from "./results";

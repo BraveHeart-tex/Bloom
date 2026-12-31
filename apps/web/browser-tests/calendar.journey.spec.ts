@@ -165,8 +165,9 @@ test("a swipe closes only the sheet on top, records nothing and returns focus", 
   await page.clock.setFixedTime("2026-12-22T12:00:00");
   await seed();
   await page.goto("/calendar");
-  const before = await storage();
   const opened = page.getByRole("button", { name: "Friday, December 11" });
+  await expect(opened).toBeVisible();
+  const before = await storage();
   const detail = page.getByRole("dialog", { name: "Friday, Dec 11" });
   const sheet = page.getByRole("dialog", { name: "Record period" });
   const record = detail.getByRole("button", { name: "Record period" });

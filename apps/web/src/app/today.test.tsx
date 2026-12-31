@@ -1,7 +1,13 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
+import { gapId } from "@bloom/domain";
+import type { PredictionPolicies } from "@bloom/domain";
 import { localClock } from "@bloom/domain/test-support/calendar-dates";
+import {
+  availablePolicies,
+  unavailablePolicies,
+} from "@bloom/domain/test-support/prediction-policies";
 import { act, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { expect, onTestFinished, test } from "vitest";
 import type { AccountSession } from "../local";
 import { quotaExceeded } from "../local/test-support/account-stores";
@@ -19,12 +25,20 @@ function TodayTab({ account }: { readonly account: AccountSession }) {
   return <Today account={account} history={useHistory(account)} />;
 }
 
+const Path = () => <output hidden data-path={useLocation().pathname} />;
+
 async function renderToday({
   today = "2026-12-19",
   periods = [],
-}: { today?: string; periods?: readonly PeriodDates[] } = {}) {
+  policies,
+}: {
+  today?: string;
+  periods?: readonly PeriodDates[];
+  policies?: PredictionPolicies;
+} = {}) {
   const device = { clock: localClock(today, "12:00", "UTC"), failing: false };
   const { account, close } = await openTestAccount({
+    ...(policies && { policies }),
     clock: {
       epochMilliseconds: () => device.clock.epochMilliseconds(),
       timeZone: () => "UTC",
@@ -42,6 +56,7 @@ async function renderToday({
     <MemoryRouter>
       <main>
         <TodayTab account={account} />
+        <Path />
       </main>
     </MemoryRouter>,
   );
@@ -622,4 +637,112 @@ test("deleting the only period keeps today's logging open and closes to Record p
   expect(document.activeElement).toBe(
     screen.getByRole("button", { name: "Record period" }),
   );
+});
+
+const october: PeriodDates = ["2026-10-03", "2026-10-07"];
+const incompleteAfterLatest: PredictionPolicies = {
+  ...availablePolicies,
+  possibleStartWindow: {
+    ...availablePolicies.possibleStartWindow,
+    evaluate: ({ gaps }) => ({
+      kind: "unavailable",
+      reason: gaps.some(({ anchor }) => anchor.kind === "after-latest")
+        ? "incomplete-history"
+        : "output-not-enabled",
+    }),
+  },
+};
+
+test("Today says why there is no estimate as soon as history is marked incomplete, and stops once a period is recorded", async () => {
+  const { account, expectAccessible } = await renderToday({
+    periods: [october],
+    policies: incompleteAfterLatest,
+  });
+  await headline("Your last period October 3 to 7");
+
+  await act(() =>
+    commitForTest(
+      account.markHistoryGap({
+        anchor: { kind: "after-latest", latest: "period-1" },
+      }),
+    ),
+  );
+  await headline("No estimate right now");
+  expect(mainText()).toBe(
+    "No estimate right nowYour history after October 7 is marked incomplete.Record periodReview history in CalendarLog todayFlowSymptomsMood",
+  );
+  await expectAccessible();
+
+  await act(() =>
+    commitForTest(
+      account.recordPeriodStart({
+        start: "2026-12-10",
+        end: "2026-12-14",
+        gapAnswers: {
+          gapId: gapId({ kind: "after-latest", latest: "period-1" }),
+          earlier: "complete",
+          later: "complete",
+        },
+      }),
+    ),
+  );
+  expect(await headline("Your last period December 10 to 14")).toBeDefined();
+});
+
+test("Review history in Calendar opens Calendar", async () => {
+  const { user } = await renderToday({
+    periods: [october],
+    policies: unavailablePolicies("incomplete-history"),
+  });
+  await user.click(
+    screen.getByRole("link", { name: "Review history in Calendar" }),
+  );
+  expect(document.querySelector("[data-path]")?.getAttribute("data-path")).toBe(
+    webRoutes.calendar,
+  );
+});
+
+test("while waiting for a period after contraception, Today gives that reason with Record period only", async () => {
+  const { expectAccessible } = await renderToday({
+    periods: [october],
+    policies: unavailablePolicies("awaiting-period-after-contraception"),
+  });
+  await headline("No estimate right now");
+  expect(mainText()).toBe(
+    "No estimate right nowEstimates return once you record a period after stopping hormonal contraception.Record periodLog todayFlowSymptomsMood",
+  );
+  expect(screen.queryByRole("link")).toBeNull();
+  await expectAccessible();
+});
+
+test.each<{ periods: readonly PeriodDates[]; name: string }>([
+  { periods: [], name: "Hi, I’m Bloom" },
+  { periods: [["2026-12-16"]], name: "Your period started December 16" },
+  {
+    periods: [["2026-12-16", "2026-12-20"]],
+    name: "Your period December 16 to 20",
+  },
+])("$name comes before a missing estimate", async ({ periods, name }) => {
+  await renderToday({
+    periods,
+    policies: unavailablePolicies("incomplete-history"),
+  });
+  expect(await headline(name)).toBeDefined();
+});
+
+test("when the forecast can't be read, Today still shows the last period", async () => {
+  const { account, close } = await openTestAccount();
+  onTestFinished(close);
+  await commitForTest(account.closeOnboarding());
+  await recordPeriodForTest(account, ["2026-08-03", "2026-08-07"]);
+  renderComponent(
+    <TodayTab
+      account={{
+        ...account,
+        readForecast: () =>
+          Promise.resolve({ kind: "storage-failed", code: "quota-exceeded" }),
+      }}
+    />,
+  );
+  expect(await headline("Your last period August 3 to 7")).toBeDefined();
 });

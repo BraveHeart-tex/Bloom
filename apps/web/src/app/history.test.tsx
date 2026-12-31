@@ -66,8 +66,16 @@ async function accountOn(
   );
   const histories = watchedReads<PeriodHistory>();
   const loggedDays = watchedReads<LoggedDays>();
+  const forecastsInFlight = watchedReads<number>();
+  let inFlight = 0;
   const watched: AccountSession = {
     ...account,
+    readForecast: async () => {
+      forecastsInFlight.add((inFlight += 1));
+      const forecast = await account.readForecast();
+      forecastsInFlight.add((inFlight -= 1));
+      return forecast;
+    },
     observePeriods: (listener, range) =>
       account.observePeriods((result) => {
         listener(result);
@@ -83,8 +91,10 @@ async function accountOn(
     account: watched,
     histories,
     loggedDays,
+    forecastsRead: () => forecastsInFlight.until((count) => count === 0),
     launched: async () => {
       await histories.until(() => true);
+      await forecastsInFlight.until((count) => count === 0);
       await loggedDays.until(() => true);
     },
   };
@@ -149,8 +159,10 @@ async function pendingTabs(path: string) {
     doNothing;
   let sendSymptoms: Parameters<AccountSession["observeSymptoms"]>[0] =
     doNothing;
+  const forecast = await account.readForecast();
   const waiting: AccountSession = {
     ...account,
+    readForecast: () => Promise.resolve(forecast),
     observePeriods: (listener) => {
       sendPeriods = listener;
       return doNothing;
@@ -185,8 +197,8 @@ async function pendingTabs(path: string) {
   return {
     shapes,
     hiddenAndInert,
-    readPeriods: () => {
-      act(() => {
+    readPeriods: async () => {
+      await act(async () => {
         sendPeriods({
           kind: "read",
           value: {
@@ -196,6 +208,7 @@ async function pendingTabs(path: string) {
             gaps: [],
           },
         });
+        await Promise.resolve();
       });
     },
     readLogged: () => {
@@ -227,7 +240,7 @@ test("Today shows known text and inert, hidden placeholders until history arrive
   expect(screen.getByRole("link", { name: "Settings" })).toBeDefined();
   expect(screen.getByRole("heading", { name: "Log today" })).toBeDefined();
   expect(screen.queryByRole("button")).toBeNull();
-  readPeriods();
+  await readPeriods();
   expect(title()).toBe("Hi, I’m Bloom");
   expect(screen.queryByRole("heading", { name: "Log today" })).toBeNull();
   expect(shapes()).toHaveLength(0);
@@ -240,7 +253,7 @@ test("Calendar keeps inert, hidden placeholders until periods and logged days ar
   expect(title()).toBe("December 2026");
   expect(screen.queryByText("Key")).toBeNull();
   expect(screen.queryByText("What do the marks mean?")).toBeNull();
-  readPeriods();
+  await readPeriods();
   hiddenAndInert();
   readLogged();
   expect(day("Tuesday, December 22, today")).not.toBeNull();
@@ -253,7 +266,7 @@ test("Insights shows its title and inert, hidden placeholders until periods and 
     await pendingTabs(webRoutes.insights);
   expect(title()).toBe("Insights");
   expect(screen.queryByRole("region")).toBeNull();
-  readPeriods();
+  await readPeriods();
   hiddenAndInert();
   readSymptoms();
   expect(screen.getByRole("region", { name: "No periods yet" })).toBeDefined();
@@ -361,7 +374,8 @@ test("another month shows its days and periods before its markers are read", asy
 });
 
 test("a change saved while a tab is hidden shows on the return to it", async () => {
-  const { account, histories, loggedDays, launched } = await testAccount();
+  const { account, histories, loggedDays, forecastsRead, launched } =
+    await testAccount();
   renderTabs(webRoutes.today, account);
   await launched();
   pressBeforeAnyRead("link", "Insights");
@@ -374,7 +388,12 @@ test("a change saved while a tab is hidden shows on the return to it", async () 
       value: "low",
     }),
   );
-  await histories.until(({ periods }) => periods[0]?.end === "2026-12-08");
+  const saved = await account.readStatus();
+  if (saved.kind !== "read") throw new Error(saved.kind);
+  await histories.until(
+    ({ dataRevision }) => dataRevision === saved.value.dataRevision,
+  );
+  await forecastsRead();
   await loggedDays.until(({ days }) => days.length === 2);
 
   pressBeforeAnyRead("link", "Today");

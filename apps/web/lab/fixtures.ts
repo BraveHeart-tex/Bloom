@@ -5,6 +5,7 @@ import type {
   GapAnchor,
   Period,
   SexualEncounter,
+  UnavailableReason,
 } from "@bloom/domain";
 import type { AccountSession, LoggedDay, QueryResult } from "../src/local";
 import type {
@@ -24,6 +25,7 @@ interface SyntheticAccount {
   readonly usualPeriodLength?: number | undefined;
   readonly cycleLength?: number | undefined;
   readonly isOnboardingDue?: boolean;
+  readonly noEstimate?: UnavailableReason;
 }
 
 const accountId = "synthetic-lab-account";
@@ -59,12 +61,14 @@ export function accountWith({
   usualPeriodLength,
   cycleLength,
   isOnboardingDue = false,
+  noEstimate = "output-not-enabled",
 }: SyntheticAccount): AccountSession {
   const stored = periods.map((period, index) => ({
     ...period,
     id: `synthetic-period-${String(index + 1)}`,
     revision: 1,
   }));
+  const unavailable = { kind: "unavailable", reason: noEstimate } as const;
   const observationOf = (day: CalendarDate) => {
     const observation = observations.find(({ date }) => date === day);
     return observation && { ...observation, revision: 1 };
@@ -125,7 +129,16 @@ export function accountWith({
             addedRevision: index + 1,
           })),
       })(listener),
-    readForecast: notStored,
+    readForecast: () =>
+      Promise.resolve({
+        kind: "read",
+        value: {
+          possibleStartWindow: unavailable,
+          estimatedOvulationDate: unavailable,
+          fertileWindowEstimate: unavailable,
+          estimatedCyclePhase: unavailable,
+        },
+      }),
     readStatus: notStored,
     recordPeriodStart: notStored,
     setPeriodEnd: notStored,
