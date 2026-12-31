@@ -9,9 +9,10 @@ import { FailureMessage } from "./access-screens.tsx";
 import { useToday } from "./dates.ts";
 import { DayDetailDrawer } from "./day-detail.tsx";
 import { EmptyMonth } from "./empty-month.tsx";
-import { gapOutline, GapSwatch } from "./gap-swatch.tsx";
+import { gapOutline } from "./gap-swatch.tsx";
 import { historyTimeOf, isMarkedIncomplete } from "./history-time.ts";
 import type { History } from "./history.ts";
+import { calendarMarks, daysAhead, MarksLink } from "./marks-link.tsx";
 import {
   Band,
   dayText,
@@ -30,12 +31,9 @@ export function Calendar({
   readonly history: History;
 }) {
   const today = useToday(account);
-  const { sexualActivity } = history;
-  const showsIntimacy =
-    sexualActivity.kind === "read" && sexualActivity.value.enabled;
   switch (history.periods.kind) {
     case "loading":
-      return <CalendarPending today={today} showsIntimacy={showsIntimacy} />;
+      return <CalendarPending today={today} />;
     case "fenced":
       return null;
     case "storage-failed":
@@ -50,8 +48,7 @@ export function Calendar({
           gaps={history.periods.value.gaps}
           logged={history.logged}
           encounters={history.encounters}
-          sexualActivity={sexualActivity}
-          showsIntimacy={showsIntimacy}
+          sexualActivity={history.sexualActivity}
           isLoading={history.isCalendarLoading}
           shown={history.shown}
           onTurn={history.setShown}
@@ -74,7 +71,6 @@ function PeriodCalendar({
   logged,
   encounters,
   sexualActivity,
-  showsIntimacy,
   isLoading,
   shown,
   onTurn,
@@ -83,7 +79,6 @@ function PeriodCalendar({
   readonly logged: History["logged"];
   readonly encounters: History["encounters"];
   readonly sexualActivity: History["sexualActivity"];
-  readonly showsIntimacy: boolean;
   readonly isLoading: boolean;
   readonly shown: CalendarDate;
   readonly onTurn: (month: CalendarDate) => void;
@@ -96,36 +91,38 @@ function PeriodCalendar({
   if (reads.some(({ kind }) => kind === "fenced")) return null;
   if (reads.some(({ kind }) => kind === "storage-failed"))
     return <FailureMessage failure="storage-failed" />;
-  if (isLoading)
-    return <CalendarPending today={today} showsIntimacy={showsIntimacy} />;
+  if (isLoading) return <CalendarPending today={today} />;
+  const recorded = {
+    today,
+    shown,
+    periods,
+    gaps,
+    logged: logged.kind === "read" ? logged.value.days : [],
+    encounterDates: encounters.kind === "read" ? encounters.value.dates : [],
+  };
   return (
     <>
       <CalendarMonth
         shown={shown}
         onTurn={onTurn}
-        showsIntimacy={showsIntimacy}
         belowDays={
-          <EmptyMonth
-            key={shown}
-            account={account}
-            shown={shown}
-            today={today}
-            periods={periods}
-            gaps={gaps}
-            firstDay={firstDay}
-          />
+          <>
+            <EmptyMonth
+              key={shown}
+              account={account}
+              shown={shown}
+              today={today}
+              periods={periods}
+              gaps={gaps}
+              firstDay={firstDay}
+            />
+            <MarksLink shown={shown} marks={marksIn(recorded)} />
+          </>
         }
       >
         <MonthDays
+          {...recorded}
           firstDay={firstDay}
-          shown={shown}
-          today={today}
-          periods={periods}
-          gaps={gaps}
-          logged={logged.kind === "read" ? logged.value.days : []}
-          encounterDates={
-            encounters.kind === "read" ? encounters.value.dates : []
-          }
           onOpen={(date, opener) => {
             returnTo.current = opener;
             setOpened({ day: date, opening: opening + 1 });
@@ -152,13 +149,11 @@ function PeriodCalendar({
 function CalendarMonth({
   shown,
   onTurn,
-  showsIntimacy,
   belowDays,
   children,
 }: {
   readonly shown: CalendarDate;
   readonly onTurn?: (shown: CalendarDate) => void;
-  readonly showsIntimacy: boolean;
   readonly belowDays?: ReactNode;
   readonly children: ReactNode;
 }) {
@@ -197,21 +192,14 @@ function CalendarMonth({
         {children}
       </div>
       {belowDays}
-      <Key showsIntimacy={showsIntimacy} />
     </>
   );
 }
 
-function CalendarPending({
-  today,
-  showsIntimacy,
-}: {
-  readonly today: CalendarDate;
-  readonly showsIntimacy: boolean;
-}) {
+function CalendarPending({ today }: { readonly today: CalendarDate }) {
   const { days, blanks } = calendarMonth(today);
   return (
-    <CalendarMonth shown={today} showsIntimacy={showsIntimacy}>
+    <CalendarMonth shown={today}>
       <div aria-hidden="true" className="grid grid-cols-7 gap-y-3.5 pb-2">
         {days.map((date, index) => (
           <div
@@ -227,6 +215,37 @@ function CalendarPending({
   );
 }
 
+interface RecordedMonth extends PeriodCalendarProps {
+  readonly shown: CalendarDate;
+  readonly logged: readonly LoggedDay[];
+  readonly encounterDates: readonly CalendarDate[];
+}
+
+const incompleteDays = (
+  days: readonly CalendarDate[],
+  { today, periods, gaps }: PeriodCalendarProps,
+) =>
+  days.map(
+    (date) =>
+      date <= today && isMarkedIncomplete(historyTimeOf(date, periods), gaps),
+  );
+
+function marksIn(month: RecordedMonth) {
+  const { today, shown, periods, logged, encounterDates } = month;
+  const { days } = calendarMonth(shown);
+  const recorded = recordedDays(days, periods);
+  const marks = calendarMarks;
+  return [
+    days.some((date, index) => recorded[index] && date <= today) &&
+      marks.period,
+    days.some((date, index) => recorded[index] && date > today) && marks.ahead,
+    incompleteDays(days, month).includes(true) && marks.incomplete,
+    logged.some(({ hasSpotting }) => hasSpotting) && marks.spotting,
+    logged.some(({ hasOther }) => hasOther) && marks.logged,
+    encounterDates.length > 0 && marks.intimacy,
+  ].filter((mark) => mark !== false);
+}
+
 function MonthDays({
   firstDay,
   shown,
@@ -236,19 +255,13 @@ function MonthDays({
   logged,
   encounterDates,
   onOpen,
-}: PeriodCalendarProps & {
+}: RecordedMonth & {
   readonly firstDay: RefObject<HTMLButtonElement | null>;
-  readonly shown: CalendarDate;
-  readonly logged: readonly LoggedDay[];
-  readonly encounterDates: readonly CalendarDate[];
   readonly onOpen: (date: CalendarDate, opener: HTMLButtonElement) => void;
 }) {
   const { days, blanks } = calendarMonth(shown);
   const recorded = recordedDays(days, periods);
-  const incomplete = days.map(
-    (date) =>
-      date <= today && isMarkedIncomplete(historyTimeOf(date, periods), gaps),
-  );
+  const incomplete = incompleteDays(days, { today, periods, gaps });
   return (
     <ol
       className="grid grid-cols-7 gap-y-3.5 pb-2"
@@ -354,53 +367,5 @@ function GapOutline({
       )}
       style={{ width: `${String(length * 100)}%` }}
     />
-  );
-}
-
-const daysAhead = "border-2 border-primary bg-accent";
-
-const markers = [
-  { name: "Period", drawing: <Swatch className="w-7.5 bg-primary" /> },
-  {
-    name: "Days ahead",
-    drawing: <Swatch className={cn("w-7.5", daysAhead)} />,
-  },
-  { name: "Incomplete", drawing: <GapSwatch /> },
-  { name: "Spotting", drawing: <SpottingIcon /> },
-  { name: "Logged", drawing: <LoggedIcon /> },
-  { name: "Intimacy", drawing: <IntimacyIcon /> },
-  { name: "Today", drawing: <Swatch className="w-5 bg-foreground" /> },
-];
-
-function Swatch({ className }: { readonly className: string }) {
-  return <span className={cn("h-5 rounded-full", className)} />;
-}
-
-function Key({ showsIntimacy }: { readonly showsIntimacy: boolean }) {
-  const shown = markers.filter(
-    ({ name }) => showsIntimacy || name !== "Intimacy",
-  );
-  return (
-    <section
-      className="-mx-2.5 self-stretch rounded-2xl bg-card px-4.5 py-4 text-card-foreground shadow-card"
-      aria-labelledby="calendar-key"
-    >
-      <h2 id="calendar-key" className="mb-3 text-md font-black">
-        Key
-      </h2>
-      <ul className="grid grid-cols-[repeat(auto-fit,minmax(8.25rem,1fr))] gap-x-2.5 gap-y-3">
-        {shown.map(({ name, drawing }) => (
-          <li
-            key={name}
-            className="flex items-center gap-2.5 text-base font-bold"
-          >
-            <span aria-hidden="true" className="flex w-7.5 justify-center">
-              {drawing}
-            </span>
-            {name}
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }

@@ -1,7 +1,5 @@
 import { cn } from "cn";
-import type { ReactNode } from "react";
-import { IntimacyIcon, SpottingIcon } from "#ui/icons";
-import { gapOutline } from "../../src/app/gap-swatch.tsx";
+import { calendarMarks, type NamedMark } from "../../src/app/marks-link.tsx";
 import type { Mark } from "./scenes.ts";
 
 export function PossibleSpottingIcon() {
@@ -67,54 +65,22 @@ export function EstimateMark({ className }: { readonly className: string }) {
   );
 }
 
-const swatch = "h-4 w-6 rounded-full";
-
-export interface KeyEntry {
-  readonly name: string;
-  readonly drawing: ReactNode;
-  readonly days: readonly boolean[];
-}
-
-export const keyOf = (marks: Mark): readonly KeyEntry[] =>
+export const keyOf = (marks: Mark): readonly NamedMark[] =>
   [
-    {
-      name: "Period",
-      days: marks.passed,
-      drawing: <span className={cn(swatch, "bg-primary")} />,
-    },
-    {
-      name: "Days ahead",
-      days: marks.ahead,
-      drawing: (
-        <span className={cn(swatch, "border-2 border-primary bg-accent")} />
-      ),
-    },
+    { ...calendarMarks.period, days: marks.passed },
+    { ...calendarMarks.ahead, days: marks.ahead },
     {
       name: "Period may start",
       days: marks.estimate,
       drawing: <EstimateMark className="h-4 w-6" />,
     },
-    {
-      name: "Incomplete",
-      days: marks.incomplete,
-      drawing: (
-        <span
-          className={cn(
-            swatch,
-            gapOutline,
-            "flex items-center justify-center text-3xs leading-none font-black text-muted-foreground",
-          )}
-        >
-          ?
-        </span>
-      ),
-    },
-    { name: "Spotting", days: marks.spotting, drawing: <SpottingIcon /> },
+    { ...calendarMarks.incomplete, days: marks.incomplete },
+    { ...calendarMarks.spotting, days: marks.spotting },
     {
       name: "Spotting possible",
       days: marks.headsUp,
       drawing: <PossibleSpottingIcon />,
     },
-    { name: "Logged", days: marks.logs, drawing: <LogMark /> },
-    { name: "Intimacy", days: marks.intimacy, drawing: <IntimacyIcon /> },
+    { ...calendarMarks.logged, days: marks.logs },
+    { ...calendarMarks.intimacy, days: marks.intimacy },
   ].filter(({ days }) => days.includes(true));
