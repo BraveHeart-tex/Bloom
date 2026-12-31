@@ -42,6 +42,7 @@
     "pr:context": "node scripts/pr-context.ts",
     "pr:approve": "node scripts/pr-approve.ts",
     "pr:wait": "node scripts/pr-wait.ts",
+    "ci:failure": "node scripts/ci-failure.ts",
     "merge:check": "node scripts/merge-check.ts",
     "closeout:pr": "node scripts/closeout-pr.ts",
     "evidence:post": "node scripts/evidence-post.ts",
