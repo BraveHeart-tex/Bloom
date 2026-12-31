@@ -39,54 +39,6 @@
   },
   "frames": [
     {
-      "id": "615·B-Day-1-empty",
-      "sha256": "not applicable",
-      "shows": "Day detail scrolled to Symptoms, nothing logged: six symptoms in two rows of three (Cramps or pain, Lower back pain, Leg pain, then Headache, Bloating, Breast tenderness) and eight moods in two rows of four (Happy, Calm, Neutral, Irritable, then Anxious, Sad, Sensitive, Mood swings)",
-      "nonColorCue": "No tile has a check badge",
-      "supersedes": "513·G-Day-1-empty",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is December 22, 2026; one period December 1 to 5; day detail of December 3 with nothing logged",
-        "action": "scroll to Symptoms"
-      },
-      "knownDifferences": "none"
-    },
-    {
-      "id": "615·B-Day-2-symptoms",
-      "sha256": "not applicable",
-      "shows": "Cramps or pain \"Severe\", Lower back pain, Leg pain \"Mild\" and Headache chosen; one severity line below both rows edits \"Lower back pain\" with **Remove** and \"Mild\", \"Moderate\", \"Severe\", Moderate chosen; no pointer",
-      "nonColorCue": "Check badge on each chosen tile; the severity line names the symptom it edits and has a check on \"Moderate\"",
-      "supersedes": "513·G-Day-4-symptoms",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is December 22, 2026; one period December 1 to 5; day detail of December 3 with Cramps or pain Severe, Lower back pain Moderate, Leg pain Mild and Headache with no severity logged",
-        "action": "tap \"Lower back pain\"; scroll to Symptoms"
-      },
-      "knownDifferences": "none"
-    },
-    {
-      "id": "615·B-Day-3-moods",
-      "sha256": "not applicable",
-      "shows": "Day detail scrolled to Mood with Calm, Sensitive and Mood swings chosen; no severity",
-      "nonColorCue": "Check badge on each chosen tile",
-      "supersedes": "513·G-Day-3-from-today",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is December 22, 2026; one period December 1 to 5; day detail of December 3 with Calm, Sensitive and Mood swings logged",
-        "action": "scroll to Mood"
-      },
-      "knownDifferences": "none"
-    },
-    {
       "id": "615·B-Day-4-full",
       "sha256": "not applicable",
       "shows": "The busiest Symptoms and Mood cards: Cramps or pain \"Severe\", Lower back pain \"Moderate\", Leg pain \"Mild\", Headache \"Severe\", Bloating \"Moderate\", Breast tenderness \"Mild\", and all eight moods; no severity line, because no symptom is being edited",

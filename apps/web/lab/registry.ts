@@ -45,9 +45,6 @@ import { TwoDatesEmpty } from "./602/A-Record-1-empty.tsx";
 import { TwoDatesFilled } from "./602/A-Record-2-filled.tsx";
 import { TwoDatesLastDay } from "./602/A-Record-4-last-day.tsx";
 import { TwoDatesToday } from "./602/A-Today-ahead.tsx";
-import { FourAcrossEmpty } from "./615/B-Day-1-empty.tsx";
-import { FourAcrossSymptoms } from "./615/B-Day-2-symptoms.tsx";
-import { FourAcrossMoods } from "./615/B-Day-3-moods.tsx";
 import { FourAcrossFull } from "./615/B-Day-4-full.tsx";
 
 export const tickets: LabTickets = {
@@ -62,9 +59,6 @@ export const tickets: LabTickets = {
         tradeOffs:
           "Moods and symptoms no longer share columns. The two small faces have little room for detail.",
         frames: {
-          "615·B-Day-1-empty": FourAcrossEmpty,
-          "615·B-Day-2-symptoms": FourAcrossSymptoms,
-          "615·B-Day-3-moods": FourAcrossMoods,
           "615·B-Day-4-full": FourAcrossFull,
         },
       },
