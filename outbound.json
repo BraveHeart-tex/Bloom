@@ -20,7 +20,7 @@
         "apps/web/src/**",
         "packages/*/src/**"
       ],
-      "except": ["apps/web/src/service-worker/**"],
+      "except": ["apps/web/src/pwa/service-worker.ts"],
       "destinations": [],
       "notScanned": [
         "Dependency code bundled from node_modules: pnpm artifact:check bans remote scripts and analytics, replay and diagnostic SDK hosts in the build, the enforced CSP limits connections at runtime, and docs/dependencies.md records each dependency's purpose.",
@@ -29,11 +29,15 @@
     },
     {
       "runtime": "service worker",
-      "files": ["apps/web/src/service-worker/**", "packages/*/src/**"],
+      "files": [
+        "apps/web/src/pwa/service-worker.ts",
+        "apps/web/src/pwa/app-navigation.ts",
+        "packages/*/src/**"
+      ],
       "except": [],
       "destinations": [],
       "notScanned": [
-        "No service worker code exists yet; its source goes under apps/web/src/service-worker/. Dependency code (Workbox, the Firebase messaging SDK) and URLs assembled at runtime are not scanned, as for the browser."
+        "Dependency code (Workbox, the Firebase messaging SDK) and URLs assembled at runtime are not scanned, as for the browser."
       ]
     },
     {

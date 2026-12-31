@@ -21,7 +21,9 @@
     "dexie": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "react-router": "catalog:"
+    "react-router": "catalog:",
+    "workbox-precaching": "catalog:",
+    "workbox-routing": "catalog:"
   },
   "devDependencies": {
     "@playwright/test": "catalog:",
@@ -37,6 +39,7 @@
     "fake-indexeddb": "catalog:",
     "fast-check": "catalog:",
     "tailwindcss": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vite-plugin-pwa": "catalog:"
   }
 }
