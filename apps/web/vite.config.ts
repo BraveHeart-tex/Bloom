@@ -19,7 +19,7 @@ const preloadSameFontUrlAsCssInDev: Plugin = {
     ),
 };
 
-function precacheWithSha256Revisions(): Pick<
+function precacheWithIntegrity(): Pick<
   VitePWAOptions,
   "injectManifest" | "integration"
 > {
@@ -40,7 +40,7 @@ function precacheWithSha256Revisions(): Pick<
         (entries) => ({
           manifest: entries.map((entry) => ({
             ...entry,
-            revision: entry.revision === null ? null : sha256(entry.url),
+            integrity: `sha256-${sha256(entry.url)}`,
           })),
         }),
       ],
@@ -59,7 +59,7 @@ export default defineConfig({
       filename: "service-worker.ts",
       injectRegister: false,
       manifest: false,
-      ...precacheWithSha256Revisions(),
+      ...precacheWithIntegrity(),
     }),
   ],
 });

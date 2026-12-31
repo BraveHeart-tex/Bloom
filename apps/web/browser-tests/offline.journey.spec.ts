@@ -187,6 +187,27 @@ test("Try again restores files missing from the installed worker, only from its 
   expect(await cachedPaths(page)).toEqual(expect.arrayContaining(lost));
 });
 
+test("an install that meets the next build's page refuses it, so a rollback opens its own page", async ({
+  app,
+  page,
+  seed,
+}) => {
+  await seed(() => Promise.resolve([]));
+  const held = Promise.withResolvers<undefined>();
+  app.state.held.set("/index.html", held.promise);
+  await page.goto("/settings");
+  await expect(offlineUse(page)).toHaveText("Getting ready");
+  app.state.build = "next";
+  held.resolve(undefined);
+  await expect(offlineUse(page)).toHaveText("Not ready");
+
+  app.state.build = "current";
+  await button(page, "Try again").tap();
+  await expect(offlineUse(page)).toHaveText("Ready");
+  await page.reload();
+  await expect(heading(page, "Settings")).toBeVisible();
+});
+
 test("Settings and logging save while preparation is pending and after it failed", async ({
   app,
   page,

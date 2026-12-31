@@ -11,6 +11,7 @@ import type { AssetRequest } from "./asset-request.ts";
 interface Asset {
   readonly url: string;
   readonly revision: string | null;
+  readonly integrity: string;
 }
 
 declare const self: ServiceWorkerGlobalScope & {
@@ -38,16 +39,13 @@ async function missingAssets() {
   return assets.filter((asset) => !cached.has(cacheKey(asset)));
 }
 
-const onlyThisVersion = ({ revision }: Asset) =>
-  revision === null ? {} : { integrity: `sha256-${revision}` };
-
 const withoutRedirect = ({ body, status, headers }: Response) =>
   new Response(body, { status, headers });
 
 async function restore(asset: Asset) {
   const response = await fetch(asset.url, {
     cache: "reload",
-    ...onlyThisVersion(asset),
+    integrity: asset.integrity,
   });
   if (!response.ok) return;
   const cache = await caches.open(cacheName);
