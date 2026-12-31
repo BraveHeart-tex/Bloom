@@ -39,10 +39,10 @@ Unavailable reasons for this output (closed set) and their copy:
 | --- | --- |
 | `output not enabled` | Period estimates aren't available yet. |
 | `insufficient history` | Record a period to see when your next one may start. |
-| `incomplete history` | Your history after your last recorded period is marked incomplete. Record your latest period to see an estimate. |
+| `incomplete history` | Your history after October 7 is marked incomplete. (The date is the last recorded day of the latest period.) |
 | `awaiting period after contraception` | Estimates return once you record a period after stopping hormonal contraception. |
 
-Label and explanation: every available or passed window carries the visible label "Estimate" and a "How this is calculated" link. Copy (illustrative values):
+Label and explanation: every available or passed window is worded as an estimate, with no "Estimate" label, and a **How this is estimated** button opens the explanation **(product-owner decision, #43, 2026-12-31)**. Copy (illustrative values):
 - Available: "Your period may start December 24 to 28".
 - Available, set cycle length: "Your period may start around July 22".
 - Passed, set cycle length: "Your estimate was around July 22", from July 23, then the same check-in.
@@ -95,7 +95,7 @@ Unavailable reasons for each output (closed set) and their copy:
 | `unsupported context` | To see this estimate, choose whether you use hormonal contraception in Settings. | (same) |
 | `unsupported variability` | Your recent cycles vary by more than 9 days, or include one shorter than 24 or longer than 38 days. A calendar estimate can't follow that, so Bloom doesn't show one. | (same) |
 
-Label and explanation: every available or passed result carries the visible label "Estimate" and a "How this is calculated" link. Copy (illustrative values: anchor November 26; 5 recorded cycles, average 29, shortest 27, longest 33):
+Label and explanation: every available or passed result is worded as an estimate, with no "Estimate" label, and its row under "More estimates" opens the explanation **(product-owner decision, #43, 2026-12-31)**. Copy (illustrative values: anchor November 26; 5 recorded cycles, average 29, shortest 27, longest 33):
 - Ovulation, available: "Estimated ovulation: around December 11", with "Could be December 5 to 19". Passed: "Estimated ovulation was around December 11".
 - Fertile window, available: "Fertile-window estimate: November 30 to December 19". Passed: "Fertile-window estimate was November 30 to December 19".
 - Ovulation explanation, starting cycle: "Bloom doesn't have a full cycle from your history yet, so this assumes a 28-day cycle, a common length. Ovulation usually happens 10 to 16 days before a period starts; Bloom counts 14 days back from when your next period may start. The range covers 10 to 16 days back from the whole period window. This is a calendar estimate: it can't tell you whether or when you ovulate."
@@ -150,7 +150,7 @@ Unavailable reasons for this output (closed set) and their copy:
 | `unsupported context` | To see this estimate, choose whether you use hormonal contraception in Settings. |
 | `unsupported variability` | Your recent cycles vary by more than 9 days, or include one shorter than 24 or longer than 38 days. A calendar estimate can't follow that, so Bloom doesn't show one. |
 
-Label and explanation: every available or passed result carries the visible label "Estimate" and a "How this is calculated" link. Copy (illustrative values: anchor November 26; 5 recorded cycles, average 29, shortest 27, longest 33; O December 11, L December 12, range December 6-20):
+Label and explanation: every available or passed result is worded as an estimate, with no "Estimate" label, and its row under "More estimates" opens the explanation **(product-owner decision, #43, 2026-12-31)**. Copy (illustrative values: anchor November 26; 5 recorded cycles, average 29, shortest 27, longest 33; O December 11, L December 12, range December 6-20):
 - Follicular, available: "Estimated phase: follicular", with "Your luteal phase may start around December 12".
 - Luteal, available: "Estimated phase: luteal", with "Since around December 12".
 - Passed: "Estimated phase: luteal", with "Your period window has passed. This estimate updates when you record a period."
