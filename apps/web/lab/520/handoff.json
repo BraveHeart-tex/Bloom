@@ -215,9 +215,11 @@
   "buildTickets": [
     {
       "ticket": "36",
+      "frames": ["520·A-Icon-1-home-screen", "520·A-Icon-2-sizes"]
+    },
+    {
+      "ticket": "571",
       "frames": [
-        "520·A-Icon-1-home-screen",
-        "520·A-Icon-2-sizes",
         "520·A-Settings-1-not-yet",
         "520·A-Settings-2-preparing",
         "520·A-Settings-3-ready",
