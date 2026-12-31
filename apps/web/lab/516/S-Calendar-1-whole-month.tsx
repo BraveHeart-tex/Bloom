@@ -1,5 +1,5 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
-import { useState } from "react";
+import { useEffect } from "react";
 import { Calendar } from "../../src/app/calendar.tsx";
 import { useHistory } from "../../src/app/history.ts";
 import { accountWith, date } from "../fixtures.ts";
@@ -21,10 +21,13 @@ const account = accountWith({
 
 export function CueWholeMonth() {
   const history = useHistory(account);
-  const [shown, setShown] = useState(date("2026-11-01"));
+  const { setPlace } = history;
+  useEffect(() => {
+    setPlace({ shown: date("2026-11-01") });
+  }, [setPlace]);
   return (
     <ShellFrame account={account} path={webRoutes.calendar}>
-      <Calendar account={account} history={{ ...history, shown, setShown }} />
+      <Calendar account={account} history={history} />
     </ShellFrame>
   );
 }

@@ -55,11 +55,15 @@ test("history placeholders breathe, respect reduced motion and keep Calendar's b
   await checkPage();
   const card = page.locator("main > div").filter({ has: shapes }).last();
   const before = await card.boundingBox();
-  const discs = await shapes.evaluateAll((elements) =>
-    elements.map(
-      (element) => element.getBoundingClientRect().toJSON() as DOMRect,
-    ),
-  );
+  const blank = await shapes.last().boundingBox();
+  expect(blank?.y).toBeGreaterThan((before?.y ?? 0) + (before?.height ?? 0));
+  const discs = await card
+    .locator(".history-placeholder")
+    .evaluateAll((elements) =>
+      elements.map(
+        (element) => element.getBoundingClientRect().toJSON() as DOMRect,
+      ),
+    );
   expect(discs).toHaveLength(31);
   expect((discs[6]?.y ?? 0) - (discs[0]?.y ?? 0)).toBe(62);
   await page.evaluate(() => {

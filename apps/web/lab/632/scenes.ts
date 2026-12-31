@@ -187,6 +187,13 @@ export function accountOf(scene: Scene) {
     today: scene.today,
     periods: periodsOf(scene),
     observations: days.flatMap((day) => observationOn(scene, day) ?? []),
+    logged: days
+      .map((date) => ({
+        date,
+        hasSpotting: scene.spotting?.includes(date) === true,
+        hasOther: scene.logs?.includes(date) === true,
+      }))
+      .filter(({ hasSpotting, hasOther }) => hasSpotting || hasOther),
     isSexualActivityOn: scene.intimacy !== undefined,
     encounterDates: scene.intimacy ?? [],
     encounters: (scene.intimacy ?? []).map((day) => ({ date: day })),

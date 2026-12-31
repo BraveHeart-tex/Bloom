@@ -17,7 +17,7 @@ function scrollPageTo(top: number) {
 
 export function useTabPlaces(
   { today }: AccountSession,
-  { setShown }: Pick<History, "setShown">,
+  { setPlace }: Pick<History, "setPlace">,
 ) {
   const { pathname } = useLocation();
   const scrolled = useRef(new Map<string, number>());
@@ -30,9 +30,10 @@ export function useTabPlaces(
 
   useLayoutEffect(() => {
     const places = scrolled.current;
-    if (isCalendar && calendarLeftOn.current !== today()) {
-      places.delete(pathname);
-      setShown(today());
+    if (isCalendar) {
+      const isSameDay = calendarLeftOn.current === today();
+      if (!isSameDay) places.delete(pathname);
+      setPlace(({ shown }) => ({ shown: isSameDay ? shown : today() }));
     }
     scrollPageTo(places.get(pathname) ?? 0);
     const keepPlace = () => {
@@ -44,12 +45,12 @@ export function useTabPlaces(
       document.removeEventListener("scroll", keepPlace);
       if (isCalendar) calendarLeftOn.current = today();
     };
-  }, [pathname, isCalendar, today, setShown]);
+  }, [pathname, isCalendar, today, setPlace]);
 
   return {
     returnToStart: () => {
       scrollPageTo(0);
-      if (isCalendar) setShown(today());
+      if (isCalendar) setPlace({ shown: today() });
     },
   };
 }

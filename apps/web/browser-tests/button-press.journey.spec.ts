@@ -51,7 +51,9 @@ test("a button of each Bloom variant squishes and changes its fill while pressed
   await page.goto("/calendar");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
-  await page.getByRole("button", { name: "Friday, December 11" }).tap();
+  const day = page.getByRole("button", { name: "Friday, December 11" });
+  await day.tap();
+  await day.tap();
   await button("Record period").tap();
   await page.getByRole("button", { name: "Tuesday, December 15" }).tap();
 
@@ -74,9 +76,11 @@ test("the buttons that edit and delete a period squish too", async ({
     await account.recordPeriodStart({ start: "2026-12-04", end: "2026-12-08" }),
   ]);
   await page.goto("/calendar");
-  await page
-    .getByRole("button", { name: "Saturday, December 5, period" })
-    .tap();
+  const day = page.getByRole("button", {
+    name: "Saturday, December 5, period",
+  });
+  await day.tap();
+  await day.tap();
   const edit = page.getByRole("button", { name: "Edit", exact: true });
   const remove = page.getByRole("button", { name: "Delete period" });
 
