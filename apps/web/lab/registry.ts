@@ -83,6 +83,18 @@ import { PlainMoreLuteal } from "./685/A-More-10-luteal.tsx";
 import { PlainMoreStarting } from "./685/A-More-11-starting.tsx";
 import { PlainMoreNotAnswered } from "./685/A-More-12-not-answered.tsx";
 import { PlainMorePassedFertileWindow } from "./685/A-More-13-passed-fertile-window.tsx";
+import { LineEstimatedDay } from "./685/D-Calendar-1-estimated-day.tsx";
+import { LinePossibleDay } from "./685/D-Calendar-2-possible-day.tsx";
+import { LineUnderWay } from "./685/D-Calendar-3-under-way.tsx";
+import { LineMarks } from "./685/D-Calendar-4-marks.tsx";
+import { BandEstimatedDay } from "./685/E-Calendar-1-estimated-day.tsx";
+import { BandPossibleDay } from "./685/E-Calendar-2-possible-day.tsx";
+import { BandUnderWay } from "./685/E-Calendar-3-under-way.tsx";
+import { BandMarks } from "./685/E-Calendar-4-marks.tsx";
+import { OneEstimatedDay } from "./685/F-Calendar-1-estimated-day.tsx";
+import { OnePossibleDay } from "./685/F-Calendar-2-possible-day.tsx";
+import { OneUnderWay } from "./685/F-Calendar-3-under-way.tsx";
+import { OneMarks } from "./685/F-Calendar-4-marks.tsx";
 
 export const tickets: LabTickets = {
   615: {
@@ -414,6 +426,47 @@ export const tickets: LabTickets = {
           "685·A-More-11-starting": PlainMoreStarting,
           "685·A-More-12-not-answered": PlainMoreNotAnswered,
           "685·A-More-13-passed-fertile-window": PlainMorePassedFertileWindow,
+        },
+      },
+      {
+        letter: "D",
+        name: "Calendar: a line and a sun",
+        pitch:
+          "A dashed line runs under every day ovulation could fall on, with one small sun under the estimated day. Numbers stay clear, and the period estimate stays the strongest mark.",
+        tradeOffs: "The line is thin, so it is easier to miss than a band.",
+        frames: {
+          "685·D-Calendar-1-estimated-day": LineEstimatedDay,
+          "685·D-Calendar-2-possible-day": LinePossibleDay,
+          "685·D-Calendar-3-under-way": LineUnderWay,
+          "685·D-Calendar-4-marks": LineMarks,
+        },
+      },
+      {
+        letter: "E",
+        name: "Calendar: a hatched band",
+        pitch:
+          "The possible days get the same hatched, dashed band as the period estimate, in yellow, with the sun under the estimated day.",
+        tradeOffs:
+          "The clearest range, but 15 days of ovulation outweigh the period, and most of the month is hatched.",
+        frames: {
+          "685·E-Calendar-1-estimated-day": BandEstimatedDay,
+          "685·E-Calendar-2-possible-day": BandPossibleDay,
+          "685·E-Calendar-3-under-way": BandUnderWay,
+          "685·E-Calendar-4-marks": BandMarks,
+        },
+      },
+      {
+        letter: "F",
+        name: "Calendar: one sun",
+        pitch:
+          "Only the estimated day is marked, with a small sun. The card gives the range.",
+        tradeOffs:
+          "The calmest month, but it hides that ovulation could fall on 15 different days.",
+        frames: {
+          "685·F-Calendar-1-estimated-day": OneEstimatedDay,
+          "685·F-Calendar-2-possible-day": OnePossibleDay,
+          "685·F-Calendar-3-under-way": OneUnderWay,
+          "685·F-Calendar-4-marks": OneMarks,
         },
       },
     ],
