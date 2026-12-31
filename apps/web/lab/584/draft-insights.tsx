@@ -23,7 +23,7 @@ import {
 
 const account = accountWith({ today });
 
-export const symptomIcons: Record<Symptom, ReactNode> = {
+const symptomIcons: Record<Symptom, ReactNode> = {
   "cramps-pain": <CrampsIcon />,
   headache: <HeadacheIcon />,
   bloating: <BloatingIcon />,
@@ -182,7 +182,7 @@ function Summaries({
   );
 }
 
-export function GapMark({ className }: { readonly className: string }) {
+function GapMark({ className }: { readonly className: string }) {
   return (
     <span
       aria-hidden="true"
