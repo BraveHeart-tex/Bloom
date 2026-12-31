@@ -7,7 +7,7 @@
       "project": ["**/*.{js,ts}", "!scripts/test-support/**!"]
     },
     "tests": {
-      "project": ["**/*.ts", "!harness-timeline.ts!"]
+      "project": ["**/*.ts!", "!harness-timeline.ts!"]
     },
     "packages/*": {
       "project": ["src/**/*.ts!", "!src/test-support/**!"]
