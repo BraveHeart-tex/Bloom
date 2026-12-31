@@ -184,6 +184,7 @@ const stallSaves = () => {
   )?.value as IDBObjectStore["put"];
   IDBObjectStore.prototype.put = function (...args) {
     const request = native.apply(this, args);
+    if (!["periods", "dailyObservations"].includes(this.name)) return request;
     request.addEventListener("success", (event) => {
       event.stopImmediatePropagation();
     });
