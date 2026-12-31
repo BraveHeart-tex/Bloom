@@ -7,7 +7,7 @@ import { NumberWheel } from "../../src/app/number-wheel.tsx";
 import { RefusedBadge } from "../../src/app/period-saving.tsx";
 import { BuiltToday } from "../602/built-tab.tsx";
 
-export type Step = "start" | "period" | "cycle";
+type Step = "start" | "period" | "cycle";
 
 export interface Scene {
   readonly account: AccountSession;
@@ -110,7 +110,7 @@ export function useQuestion({
 
 export type Question = ReturnType<typeof useQuestion>;
 
-export function LastDay({ children }: { readonly children: ReactNode }) {
+function LastDay({ children }: { readonly children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl bg-card-muted px-4 py-3">
       <span className="flex flex-col gap-0.5">
