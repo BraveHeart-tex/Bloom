@@ -55,12 +55,12 @@ interface SexualActivitySetting {
   readonly enabled: boolean;
 }
 
-interface UsualPeriodLengthSetting {
-  readonly key: "usual-period-length";
+export interface LengthSetting {
+  readonly key: "usual-period-length" | "cycle-length";
   readonly days: number;
 }
 
-type StoredSetting = SexualActivitySetting | UsualPeriodLengthSetting;
+type StoredSetting = SexualActivitySetting | LengthSetting;
 
 export type AccountDatabase = Dexie & {
   readonly periods: EntityTable<StoredPeriod, "id">;

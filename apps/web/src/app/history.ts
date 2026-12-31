@@ -52,6 +52,7 @@ export function useHistory(account: AccountSession) {
   );
   const observation = useProjection(observeSelected);
   const usualPeriodLength = useProjection(account.observeUsualPeriodLength);
+  const cycleLength = useProjection(account.observeCycleLength);
   return {
     periods,
     symptoms,
@@ -61,6 +62,7 @@ export function useHistory(account: AccountSession) {
     sexualActivity,
     observation,
     usualPeriodLength,
+    cycleLength,
     shown,
     selected,
     setPlace,

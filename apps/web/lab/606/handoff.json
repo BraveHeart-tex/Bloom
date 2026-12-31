@@ -63,60 +63,6 @@
       ]
     },
     {
-      "id": "606·A-Settings-2-choosing",
-      "sha256": "not applicable",
-      "shows": "The \"Cycle length\" sheet from not set: \"From the start of one period to the next.\", a wheel picker on 28 \"days\", \"Your recorded cycles average 31 days\", **Save**, **Cancel**",
-      "nonColorCue": "The chosen number is larger in weight, sits in the band and has \"days\" beside it",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/settings",
-        "data": "three or more eligible recorded cycles that average 31 days; no cycle length set",
-        "action": "tap \"Cycle length\""
-      },
-      "knownDifferences": [
-        "the frame's wheel is a custom draft with role slider; the build may choose other semantics, such as a native adjustable control, if it looks and moves the same"
-      ]
-    },
-    {
-      "id": "606·A-Settings-3-set",
-      "sha256": "not applicable",
-      "shows": "Settings, cycle length set: \"Cycle length\", \"28 days\", with \"Your recorded cycles average 31 days\" below the card",
-      "nonColorCue": "The value in words",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/settings",
-        "data": "three or more eligible recorded cycles that average 31 days; cycle length 28 days",
-        "action": "none"
-      },
-      "knownDifferences": [
-        "the frame shows only Cycle length in \"Your cycle\"; the Usual period length row of #602 joins the same group"
-      ]
-    },
-    {
-      "id": "606·A-Settings-4-not-saved",
-      "sha256": "not applicable",
-      "shows": "A failed save in the sheet: 30 stays chosen with an outline and \"!\", \"Not saved\", \"Your cycle length is still 28 days. Try again.\", **Retry**, **Cancel**, and **Clear** beside the title",
-      "nonColorCue": "\"!\" badges and the words \"Not saved\"",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/settings",
-        "data": "three or more eligible recorded cycles that average 31 days; cycle length 28 days; saving fails",
-        "action": "tap \"Cycle length\", choose 30, tap \"Save\""
-      },
-      "knownDifferences": [
-        "the frame's wheel is a custom draft with role slider; the build may choose other semantics, such as a native adjustable control, if it looks and moves the same"
-      ]
-    },
-    {
       "id": "606·A-Today-1-expected",
       "sha256": "not applicable",
       "shows": "Today with one expected day: \"Your period may start around\", \"July 22\", the info button, the week with July 22 hatched and dashed, **Log period**, log tiles",

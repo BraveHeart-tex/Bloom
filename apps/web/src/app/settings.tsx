@@ -1,4 +1,5 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
+import { summarizeCycles } from "@bloom/domain";
 import { cn } from "cn";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -27,6 +28,7 @@ import {
   mainClassName,
   pageClassName,
 } from "./class-names.ts";
+import { CycleLength } from "./cycle-length.tsx";
 import { FloatingAlert } from "./floating-alert.tsx";
 import type { History } from "./history.ts";
 import { OfflineUse } from "./offline-use.tsx";
@@ -35,17 +37,30 @@ import { SignInAlert } from "./sign-in-alert.tsx";
 import { UsualPeriodLength } from "./usual-period-length.tsx";
 
 const alertPlace = "top-[calc(var(--header-gap)+0.25rem)] mt-1 mb-2.5";
+const noteClassName =
+  "mx-3.5 text-xs leading-[1.35] font-bold text-muted-foreground";
 
 export function Settings({
   access,
   view,
-  sexualActivity,
-  usualPeriodLength,
+  history,
   readiness,
-}: OpenedProps &
-  Pick<History, "sexualActivity" | "usualPeriodLength"> & {
-    readonly readiness: OfflineReadiness;
-  }) {
+}: OpenedProps & {
+  readonly history: Pick<
+    History,
+    "periods" | "sexualActivity" | "usualPeriodLength" | "cycleLength"
+  >;
+  readonly readiness: OfflineReadiness;
+}) {
+  const { periods, sexualActivity, usualPeriodLength, cycleLength } = history;
+  const averageDays =
+    periods.kind === "read"
+      ? summarizeCycles(periods.value.periods, periods.value.gaps).average
+      : undefined;
+  const average =
+    averageDays === undefined
+      ? undefined
+      : `Your recorded cycles average ${String(averageDays)} days`;
   const [refused, setRefused] = useState<boolean>();
   const toggle = useRef<HTMLElement>(null);
   const isOn =
@@ -98,14 +113,26 @@ export function Settings({
         </FloatingAlert>
       )}
       <main className={cn(mainClassName, "items-stretch px-4 pt-1.5")}>
-        {usualPeriodLength.kind === "read" && (
+        {(usualPeriodLength.kind === "read" || cycleLength.kind === "read") && (
           <Group title="Your cycle">
             <div className="divide-y divide-border rounded-xl bg-card shadow-card">
-              <UsualPeriodLength
-                account={view.account}
-                days={usualPeriodLength.value.days}
-              />
+              {usualPeriodLength.kind === "read" && (
+                <UsualPeriodLength
+                  account={view.account}
+                  days={usualPeriodLength.value.days}
+                />
+              )}
+              {cycleLength.kind === "read" && (
+                <CycleLength
+                  account={view.account}
+                  days={cycleLength.value.days}
+                  average={average}
+                />
+              )}
             </div>
+            {cycleLength.kind === "read" &&
+              cycleLength.value.days !== undefined &&
+              average && <p className={noteClassName}>{average}</p>}
           </Group>
         )}
         {isOn !== undefined && (
@@ -128,10 +155,7 @@ export function Settings({
                 aria-describedby="sexual-activity-note"
               />
             </label>
-            <p
-              id="sexual-activity-note"
-              className="mx-3.5 text-xs leading-[1.35] font-bold text-muted-foreground"
-            >
+            <p id="sexual-activity-note" className={noteClassName}>
               {isOn
                 ? "Turning this off hides the section. Saved entries are kept."
                 : "Turn this on to log encounters in a day. Any saved entries are kept while it’s off."}
