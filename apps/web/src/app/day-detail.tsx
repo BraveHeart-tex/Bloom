@@ -57,7 +57,7 @@ type PeriodSheet =
       readonly recorded: readonly RecordedPeriod[];
     };
 
-type Outcome = "Saved" | "Period deleted";
+type Outcome = "Saved" | "Period deleted" | "Encounter deleted";
 
 interface DayDetailProps {
   readonly account: AccountSession;
@@ -280,10 +280,10 @@ function DayDetail({
               onOpen={() => {
                 setAnnounced(undefined);
               }}
-              onSaved={() => {
+              onFinished={(outcome) => {
                 autosave.endUndo();
                 setOpening(opening + 1);
-                setAnnounced({ outcome: "Saved", opening: opening + 1 });
+                setAnnounced({ outcome, opening: opening + 1 });
               }}
             />
           </DayLogging>

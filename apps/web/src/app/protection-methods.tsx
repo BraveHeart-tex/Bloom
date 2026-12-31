@@ -56,7 +56,10 @@ interface MethodsProps {
 export function ProtectionCard(props: MethodsProps) {
   const [isOpen, setIsOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
-  const shown = props.chosen.filter((method) => method !== exclusive);
+  const [saved] = useState(props.chosen);
+  const shown = [...new Set([...saved, ...props.chosen])].filter(
+    (method) => method !== exclusive,
+  );
   return (
     <Card title="Protection">
       {isOpen ? (
@@ -68,7 +71,10 @@ export function ProtectionCard(props: MethodsProps) {
             name="Chosen methods"
             methods={shown}
             onChange={(chosen) => {
-              opener.current?.focus({ preventScroll: true });
+              if (
+                !shown.every((method) => [...saved, ...chosen].includes(method))
+              )
+                opener.current?.focus({ preventScroll: true });
               props.onChange(chosen);
             }}
           />

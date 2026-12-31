@@ -1,5 +1,7 @@
 import { BuiltDay } from "./built-day.tsx";
 
+const taps = ["Add encounter"];
+
 export function ShortFormNew() {
-  return <BuiltDay tap="Add encounter" />;
+  return <BuiltDay taps={taps} />;
 }

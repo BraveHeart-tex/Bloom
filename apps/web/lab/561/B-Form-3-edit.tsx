@@ -1,11 +1,8 @@
-import { DraftDay } from "./draft-day.tsx";
-import { DraftForm } from "./draft-form.tsx";
-import { detailed, two } from "./encounters.ts";
+import { BuiltDay } from "./built-day.tsx";
+import { two } from "./encounters.ts";
+
+const taps = ["Edit encounter 1"];
 
 export function ShortFormEdit() {
-  return (
-    <DraftDay encounters={two}>
-      <DraftForm answers={detailed} />
-    </DraftDay>
-  );
+  return <BuiltDay encounters={two} taps={taps} />;
 }

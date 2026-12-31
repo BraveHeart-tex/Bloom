@@ -6,12 +6,14 @@ import type {
 import { type RefObject, useRef, useState } from "react";
 import { Button } from "#ui/button";
 import { DrawerTitle } from "#ui/drawer";
-import type { AccountSession } from "../local";
+import type { AccountSession, DayEncounters } from "../local";
 import { weekdayDate } from "./dates.ts";
 import { Segments } from "./day-choices.tsx";
 import { SaveStatus } from "./day-logging.tsx";
+import { DeleteEncounter } from "./delete-encounter.tsx";
 import { activities, orgasms } from "./encounter-answers.ts";
 import { BandAlert, MessageBand } from "./message-band.tsx";
+import { encounterChangedElsewhere } from "./period-saving.tsx";
 import { ProtectionCard } from "./protection-methods.tsx";
 
 interface Answers {
@@ -23,20 +25,28 @@ interface Answers {
 export function EncounterForm({
   account,
   day,
+  encounter,
   isSavingRef,
+  sheet,
   onCancel,
   onSaved,
+  onDeleted,
 }: {
   readonly account: AccountSession;
   readonly day: CalendarDate;
+  readonly encounter: DayEncounters["encounters"][number] | undefined;
   readonly isSavingRef: RefObject<boolean>;
+  readonly sheet: RefObject<HTMLElement | null>;
   readonly onCancel: () => void;
   readonly onSaved: () => void;
+  readonly onDeleted: () => void;
 }) {
   const [{ activity, orgasm, methods }, setAnswers] = useState<Answers>({
-    methods: [],
+    activity: encounter?.activityLabel,
+    orgasm: encounter?.ownOrgasm,
+    methods: encounter?.reportedProtectionMethods ?? [],
   });
-  const [status, setStatus] = useState<"saving" | "not-saved">();
+  const [status, setStatus] = useState<"saving" | "not-saved" | "changed">();
   const done = useRef<HTMLButtonElement>(null);
   const answer = (answered: Partial<Answers>) => {
     if (!isSavingRef.current)
@@ -46,17 +56,27 @@ export function EncounterForm({
     if (isSavingRef.current) return;
     isSavingRef.current = true;
     setStatus("saving");
-    const result = await account
-      .addEncounter({
-        date: day,
-        ...(activity && { activityLabel: activity }),
-        ...(orgasm && { ownOrgasm: orgasm }),
-        ...(methods.length > 0 && { reportedProtectionMethods: methods }),
-      })
-      .finally(() => {
-        isSavingRef.current = false;
-      });
+    const details = {
+      ...(activity && { activityLabel: activity }),
+      ...(orgasm && { ownOrgasm: orgasm }),
+      ...(methods.length > 0 && { reportedProtectionMethods: methods }),
+    };
+    const result = await (
+      encounter
+        ? account.editEncounter({
+            id: encounter.id,
+            expectedRevision: encounter.revision,
+            details,
+          })
+        : account.addEncounter({ date: day, ...details })
+    ).finally(() => {
+      isSavingRef.current = false;
+    });
     if (result.kind === "committed") onSaved();
+    else if (result.kind === "conflict" && result.reason === "stale-revision") {
+      sheet.current?.focus({ preventScroll: true });
+      setStatus("changed");
+    }
     // CONSTRAINT: signing out or turning the section off in another tab closes the form, with no alert over intimate answers.
     else if (result.kind === "fenced" || result.kind === "conflict")
       setStatus(undefined);
@@ -79,6 +99,7 @@ export function EncounterForm({
             variant="secondary"
             size="compact"
             className="px-5 font-black"
+            disabled={status === "changed"}
             onClick={() => {
               void save();
             }}
@@ -87,14 +108,16 @@ export function EncounterForm({
           </Button>
         </div>
         <div className="mt-1 pl-2">
-          <DrawerTitle>New encounter</DrawerTitle>
+          <DrawerTitle>
+            {encounter ? "Edit encounter" : "New encounter"}
+          </DrawerTitle>
         </div>
         <div className="mt-0.5 flex min-h-5 items-center justify-between gap-3 px-2 text-sm font-extrabold">
           <span className="text-muted-foreground">
             {weekdayDate(day, "short")}
           </span>
           <span role="status">
-            <SaveStatus status={status} />
+            <SaveStatus status={status === "changed" ? "not-saved" : status} />
           </span>
         </div>
       </div>
@@ -139,6 +162,14 @@ export function EncounterForm({
         <p className="mx-4 text-sm leading-[1.4] text-muted-foreground">
           Everything here is optional. To clear an answer, tap it again.
         </p>
+        {encounter && (
+          <DeleteEncounter
+            account={account}
+            encounter={encounter}
+            isSavingRef={isSavingRef}
+            onDeleted={onDeleted}
+          />
+        )}
       </div>
       {status === "not-saved" && (
         <MessageBand message={status} lastUsed={done}>
@@ -156,6 +187,16 @@ export function EncounterForm({
             >
               Retry
             </Button>
+          </BandAlert>
+        </MessageBand>
+      )}
+      {status === "changed" && (
+        <MessageBand message={status} lastUsed={done}>
+          <BandAlert
+            title={encounterChangedElsewhere}
+            detail="Nothing was saved. Cancel to see the change."
+          >
+            {null}
           </BandAlert>
         </MessageBand>
       )}
