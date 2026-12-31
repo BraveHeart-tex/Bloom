@@ -26,7 +26,7 @@ Work **lean** throughout:
   ranges, never whole doc bundles. Never reread unchanged content already in context.
 - Keep this issue's artifacts in `/tmp/bloom-issue-<n>/` across turns and each check attempt
   in its own log (`mktemp /tmp/bloom-issue-<n>/check-XXXXXX`). Read failures and summaries.
-- Run long commands (`pnpm verify`, `gh run watch`) in the background and act once on their
+- Run long commands (`pnpm check:quick`, `pnpm pr:wait`) in the background and act once on their
   exit: Claude Code's `run_in_background`, or a Codex exec session waited on with its longest
   yield. Do independent work meanwhile.
 - On `EPERM`, `EACCES`, a blocked port or a sandbox denial, request escalation once if
@@ -135,23 +135,21 @@ Work **lean** throughout:
    evidence, the frame comparison passes, and every finding is fixed or rejected with
    a one-line reason.
 
-7. **Commit, preflight and verify.** The preflight finds in seconds what would otherwise cost
-   a second full verify:
+7. **Commit, preflight and quick check.** The preflight finds in seconds what would otherwise
+   cost a second CI run:
    1. Commit per [commits](../../../docs/agents/commits.md) as `type(#<n>): subject`, checking
       the message with `printf '%s\n' "$msg" | pnpm exec commitlint` first.
    2. `git fetch origin main && git rebase origin/main`. When it moved the branch, save the new
       `git rev-parse origin/main` as `base` and read what landed in the files and specs this
       issue uses: a new rule there can change a criterion without a conflict.
    3. `pnpm pr:evidence --size`. Over the limit, return to step 2's split.
-   4. When the diff touches `apps/web/src/` or `apps/web/browser-tests/`, skip a separate full
-      `pnpm test:browser` when `pnpm verify` is next, because verify runs it last. If iterating
-      before verify, run only the affected browser spec.
-   5. With no edits in progress, run `pnpm verify > <log> 2>&1` as the whole background
-      command, so its exit code is the verdict. When the whole diff selects
-      [Markdown mode](../../../docs/agents/verify-modes.md), run
-      `pnpm verify:markdown` instead.
+   4. With no edits in progress, run `pnpm check:quick > <log> 2>&1` as the whole background
+      command, so its exit code is the verdict. It picks the Markdown checks by itself.
+   5. When the diff touches `apps/web/src/` or `apps/web/browser-tests/`, run the affected browser
+      spec the same way with `pnpm test:browser <spec>`. CI runs the full suite: no full local
+      `pnpm verify` ([validation order](../../../docs/agents/verification.md#validation-order)).
 
-   _Done when_ verify exits 0 on the committed tree, rebased on the fetched `origin/main`. A
+   _Done when_ both exit 0 on the committed tree, rebased on the fetched `origin/main`. A
    failure returns to step 5; amend the commit with the fix.
 
 8. **Open the PR.** Write the description to `/tmp/bloom-issue-<n>/pr.md` per
@@ -174,7 +172,9 @@ Work **lean** throughout:
 
 9. **Wait for the PR's checks and hand off.** One background
    `pnpm pr:wait "$(cat /tmp/bloom-issue-<n>/pr)"` and act on its `result` per
-   [handoff](../../../docs/agents/verification.md#handoff) step 4; before each push run
+   [handoff](../../../docs/agents/verification.md#handoff) step 4. A red run follows
+   [when CI is red](../../../docs/agents/verification.md#when-ci-is-red), with its limit of two
+   attempts and one rerun. Before each push run `pnpm check:quick` and
    `pnpm pr:evidence-head <pr> --head "$(git rev-parse HEAD)"`.
    Then hand off per [handoff step 5](../../../docs/agents/verification.md#handoff): report what
    changed, the PR link, each criterion's evidence, any gate-counted check whose evidence is still to

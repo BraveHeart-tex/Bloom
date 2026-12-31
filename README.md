@@ -13,10 +13,13 @@ Private local-first wellness PWA.
 Requires Node.js 26.15.1 and pnpm 12.30.1 (see [dependencies](docs/dependencies.md)).
 
 ```sh
-pnpm verify
+pnpm install --frozen-lockfile
+pnpm check:quick
 ```
 
-`pnpm verify` is the single verification entry point, and CI runs all its steps on every push to `main` and every pull request that changes more than Markdown. Both split the browser tests across three concurrent jobs; pull requests run the remaining checks alongside them, while `main` waits for the shards before checking and uploading its deploy artifact. Locally, the steps run in order: frozen install, formatting check, relative Markdown link check, strict type check, type-aware lint, unused file/export/dependency check, production build, Worker bundle check for health-domain code, tests, WebKit browser tests (the first run downloads Playwright's WebKit).
+Before a push, run `pnpm check:quick` and, for a change to the web app, the affected browser spec with `pnpm test:browser <spec>`. CI runs the full suite and gates the merge. Run the full `pnpm verify` locally only when the maintainer asks or CI is down ([validation order](docs/agents/verification.md#validation-order)).
+
+`pnpm verify` is the single full verification entry point, and CI runs all its steps on every push to `main` and every pull request that changes more than Markdown. Both split the browser tests across three concurrent jobs; pull requests run the remaining checks alongside them, while `main` waits for the shards before checking and uploading its deploy artifact. Locally, the steps run in order: frozen install, formatting check, relative Markdown link check, strict type check, type-aware lint, unused file/export/dependency check, production build, Worker bundle check for health-domain code, tests, WebKit browser tests (the first run downloads Playwright's WebKit).
 
 A pull request that only adds or edits regular `.md` files under `docs/` (except `docs/dependencies.md`), at `.agents/skills/<skill>/SKILL.md`, or at the root `README.md`, `GLOSSARY.md` or `AGENTS.md` runs in Markdown mode instead: frozen install, formatting check and relative Markdown link check only. Anything else, a rename or delete included, runs in full ([verify modes](docs/agents/verify-modes.md)).
 
@@ -63,7 +66,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm types`                           | Regenerate the Worker `Env` type in `apps/api/worker-configuration.d.ts`                    |
 | `pnpm types:check`                     | Fail when that file differs from a fresh `wrangler types` (verify)                          |
 | `pnpm verify:seeds`                    | Prove each `pnpm verify` step fails on a seeded violation                                   |
-| `pnpm verify:markdown`                 | Run the Markdown mode checks and record a pass the pre-push hook takes for Markdown diffs   |
+| `pnpm verify:markdown`                 | Run the Markdown mode checks, as `pnpm check:quick` does for such a diff                    |
 | `pnpm verify:mode`                     | Select the CI `verify` mode, Markdown or full, from a pull request's diff                   |
 | `pnpm accounts:sql <file> <env>`       | Print the SQL that makes an environment's accounts match the private allowlist              |
 | `pnpm deploy:guard`                    | Refuse a deploy superseded on `main` by more than allowlisted Markdown                      |
@@ -71,7 +74,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm pr:context <pr>`                 | Print what a PR review reads: checks, why `verify` is red, files, issue                     |
 | `pnpm pr:context <pr> --diff`/`--show` | Print a PR's filtered diff, or files at its head commit, under 12,000 characters a page     |
 | `pnpm pr:approve <pr> --head <sha>`    | Set the `Reviewed` status on the reviewed commit, then mark the PR ready or queue it        |
-| `pnpm pr:rebase <pr>`                  | Rebase a PR on origin/main in its worktree, verify, refresh its evidence, push with a lease |
+| `pnpm pr:rebase <pr>`                  | Rebase a PR on origin/main in its worktree, quick-check it, refresh evidence, push          |
 | `pnpm pr:wait [pr]`                    | Wait for a PR's checks, print the result and why any failed                                 |
 | `pnpm ci:failure <pr>`                 | Print why each failed check on a PR failed, with the command that reruns it                 |
 | `pnpm merge:check`                     | The PR `Merge check` CI job: metadata and exact-head `verify` in one mode passed            |

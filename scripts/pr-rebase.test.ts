@@ -48,7 +48,8 @@ interface Setup {
   applying?: string;
   based?: boolean;
   rebase?: { status: number; output: string };
-  verify?: { status: number; output: string };
+  install?: { status: number; output: string };
+  quick?: { status: number; output: string };
   commitCheck?: (body: string, title: string) => boolean;
   push?: { status: number; output: string };
   restore?: { status: number; output: string };
@@ -146,8 +147,10 @@ function setup(options: Setup = {}) {
     [
       "pnpm --dir",
       ({ args }) => {
-        if (args.includes("verify"))
-          return options.verify ?? { status: 0, output: "" };
+        if (args.includes("install"))
+          return options.install ?? { status: 0, output: "" };
+        if (args.includes("check:quick"))
+          return options.quick ?? { status: 0, output: "" };
         const value = (flag: string) => args[args.indexOf(flag) + 1] ?? "";
         const body = readFileSync(value("--body-file"), "utf8");
         const passes = options.commitCheck?.(body, value("--title")) ?? true;
@@ -177,7 +180,7 @@ const deps = (
 const lines = <T extends { line: string }>(calls: T[], part: string) =>
   calls.filter((call) => call.line.includes(part));
 
-test("rebases in the PR's worktree, verifies, pushes with a lease and sets the Head commit", async () => {
+test("rebases in the PR's worktree, installs, runs the quick check, pushes with a lease and sets the Head commit", async () => {
   const { runner, calls } = setup({ based: false });
 
   const outcome = await prRebase("7", deps(runner));
@@ -185,10 +188,15 @@ test("rebases in the PR's worktree, verifies, pushes with a lease and sets the H
   expect(outcome.status).toBe(0);
   expect(outcome.stdout).toContain(`Head commit set to ${rebased}.`);
   expect(lines(calls, `git -C ${tree} rebase origin/main`)).toHaveLength(1);
-  expect(lines(calls, `pnpm --dir ${tree} verify`)).toHaveLength(1);
   expect(
-    lines(calls, `pnpm --dir ${tree} commit:check origin/main HEAD`),
-  ).toHaveLength(1);
+    lines(calls, `pnpm --dir ${tree}`).map(({ line }) =>
+      line.split(" ").slice(3, 5).join(" ").trim(),
+    ),
+  ).toEqual([
+    "install --frozen-lockfile",
+    "check:quick",
+    "commit:check origin/main",
+  ]);
   expect(lines(calls, "push")[0]?.line).toBe(
     `git -C ${tree} push --force-with-lease=refs/heads/${branch}:${old} origin HEAD:refs/heads/${branch}`,
   );
@@ -288,7 +296,7 @@ test("stops on a conflict naming the files and the commit, and pushes nothing", 
   expect(outcome.stderr).toContain("pnpm pr:rebase 7 again");
   expect(outcome.stderr).not.toContain("already landed");
   expect(lines(calls, "push")).toHaveLength(0);
-  expect(lines(calls, "verify")).toHaveLength(0);
+  expect(lines(calls, "check:quick")).toHaveLength(0);
 });
 
 test("a rerun while the rebase is still stopped reports the conflict again", async () => {
@@ -301,7 +309,7 @@ test("a rerun while the rebase is still stopped reports the conflict again", asy
   expect(lines(calls, "rebase origin/main")).toHaveLength(0);
 });
 
-test("a rerun after rebase --continue verifies and pushes without rebasing again", async () => {
+test("a rerun after rebase --continue runs the quick check and pushes without rebasing again", async () => {
   const { runner, calls } = setup({ local: rebased });
 
   const outcome = await prRebase("7", deps(runner));
@@ -320,22 +328,23 @@ test("leaves a PR already on origin/main untouched", async () => {
     status: 0,
     stdout: `${url} is already on origin/main at ${old}; nothing pushed.`,
   });
-  expect(lines(calls, "verify")).toHaveLength(0);
+  expect(lines(calls, "check:quick")).toHaveLength(0);
   expect(lines(calls, "push")).toHaveLength(0);
 });
 
-test("pushes nothing when pnpm verify fails", async () => {
-  const { runner, calls } = setup({
-    based: false,
-    verify: failedRun("lint failed"),
-  });
+test.each([
+  ["pnpm install", { install: failedRun("step failed") }],
+  ["pnpm check:quick", { quick: failedRun("step failed") }],
+])("pushes nothing when %s fails", async (command, failure) => {
+  const { runner, calls } = setup({ based: false, ...failure });
 
   const outcome = await prRebase("7", deps(runner));
 
   expect(outcome.status).toBe(1);
-  expect(outcome.stderr).toContain("pnpm verify failed");
-  expect(outcome.stderr).toContain("lint failed");
+  expect(outcome.stderr).toContain(`${command} failed`);
+  expect(outcome.stderr).toContain("step failed");
   expect(lines(calls, "push")).toHaveLength(0);
+  expect(lines(calls, "gh pr edit")).toHaveLength(0);
 });
 
 test("refuses a local branch whose commits differ from the PR's", async () => {
@@ -502,7 +511,7 @@ test("a conflict on a landed commit names its commit on origin/main", async () =
   );
 });
 
-test("a rerun after skipping landed commits verifies, pushes and names each on origin/main", async () => {
+test("a rerun after skipping landed commits runs the quick check, pushes and names each on origin/main", async () => {
   const { runner, calls } = setup({ ...stacked, local: rebased });
 
   const outcome = await prRebase("7", deps(runner));
@@ -512,7 +521,7 @@ test("a rerun after skipping landed commits verifies, pushes and names each on o
     "- 2f3cbb3 feat(#5): schema (#96)\n- 29bcfc4 feat(#6): boundary (#97)",
   );
   expect(outcome.stdout).not.toContain("commits the PR did not have");
-  expect(lines(calls, `pnpm --dir ${tree} verify`)).toHaveLength(1);
+  expect(lines(calls, `pnpm --dir ${tree} check:quick`)).toHaveLength(1);
   expect(lines(calls, "push --force-with-lease")).toHaveLength(1);
 });
 
@@ -536,7 +545,7 @@ test.each([
     expect(outcome.status).toBe(1);
     expect(outcome.stderr).toContain("commits differ from the PR's");
     expect(outcome.stderr).toContain("- feat(#6): boundary");
-    expect(lines(calls, "verify")).toHaveLength(0);
+    expect(lines(calls, "check:quick")).toHaveLength(0);
     expect(lines(calls, "push")).toHaveLength(0);
   },
 );
@@ -625,7 +634,7 @@ test.each([
       `whose patch changed in the rebase:\n- ${guardrail} (${kind})`,
     );
     expect(outcome.stdout).not.toContain("guardrail patch unchanged");
-    expect(lines(calls, `pnpm --dir ${tree} verify`)).toHaveLength(1);
+    expect(lines(calls, `pnpm --dir ${tree} check:quick`)).toHaveLength(1);
     expect(lines(calls, "push --force-with-lease")).toHaveLength(1);
   },
 );

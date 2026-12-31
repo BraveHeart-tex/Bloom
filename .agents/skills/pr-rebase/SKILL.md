@@ -3,10 +3,10 @@ name: pr-rebase
 description: Rebase a Bloom pull request on origin/main and resolve its conflicts. Use when asked to rebase a PR, when a PR has merge conflicts or is behind main, or when pr:wait reports conflict or BEHIND.
 ---
 
-`pnpm pr:rebase` owns the mechanics: it finds or makes the PR's worktree, rebases, verifies,
-checks the title and description, refreshes the evidence `Head commit:`, pushes with a lease and
-names each guardrail file whose patch changed. You own the conflicts. Run Git commands in the
-selected worktree with `git -C <worktree>`.
+`pnpm pr:rebase` owns the mechanics: it finds or makes the PR's worktree, rebases, installs,
+runs `pnpm check:quick`, checks the title and description, refreshes the evidence `Head commit:`,
+pushes with a lease and names each guardrail file whose patch changed. You own the conflicts. Run
+Git commands in the selected worktree with `git -C <worktree>`.
 
 1. **Select and rebase.** Read the open PR's repository, branch and full head SHA and find
    its checkout using [PR worktree selection](../../../docs/agents/worktrees.md#selecting-a-pr-worktree-for-edits).
@@ -28,7 +28,7 @@ selected worktree with `git -C <worktree>`.
    active `rebase-merge` or `rebase-apply` directory. Check that `head-name` is the PR branch,
    `orig-head` is the local tip recorded for this rebase, `onto` matches the recorded base,
    and the conflict edits belong to this run. For a completed local rebase awaiting
-   verification or push, compare its commits with the recorded remote PR head using a
+   the quick check or push, compare its commits with the recorded remote PR head using a
    range-diff and account for every change. Before continuing or retrying, check that the
    remote head still matches the recorded PR head. Reconcile a moved head or unexplained
    local history before continuing.
@@ -66,14 +66,16 @@ selected worktree with `git -C <worktree>`.
    commit.
 
    Stage each file, run `git -C <worktree> -c core.editor=true rebase --continue`, and run
-   `pnpm -s pr:rebase <n>` again; it stops at the next conflicting commit or verifies and
-   pushes.
-   _Done when_ `pr:rebase` exits 0. A `pnpm verify` failure it prints is a semantic conflict: fix
+   `pnpm -s pr:rebase <n>` again; it stops at the next conflicting commit or runs the quick
+   check and pushes.
+   _Done when_ `pr:rebase` exits 0. A `pnpm check:quick` failure it prints is a semantic conflict: fix
    it in a new `fix(#n): <subject>` commit on the branch and rerun; the recipe pushes it with the
    rebased commits and names it.
 
 4. **Wait.** Run one background `pnpm pr:wait <n>` from the worktree and act on its `result`
-   per [handoff](../../../docs/agents/verification.md#handoff) step 4.
+   per [handoff](../../../docs/agents/verification.md#handoff) step 4. The
+   recipe runs no browser tests, so CI is the first to run them on the rebased code. A red run follows
+   [when CI is red](../../../docs/agents/verification.md#when-ci-is-red).
    _Done when_ `result` is `passed` on the pushed head.
 
 Report in this format. Keep the lines that apply. `Guardrail patch` names the files the recipe
@@ -81,7 +83,7 @@ reports. `Skipped as landed` pairs each commit with its commit on `main`; `Merge
 sides` names files on a seam a conflict touched. `Next` names the `pr:wait` result.
 
 ```
-PR 197 rebased and pushed: <sha> | verify: passed
+PR 197 rebased and pushed: <sha> | check:quick: passed
 Guardrail patch: changed in <files> | unchanged
 Skipped as landed: <sha> -> <sha on main>
 Conflicts
