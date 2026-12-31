@@ -191,11 +191,11 @@ export function SpottingIcon() {
 export function LoggedIcon() {
   return (
     <Icon
-      className="size-3 fill-butter-foreground"
-      viewBox="0 0 12 12"
+      className="size-2 fill-sky-foreground"
+      viewBox="0 0 8 8"
       stroke="none"
     >
-      <circle cx="6" cy="6" r="4" />
+      <circle cx="4" cy="4" r="4" />
     </Icon>
   );
 }

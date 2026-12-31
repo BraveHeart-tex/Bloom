@@ -52,13 +52,9 @@ test("history placeholders breathe, respect reduced motion and keep Calendar's b
   await expect(
     page.getByRole("heading", { name: "December 2026" }),
   ).toBeVisible();
-  const key = page.getByRole("region", { name: "Key" });
   await checkPage();
   const card = page.locator("main > div").filter({ has: shapes }).last();
-  const before = {
-    card: await card.boundingBox(),
-    key: await key.boundingBox(),
-  };
+  const before = await card.boundingBox();
   const discs = await shapes.evaluateAll((elements) =>
     elements.map(
       (element) => element.getBoundingClientRect().toJSON() as DOMRect,
@@ -71,8 +67,7 @@ test("history placeholders breathe, respect reduced motion and keep Calendar's b
   });
   const days = page.getByRole("list", { name: "December 2026" });
   await expect(days.getByRole("button")).toHaveCount(31);
-  expect(await days.locator("..").boundingBox()).toEqual(before.card);
-  expect(await key.boundingBox()).toEqual(before.key);
+  expect(await days.locator("..").boundingBox()).toEqual(before);
   expect(
     await days
       .getByRole("button")

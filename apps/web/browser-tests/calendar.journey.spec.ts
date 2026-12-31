@@ -73,7 +73,6 @@ async function measureCalendar(page: Page) {
     };
     const heading = all("h1")[0];
     const days = all("ol button");
-    const labels = all("section li");
     return {
       heading: box(heading),
       headingLines:
@@ -86,9 +85,7 @@ async function measureCalendar(page: Page) {
       narrowestDay: Math.min(
         ...days.map((day) => day.getBoundingClientRect().width),
       ),
-      keyColumns: new Set(labels.map((label) => box(label).left)).size,
-      keyFontSize: labels[0] && getComputedStyle(labels[0]).fontSize,
-      clipped: [main, ...all("h1, section, section li")]
+      clipped: [main, ...all("h1")]
         .filter((element) => element.scrollWidth > element.clientWidth)
         .map((element) => element.textContent),
       pageOverflow:
@@ -453,13 +450,12 @@ test("turning sexual activity on again in Settings brings the hearts back, also 
   ]);
   await page.goto("/calendar");
   const hearts = page.getByRole("button", { name: /, intimacy$/ });
-  const key = page.getByRole("region", { name: "Key" });
+  const marks = page.getByRole("dialog", { name: "Marks in December" });
   const toggle = page.getByRole("switch", { name: "Log sexual activity" });
   await expect(
     page.getByRole("button", { name: "Thursday, December 10, spotting" }),
   ).toBeVisible();
   await expect(hearts).toHaveCount(0);
-  await expect(key.getByText("Intimacy")).toHaveCount(0);
 
   await page.getByRole("link", { name: "Today" }).tap();
   await page.getByRole("link", { name: "Settings" }).tap();
@@ -472,14 +468,14 @@ test("turning sexual activity on again in Settings brings the hearts back, also 
   await page.goto("/calendar");
   await page.reload();
   await expect(hearts).toHaveCount(2);
-  await expect(key.getByText("Intimacy")).toBeVisible();
   for (const width of [402, 360]) {
     await page.setViewportSize({ width, height: 874 });
     await expectMarkersInside(hearts.first());
     await expectMarkersInside(hearts.last(), 1);
   }
+  await page.getByRole("button", { name: "What do the marks mean?" }).tap();
   const drawing = (name: string) =>
-    key
+    marks
       .getByRole("listitem")
       .filter({ hasText: name })
       .locator("[aria-hidden=true]")
@@ -724,7 +720,7 @@ const phones = [
   { width: 402, height: 874 },
 ];
 
-test("the month and both controls share a line, days stay 44 px wide and the key has two columns on narrow phones", async ({
+test("the month and both controls share a line and days stay 44 px wide on narrow phones", async ({
   page,
   seed,
 }) => {
@@ -747,8 +743,6 @@ test("the month and both controls share a line, days stay 44 px wide and the key
       expect(shown.next.top).toBe(shown.previous.top);
       expect(shown.next.right).toBeLessThanOrEqual(shown.width);
       expect(shown.narrowestDay).toBeGreaterThanOrEqual(44);
-      expect(shown.keyColumns).toBe(2);
-      expect(shown.keyFontSize).toBe("16px");
       expect(shown.clipped).toEqual([]);
       expect(shown.pageOverflow).toBe(0);
     }

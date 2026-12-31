@@ -237,7 +237,8 @@ test("Calendar keeps inert, hidden placeholders until periods and logged days ar
     webRoutes.calendar,
   );
   expect(title()).toBe("December 2026");
-  expect(screen.getByRole("region", { name: "Key" })).toBeDefined();
+  expect(screen.queryByText("Key")).toBeNull();
+  expect(screen.queryByText("What do the marks mean?")).toBeNull();
   readPeriods();
   hiddenAndInert();
   readLogged();
