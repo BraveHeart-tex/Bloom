@@ -3,10 +3,11 @@ import { Route, Router, Routes } from "react-router";
 import type { OpenedProps } from "../../src/app/access-state.ts";
 import { useHistory } from "../../src/app/history.ts";
 import { Settings } from "../../src/app/settings.tsx";
-import { accountWith } from "../fixtures.ts";
+import { accountWith, readinessAt } from "../fixtures.ts";
 import { synthetic } from "./encounters.ts";
 
 const account = accountWith({ ...synthetic, isSexualActivityOn: true });
+const readiness = readinessAt("ready");
 const doNothing = () => undefined;
 const finish = () => Promise.resolve();
 
@@ -46,6 +47,7 @@ export function SettingsOn() {
               access={{ ...access, view: () => view }}
               view={view}
               sexualActivity={sexualActivity}
+              readiness={readiness}
             />
           }
         />

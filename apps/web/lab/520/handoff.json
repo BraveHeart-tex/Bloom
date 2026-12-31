@@ -82,38 +82,6 @@
       ]
     },
     {
-      "id": "520·A-Settings-1-not-yet",
-      "sha256": "not applicable",
-      "shows": "Settings, not established in this context: row \"Offline use\" with \"Not ready yet\"; note \"Keep Bloom open while you’re online to get it ready.\"",
-      "nonColorCue": "Clock icon and the words",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/settings",
-        "data": "today is December 22, 2026; no recorded periods; sexual activity off; offline readiness: not established in this context",
-        "action": "none"
-      },
-      "knownDifferences": "none"
-    },
-    {
-      "id": "520·A-Settings-2-preparing",
-      "sha256": "not applicable",
-      "shows": "Settings, required assets being prepared: row \"Offline use\" with \"Getting ready\"; note \"Keep Bloom open and stay online until this is done.\"",
-      "nonColorCue": "Down arrow icon and the words",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/settings",
-        "data": "today is December 22, 2026; no recorded periods; sexual activity off; offline readiness: required assets being prepared",
-        "action": "none"
-      },
-      "knownDifferences": "none"
-    },
-    {
       "id": "520·A-Settings-3-ready",
       "sha256": "not applicable",
       "shows": "Settings, ready, controlled by the worker with its required assets: row \"Offline use\" with \"Ready\"; note \"Bloom opens without internet. This is not a backup of your history.\"",
@@ -125,22 +93,6 @@
         "connection": "online",
         "url": "/settings",
         "data": "today is December 22, 2026; no recorded periods; sexual activity off; offline readiness: ready, controlled by the worker with its required assets",
-        "action": "none"
-      },
-      "knownDifferences": "none"
-    },
-    {
-      "id": "520·A-Settings-4-failed",
-      "sha256": "not applicable",
-      "shows": "Settings, preparation failed or required assets missing: row \"Offline use\" with \"Not ready\" and **Try again**; note \"Something didn’t download. Check your connection, then try again. Tracking still works.\"",
-      "nonColorCue": "\"!\" and the words, and the action",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/settings",
-        "data": "today is December 22, 2026; no recorded periods; sexual activity off; offline readiness: preparation failed or required assets missing",
         "action": "none"
       },
       "knownDifferences": "none"

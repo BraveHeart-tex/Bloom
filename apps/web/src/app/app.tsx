@@ -1,6 +1,7 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { useSyncExternalStore } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
+import type { OfflineReadiness } from "../pwa/offline-readiness.ts";
 import "./app.css";
 import {
   AccessRemoved,
@@ -17,7 +18,13 @@ import { Shell } from "./shell.tsx";
 import { useTabPlaces } from "./tab-places.ts";
 import { Today } from "./today.tsx";
 
-export function App({ access }: { readonly access: AccessState }) {
+export function App({
+  access,
+  readiness,
+}: {
+  readonly access: AccessState;
+  readonly readiness: OfflineReadiness;
+}) {
   const view = useSyncExternalStore(access.subscribe, access.view);
   const startSignIn = () => {
     void access.startSignIn();
@@ -32,6 +39,7 @@ export function App({ access }: { readonly access: AccessState }) {
             key={view.account.accountId}
             access={access}
             view={view}
+            readiness={readiness}
           />
         </BrowserRouter>
       );
@@ -50,7 +58,11 @@ export function App({ access }: { readonly access: AccessState }) {
   }
 }
 
-function ShellRoutes({ access, view }: OpenedProps) {
+function ShellRoutes({
+  access,
+  view,
+  readiness,
+}: OpenedProps & { readonly readiness: OfflineReadiness }) {
   const history = useHistory(view.account);
   const { returnToStart } = useTabPlaces(view.account, history);
   return (
@@ -79,6 +91,7 @@ function ShellRoutes({ access, view }: OpenedProps) {
             access={access}
             view={view}
             sexualActivity={history.sexualActivity}
+            readiness={readiness}
           />
         }
       />

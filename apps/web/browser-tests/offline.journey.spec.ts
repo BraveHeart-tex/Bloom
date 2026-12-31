@@ -3,11 +3,14 @@ import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import {
   askApi,
+  askToRestore,
   cachedPaths,
   deployApp,
   failedInstall,
   keepCacheOfThisBuild,
+  loseCachedFiles,
   nextWorkerWaiting,
+  resumeApp,
   workerInControl,
 } from "./deployed-app.ts";
 import { test as journey } from "./journey.ts";
@@ -49,6 +52,8 @@ const heading = (page: Page, name: string) =>
   page.getByRole("heading", { level: 1, name, exact: true });
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
+const offlineUse = (page: Page) =>
+  page.getByRole("region", { name: "This app" }).getByRole("status");
 
 test("an expired session cold starts offline into its history on every route", async ({
   page,
@@ -63,7 +68,7 @@ test("an expired session cold starts offline into its history on every route", a
   await expect(
     page.getByRole("button", { name: /^Sign in again/ }),
   ).toBeVisible();
-  await workerInControl(page);
+  await expect(offlineUse(page)).toHaveText("Ready");
   await goOffline();
 
   for (const path of Object.values(webRoutes)) {
@@ -82,8 +87,8 @@ test("a period recorded after an offline cold start is saved", async ({
 }) => {
   await page.clock.setFixedTime("2026-12-19T12:00:00");
   await seed(() => Promise.resolve([]));
-  await page.goto("/");
-  await workerInControl(page);
+  await page.goto("/settings");
+  await expect(offlineUse(page)).toHaveText("Ready");
   await goOffline();
 
   await page.goto("/");
@@ -152,11 +157,83 @@ test("an interrupted download installs no worker, and the next resume completes 
   expect(await failedInstall(page)).toBe(true);
 
   app.state.failing.clear();
-  await page.evaluate(() =>
-    document.dispatchEvent(new Event("visibilitychange")),
-  );
+  await resumeApp(page);
   await workerInControl(page);
   await goOffline();
   await page.goto("/");
   await expect(heading(page, "Welcome to Bloom")).toBeVisible();
+});
+
+test("Try again restores files missing from the installed worker, only from its own version", async ({
+  app,
+  page,
+  seed,
+}) => {
+  await seed(() => Promise.resolve([]));
+  await page.goto("/settings");
+  await expect(offlineUse(page)).toHaveText("Ready");
+  const lost = ["/index.html", "/icons/icon-512.png"];
+  await loseCachedFiles(page, lost);
+  await resumeApp(page);
+  await expect(offlineUse(page)).toHaveText("Not ready");
+
+  app.state.build = "next";
+  expect(await askToRestore(page)).toBe(false);
+  expect(await cachedPaths(page)).not.toContain("/index.html");
+
+  app.state.build = "current";
+  await button(page, "Try again").tap();
+  await expect(offlineUse(page)).toHaveText("Ready");
+  expect(await cachedPaths(page)).toEqual(expect.arrayContaining(lost));
+});
+
+test("an install that meets the next build's page refuses it, so a rollback opens its own page", async ({
+  app,
+  page,
+  seed,
+}) => {
+  await seed(() => Promise.resolve([]));
+  const held = Promise.withResolvers<undefined>();
+  app.state.held.set("/index.html", held.promise);
+  await page.goto("/settings");
+  await expect(offlineUse(page)).toHaveText("Getting ready");
+  app.state.build = "next";
+  held.resolve(undefined);
+  await expect(offlineUse(page)).toHaveText("Not ready");
+
+  app.state.build = "current";
+  await button(page, "Try again").tap();
+  await expect(offlineUse(page)).toHaveText("Ready");
+  await page.reload();
+  await expect(heading(page, "Settings")).toBeVisible();
+});
+
+test("Settings and logging save while preparation is pending and after it failed", async ({
+  app,
+  page,
+  seed,
+  storage,
+}) => {
+  await page.clock.setFixedTime("2026-12-19T12:00:00");
+  await seed(() => Promise.resolve([]));
+  const held = Promise.withResolvers<undefined>();
+  app.state.held.set("/icons/icon-512.png", held.promise);
+  app.state.failing.add("/icons/icon-512.png");
+  await page.goto("/settings");
+  await expect(offlineUse(page)).toHaveText("Getting ready");
+  await page.getByRole("switch", { name: "Log sexual activity" }).tap();
+  await expect(page.getByRole("switch", { checked: true })).toBeVisible();
+
+  held.resolve(undefined);
+  await expect(offlineUse(page)).toHaveText("Not ready");
+  await page.getByRole("link", { name: "Today" }).tap();
+  await button(page, "Record period").tap();
+  await button(page, "Friday, December 18").tap();
+  await button(page, "Save period").tap();
+  await expect(heading(page, "Your period started December 18")).toBeVisible();
+  expect(await storage()).toMatchObject({
+    "bloom-account-account-test-1": {
+      periods: [expect.objectContaining({ start: "2026-12-18" }) as unknown],
+    },
+  });
 });
