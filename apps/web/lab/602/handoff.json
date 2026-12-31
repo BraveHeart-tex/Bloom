@@ -1,0 +1,383 @@
+{
+  "designTicket": "602",
+  "baseCommit": "85130e88891ccc90753277918021b965b96271ac",
+  "u1Item": "none",
+  "direction": {
+    "letter": "A",
+    "name": "Two dates, one month",
+    "compared": [
+      "A \"Two dates, one month\"",
+      "B \"One question first\"",
+      "C \"Step the last day\", redrawn in round 2 as \"Dates on the wheel\""
+    ],
+    "reviewRounds": "3"
+  },
+  "approval": {
+    "statement": "Round 1, on how days ahead look in Calendar: \"we can use a mix of solid and outline similar to the calendar view on b today ahead on the calendar page as well.\" After #606 merged: \"you can see the new frames for the onboarding sheet which features a wheel picker. I want that wheel picker direction in your frames as well.\" Round 2: \"i like direction A, but i want to see it one last time by itself. You can get rid of the others.\" Round 3, asked \"Do you approve these 12 frames of #602 and the seven choices above, or is there something to change?\", with the choices listed as Today without a strip or Record period, the Change last day sheet, the filled-in line, Days ahead in Calendar, the day ahead, the usual length wheel starting on 5, and the failed-save copy, they answered: \"i approve this direction.\"",
+    "date": "2026-12-31",
+    "source": {
+      "kind": "commit",
+      "version": "b217d75f2371ce4e1115eddef938c367456fec3f",
+      "url": "https://github.com/BraveHeart-tex/Bloom/commit/b217d75f2371ce4e1115eddef938c367456fec3f",
+      "approvedPage": "https://github.com/BraveHeart-tex/Bloom/tree/b217d75f2371ce4e1115eddef938c367456fec3f/apps/web/lab/602"
+    }
+  },
+  "checks": {
+    "render": "pnpm lab:check 602 covered all 12 frames in WebKit at 402x874 with the installed safe areas, on the files of the approval commit; exit code 0. It reported no value without a token. The check itself was fixed on this branch: it had reported calendar days that only touch as covered. A separate WebKit script measured 11 of the 12 frames, all but Length-1-not-set, at 360x800 and 402x724: no sideways overflow, and only Record-3-too-far scrolled inside its sheet. After its copy was shortened it was measured again at 402x724 only: 20 px. The script also tapped through Record-2-filled: a new first day moved the filled-in last day, a first day of December 20 left it empty, and a removed last day stayed removed.",
+    "screenshots": "Opened: one half-size sheet each for A, B, C and S in round 1, the 8 changed crops of round 2, and in round 3 the crops of Record-4-last-day, Day-ahead and the shortened Record-3-too-far. They showed the frames as described. The other round 3 crops, of frames renamed from S to A, were not opened again.",
+    "contrast": [
+      "Wheel, chosen number: #2e1a22 on secondary #ffdce7, 12.93:1; required 4.5:1",
+      "Wheel, other numbers: #6d5560 on card #ffffff, 6.73:1, computed in #606; required 4.5:1",
+      "Day-ahead number: #2e1a22 on accent #ffdce7, 12.93:1; required 4.5:1",
+      "Days-ahead outline: #c92f60 on card #ffffff, 5.17:1; required 3:1",
+      "Days-ahead outline against its own fill: #c92f60 on accent #ffdce7, 4.10:1, computed in #606; required 3:1",
+      "Refused and not-saved outline: #b3261e on card #ffffff, 6.54:1, and on card-muted #fff5f7, 6.12:1; required 3:1"
+    ],
+    "notVerified": [
+      "A physical phone: the session has no record of the product owner opening the lab on one",
+      "Touch flicks on the wheel, and VoiceOver or any other screen reader",
+      "Enlarged text and landscape",
+      "The 360 px and Safari sizes were measured, not looked at",
+      "Calendar in January, where a run that starts in December continues, is not drawn"
+    ]
+  },
+  "frames": [
+    {
+      "id": "602·A-Record-1-empty",
+      "sha256": "not applicable",
+      "shows": "Record period on Today, no usual length: \"Record period\", tiles \"First day\" \"December 31\" (chosen) and \"Last day\" \"Not recorded\", the month, \"Leave the last day empty if you don’t know it.\", **Save period**, **Cancel**",
+      "nonColorCue": "Outline on the chosen tile, outline and check on the chosen day, \"Not recorded\" in words",
+      "supersedes": "325·B-Record-period-1-default",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 31, 2026; periods November 3 to 7 and December 1 to 5, 2026; no usual period length",
+        "action": "tap \"Record period\""
+      },
+      "knownDifferences": [
+        "the sheet is a draft of the production form; Save period and Cancel do nothing"
+      ]
+    },
+    {
+      "id": "602·A-Record-2-filled",
+      "sha256": "not applicable",
+      "shows": "The same sheet with a usual length of 5 days: \"Last day\" \"January 4\", \"Last day filled in from your usual period length.\", **Remove last day**",
+      "nonColorCue": "The filled-in date and the line that says where it comes from",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 31, 2026; periods November 3 to 7 and December 1 to 5, 2026; usual period length 5 days",
+        "action": "tap \"Record period\""
+      },
+      "knownDifferences": [
+        "the sheet is a draft of the production form; Save period and Cancel do nothing"
+      ]
+    },
+    {
+      "id": "602·A-Record-3-too-far",
+      "sha256": "not applicable",
+      "shows": "Last day refused: \"January 15\" marked in its tile and in the month, \"January 15 is too far ahead\", \"Nothing was saved. Choose January 14 or earlier.\", **Save period**, **Cancel**",
+      "nonColorCue": "\"!\" badges and the message in words",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 31, 2026; periods November 3 to 7 and December 1 to 5, 2026; no usual period length",
+        "action": "tap \"Record period\", tap \"Last day\", choose January 15, 2027, tap \"Save period\""
+      },
+      "knownDifferences": [
+        "the sheet is a draft of the production form; Save period and Cancel do nothing",
+        "at Safari's height, 402x724, the sheet scrolls by 20 px to show all of Cancel",
+        "in the frame, choosing another first day does not clear the refusal; in the app, choosing another day clears it, as the spec says"
+      ]
+    },
+    {
+      "id": "602·A-Record-4-last-day",
+      "sha256": "not applicable",
+      "shows": "Changing a filled-in last day: the \"Last day\" tile chosen, January 2027 with January 1 to 4 joined and 4 chosen, the same line and **Remove last day**",
+      "nonColorCue": "Outline on the chosen tile, outline and check on the chosen day",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 31, 2026; periods November 3 to 7 and December 1 to 5, 2026; usual period length 5 days",
+        "action": "tap \"Record period\", tap \"Last day\""
+      },
+      "knownDifferences": [
+        "the sheet is a draft of the production form; Save period and Cancel do nothing"
+      ]
+    },
+    {
+      "id": "602·A-Today-ahead",
+      "sha256": "not applicable",
+      "shows": "Today while the last day has not passed: \"Your period\", \"December 31 to January 4\", **Change last day**, the log tiles; no Record period, duration or estimate",
+      "nonColorCue": "The dates in words",
+      "supersedes": "606·A-Today-2-last-day-ahead",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 31, 2026; periods November 3 to 7 and December 1 to 5, 2026, and December 31, 2026 to January 4, 2027",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the frame redraws Today's blush area and log tiles; the build keeps production's spacing"
+      ]
+    },
+    {
+      "id": "602·A-Change-last-day",
+      "sha256": "not applicable",
+      "shows": "The sheet of **Change last day**: \"Change last day\", \"Your period started December 31.\", January 2027 with January 1 to 4 joined and 4 chosen, **Save last day**, **Cancel**",
+      "nonColorCue": "Outline and check on the chosen day",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 31, 2026; periods November 3 to 7 and December 1 to 5, 2026, and December 31, 2026 to January 4, 2027",
+        "action": "tap \"Change last day\""
+      },
+      "knownDifferences": ["the frame's month does not respond to taps"]
+    },
+    {
+      "id": "602·A-Calendar-ahead",
+      "sha256": "not applicable",
+      "shows": "Calendar, December 2026, on December 29: the period from December 28 is solid through today and outlined on December 30 and 31, as one run; the key names \"Period\" and \"Days ahead\"",
+      "nonColorCue": "Solid against outlined, today's disc and the key",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 29, 2026; periods November 3 to 7, December 1 to 5 and December 28, 2026 to January 1, 2027",
+        "action": "none"
+      },
+      "knownDifferences": ["the frame's month does not turn or open days"]
+    },
+    {
+      "id": "602·A-Day-ahead",
+      "sha256": "not applicable",
+      "shows": "Day detail of a day of the period after today: \"Thursday, Dec 31\", \"Dec 28 to Jan 1\", **Edit**, \"You can log this day from December 31.\", **Done**; no logging cards",
+      "nonColorCue": "The line in words",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 29, 2026; periods November 3 to 7, December 1 to 5 and December 28, 2026 to January 1, 2027",
+        "action": "tap December 31"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "602·A-Length-1-not-set",
+      "sha256": "not applicable",
+      "shows": "Settings, \"Your cycle\" group: \"Usual period length\" \"Not set\" above \"Cycle length\" \"Not set\", with no explaining line",
+      "nonColorCue": "The words \"Not set\"",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/settings",
+        "data": "no usual period length and no cycle length set",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "602·A-Length-2-choosing",
+      "sha256": "not applicable",
+      "shows": "The \"Usual period length\" sheet from not set: \"From the first day to the last, both included.\", the wheel on 5 \"days\", **Save**, **Cancel**",
+      "nonColorCue": "The chosen number is heavier, sits in the band and has \"days\" beside it",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/settings",
+        "data": "no usual period length and no cycle length set",
+        "action": "tap \"Usual period length\""
+      },
+      "knownDifferences": [
+        "the frame's wheel is a custom draft with role slider, as in 606·A-Settings-2-choosing; the build may choose other semantics if it looks and moves the same"
+      ]
+    },
+    {
+      "id": "602·A-Length-3-set",
+      "sha256": "not applicable",
+      "shows": "Settings with \"Usual period length\" \"5 days\" above \"Cycle length\" \"28 days\", and \"Your recorded cycles average 31 days\" below the card",
+      "nonColorCue": "The values in words",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/settings",
+        "data": "usual period length 5 days; cycle length 28 days; three or more eligible recorded cycles that average 31 days",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "602·A-Length-4-not-saved",
+      "sha256": "not applicable",
+      "shows": "A failed save in the sheet: 6 stays chosen with an outline and \"!\", \"Not saved\", \"Your usual period length is still 5 days. Try again.\", **Retry**, **Cancel**, and **Clear** beside the title",
+      "nonColorCue": "\"!\" badges and the words \"Not saved\"",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/settings",
+        "data": "usual period length 5 days; cycle length 28 days; three or more eligible recorded cycles that average 31 days; saving fails",
+        "action": "tap \"Usual period length\", choose 6, tap \"Save\""
+      },
+      "knownDifferences": [
+        "the frame's wheel is a custom draft with role slider, as in 606·A-Settings-2-choosing; the build may choose other semantics if it looks and moves the same"
+      ]
+    }
+  ],
+  "sharedInEveryFrame": "Today and Calendar are in the production shell with its tab bar. Sheets cover their dimmed screen. Settings shows its other groups as context.",
+  "tokenDecisions": "none",
+  "decisions": [
+    {
+      "decision": "Record period on Today uses the two-date sheet Calendar has: both dates above one month, opened on the first day. It replaces the one-date sheet",
+      "copy": "\"Record period\", \"First day\", \"Last day\", \"Not recorded\", \"Leave the last day empty if you don’t know it.\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Period date sheets)"
+    },
+    {
+      "decision": "A filled-in last day says where it comes from, and can be removed from either tile",
+      "copy": "\"Last day filled in from your usual period length.\", \"Remove last day\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Period date sheets)"
+    },
+    {
+      "decision": "The refusal of a last day more than 14 days after today was shortened in the last round, because it pushed Cancel out of view at Safari's height. It names the latest day allowed",
+      "copy": "\"January 15 is too far ahead\", \"Nothing was saved. Choose January 14 or earlier.\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Period date sheets)"
+    },
+    {
+      "decision": "While the last day has not passed, Today has no strip of days and no Record period action until the last day has passed",
+      "copy": "\"Your period\", \"December 31 to January 4\", \"Change last day\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Today states, 9)"
+    },
+    {
+      "decision": "Change last day opens the one-date sheet, on the recorded last day",
+      "copy": "\"Change last day\", \"Your period started December 31.\", \"Save last day\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Period date sheets)"
+    },
+    {
+      "decision": "In Calendar a period is solid through today and outlined after it, as one run, and the key names the outlined days. The product owner asked for this mix instead of the recommended all-solid run",
+      "copy": "\"Days ahead\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar); also DESIGN.md, Records and estimates"
+    },
+    {
+      "decision": "Day detail of a day of the period after today keeps Edit and says when the day can be logged, without offering to record a period",
+      "copy": "\"You can log this day from December 31.\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Periods in Calendar)"
+    },
+    {
+      "decision": "The usual period length is chosen on the wheel of #606, from 1 to 14, in its Your cycle group. The product owner asked for this wheel in place of the number grid and the counters",
+      "copy": "\"Usual period length\", \"From the first day to the last, both included.\", \"day\", \"days\", \"Save\", \"Cancel\", \"Clear\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Cycle and period length in Settings)"
+    },
+    {
+      "decision": "With nothing set, the wheel starts on 5. Nothing is saved until Save",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Cycle and period length in Settings)"
+    },
+    {
+      "decision": "Usual period length stands above Cycle length, so that the recorded average stays right below the row it belongs to",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Cycle and period length in Settings)"
+    },
+    {
+      "decision": "A failed save keeps the sheet open and the chosen number, and Save becomes Retry. The line names the length still set, or says that none is",
+      "copy": "\"Not saved\", \"Your usual period length is still 5 days. Try again.\", \"Your usual period length is still not set. Try again.\", \"Retry\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Cycle and period length in Settings)"
+    }
+  ],
+  "dataNeeds": [
+    {
+      "need": "Whether the last day of the latest period is today or later",
+      "frames": ["602·A-Today-ahead", "602·A-Change-last-day"]
+    },
+    {
+      "need": "Saving an end up to 14 days after today, and a refusal that tells a later end apart from a start in the future and gives the latest day allowed",
+      "frames": [
+        "602·A-Record-1-empty",
+        "602·A-Record-3-too-far",
+        "602·A-Change-last-day"
+      ]
+    },
+    {
+      "need": "Which days of a recorded period are after today",
+      "frames": ["602·A-Calendar-ahead", "602·A-Day-ahead"]
+    },
+    {
+      "need": "The usual period length, or that none is set, and commands to set and clear it that can fail",
+      "frames": [
+        "602·A-Length-1-not-set",
+        "602·A-Length-2-choosing",
+        "602·A-Length-3-set",
+        "602·A-Length-4-not-saved"
+      ]
+    },
+    {
+      "need": "The filled-in last day: start plus length minus 1, only when today or later, until the user changes or removes it",
+      "frames": ["602·A-Record-2-filled", "602·A-Record-4-last-day"]
+    },
+    {
+      "need": "The set cycle length and the recorded average, from #607",
+      "frames": ["602·A-Length-3-set", "602·A-Length-4-not-saved"]
+    }
+  ],
+  "buildTickets": [
+    {
+      "ticket": "604",
+      "frames": [
+        "602·A-Record-1-empty",
+        "602·A-Record-3-too-far",
+        "602·A-Today-ahead",
+        "602·A-Change-last-day"
+      ]
+    },
+    {
+      "ticket": "605",
+      "frames": ["602·A-Record-2-filled", "602·A-Record-4-last-day"]
+    },
+    {
+      "ticket": "623",
+      "frames": ["602·A-Calendar-ahead", "602·A-Day-ahead"]
+    },
+    {
+      "ticket": "624",
+      "frames": [
+        "602·A-Length-1-not-set",
+        "602·A-Length-2-choosing",
+        "602·A-Length-3-set",
+        "602·A-Length-4-not-saved"
+      ]
+    }
+  ],
+  "openQuestions": [
+    "602·A-Today-ahead supersedes 606·A-Today-2-last-day-ahead, which #43 owns. Only #604 should own the screen; #43 keeps the rule that no estimate shows there. Owner: design-handoff",
+    "The Add last day sheet of a period with an unknown last day (325·B-Add-last-day-1-default) can now save a future day, but its title is \"When was the last day?\", and 325·B-Add-last-day-3-future shows a refusal that no longer applies up to 14 days ahead. Proposed: keep the title and use the copy of 602·A-Record-3-too-far. Not shown to the product owner. Owner: #604, with the product owner",
+    "A failed Clear of the usual period length has no copy of its own. Proposed: the same line as a failed save. Not shown to the product owner. Owner: #624",
+    "The Settings frames import DraftSettings and LengthRow from apps/web/lab/606. If #607 deletes those drafts first, it must keep or move what these frames use. Owner: #607 or #624, whichever is built first",
+    "Record period on Today keeps the refusal of an overlap inside the sheet, as the spec says, while the same sheet in Calendar opens the overlap dialog. No frame shows an overlap or a failed save in the new sheet on Today; 325·B-Record-period-3-overlap and 325·B-Record-period-4-not-saved still give their copy. Owner: #604"
+  ]
+}

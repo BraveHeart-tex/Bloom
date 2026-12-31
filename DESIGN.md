@@ -400,12 +400,16 @@ Every state carries a cue besides color: a shape, an icon or words. (spec)
 In Calendar and the week strip, recorded days are solid and estimated days are hatched inside a
 dashed outline. Nothing else in Bloom is hatched or dashed. (85·A-Calendar, 85·A-Today-3-window, U1)
 
+In Calendar, a recorded period is solid through today. Its days after today have a solid outline and
+a light fill, never hatching or dashes, because they are recorded. (602·A-Calendar-ahead)
+
 An estimate written as text, such as Today's headline or a row under "More estimates", has no
 hatching. Its words mark it as an estimate. (85·A-Today-3-window, 85·A-Today-7-secondary, U1)
 
 | Days                           | Look                                                                                        | Source                                   |
 | ------------------------------ | ------------------------------------------------------------------------------------------- | ---------------------------------------- |
 | Recorded period                | Solid `primary` band                                                                        | 85·A-Calendar                            |
+| Recorded period, days ahead    | `accent` band, solid 2 px `primary` outline, one run with the solid days before it          | 602·A-Calendar-ahead                     |
 | Period may start               | Hatched `secondary` band, dashed `primary` outline                                          | 85·A-Calendar, 85·A-Today-3-window       |
 | Past estimate                  | Hatched, dashed `past-estimate` outline, numbers struck through                             | 85·A-Calendar                            |
 | History gap                    | Dotted `muted-foreground` outline along each week, one "?" under its first day in the month | 516·S-Calendar-1-whole-month             |
