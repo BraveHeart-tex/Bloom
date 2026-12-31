@@ -24,6 +24,7 @@ Domain tests reuse `packages/domain/src/test-support/`:
 - `calendar-dates.ts`: fast-check arbitraries for valid, impossible and malformed dates, time zones and offset-transition days, and synthetic builders (`day`, `clockAt`, `localClock`, `startOfDayClock`, `withAmbientTimeZone`).
 - `periods.ts`: arbitraries for valid, end-before-start and malformed periods and for non-overlapping period histories with and without incomplete history gaps (`periods`, `endBeforeStartPeriods`, `malformedPeriodInputs`, `periodPlacements`, `periodHistories`, `gappedHistories`).
 - `logging-records.ts`: arbitraries for daily observations and sexual encounters with any mix of omitted and explicit answers, non-empty selections, disallowed values and mixed exclusive sets (`dailyObservations`, `recordedDailyObservations`, `sexualEncounters`, `selections`, `disallowedValues`, `mixedDischargeSets`, `mixedProtectionSets`).
+- `prediction-policies.ts`: test prediction policies for all four outputs, returning `available` estimates around the reference date (`availablePolicies`) or `unavailable` with a chosen reason (`unavailablePolicies`). Every test policy ID starts with `test-policy-`, which `pnpm bundle:check` keeps out of the web build.
 
 Local command tests reuse `apps/web/src/local/test-support/`:
 
