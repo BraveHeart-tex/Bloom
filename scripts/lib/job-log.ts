@@ -8,6 +8,7 @@ const VERIFY = /^node scripts\/verify\.ts(?: --job \S+)?$/;
 const SHARD = / --shard=\S+/;
 const SILENT_FIRST_STEP = "pnpm install --frozen-lockfile";
 const BUILD = /^(?:vite build|wrangler deploy)\b/;
+const NAMES_ITS_FILE = /^(?:##\[error\])?\S+\(\d+,\d+\): /;
 const STEP = "##[group]Run ";
 const STEP_FAILED = "##[error]Process completed with exit code";
 const ESCAPE_SHOWN_AS_TEXT = /\^\[\[[\d;]*m/g;
@@ -196,9 +197,13 @@ function checkErrors(lines: readonly string[], command: string) {
   const start = lines.findLastIndex(
     (line) => line.startsWith("$ ") || line === "##[endgroup]",
   );
-  const output = [...new Set(lines.slice(start + 1))].filter(
-    (line) => !line.startsWith(STEP_FAILED),
-  );
+  const output = lines
+    .slice(start + 1)
+    .filter(
+      (line, index, all) =>
+        !line.startsWith(STEP_FAILED) &&
+        !(NAMES_ITS_FILE.test(line) && all.indexOf(line) < index),
+    );
   const firstError = BUILD.test(command)
     ? output.findIndex((line) => /\berror\b/i.test(line))
     : 0;

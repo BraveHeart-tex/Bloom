@@ -241,6 +241,24 @@ test.each([
     ],
   },
   {
+    name: "eslint, with the same error in two files",
+    lines: [
+      "$ eslint --max-warnings=0 .",
+      "/repo/a.ts",
+      "##[error]  1:1  error  Bad  no-bad",
+      "/repo/b.ts",
+      "##[error]  1:1  error  Bad  no-bad",
+    ],
+    expected: [
+      "eslint --max-warnings=0 .",
+      "  /repo/a.ts",
+      "    1:1  error  Bad  no-bad",
+      "  /repo/b.ts",
+      "    1:1  error  Bad  no-bad",
+      "  Rerun: pnpm lint",
+    ],
+  },
+  {
     name: "a test over its time budget",
     lines: [
       "$ playwright test",
