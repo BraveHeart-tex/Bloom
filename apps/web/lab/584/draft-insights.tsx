@@ -235,37 +235,37 @@ export function SymptomIcon({ symptom }: { readonly symptom: Symptom }) {
 export function NoSymptoms() {
   return (
     <Section id="symptoms" title="Symptoms">
-      <div className="flex flex-col gap-1 rounded-xl bg-card p-4 shadow-card">
-        <p className="font-extrabold">No symptoms recorded</p>
-        <p className="text-sm font-bold text-muted-foreground">
-          When you log a symptom, its dates appear here.
-        </p>
-      </div>
+      <p className="mx-1 font-semibold text-muted-foreground">
+        No symptoms recorded. Their dates appear here once you log them.
+      </p>
     </Section>
   );
 }
 
-export function NoPeriods({ hasSymptoms }: { readonly hasSymptoms: boolean }) {
+export function NoPeriods({
+  className,
+  companionClassName,
+}: {
+  readonly className: string;
+  readonly companionClassName: string;
+}) {
   return (
     <section
       aria-labelledby="no-periods"
       className={cn(
         "-mx-1 flex flex-col items-center gap-3 self-stretch rounded-3xl bg-blush px-5 text-center",
-        hasSymptoms ? "py-6" : "py-10",
+        className,
       )}
     >
-      <Companion
-        pose="waving"
-        className={hasSymptoms ? "size-32" : "size-50"}
-      />
-      <h2 id="no-periods" className="text-2xl font-black">
-        No periods recorded
-      </h2>
-      <p className="font-semibold text-muted-foreground">
-        {hasSymptoms
-          ? "Record a period on Today or in Calendar to see your period history and cycle lengths here."
-          : "Record a period on Today or in Calendar to see your period history and cycle lengths here. Symptoms you log appear here too."}
-      </p>
+      <Companion pose="waving" className={companionClassName} />
+      <div className="flex flex-col gap-1">
+        <h2 id="no-periods" className="text-2xl font-black">
+          No periods recorded
+        </h2>
+        <p className="font-semibold text-muted-foreground">
+          Record one on Today or in Calendar to see your history here.
+        </p>
+      </div>
     </section>
   );
 }
