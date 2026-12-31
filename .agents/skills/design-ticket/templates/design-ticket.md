@@ -8,7 +8,7 @@ Design frames for {{the flow, from the user's side}} in the design lab, approved
 
 States the frames must show:
 
-- {{One state per line, with its spec copy in quotes.}}
+- {{One state per line, with what the spec says its copy must say and must never say.}}
 
 ## Read
 
@@ -18,7 +18,7 @@ States the frames must show:
 
 ## Preserve
 
-- Frames draw the spec's behavior and copy; they never change it.
+- The spec owns the behavior and what copy must say and must never say; frames never change either. This ticket owns the exact words, and the approved words go back into the spec at handoff.
 - Frames use synthetic data only.
 
 ## Acceptance criteria
@@ -33,4 +33,4 @@ States the frames must show:
 
 ## Escalate when
 
-- A frame would need a behavior or copy change rather than presentation.
+- A frame would need different behavior, or copy that says something the spec does not allow.

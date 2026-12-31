@@ -20,7 +20,9 @@ Continue only on `none`. On a label, hard stop: your whole reply is that #n stil
 and what it needs first, the `triage-issue` skill for `needs-triage` or the missing information for
 `needs-info`, and the run ends there. The issue and its label stay as they are.
 
-Work **lean** throughout:
+## Work lean
+
+Throughout the run:
 
 - Find paths with `rg --files`; read cited sections with `rg -n '^#' <file>` and bounded line
   ranges, never whole doc bundles. Never reread unchanged content already in context.

@@ -11,10 +11,16 @@ the build tickets are posted, and the design ticket closes when its PR merges.
 `apps/web/lab/<n>/handoff.json` ([the file](../../../docs/agents/design-handoff.md)), committed on the
 ticket's branch, is the only thing you take from the design session. Research anything else in the issue, the repository and the
 links the file names. The rules (approval, data needs, citations, state setup) are in
-[docs/agents/design.md](../../../docs/agents/design.md); read it from `## Frame IDs` on, once. The
-"Work lean" list in [implement-issue](../implement-issue/SKILL.md) governs every step. A design drawn
-on a canvas follows these steps with the replacements in
+[docs/agents/design.md](../../../docs/agents/design.md); read it from `## Frame IDs` on, once. A design
+drawn on a canvas follows these steps with the replacements in
 [canvas frames](../../../docs/agents/design-canvas.md#handing-off-a-canvas-design).
+
+Run this once. It prints the "Work lean" list, which governs every step, and the implement-issue steps
+that steps 1 and 7 use. Leave the rest of that file unopened:
+
+```sh
+awk '/^## |^[0-9]+\. |^The run ends/{p=/^## Work lean|^[1789]\. /} p' .agents/skills/implement-issue/SKILL.md
+```
 
 Write `<n>` for the design ticket's number. No number given: ask for it.
 
