@@ -2,8 +2,8 @@ import type { CalendarDate } from "@bloom/domain";
 import type { ReactNode } from "react";
 import { Button } from "#ui/button";
 import { Companion } from "#ui/companion";
+import { PossibleSpottingIcon } from "#ui/icons";
 import { monthDay, weekdayDate } from "../../src/app/dates.ts";
-import { PossibleSpottingIcon } from "./marks.tsx";
 import { headsUpReason, type Scene, summaryOf } from "./scenes.ts";
 
 type Open = (opener: HTMLButtonElement) => void;

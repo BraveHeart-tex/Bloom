@@ -3,6 +3,7 @@ import type { MouseEvent } from "react";
 import { Button } from "#ui/button";
 import { Companion } from "#ui/companion";
 import { HistoryPlaceholder } from "#ui/history-placeholder";
+import { PossibleSpottingIcon } from "#ui/icons";
 import { dateRange, monthDay, weekdayDate } from "./dates.ts";
 import type { Choice } from "./day-choices.tsx";
 import { flows, spottings, symptomTiles } from "./day-logging.tsx";
@@ -18,6 +19,7 @@ interface DayEntries {
 interface DayCardProps extends DayEntries {
   readonly day: CalendarDate;
   readonly today: CalendarDate;
+  readonly endBeforeSpotting: CalendarDate | undefined;
   readonly onOpen: (opener: HTMLButtonElement) => void;
 }
 
@@ -72,12 +74,21 @@ const rowsOf = ({
     { name: "Intimacy", value: hasEncounter && "Recorded" },
   ].filter(({ value }) => value);
 
-export function DayCard({ day, today, onOpen, ...entries }: DayCardProps) {
+export function DayCard({
+  day,
+  today,
+  endBeforeSpotting,
+  onOpen,
+  ...entries
+}: DayCardProps) {
   const rows = rowsOf(entries);
   const isEmpty = rows.length === 0;
   const open = ({ currentTarget }: MouseEvent<HTMLButtonElement>) => {
     onOpen(currentTarget);
   };
+  const headsUp = endBeforeSpotting && (
+    <SpottingHeadsUp periodEnd={endBeforeSpotting} />
+  );
   if (isEmpty && day <= today) {
     const isToday = day === today;
     return (
@@ -90,6 +101,7 @@ export function DayCard({ day, today, onOpen, ...entries }: DayCardProps) {
           <h2 id="selected-day" className="text-xl leading-[1.3] font-black">
             {isToday ? "Nothing logged today" : "Nothing logged"}
           </h2>
+          {headsUp}
           <Button size="compact" className="px-5 font-black" onClick={open}>
             {isToday ? "Log today" : `Log ${monthDay(day)}`}
           </Button>
@@ -127,12 +139,25 @@ export function DayCard({ day, today, onOpen, ...entries }: DayCardProps) {
           ))}
         </dl>
       )}
+      {headsUp}
       {day > today && (
         <p className="text-sm leading-[1.45] text-muted-foreground">
           You can log this day from {monthDay(day)}.
         </p>
       )}
     </section>
+  );
+}
+
+function SpottingHeadsUp({ periodEnd }: { readonly periodEnd: CalendarDate }) {
+  return (
+    <div className="flex items-center gap-2.5 text-sm leading-[1.45] text-muted-foreground">
+      <PossibleSpottingIcon />
+      <div>
+        <p className="font-extrabold">Spotting possible</p>
+        <p>Your period ended {monthDay(periodEnd, "short")}.</p>
+      </div>
+    </div>
   );
 }
 

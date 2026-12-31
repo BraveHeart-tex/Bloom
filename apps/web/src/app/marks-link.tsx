@@ -4,7 +4,12 @@ import { cn } from "cn";
 import { type ReactNode, useRef, useState } from "react";
 import { Button } from "#ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
-import { IntimacyIcon, LoggedIcon, SpottingIcon } from "#ui/icons";
+import {
+  IntimacyIcon,
+  LoggedIcon,
+  PossibleSpottingIcon,
+  SpottingIcon,
+} from "#ui/icons";
 import { gapOutline } from "./gap-swatch.tsx";
 
 export interface NamedMark {
@@ -40,6 +45,10 @@ export const calendarMarks = {
     ),
   },
   spotting: { name: "Spotting", drawing: <SpottingIcon /> },
+  possibleSpotting: {
+    name: "Spotting possible",
+    drawing: <PossibleSpottingIcon />,
+  },
   logged: { name: "Logged", drawing: <LoggedIcon /> },
   intimacy: { name: "Intimacy", drawing: <IntimacyIcon /> },
 } satisfies Record<string, NamedMark>;

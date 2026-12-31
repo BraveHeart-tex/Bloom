@@ -16,7 +16,7 @@ interface SyntheticAccount {
   readonly today: CalendarDate;
   readonly periods?: readonly Period[];
   readonly gaps?: readonly GapAnchor[];
-  readonly logged?: readonly LoggedDay[];
+  readonly logged?: readonly Omit<LoggedDay, "hasSpottingAnswer">[];
   readonly observations?: readonly DailyObservation[];
   readonly isSexualActivityOn?: boolean;
   readonly encounterDates?: readonly CalendarDate[];
@@ -77,7 +77,14 @@ export function accountWith({
     }),
     readObservation: (day) =>
       Promise.resolve({ kind: "read", value: observationOf(day) }),
-    observeLoggedDays: observed({ accountId, dataRevision, days: logged }),
+    observeLoggedDays: observed({
+      accountId,
+      dataRevision,
+      days: logged.map((day) => ({
+        ...day,
+        hasSpottingAnswer: day.hasSpotting,
+      })),
+    }),
     observeSymptoms: observed({
       accountId,
       dataRevision,

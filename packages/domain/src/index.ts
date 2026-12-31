@@ -25,6 +25,7 @@ export {
 } from "./insights-summary";
 export {
   checkPeriodOverlap,
+  endBeforePossibleSpotting,
   latestPeriodEnd,
   periodDuration,
   validatePeriod,

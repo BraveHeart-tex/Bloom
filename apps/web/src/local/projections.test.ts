@@ -286,7 +286,7 @@ describe("logged days projection", () => {
   const december = { from: day("2026-12-01"), to: day("2026-12-31") };
   const clock = localClock("2026-12-22", "12:00", "UTC");
 
-  test("returns only the two markers of each logged day in the range", async () => {
+  test("returns only the markers of each logged day in the range", async () => {
     const { account, close } = await openTestAccount({ clock });
     onTestFinished(close);
     for (const change of [
@@ -311,15 +311,24 @@ describe("logged days projection", () => {
     const seen = emissions<QueryResult<LoggedDays>>();
     account.observeLoggedDays(seen.listener, december);
 
-    const other = { hasSpotting: false, hasOther: true };
+    const other = {
+      hasSpotting: false,
+      hasSpottingAnswer: false,
+      hasOther: true,
+    };
     expect(await seen.next()).toEqual({
       kind: "read",
       value: {
         accountId: "account-test-1",
         dataRevision: 9,
         days: [
-          { date: "2026-12-01", hasSpotting: true, hasOther: true },
-          { date: "2026-12-02", ...other },
+          {
+            date: "2026-12-01",
+            hasSpotting: true,
+            hasSpottingAnswer: true,
+            hasOther: true,
+          },
+          { date: "2026-12-02", ...other, hasSpottingAnswer: true },
           { date: "2026-12-03", ...other },
           { date: "2026-12-04", ...other },
           { date: "2026-12-05", ...other },

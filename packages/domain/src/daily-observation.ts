@@ -95,6 +95,7 @@ const observationFields = [
 export function loggedMarkers(observation: DailyObservation) {
   return {
     hasSpotting: observation.spotting === "spotting-noticed",
+    hasSpottingAnswer: observation.spotting !== undefined,
     hasOther: observationFields.some((field) =>
       field === "spotting"
         ? observation.spotting === "no-spotting-noticed"

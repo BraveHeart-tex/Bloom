@@ -1,9 +1,14 @@
-import { calendarMonth } from "@bloom/domain";
+import { calendarMonth, endBeforePossibleSpotting } from "@bloom/domain";
 import type { CalendarDate } from "@bloom/domain";
 import { cn } from "cn";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { HistoryPlaceholder } from "#ui/history-placeholder";
-import { IntimacyIcon, LoggedIcon, SpottingIcon } from "#ui/icons";
+import {
+  IntimacyIcon,
+  LoggedIcon,
+  PossibleSpottingIcon,
+  SpottingIcon,
+} from "#ui/icons";
 import type { AccountSession, LoggedDay, PeriodHistory } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { useToday } from "./dates.ts";
@@ -102,6 +107,12 @@ function PeriodCalendar({
   if (reads.some(({ kind }) => kind === "storage-failed"))
     return <FailureMessage failure="storage-failed" />;
   if (isLoading) return <CalendarPending today={today} />;
+  const endBeforeSpotting = (date: CalendarDate) =>
+    date >= today &&
+    logged.kind === "read" &&
+    !logged.value.days.some((day) => day.date === date && day.hasSpottingAnswer)
+      ? endBeforePossibleSpotting(date, periods)
+      : undefined;
   const recorded = {
     today,
     shown,
@@ -109,6 +120,7 @@ function PeriodCalendar({
     gaps,
     logged: logged.kind === "read" ? logged.value.days : [],
     encounterDates: encounters.kind === "read" ? encounters.value.dates : [],
+    endBeforeSpotting,
   };
   const isDayRead =
     monthReads.every(({ kind }) => kind === "read") &&
@@ -145,6 +157,7 @@ function PeriodCalendar({
                       : undefined
                   }
                   hasEncounter={recorded.encounterDates.includes(selected)}
+                  endBeforeSpotting={endBeforeSpotting(selected)}
                   onOpen={(opener) => {
                     open(selected, opener);
                   }}
@@ -267,6 +280,7 @@ interface RecordedMonth extends PeriodCalendarProps {
   readonly shown: CalendarDate;
   readonly logged: readonly LoggedDay[];
   readonly encounterDates: readonly CalendarDate[];
+  readonly endBeforeSpotting: (date: CalendarDate) => CalendarDate | undefined;
 }
 
 const incompleteDays = (
@@ -289,6 +303,7 @@ function marksIn(month: RecordedMonth) {
     days.some((date, index) => recorded[index] && date > today) && marks.ahead,
     incompleteDays(days, month).includes(true) && marks.incomplete,
     logged.some(({ hasSpotting }) => hasSpotting) && marks.spotting,
+    days.some(month.endBeforeSpotting) && marks.possibleSpotting,
     logged.some(({ hasOther }) => hasOther) && marks.logged,
     encounterDates.length > 0 && marks.intimacy,
   ].filter((mark) => mark !== false);
@@ -304,6 +319,7 @@ function MonthDays({
   gaps,
   logged,
   encounterDates,
+  endBeforeSpotting,
   onPress,
 }: RecordedMonth & {
   readonly firstDay: RefObject<HTMLButtonElement | null>;
@@ -329,6 +345,7 @@ function MonthDays({
         const isIncomplete = incomplete[index] === true;
         const { hasSpotting = false, hasOther = false } =
           logged.find((day) => day.date === date) ?? {};
+        const isSpottingPossible = endBeforeSpotting(date) !== undefined;
         const hasEncounter = encounterDates.includes(date);
         return (
           <li
@@ -395,6 +412,7 @@ function MonthDays({
                 {isAhead && ", ahead"}
                 {isIncomplete && ", incomplete history"}
                 {hasSpotting && ", spotting"}
+                {isSpottingPossible && ", spotting possible"}
                 {hasOther && ", logged"}
                 {hasEncounter && ", intimacy"}
               </span>
@@ -408,6 +426,7 @@ function MonthDays({
                   </span>
                 )}
                 {hasSpotting && <SpottingIcon />}
+                {isSpottingPossible && <PossibleSpottingIcon />}
                 {hasOther && <LoggedIcon />}
                 {hasEncounter && <IntimacyIcon />}
               </span>
