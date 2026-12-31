@@ -12,6 +12,7 @@ import {
   PossibleSpottingIcon,
   TodayMark,
 } from "./marks.tsx";
+import { QuietMonth } from "./quiet-month.tsx";
 import { type Mark, marksOf, type Scene } from "./scenes.ts";
 
 export function DraftCalendar({
@@ -30,8 +31,10 @@ export function DraftCalendar({
     <DraftMonth
       today={today}
       below={
-        entries.length > 0 && (
+        entries.length > 0 ? (
           <MarksLink entries={entries} month={today} startsOpen={isKeyOpen} />
+        ) : (
+          <QuietMonth month={today} />
         )
       }
     >

@@ -319,7 +319,7 @@ export const tickets: LabTickets = {
         letter: "D",
         name: "Marks on request",
         pitch:
-          "Nothing is listed under the month. One link, What do the marks mean?, opens a small sheet that names the marks of the shown month, and it is absent when there are none. Today is a white disc on a period and the dark disc elsewhere, and is not listed as a mark. Other logs are a blue dot. Possible spotting is a hollow drop, and logged spotting stays a filled one.",
+          "Nothing is listed under the month. One link, What do the marks mean?, opens a small sheet that names the marks of the shown month, and it is absent when there are none. While the current month has no marks, Bloom offers Log today instead. Today is a white disc on a period and the dark disc elsewhere, and is not listed as a mark. Other logs are a blue dot. Possible spotting is a hollow drop, and logged spotting stays a filled one.",
         tradeOffs: "Looking up a mark takes a tap, and today has two looks.",
         frames: {
           "632·D-Calendar-1-recorded": MarksRecorded,
