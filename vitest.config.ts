@@ -15,6 +15,7 @@ const excludedFromPullRequests =
 export default defineConfig({
   test: {
     ...(process.env.CI ? {} : { maxWorkers: 4 }),
+    globalSetup: ["tests/start-workerd.ts"],
     projects: [
       {
         plugins: [budget],
