@@ -33,14 +33,12 @@ export function Wheel({
   start,
   unit,
   isRefused = false,
-  onTurn,
 }: {
   readonly name: string;
   readonly rows: readonly string[];
   readonly start: number;
-  readonly unit?: (row: number) => string;
+  readonly unit: (row: number) => string;
   readonly isRefused?: boolean;
-  readonly onTurn?: (row: number) => void;
 }) {
   const wheel = useRef<HTMLDivElement>(null);
   const [chosen, setChosen] = useState(start);
@@ -69,7 +67,7 @@ export function Wheel({
         aria-valuemin={0}
         aria-valuemax={rows.length - 1}
         aria-valuenow={chosen}
-        aria-valuetext={`${rows[chosen] ?? ""}${unit ? ` ${unit(chosen)}` : ""}`}
+        aria-valuetext={`${rows[chosen] ?? ""} ${unit(chosen)}`}
         tabIndex={0}
         className="relative h-full snap-y snap-mandatory [mask-image:linear-gradient(transparent,black_16%,black_84%,transparent)] [scrollbar-width:none] overflow-y-auto overscroll-contain rounded-2xl py-24.5 select-none focus-visible:-outline-offset-2"
         onScroll={({ currentTarget }) => {
@@ -78,9 +76,7 @@ export function Wheel({
             rows.length - 1,
             Math.max(0, Math.round(currentTarget.scrollTop / rowHeight)),
           );
-          if (row === chosen) return;
           setChosen(row);
-          onTurn?.(row);
         }}
         onKeyDown={(event) => {
           const step = steps[event.key];
@@ -94,8 +90,7 @@ export function Wheel({
             <span
               data-row=""
               className={cn(
-                "flex h-full items-center justify-center tabular-nums",
-                unit ? "text-3xl" : "text-2xl",
+                "flex h-full items-center justify-center text-3xl tabular-nums",
                 index === chosen
                   ? "font-black"
                   : "font-semibold text-muted-foreground",
@@ -106,14 +101,12 @@ export function Wheel({
           </div>
         ))}
       </div>
-      {unit && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute top-24.5 left-1/2 ml-7 flex h-11 items-center text-lg font-extrabold"
-        >
-          {unit(chosen)}
-        </span>
-      )}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-24.5 left-1/2 ml-7 flex h-11 items-center text-lg font-extrabold"
+      >
+        {unit(chosen)}
+      </span>
       {isRefused && (
         <RefusedBadge className="pointer-events-none absolute top-27 right-3 size-6 text-base" />
       )}

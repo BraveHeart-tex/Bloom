@@ -96,9 +96,11 @@ export function Actions({
 
 export function TextAction({
   className = "",
+  onClick,
   children,
 }: {
   readonly className?: string;
+  readonly onClick?: () => void;
   readonly children: ReactNode;
 }) {
   return (
@@ -106,6 +108,7 @@ export function TextAction({
       variant="link"
       size="compact"
       className={`font-black underline ${className}`}
+      onClick={onClick}
     >
       {children}
     </Button>
