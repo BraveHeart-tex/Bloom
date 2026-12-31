@@ -44,9 +44,6 @@ import { CalendarAheadFrame } from "./602/A-Calendar-ahead.tsx";
 import { ChangeLastDayFrame } from "./602/A-Change-last-day.tsx";
 import { DayAheadFrame } from "./602/A-Day-ahead.tsx";
 import { LengthNotSet } from "./602/A-Length-1-not-set.tsx";
-import { LengthChoosing } from "./602/A-Length-2-choosing.tsx";
-import { LengthSet } from "./602/A-Length-3-set.tsx";
-import { LengthNotSaved } from "./602/A-Length-4-not-saved.tsx";
 import { TwoDatesEmpty } from "./602/A-Record-1-empty.tsx";
 import { TwoDatesFilled } from "./602/A-Record-2-filled.tsx";
 import { TwoDatesLastDay } from "./602/A-Record-4-last-day.tsx";
@@ -313,9 +310,6 @@ export const tickets: LabTickets = {
           "602·A-Change-last-day": ChangeLastDayFrame,
           "602·A-Day-ahead": DayAheadFrame,
           "602·A-Length-1-not-set": LengthNotSet,
-          "602·A-Length-2-choosing": LengthChoosing,
-          "602·A-Length-3-set": LengthSet,
-          "602·A-Length-4-not-saved": LengthNotSaved,
           "602·A-Record-1-empty": TwoDatesEmpty,
           "602·A-Record-2-filled": TwoDatesFilled,
           "602·A-Record-4-last-day": TwoDatesLastDay,

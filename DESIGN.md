@@ -257,6 +257,11 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
 - Such a sheet opens the question that erases its record from a `destructive` text action beside
   the title. Without room above Safari's toolbar, the gaps shrink and the text does not.
   (343·A-Period-3-edit, 343·A-Period-6-before-first-safari)
+- A sheet that asks for a whole number holds the
+  [NumberWheel](apps/web/src/app/number-wheel.tsx): the chosen number is heavier, sits in a
+  `secondary` band and has its unit beside it. It saves only with **Save**. **Clear** is a text
+  action beside the title, only while a number is set. (602·A-Length-2-choosing,
+  602·A-Length-4-not-saved)
 - A failed delete shows the same panel inside the question, and its `destructive` button becomes
   **Retry**. (343·A-Delete-2-not-deleted)
 - In the overlap dialog every recorded period shares one lane of the timeline and has its own row.
@@ -388,6 +393,7 @@ Every state carries a cue besides color: a shape, an icon or words. (spec)
 | Chosen segment                              | Raised segment and check                                                                                                                       | 513·G-Day-2-logged, 616·A-Day-3-none-noticed                                                   |
 | Chosen day in a date sheet                  | `ring` outline, check badge and heavier number                                                                                                 | 325·B-Record-period-1-default                                                                  |
 | Refused or unsaved day in a date sheet      | `destructive` outline and a "!" badge; a panel says why                                                                                        | 325·B-Record-period-2-future, 325·B-Add-last-day-5-not-saved                                   |
+| Chosen number on a wheel                    | Heavier number in a `secondary` band, with its unit beside it; not saved, a `destructive` outline and a "!" badge                              | 602·A-Length-2-choosing, 602·A-Length-4-not-saved                                              |
 | Chosen date tile in a sheet                 | `ring` outline on `card`; refused or unsaved, a `destructive` outline and a "!" badge                                                          | 343·A-Period-3-edit, 343·A-Period-6-before-first, 343·A-Period-8-not-saved                     |
 | Future day in a date sheet                  | Lighter number in `muted-foreground`                                                                                                           | 325·B-Record-period-1-default                                                                  |
 | Current tab                                 | Filled pill behind the icon and label                                                                                                          | 85·A-Calendar                                                                                  |

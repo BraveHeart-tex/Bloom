@@ -1,6 +1,6 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { cn } from "cn";
-import { type ReactNode, type Ref, useId, useRef, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "#ui/button";
 import {
@@ -30,7 +30,9 @@ import {
 import { FloatingAlert } from "./floating-alert.tsx";
 import type { History } from "./history.ts";
 import { OfflineUse } from "./offline-use.tsx";
+import { SettingsRow } from "./settings-row.tsx";
 import { SignInAlert } from "./sign-in-alert.tsx";
+import { UsualPeriodLength } from "./usual-period-length.tsx";
 
 const alertPlace = "top-[calc(var(--header-gap)+0.25rem)] mt-1 mb-2.5";
 
@@ -38,9 +40,12 @@ export function Settings({
   access,
   view,
   sexualActivity,
+  usualPeriodLength,
   readiness,
 }: OpenedProps &
-  Pick<History, "sexualActivity"> & { readonly readiness: OfflineReadiness }) {
+  Pick<History, "sexualActivity" | "usualPeriodLength"> & {
+    readonly readiness: OfflineReadiness;
+  }) {
   const [refused, setRefused] = useState<boolean>();
   const toggle = useRef<HTMLElement>(null);
   const isOn =
@@ -93,6 +98,16 @@ export function Settings({
         </FloatingAlert>
       )}
       <main className={cn(mainClassName, "items-stretch px-4 pt-1.5")}>
+        {usualPeriodLength.kind === "read" && (
+          <Group title="Your cycle">
+            <div className="divide-y divide-border rounded-xl bg-card shadow-card">
+              <UsualPeriodLength
+                account={view.account}
+                days={usualPeriodLength.value.days}
+              />
+            </div>
+          </Group>
+        )}
         {isOn !== undefined && (
           <Group title="Sexual activity">
             <label
@@ -150,7 +165,7 @@ export function Settings({
         <Group title="Your data">
           <div className="divide-y divide-border rounded-xl bg-card shadow-card">
             {view.session === "expired" && (
-              <Row
+              <SettingsRow
                 className="min-h-13.5"
                 icon={<SignInIcon />}
                 onClick={() => {
@@ -168,9 +183,9 @@ export function Settings({
                 <span className="text-muted-foreground">
                   <ChevronIcon />
                 </span>
-              </Row>
+              </SettingsRow>
             )}
-            <Row
+            <SettingsRow
               ref={signOutRow}
               icon={<SignOutIcon />}
               onClick={() => {
@@ -182,7 +197,7 @@ export function Settings({
               }}
             >
               Sign out
-            </Row>
+            </SettingsRow>
           </div>
         </Group>
       </main>
@@ -238,36 +253,5 @@ function Group({
       </h2>
       {children}
     </section>
-  );
-}
-
-function Row({
-  ref,
-  className,
-  icon,
-  onClick,
-  children,
-}: {
-  readonly ref?: Ref<HTMLButtonElement>;
-  readonly className?: string;
-  readonly icon: ReactNode;
-  readonly onClick: () => void;
-  readonly children: ReactNode;
-}) {
-  return (
-    <button
-      ref={ref}
-      type="button"
-      className={cn(
-        "flex min-h-11.5 w-full items-center gap-3 py-1.5 pr-3.5 pl-3 text-left font-bold first:rounded-t-xl last:rounded-b-xl focus-visible:-outline-offset-2",
-        className,
-      )}
-      onClick={onClick}
-    >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-accent text-accent-foreground">
-        {icon}
-      </span>
-      {children}
-    </button>
   );
 }

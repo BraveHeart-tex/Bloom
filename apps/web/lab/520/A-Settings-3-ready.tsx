@@ -36,7 +36,7 @@ const navigator = {
 };
 
 export function RowReady() {
-  const { sexualActivity } = useHistory(account);
+  const { sexualActivity, usualPeriodLength } = useHistory(account);
   return (
     <Router location={webRoutes.settings} navigator={navigator}>
       <Routes>
@@ -47,6 +47,7 @@ export function RowReady() {
               access={access}
               view={view}
               sexualActivity={sexualActivity}
+              usualPeriodLength={usualPeriodLength}
               readiness={readiness}
             />
           }

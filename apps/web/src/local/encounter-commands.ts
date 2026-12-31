@@ -47,7 +47,8 @@ export interface EncounterCommands {
 export async function isSexualActivityEnabled(
   db: AccountDatabase,
 ): Promise<boolean> {
-  return (await db.settings.get("sexual-activity"))?.enabled === true;
+  const setting = await db.settings.get("sexual-activity");
+  return setting?.key === "sexual-activity" && setting.enabled;
 }
 
 export function encounterCommands(

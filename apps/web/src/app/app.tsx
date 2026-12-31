@@ -95,6 +95,7 @@ function ShellRoutes({
             access={access}
             view={view}
             sexualActivity={history.sexualActivity}
+            usualPeriodLength={history.usualPeriodLength}
             readiness={readiness}
           />
         }
