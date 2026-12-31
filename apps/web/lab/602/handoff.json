@@ -376,8 +376,8 @@
   "openQuestions": [
     "602·A-Today-ahead supersedes 606·A-Today-2-last-day-ahead, which #43 owns. Only #604 should own the screen; #43 keeps the rule that no estimate shows there. Owner: design-handoff",
     "The Add last day sheet of a period with an unknown last day (325·B-Add-last-day-1-default) can now save a future day, but its title is \"When was the last day?\", and 325·B-Add-last-day-3-future shows a refusal that no longer applies up to 14 days ahead. Proposed: keep the title and use the copy of 602·A-Record-3-too-far. Not shown to the product owner. Owner: #604, with the product owner",
-    "A failed Clear of the usual period length has no copy of its own. Proposed: the same line as a failed save. Not shown to the product owner. Owner: #605",
-    "The Settings frames import DraftSettings and LengthRow from apps/web/lab/606. If #607 deletes those drafts first, it must keep or move what these frames use. Owner: #607 or #605, whichever is built first",
+    "A failed Clear of the usual period length has no copy of its own. Proposed: the same line as a failed save. Not shown to the product owner. Owner: #624",
+    "The Settings frames import DraftSettings and LengthRow from apps/web/lab/606. If #607 deletes those drafts first, it must keep or move what these frames use. Owner: #607 or #624, whichever is built first",
     "Record period on Today keeps the refusal of an overlap inside the sheet, as the spec says, while the same sheet in Calendar opens the overlap dialog. No frame shows an overlap or a failed save in the new sheet on Today; 325·B-Record-period-3-overlap and 325·B-Record-period-4-not-saved still give their copy. Owner: #604"
   ]
 }
