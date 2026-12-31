@@ -8,20 +8,16 @@ import {
 } from "#ui/drawer";
 import { CalendarIcon, ChevronIcon } from "#ui/icons";
 import type { AccountSession } from "../local";
+import { dayUnit, daysText } from "./dates.ts";
+import type { LengthChoice } from "./length-choices.ts";
 import { NumberWheel } from "./number-wheel.tsx";
 import { SaveActions, usePeriodSave } from "./period-saving.tsx";
 import { SettingsRow } from "./settings-row.tsx";
 
-const unit = (days: number) => (days === 1 ? "day" : "days");
 const inDays = (days: number | undefined) =>
-  days === undefined ? "Not set" : `${String(days)} ${unit(days)}`;
+  days === undefined ? "Not set" : daysText(days);
 
-interface LengthProps {
-  readonly name: string;
-  readonly explanation: string;
-  readonly min: number;
-  readonly max: number;
-  readonly startsOn: number;
+interface LengthProps extends LengthChoice {
   readonly days: number | undefined;
   readonly note?: string | undefined;
   readonly set: AccountSession["setCycleLength"];
@@ -143,7 +139,7 @@ function LengthQuestion({
         name={name}
         min={min}
         max={max}
-        unit={unit}
+        unit={dayUnit}
         value={chosen}
         onChange={(next) => {
           setChosen(next);

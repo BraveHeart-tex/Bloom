@@ -34,6 +34,12 @@ export interface AccountMeta {
   readonly accessVersion: number;
 }
 
+interface OnboardingClosed {
+  readonly key: "onboarding";
+}
+
+type StoredMeta = AccountMeta | OnboardingClosed;
+
 interface ReminderIntent {
   readonly key: "reminders";
   readonly dirty: boolean;
@@ -96,9 +102,16 @@ export type AccountDatabase = Dexie & {
   readonly historyGaps: EntityTable<StoredGap, "id">;
   readonly settings: Table<StoredSetting, StoredSetting["key"]>;
   readonly forecastState: EntityTable<StoredForecast, "output">;
-  readonly meta: EntityTable<AccountMeta, "key">;
+  readonly meta: Table<StoredMeta, StoredMeta["key"]>;
   readonly reminderIntent: EntityTable<ReminderIntent, "key">;
 };
+
+export async function readAccountMeta(
+  db: AccountDatabase,
+): Promise<AccountMeta | undefined> {
+  const meta = await db.meta.get("account");
+  return meta?.key === "account" ? meta : undefined;
+}
 
 export function accountTables(db: AccountDatabase) {
   return [

@@ -1,4 +1,4 @@
-import { accountTables } from "./databases";
+import { accountTables, readAccountMeta } from "./databases";
 import type { AccountDatabase, AccountMeta } from "./databases";
 import { storageFailed } from "./results";
 import type { CommandResult, Refusal } from "./results";
@@ -37,6 +37,11 @@ export function isOpenFor(
 export type Outcome<T> =
   { readonly kind: "write"; readonly value: T } | Refusal;
 
+interface Unchanged<T> {
+  readonly kind: "unchanged";
+  readonly value: T;
+}
+
 class Refused extends Error {
   readonly result: Refusal;
 
@@ -55,18 +60,25 @@ export async function markRemindersPending(
 
 export async function runCommand<T>(
   context: CommandContext,
-  write: (dataRevision: number) => Promise<Outcome<T>>,
+  write: (dataRevision: number) => Promise<Outcome<T> | Unchanged<T>>,
 ): Promise<CommandResult<T>> {
   const { db, probes } = context;
   await probes.afterValidation?.();
   try {
     return await db.transaction("rw", accountTables(db), async () => {
-      const meta = await db.meta.get("account");
+      const meta = await readAccountMeta(db);
       if (!context.isActive() || !isOpenFor(meta, context)) {
         throw new Refused({ kind: "fenced" });
       }
       const dataRevision = meta.dataRevision + 1;
       const outcome = await write(dataRevision);
+      if (outcome.kind === "unchanged") {
+        return {
+          kind: "committed" as const,
+          dataRevision: meta.dataRevision,
+          value: outcome.value,
+        };
+      }
       if (outcome.kind !== "write") {
         throw new Refused(outcome);
       }

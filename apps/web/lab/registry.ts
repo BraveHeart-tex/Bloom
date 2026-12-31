@@ -63,10 +63,7 @@ import { SheetBusy } from "./632/D-Key-1-busy.tsx";
 import { SheetHeadsUp } from "./632/D-Key-2-heads-up.tsx";
 import { PastMonthNoMarks } from "./632/S-Calendar-past-none.tsx";
 import { QuietStart } from "./649/A-Onboarding-1-start.tsx";
-import { QuietStartChosen } from "./649/A-Onboarding-1-start-chosen.tsx";
-import { QuietNoLastDay } from "./649/A-Onboarding-2-no-last-day.tsx";
 import { QuietLastDay } from "./649/A-Onboarding-3-last-day.tsx";
-import { QuietCycle } from "./649/A-Onboarding-4-cycle.tsx";
 import { QuietNotSaved } from "./649/A-Onboarding-5-not-saved.tsx";
 
 export const tickets: LabTickets = {
@@ -364,10 +361,7 @@ export const tickets: LabTickets = {
           "The plainest first meeting: Bloom is only on Today behind the sheet, and saved answers are not shown again.",
         frames: {
           "649·A-Onboarding-1-start": QuietStart,
-          "649·A-Onboarding-1-start-chosen": QuietStartChosen,
-          "649·A-Onboarding-2-no-last-day": QuietNoLastDay,
           "649·A-Onboarding-3-last-day": QuietLastDay,
-          "649·A-Onboarding-4-cycle": QuietCycle,
           "649·A-Onboarding-5-not-saved": QuietNotSaved,
         },
       },

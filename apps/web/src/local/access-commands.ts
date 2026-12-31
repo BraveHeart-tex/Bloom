@@ -4,6 +4,7 @@ import type {
   AccountMeta,
   ControlDatabase,
 } from "./databases";
+import { readAccountMeta } from "./databases";
 import type { ReloadRequired, StorageFailed } from "./results";
 
 export type AccessFailure = ReloadRequired | StorageFailed;
@@ -58,7 +59,7 @@ export async function syncAccountAccess(
   access: AccountAccess | undefined,
 ): Promise<AccountMeta> {
   return db.transaction("rw", db.meta, async () => {
-    const existing = await db.meta.get("account");
+    const existing = await readAccountMeta(db);
     const meta: AccountMeta = existing ?? {
       key: "account",
       owner: accountId,
@@ -163,7 +164,7 @@ export function accessCommands<Opened>({
     }
     return withAccount(
       accountId,
-      async (db) => (await db.meta.get("account"))?.accessVersion ?? 0,
+      async (db) => (await readAccountMeta(db))?.accessVersion ?? 0,
     );
   }
 

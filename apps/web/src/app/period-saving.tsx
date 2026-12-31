@@ -201,6 +201,7 @@ export function SaveActions({
   name,
   saving: { problem, attempt, save },
   onCancel,
+  cancelName = "Cancel",
   isDisabled,
   variant,
   children,
@@ -208,6 +209,7 @@ export function SaveActions({
   readonly name: string;
   readonly saving: ReturnType<typeof usePeriodSave>;
   readonly onCancel: () => void;
+  readonly cancelName?: string;
   readonly isDisabled?: boolean;
   readonly variant?: "destructive";
   readonly children?: ReactNode;
@@ -242,7 +244,7 @@ export function SaveActions({
           {problem?.canRetry ? "Retry" : name}
         </Button>
         <Button variant="ghost" className="min-h-12" onClick={onCancel}>
-          Cancel
+          {cancelName}
         </Button>
       </div>
     </>

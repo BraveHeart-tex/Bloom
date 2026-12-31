@@ -1,5 +1,5 @@
-import { longestUsualPeriodLength } from "@bloom/domain";
 import type { AccountSession } from "../local";
+import { usualPeriodLengthChoice } from "./length-choices.ts";
 import { LengthSetting } from "./length-setting.tsx";
 
 export function UsualPeriodLength({
@@ -11,11 +11,7 @@ export function UsualPeriodLength({
 }) {
   return (
     <LengthSetting
-      name="Usual period length"
-      explanation="From the first day to the last, both included."
-      min={1}
-      max={longestUsualPeriodLength}
-      startsOn={4}
+      {...usualPeriodLengthChoice}
       days={days}
       set={account.setUsualPeriodLength}
       clear={account.clearUsualPeriodLength}

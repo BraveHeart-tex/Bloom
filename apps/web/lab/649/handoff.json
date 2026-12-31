@@ -61,43 +61,6 @@
       ]
     },
     {
-      "id": "649·A-Onboarding-1-start-chosen",
-      "sha256": "not applicable",
-      "shows": "Question 1 with a day chosen: December 29 outlined with a check, **Save December 29**, **Skip**",
-      "nonColorCue": "Outline and check on the day, and the day named in the button",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is December 31, 2026; no recorded period, no usual period length, no cycle length, onboarding never closed",
-        "action": "tap \"December 29\""
-      },
-      "knownDifferences": [
-        "the sheet is a lab draft: Skip does nothing, every save fails, and closing is not remembered"
-      ]
-    },
-    {
-      "id": "649·A-Onboarding-2-no-last-day",
-      "sha256": "not applicable",
-      "shows": "Question 2 with no last day to show: \"Question 2 of 3\", \"How long does your period usually last?\", \"From the first day to the last, both included.\", the wheel on 4 \"days\", \"Not sure? Skip it. You can set it later in Settings.\", **Save 4 days**, **Skip**",
-      "nonColorCue": "The chosen number is heavier in a band with its unit, and is named in the button; there is no last-day panel",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is December 31, 2026; no recorded period before onboarding",
-        "action": "tap \"December 10\", tap \"Save December 10\""
-      },
-      "knownDifferences": [
-        "the sheet is a lab draft: Skip does nothing, every save fails, and closing is not remembered",
-        "the lab draws each question by itself; in the app Today behind the sheet shows what the earlier answers saved"
-      ]
-    },
-    {
       "id": "649·A-Onboarding-3-last-day",
       "sha256": "not applicable",
       "shows": "Question 2 with the last day it gives: the same sheet with a panel \"Last day\", \"Saving adds it to your period\", \"January 1\"",
@@ -110,25 +73,6 @@
         "url": "/",
         "data": "today is December 31, 2026; no recorded period before onboarding",
         "action": "tap \"December 29\", tap \"Save December 29\""
-      },
-      "knownDifferences": [
-        "the sheet is a lab draft: Skip does nothing, every save fails, and closing is not remembered",
-        "the lab draws each question by itself; in the app Today behind the sheet shows what the earlier answers saved"
-      ]
-    },
-    {
-      "id": "649·A-Onboarding-4-cycle",
-      "sha256": "not applicable",
-      "shows": "Question 3: \"Question 3 of 3\", \"How long is your cycle?\", \"From the start of one period to the next.\", the wheel on 28 \"days\", \"Not sure? Skip it. You can set it later in Settings.\", **Save 28 days**, **Skip**",
-      "nonColorCue": "The chosen number is heavier in a band with its unit, and is named in the button",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is December 31, 2026; no recorded period before onboarding",
-        "action": "tap \"December 29\", tap \"Save December 29\", tap \"Save 4 days\""
       },
       "knownDifferences": [
         "the sheet is a lab draft: Skip does nothing, every save fails, and closing is not remembered",

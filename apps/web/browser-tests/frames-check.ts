@@ -80,6 +80,9 @@ async function seedAccount(
         if (ended.kind !== "committed")
           throw new Error(`the period to ${end}: ${ended.kind}`);
       }
+      const closed = await account.closeOnboarding();
+      if (closed.kind !== "committed")
+        throw new Error(`closing onboarding: ${closed.kind}`);
       const spotting = {
         field: "spotting",
         value: "spotting-noticed",

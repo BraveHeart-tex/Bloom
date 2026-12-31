@@ -1,5 +1,5 @@
-import { longestSetCycleLength, shortestSetCycleLength } from "@bloom/domain";
 import type { AccountSession } from "../local";
+import { cycleLengthChoice } from "./length-choices.ts";
 import { LengthSetting } from "./length-setting.tsx";
 
 export function CycleLength({
@@ -13,11 +13,7 @@ export function CycleLength({
 }) {
   return (
     <LengthSetting
-      name="Cycle length"
-      explanation="From the start of one period to the next."
-      min={shortestSetCycleLength}
-      max={longestSetCycleLength}
-      startsOn={28}
+      {...cycleLengthChoice}
       days={days}
       note={average}
       set={account.setCycleLength}

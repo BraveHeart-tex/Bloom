@@ -38,6 +38,10 @@ test("a sign-in interrupted at Google reopens on Sign in, and a finished one rea
   await focusByKeyboard(signIn);
   await page.keyboard.press("Enter");
 
+  await expect(
+    page.getByRole("dialog", { name: "When did your last period start?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).tap();
   await expect(heading("Hi, I’m Bloom")).toBeVisible();
   await expect(page).toHaveURL("/");
 });
