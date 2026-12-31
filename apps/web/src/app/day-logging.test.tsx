@@ -116,6 +116,43 @@ test("one severity line edits the symptom tapped last, and the others show their
   await expectAccessible();
 });
 
+test.each([
+  ["Lower back pain", "lower-back-pain"],
+  ["Leg pain", "leg-pain"],
+])(
+  "%s is saved with one tap, and its severity can be set and removed",
+  async (name, symptom) => {
+    const { stored, tap } = await renderDay();
+    await tap(name);
+    await status("Saved");
+    expect(await stored()).toEqual({ symptoms: { [symptom]: "unspecified" } });
+
+    await tap("Moderate");
+    await status("Saved");
+    expect(await stored()).toEqual({ symptoms: { [symptom]: "moderate" } });
+
+    await tap("Moderate");
+    await status("Saved");
+    expect(await stored()).toEqual({ symptoms: { [symptom]: "unspecified" } });
+
+    await tap(`Remove ${name}`);
+    await status("Saved");
+    expect(await stored()).toEqual({});
+  },
+);
+
+test("the symptoms are three to a row, and the severity line has no pointer to a tile", async () => {
+  const { tap } = await renderDay();
+  await tap("Lower back pain");
+  const tiles = screen.getByRole("group", { name: "Symptoms" });
+  expect(tiles.classList).toContain("grid-cols-3");
+  expect(tiles.classList).not.toContain("grid-cols-4");
+  const line = screen.getByRole("group", {
+    name: "Lower back pain, intensity",
+  }).parentElement;
+  expect(line?.querySelector(":scope > svg")).toBeNull();
+});
+
 test("Remove clears the symptom with its severity and returns focus to its tile", async () => {
   const { stored, tap } = await renderDay();
   for (const name of ["Bloating", "Headache", "Severe"]) await tap(name);
@@ -320,7 +357,14 @@ test("every field is its own card with its choices in view and nothing to expand
     ["Flow", ["None", "Light", "Medium", "Heavy", "Noticed", "Not noticed"]],
     [
       "Symptoms",
-      ["Cramps or pain", "Headache", "Bloating", "Breast tenderness"],
+      [
+        "Cramps or pain",
+        "Lower back pain",
+        "Leg pain",
+        "Headache",
+        "Bloating",
+        "Breast tenderness",
+      ],
     ],
     ["Mood", ["Happy", "Calm", "Neutral", "Irritable", "Anxious", "Sad"]],
     ["Energy", ["Low", "Usual", "High"]],

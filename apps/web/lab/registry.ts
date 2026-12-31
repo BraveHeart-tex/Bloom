@@ -7,7 +7,6 @@ import { FitsThePhoneToday } from "./414/A-Today-3-window.tsx";
 import { FitsThePhoneInsights } from "./414/A-Insights.tsx";
 import { CalendarLogged } from "./428/A-Calendar-logged.tsx";
 import { TodayRecorded } from "./428/A-Today-recorded.tsx";
-import { OpenCardsLogged } from "./513/G-Day-2-logged.tsx";
 import { InTheDayStart } from "./516/A-Day-1-start.tsx";
 import { InTheDayMarkBetween } from "./516/A-Mark-1-between.tsx";
 import { InTheDayRemove } from "./516/A-Remove-1-question.tsx";
@@ -15,8 +14,6 @@ import { CueWholeMonth } from "./516/S-Calendar-1-whole-month.tsx";
 import { SplitUnanswered } from "./516/S-Split-1-unanswered.tsx";
 import { SplitToday } from "./516/S-Split-4-today.tsx";
 import { InTheDayEmptyMonth } from "./516/A-Calendar-1-empty-month.tsx";
-import { ShortDayNone } from "./561/B-Day-1-none.tsx";
-import { ShortDayTwo } from "./561/B-Day-2-two.tsx";
 import { ShortFormNew } from "./561/B-Form-1-new.tsx";
 import { ShortFormEdit } from "./561/B-Form-3-edit.tsx";
 import { SettingsOn } from "./561/S-Settings-2-on.tsx";
@@ -173,22 +170,6 @@ export const tickets: LabTickets = {
       },
     ],
   },
-  513: {
-    title: "Calmer day detail",
-    directions: [
-      {
-        letter: "G",
-        name: "Open cards",
-        pitch:
-          "Every section is its own card and always open, so everything that can be logged is in view by scrolling. Nothing expands or collapses.",
-        tradeOffs:
-          "The day no longer has a short summary, and Energy and Discharge are below the first screen.",
-        frames: {
-          "513·G-Day-2-logged": OpenCardsLogged,
-        },
-      },
-    ],
-  },
   516: {
     title: "Incomplete history gaps",
     directions: [
@@ -231,8 +212,6 @@ export const tickets: LabTickets = {
         tradeOffs:
           "Choosing a first method takes one more tap, and deleting starts from the opened encounter.",
         frames: {
-          "561·B-Day-1-none": ShortDayNone,
-          "561·B-Day-2-two": ShortDayTwo,
           "561·B-Form-1-new": ShortFormNew,
           "561·B-Form-3-edit": ShortFormEdit,
         },
