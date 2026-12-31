@@ -1,6 +1,6 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { localClock } from "@bloom/domain/test-support/calendar-dates";
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { expect, onTestFinished, test } from "vitest";
 import type { AccountSession } from "../local";
@@ -44,14 +44,16 @@ async function renderToday({
       </main>
     </MemoryRouter>,
   );
-  await screen.findByRole("button", { name: /^Record (a new )?period$/ });
+  await screen.findByRole("button", {
+    name: /^(Record (a new )?period|Change last day)$/,
+  });
   const starts = async () => {
     const read = await account.readPeriods();
     return read.kind === "read"
       ? read.value.map(({ start, end }) => [start, end])
       : read.kind;
   };
-  const tap = (name: string) =>
+  const tap = (name: string | RegExp) =>
     rendered.user.click(screen.getByRole("button", { name }));
   return { ...rendered, account, device, starts, tap };
 }
@@ -60,7 +62,15 @@ const headline = (name: string) =>
   screen.findByRole("heading", { level: 1, name });
 const sheet = () => screen.queryByRole("dialog");
 const chosenDay = () =>
-  screen.getByRole("button", { pressed: true }).getAttribute("aria-label");
+  screen
+    .getAllByRole("button", { pressed: true })
+    .map((button) => button.getAttribute("aria-label"))
+    .find((day) => day !== null);
+const mainText = () =>
+  screen
+    .getByRole("main")
+    .innerHTML.replace(/<[^>]*>/g, "")
+    .trim();
 
 const november: PeriodDates = ["2026-11-20", "2026-11-24"];
 
@@ -84,12 +94,7 @@ test("60 days after a start whose last day is unknown, Today still shows only th
   });
 
   await headline("Your period started June 19");
-  expect(
-    screen
-      .getByRole("main")
-      .innerHTML.replace(/<[^>]*>/g, "")
-      .trim(),
-  ).toBe(
+  expect(mainText()).toBe(
     "Your period started June 19Last day not recorded yet.Add last dayRecord a new periodLog todayFlowSymptomsMood",
   );
   await expectAccessible();
@@ -106,9 +111,7 @@ test("the latest start is the one Today shows, whichever was recorded first", as
 test("the sheet opens on today, and saving shows the start, announces it and closes", async () => {
   const { tap, starts, expectAccessible } = await renderToday();
   await tap("Record period");
-  expect(
-    screen.getByRole("dialog", { name: "When was the first day?" }),
-  ).toBeDefined();
+  expect(screen.getByRole("dialog", { name: "Record period" })).toBeDefined();
   expect(chosenDay()).toBe("Saturday, December 19, today");
   expect(screen.getByRole("status").textContent).toBe("");
   await expectAccessible();
@@ -139,7 +142,8 @@ test.each<{
   refused: string;
   periods: readonly PeriodDates[];
   open: string;
-  taps: readonly string[];
+  taps: readonly (string | RegExp)[];
+  marked: string;
   title: string;
   detail: string;
 }>([
@@ -148,6 +152,7 @@ test.each<{
     periods: [november],
     open: "Record period",
     taps: ["Monday, December 21"],
+    marked: "First dayDecember 21!",
     title: "December 21 is in the future",
     detail: "Nothing was saved. Choose today or an earlier day.",
   },
@@ -155,7 +160,8 @@ test.each<{
     refused: "recorded",
     periods: [november],
     open: "Record period",
-    taps: ["Previous month", "Sunday, November 22, period"],
+    taps: ["Previous month", "Sunday, November 22"],
+    marked: "First dayNovember 22!",
     title: "November 22 is in your period from November 20 to 24",
     detail: "Nothing was saved. Choose another day.",
   },
@@ -163,7 +169,8 @@ test.each<{
     refused: "recorded across two months",
     periods: [["2026-11-28", "2026-12-02"]],
     open: "Record period",
-    taps: ["Tuesday, December 1, period"],
+    taps: ["Tuesday, December 1"],
+    marked: "First dayDecember 1!",
     title: "December 1 is in your period from November 28 to December 2",
     detail: "Nothing was saved. Choose another day.",
   },
@@ -172,12 +179,22 @@ test.each<{
     periods: [["2026-12-19"]],
     open: "Record a new period",
     taps: [],
+    marked: "First dayDecember 19!",
     title: "This overlaps your period that started December 19",
     detail: "Nothing was saved. Choose another day.",
   },
+  {
+    refused: "earlier than a period its last day reaches",
+    periods: [["2026-12-10"]],
+    open: "Record a new period",
+    taps: ["Tuesday, December 8", /^Last day/, "Saturday, December 12"],
+    marked: "Last dayDecember 12!",
+    title: "This overlaps your period that started December 10",
+    detail: "Nothing was saved. Choose a day before December 10.",
+  },
 ])(
-  "a $refused start is refused with the reason until another day is chosen",
-  async ({ periods, open, taps, title, detail }) => {
+  "a start $refused is refused in the sheet with the reason until another day is chosen",
+  async ({ periods, open, taps, marked, title, detail }) => {
     const { tap, starts, expectAccessible } = await renderToday({ periods });
     const before = await starts();
     await tap(open);
@@ -187,17 +204,19 @@ test.each<{
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText(title)).toBeDefined();
     expect(within(alert).getByText(detail)).toBeDefined();
+    expect(
+      within(screen.getByRole("group", { name: "Period dates" })).getByRole(
+        "button",
+        { pressed: true },
+      ).textContent,
+    ).toBe(marked);
     expect(screen.getByRole("button", { name: "Save period" })).toBeDefined();
     expect(sheet()).not.toBeNull();
     expect(screen.getByRole("status").textContent).toBe("");
     expect(await starts()).toEqual(before);
     await expectAccessible();
 
-    await tap(
-      screen
-        .getAllByRole("button", { pressed: false })[0]
-        ?.getAttribute("aria-label") ?? "",
-    );
+    await tap(/ 2$/);
     expect(screen.queryByRole("alert")).toBeNull();
   },
 );
@@ -269,23 +288,24 @@ test("adding the last day shows the finished period and its length, announces it
   expect(chosenDay()).toBe("Wednesday, December 23, today");
   await expectAccessible();
 
+  await tap("Tuesday, December 22");
   await tap("Save last day");
 
-  await headline("Your last period December 19 to 23");
-  expect(screen.getByText("5 days")).toBeDefined();
+  await headline("Your last period December 19 to 22");
+  expect(screen.getByText("4 days")).toBeDefined();
   expect(sheet()).toBeNull();
   expect(screen.getByRole("status").textContent).toBe("Saved");
   expect(document.activeElement?.textContent).toBe("Record period");
   expect(screen.queryByRole("button", { name: "Add last day" })).toBeNull();
   expect(screen.queryByRole("link")).toBeNull();
-  expect(await starts()).toEqual([["2026-12-19", "2026-12-23"]]);
+  expect(await starts()).toEqual([["2026-12-19", "2026-12-22"]]);
   await expectAccessible();
 });
 
 test("a period that ended on its first day is one date and 1 day", async () => {
-  await renderToday({ periods: [["2026-12-19", "2026-12-19"]] });
+  await renderToday({ periods: [["2026-12-18", "2026-12-18"]] });
 
-  await headline("Your last period December 19");
+  await headline("Your last period December 18");
   expect(screen.getByText("1 day")).toBeDefined();
 });
 
@@ -304,7 +324,7 @@ test.each<{
   refused: string;
   start: string;
   elsewhere: readonly string[];
-  day: string;
+  taps: readonly string[];
   title: string;
   detail: string;
 }>([
@@ -312,29 +332,29 @@ test.each<{
     refused: "before the start",
     start: "2026-12-19",
     elsewhere: [],
-    day: "Thursday, December 17",
+    taps: ["Thursday, December 17"],
     title: "December 17 is before your period started",
     detail: "Nothing was saved. Choose December 19 or later.",
   },
   {
-    refused: "in the future",
+    refused: "more than 14 days ahead",
     start: "2026-12-19",
     elsewhere: [],
-    day: "Friday, December 25",
-    title: "December 25 is in the future",
-    detail: "Nothing was saved. Choose today or an earlier day.",
+    taps: ["Next month", "Thursday, January 7"],
+    title: "January 7 is too far ahead",
+    detail: "Nothing was saved. Choose January 6 or earlier.",
   },
   {
     refused: "past later periods",
     start: "2026-12-04",
     elsewhere: ["2026-12-20", "2026-12-19"],
-    day: "Monday, December 21",
+    taps: ["Monday, December 21"],
     title: "This overlaps your period that started December 19",
     detail: "Nothing was saved. Choose a day before December 19.",
   },
 ])(
   "a last day $refused is refused with the reason and changes nothing",
-  async ({ start, elsewhere, day, title, detail }) => {
+  async ({ start, elsewhere, taps, title, detail }) => {
     const { account, tap, starts, expectAccessible } = await renderToday({
       today: "2026-12-23",
       periods: [[start]],
@@ -342,7 +362,7 @@ test.each<{
     await tap("Add last day");
     for (const later of elsewhere) await recordPeriodForTest(account, [later]);
     const before = await starts();
-    await tap(day);
+    for (const name of taps) await tap(name);
     await tap("Save last day");
 
     const alert = await screen.findByRole("alert");
@@ -417,6 +437,90 @@ test("a last day that was not saved stays chosen, and Retry saves it", async () 
   await tap("Retry");
   await headline("Your last period December 19 to 22");
   expect(screen.getByText("4 days")).toBeDefined();
+});
+
+test("a last day 15 days ahead is refused naming the latest day allowed, and a nearer one shows the period's dates", async () => {
+  const { tap, starts, expectAccessible } = await renderToday({
+    today: "2026-12-31",
+  });
+  await tap("Record period");
+  await tap(/^Last day/);
+  await tap("Next month");
+  await tap("Friday, January 15");
+  await tap("Save period");
+
+  const alert = await screen.findByRole("alert");
+  expect(within(alert).getByText("January 15 is too far ahead")).toBeDefined();
+  expect(
+    within(alert).getByText("Nothing was saved. Choose January 14 or earlier."),
+  ).toBeDefined();
+  expect(chosenDay()).toBe("Friday, January 15");
+  expect(screen.getByRole("button", { name: /^Last day/ }).textContent).toBe(
+    "Last dayJanuary 15!",
+  );
+  expect(await starts()).toEqual([]);
+  await expectAccessible();
+
+  await tap("Monday, January 4");
+  expect(screen.queryByRole("alert")).toBeNull();
+  await tap("Save period");
+
+  await headline("Your period December 31 to January 4");
+  expect(sheet()).toBeNull();
+  expect(screen.getByRole("status").textContent).toBe("Saved");
+  expect(document.activeElement?.textContent).toBe("Change last day");
+  expect(await starts()).toEqual([["2026-12-31", "2027-01-04"]]);
+});
+
+test("through its last day a period shows only its dates, and from the next day it is the last period", async () => {
+  const { device, expectAccessible } = await renderToday({
+    today: "2026-12-31",
+    periods: [
+      ["2026-12-01", "2026-12-05"],
+      ["2026-12-31", "2027-01-04"],
+    ],
+  });
+  const showOn = (day: string) => {
+    device.clock = localClock(day, "12:00", "UTC");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  };
+  const ahead =
+    "Your period December 31 to January 4Change last dayLog todayFlowSymptomsMood";
+  expect(mainText()).toBe(ahead);
+  await expectAccessible();
+
+  showOn("2027-01-04");
+  expect(mainText()).toBe(ahead);
+
+  showOn("2027-01-05");
+  expect(mainText()).toBe(
+    "Your last period December 31 to January 45 daysRecord periodLog todayFlowSymptomsMood",
+  );
+});
+
+test("Change last day opens on the recorded last day and saves the new one", async () => {
+  const { tap, starts, expectAccessible } = await renderToday({
+    today: "2026-12-31",
+    periods: [["2026-12-31", "2027-01-04"]],
+  });
+  await tap("Change last day");
+  const dialog = screen.getByRole("dialog", { name: "Change last day" });
+  expect(
+    within(dialog).getByText("Your period started December 31."),
+  ).toBeDefined();
+  expect(chosenDay()).toBe("Monday, January 4");
+  await expectAccessible();
+
+  await tap("Wednesday, January 6");
+  await tap("Save last day");
+
+  await headline("Your period December 31 to January 6");
+  expect(sheet()).toBeNull();
+  expect(screen.getByRole("status").textContent).toBe("Saved");
+  expect(document.activeElement?.textContent).toBe("Change last day");
+  expect(await starts()).toEqual([["2026-12-31", "2027-01-06"]]);
 });
 
 test("a new start after a finished period shows its last day as unknown", async () => {

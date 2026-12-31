@@ -1,6 +1,7 @@
 import {
   checkPeriodOverlap,
   compareCalendarDates,
+  latestPeriodEnd,
   parseCalendarDate,
   today,
   validatePeriod,
@@ -57,21 +58,25 @@ interface EnteredDates {
   readonly end?: string | undefined;
 }
 
-function reasonsAfterToday(
+function reasonsTooLate(
   dates: EnteredDates,
   now: CalendarDate,
   stored?: Period,
 ): Invalid["reasons"] {
-  return (["start", "end"] as const)
-    .filter((field) => {
+  const limits = [
+    { field: "start", latest: now, code: "after-today" },
+    { field: "end", latest: latestPeriodEnd(now), code: "too-far-ahead" },
+  ] as const;
+  return limits
+    .filter(({ field, latest }) => {
       const date = parseCalendarDate(dates[field]);
       return (
         date !== undefined &&
         date !== stored?.[field] &&
-        compareCalendarDates(date, now) > 0
+        compareCalendarDates(date, latest) > 0
       );
     })
-    .map((field) => ({ field, code: "after-today" }));
+    .map(({ field, code }) => ({ field, code }));
 }
 
 function checkDates(
@@ -81,7 +86,7 @@ function checkDates(
 ): Period | Invalid {
   const result = validatePeriod(dates);
   const refused = result.kind === "valid" ? [] : result.reasons;
-  const late = reasonsAfterToday(dates, now, stored).filter(
+  const late = reasonsTooLate(dates, now, stored).filter(
     ({ field }) => !refused.some((reason) => reason.field === field),
   );
   return result.kind === "valid" && late.length === 0

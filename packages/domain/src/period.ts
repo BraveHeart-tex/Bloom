@@ -1,4 +1,5 @@
 import {
+  addDays,
   compareCalendarDates,
   inclusiveSpan,
   parseCalendarDate,
@@ -45,6 +46,9 @@ export function validatePeriod(input: unknown): Validated<Period> {
   }
   return valid({ start, end });
 }
+
+export const latestPeriodEnd = (today: CalendarDate): CalendarDate =>
+  addDays(today, 14);
 
 export function periodDuration(period: Period): number | undefined {
   return period.end === undefined

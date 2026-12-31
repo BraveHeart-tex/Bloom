@@ -7,7 +7,7 @@ const headline = (page: Page, name: string) =>
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 
-test("recording an earlier start and then today's shows each, also after a reload", async ({
+test("recording an earlier start, and then today's with a last day 4 days ahead, shows each, also after a reload", async ({
   page,
   seed,
   storage,
@@ -22,18 +22,22 @@ test("recording an earlier start and then today's shows each, also after a reloa
   await page.reload();
   await expect(headline(page, "Your period started December 18")).toBeVisible();
 
-  await page.clock.setFixedTime("2026-12-30T12:00:00");
+  await page.clock.setFixedTime("2026-12-31T12:00:00");
   await button(page, "Record a new period").tap();
+  await page.getByRole("button", { name: /^Last day/ }).tap();
+  await button(page, "Next month").tap();
+  await button(page, "Monday, January 4").tap();
   await button(page, "Save period").tap();
-  await expect(headline(page, "Your period started December 30")).toBeVisible();
+  const ahead = headline(page, "Your period December 31 to January 4");
+  await expect(ahead).toBeVisible();
   await page.reload();
 
-  await expect(headline(page, "Your period started December 30")).toBeVisible();
+  await expect(ahead).toBeVisible();
   expect(await storage()).toMatchObject({
     "bloom-account-account-test-1": {
       periods: expect.arrayContaining([
         expect.objectContaining({ start: "2026-12-18" }),
-        expect.objectContaining({ start: "2026-12-30" }),
+        expect.objectContaining({ start: "2026-12-31", end: "2027-01-04" }),
       ]) as unknown,
     },
   });
@@ -73,7 +77,7 @@ test("the sheet keeps the keyboard inside, returns focus on close and announces 
   await page.clock.setFixedTime("2026-12-19T12:00:00");
   await seed();
   await page.goto("/");
-  const sheet = page.getByRole("dialog", { name: "When was the first day?" });
+  const sheet = page.getByRole("dialog", { name: "Record period" });
   const record = button(page, "Record period");
   await focusByKeyboard(record);
   await page.keyboard.press("Enter");
@@ -122,6 +126,7 @@ test("adding the last day shows the finished period, also after a reload", async
   await expect(add).toBeFocused();
 
   await add.tap();
+  await button(page, "Tuesday, December 22").tap();
   await focusByKeyboard(button(page, "Save last day"));
   await page.keyboard.press("Enter");
   await expect(sheet).toBeHidden();
@@ -131,9 +136,9 @@ test("adding the last day shows the finished period, also after a reload", async
   for (const reload of [false, true]) {
     if (reload) await page.reload();
     await expect(
-      headline(page, "Your last period December 19 to 23"),
+      headline(page, "Your last period December 19 to 22"),
     ).toBeVisible();
-    await expect(page.getByText("5 days", { exact: true })).toBeVisible();
+    await expect(page.getByText("4 days", { exact: true })).toBeVisible();
   }
 });
 

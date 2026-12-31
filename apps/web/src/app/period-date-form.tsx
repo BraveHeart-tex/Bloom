@@ -1,14 +1,8 @@
 import { useState, type RefObject } from "react";
-import type { Period } from "@bloom/domain";
 import type { AccountSession, PeriodHistory } from "../local";
 import { monthDay, useToday } from "./dates.ts";
 import { Month } from "./month.tsx";
-import {
-  problemWith,
-  SaveActions,
-  type Split,
-  usePeriodSave,
-} from "./period-saving.tsx";
+import { problemWith, SaveActions, usePeriodSave } from "./period-saving.tsx";
 
 export type RecordedPeriod = PeriodHistory["periods"][number];
 
@@ -18,35 +12,29 @@ export function PeriodDateForm({
   periods,
   ending,
   onSaved,
-  onSplit,
   onCancel,
 }: {
   readonly account: AccountSession;
   readonly isSavingRef: RefObject<boolean>;
   readonly periods: PeriodHistory["periods"];
-  readonly ending?: RecordedPeriod | undefined;
+  readonly ending: RecordedPeriod;
   readonly onSaved: () => void;
-  readonly onSplit: (dates: Period, split: Split) => void;
   readonly onCancel: () => void;
 }) {
   const today = useToday(account);
-  const [day, setDay] = useState(today);
-  const dates = ending ? { start: ending.start, end: day } : { start: day };
+  const [day, setDay] = useState(ending.end ?? today);
+  const dates = { start: ending.start, end: day };
   const saving = usePeriodSave({
     isSavingRef,
     command: () =>
-      ending
-        ? account.setPeriodEnd({
-            id: ending.id,
-            expectedRevision: ending.revision,
-            end: day,
-          })
-        : account.recordPeriodStart(dates),
-    explain: (refusal) => problemWith(refusal, dates, `${monthDay(day)} is`),
+      account.setPeriodEnd({
+        id: ending.id,
+        expectedRevision: ending.revision,
+        end: day,
+      }),
+    explain: (refusal) =>
+      problemWith(refusal, dates, `${monthDay(day)} is`, account.today()),
     onSaved,
-    onSplit: (split) => {
-      onSplit(dates, split);
-    },
   });
   const { problem, clearProblem } = saving;
 
@@ -54,7 +42,9 @@ export function PeriodDateForm({
     <>
       <Month
         today={today}
-        periods={periods}
+        periods={
+          ending.end ? periods.filter(({ id }) => id !== ending.id) : periods
+        }
         chosen={day}
         joined={problem && !problem.canRetry ? undefined : dates}
         isRefused={problem !== undefined}
@@ -63,11 +53,7 @@ export function PeriodDateForm({
           clearProblem();
         }}
       />
-      <SaveActions
-        name={ending ? "Save last day" : "Save period"}
-        saving={saving}
-        onCancel={onCancel}
-      />
+      <SaveActions name="Save last day" saving={saving} onCancel={onCancel} />
     </>
   );
 }

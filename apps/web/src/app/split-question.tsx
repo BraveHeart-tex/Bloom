@@ -46,7 +46,12 @@ export function SplitQuestion({
     isSavingRef,
     command: () => savePeriod(account, entry, { gapId, ...answers }),
     explain: (refusal) =>
-      problemWith(refusal, entry.dates, "Your dates and answers are"),
+      problemWith(
+        refusal,
+        entry.dates,
+        "Your dates and answers are",
+        account.today(),
+      ),
     onSaved,
     onOverlap,
     onSplit,

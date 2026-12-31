@@ -1,35 +1,9 @@
 import { Button } from "#ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
-import { dateRange, monthDay } from "../../src/app/dates.ts";
-import { Month } from "../../src/app/month.tsx";
-import { Actions, Sheet, TextAction } from "./draft-sheet.tsx";
+import { dateRange } from "../../src/app/dates.ts";
+import { TextAction } from "./draft-sheet.tsx";
 import { CalendarAhead } from "./draft-calendar.tsx";
-import { TodayDates } from "./draft-today.tsx";
-import { lastDay, midPeriod, today } from "./story.ts";
-
-const doNothing = () => undefined;
-
-export function ChangeLastDay() {
-  return (
-    <>
-      <TodayDates />
-      <Sheet
-        title="Change last day"
-        line={`Your period started ${monthDay(today)}.`}
-      >
-        <Month
-          today={today}
-          periods={[]}
-          chosen={lastDay}
-          joined={{ start: today, end: lastDay }}
-          isRefused={false}
-          onChoose={doNothing}
-        />
-        <Actions name="Save last day" />
-      </Sheet>
-    </>
-  );
-}
+import { midPeriod } from "./story.ts";
 
 export function DayAhead() {
   const { start, end } = midPeriod.period;

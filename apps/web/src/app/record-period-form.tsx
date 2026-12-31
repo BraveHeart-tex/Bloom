@@ -40,6 +40,7 @@ export function RecordPeriodForm({
   account,
   isSavingRef,
   entry,
+  opensOn,
   onSaved,
   onOverlap,
   onSplit,
@@ -48,8 +49,9 @@ export function RecordPeriodForm({
   readonly account: AccountSession;
   readonly isSavingRef: RefObject<boolean>;
   readonly entry: PeriodEntry;
+  readonly opensOn: DateField;
   readonly onSaved: () => void;
-  readonly onOverlap: (
+  readonly onOverlap?: (
     dates: Period,
     recorded: readonly RecordedPeriod[],
   ) => void;
@@ -58,7 +60,7 @@ export function RecordPeriodForm({
 }) {
   const today = useToday(account);
   const [dates, setDates] = useState(entry.dates);
-  const [field, setField] = useState<DateField>("end");
+  const [field, setField] = useState(opensOn);
   const lastDay = useRef<HTMLButtonElement>(null);
   const { start, end } = dates;
   const saving = usePeriodSave({
@@ -69,14 +71,17 @@ export function RecordPeriodForm({
         refusal,
         dates,
         `${dateRange(start, end ?? start)} ${end && end !== start ? "are" : "is"}`,
+        account.today(),
         "the first day",
       ),
     onRefused: (refused) => {
       if (refused.field) setField(refused.field);
     },
-    onOverlap: (recorded) => {
-      onOverlap(dates, recorded);
-    },
+    onOverlap:
+      onOverlap &&
+      ((recorded) => {
+        onOverlap(dates, recorded);
+      }),
     onSplit: (split) => {
       onSplit(dates, split);
     },

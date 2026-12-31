@@ -1,5 +1,5 @@
-import { compareCalendarDates } from "@bloom/domain";
-import type { Period } from "@bloom/domain";
+import { compareCalendarDates, latestPeriodEnd } from "@bloom/domain";
+import type { CalendarDate, Period } from "@bloom/domain";
 import { cn } from "cn";
 import { type ReactNode, type RefObject, useState } from "react";
 import { Button } from "#ui/button";
@@ -27,6 +27,7 @@ export function problemWith(
   refusal: Refusal,
   { start, end = start }: Period,
   chosen: string,
+  today: CalendarDate,
   firstDay = "your period started",
 ): Problem {
   switch (refusal.kind) {
@@ -38,6 +39,12 @@ export function problemWith(
           field,
           title: `${monthDay(end)} is before ${firstDay}`,
           detail: `Nothing was saved. Choose ${monthDay(start)} or later.`,
+        };
+      if (reason?.code === "too-far-ahead")
+        return {
+          field,
+          title: `${monthDay(end)} is too far ahead`,
+          detail: `Nothing was saved. Choose ${monthDay(latestPeriodEnd(today))} or earlier.`,
         };
       return {
         field,
@@ -59,6 +66,7 @@ export function problemWith(
       const { start: from, end: to = from } = period;
       const isLater = start < from;
       return {
+        field: isLater ? "end" : "start",
         title:
           isLater || from === to
             ? `This overlaps your period that started ${monthDay(from)}`

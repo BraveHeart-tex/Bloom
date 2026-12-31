@@ -79,26 +79,6 @@
       ]
     },
     {
-      "id": "602·A-Record-3-too-far",
-      "sha256": "not applicable",
-      "shows": "Last day refused: \"January 15\" marked in its tile and in the month, \"January 15 is too far ahead\", \"Nothing was saved. Choose January 14 or earlier.\", **Save period**, **Cancel**",
-      "nonColorCue": "\"!\" badges and the message in words",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is December 31, 2026; periods November 3 to 7 and December 1 to 5, 2026; no usual period length",
-        "action": "tap \"Record period\", tap \"Last day\", choose January 15, 2027, tap \"Save period\""
-      },
-      "knownDifferences": [
-        "the sheet is a draft of the production form; Save period and Cancel do nothing",
-        "at Safari's height, 402x724, the sheet scrolls by 20 px to show all of Cancel",
-        "in the frame, choosing another first day does not clear the refusal; in the app, choosing another day clears it, as the spec says"
-      ]
-    },
-    {
       "id": "602·A-Record-4-last-day",
       "sha256": "not applicable",
       "shows": "Changing a filled-in last day: the \"Last day\" tile chosen, January 2027 with January 1 to 4 joined and 4 chosen, the same line and **Remove last day**",

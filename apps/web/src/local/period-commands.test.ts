@@ -312,16 +312,16 @@ describe("recording a period with its last day", () => {
       [{ field: "end", code: "end-before-start" }],
     ],
     [
-      "a last day after today",
-      { start: "2026-11-15", end: "2026-11-16" },
-      [{ field: "end", code: "after-today" }],
+      "a last day 15 days after today",
+      { start: "2026-11-15", end: "2026-11-30" },
+      [{ field: "end", code: "too-far-ahead" }],
     ],
     [
-      "both dates after today",
-      { start: "2026-11-16", end: "2026-11-17" },
+      "a start after today with a last day 15 days after today",
+      { start: "2026-11-16", end: "2026-11-30" },
       [
         { field: "start", code: "after-today" },
-        { field: "end", code: "after-today" },
+        { field: "end", code: "too-far-ahead" },
       ],
     ],
     [
@@ -345,6 +345,20 @@ describe("recording a period with its last day", () => {
       expect(await dumpAccountStores(storage, testAccountId)).toEqual(before);
     },
   );
+
+  test("A2.2 a last day 14 days after today is recorded", async () => {
+    const { account } = await testAccount({ clock });
+
+    expect(
+      await account.recordPeriodStart({
+        start: "2026-11-15",
+        end: "2026-11-29",
+      }),
+    ).toMatchObject({
+      kind: "committed",
+      value: { start: "2026-11-15", end: "2026-11-29" },
+    });
+  });
 
   test("A2.2 dates that overlap recorded periods conflict naming each of them, changing nothing", async () => {
     const { account, storage } = await testAccount({ clock });
@@ -376,12 +390,39 @@ describe("recording a period with its last day", () => {
 });
 
 describe("dates after today", () => {
-  const afterToday = (...fields: readonly string[]): unknown => ({
+  const afterToday = {
     kind: "invalid",
-    reasons: fields.map((field) => ({ field, code: "after-today" })),
+    reasons: [{ field: "start", code: "after-today" }],
+  };
+  const tooFarAhead = {
+    kind: "invalid",
+    reasons: [{ field: "end", code: "too-far-ahead" }],
+  };
+
+  test("A2.2 a changed last day is accepted up to 14 days after today", async () => {
+    const { account } = await testAccount({
+      clock: localClock("2026-06-15", "12:00", "UTC"),
+    });
+    await commitForTest(account.recordPeriodStart({ start: "2026-06-14" }));
+
+    expect(
+      await account.setPeriodEnd({
+        id: "period-1",
+        expectedRevision: 1,
+        end: "2026-06-29",
+      }),
+    ).toMatchObject({ kind: "committed", value: { end: "2026-06-29" } });
+    expect(
+      await account.correctPeriodDates({
+        id: "period-1",
+        expectedRevision: 2,
+        start: "2026-06-15",
+        end: "2026-06-28",
+      }),
+    ).toMatchObject({ kind: "committed", value: { end: "2026-06-28" } });
   });
 
-  test("A2.2 a new or changed start or last day after today is invalid naming each such field, changing nothing", async () => {
+  test("A2.2 a new or changed start after today or last day over 14 days after it is invalid naming each such field, changing nothing", async () => {
     const { account, storage } = await testAccount({
       clock: localClock("2026-06-15", "12:00", "UTC"),
     });
@@ -390,28 +431,28 @@ describe("dates after today", () => {
     const edit = { id: "period-1", expectedRevision: 1 };
 
     expect(await account.recordPeriodStart({ start: "2026-06-16" })).toEqual(
-      afterToday("start"),
+      afterToday,
     );
-    expect(await account.setPeriodEnd({ ...edit, end: "2026-06-16" })).toEqual(
-      afterToday("end"),
+    expect(await account.setPeriodEnd({ ...edit, end: "2026-06-30" })).toEqual(
+      tooFarAhead,
     );
     expect(
       await account.correctPeriodDates({ ...edit, start: "2026-06-16" }),
-    ).toEqual(afterToday("start"));
+    ).toEqual(afterToday);
     expect(
       await account.correctPeriodDates({
         ...edit,
         start: "2026-06-14",
-        end: "2026-06-16",
+        end: "2026-06-30",
       }),
-    ).toEqual(afterToday("end"));
+    ).toEqual(tooFarAhead);
     expect(
       await account.correctPeriodDates({
         ...edit,
         start: "2026-06-16",
         end: "2026-06-17",
       }),
-    ).toEqual(afterToday("start", "end"));
+    ).toEqual(afterToday);
     expect(
       await account.correctPeriodDates({
         ...edit,
@@ -511,7 +552,7 @@ describe("dates after today", () => {
         end: "2026-06-15",
       }),
     ).toMatchObject({ kind: "committed" });
-    expect(await recordNext()).toEqual(afterToday("start"));
+    expect(await recordNext()).toEqual(afterToday);
     now = startOfDayClock("2026-06-16", timeZone);
     expect(await recordNext()).toMatchObject({ kind: "committed" });
   });
