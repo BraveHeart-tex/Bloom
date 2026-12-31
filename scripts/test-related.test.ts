@@ -10,7 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, expect, test } from "vitest";
-import { testRelated, withReaders } from "./test-related.ts";
+import { relatedTests, testRelated, withReaders } from "./test-related.ts";
 
 const recording = (path: string, subject?: string) =>
   `import { mkdirSync, writeFileSync } from "node:fs";
@@ -121,6 +121,12 @@ test("selects a test of every project for the root Vitest config", () => {
       "apps/api/src/store/migrations.test.ts",
     ]),
   );
+});
+
+test("does not select every test for a changed package.json", async () => {
+  expect(
+    await relatedTests(["package.json", "packages/one/src/one.ts"], cwd),
+  ).toEqual(["packages/one/src/one.test.ts", "scripts/one-tool.test.ts"]);
 });
 
 test("rejects a call without files with its usage", () => {

@@ -70,6 +70,7 @@ export async function relatedTests(files: readonly string[], cwd: string) {
     root: cwd,
     watch: false,
     related: withReaders(files, cwd),
+    forceRerunTriggers: [],
   });
   try {
     const found = await vitest.getRelevantTestSpecifications();
