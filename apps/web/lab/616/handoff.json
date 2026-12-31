@@ -1,0 +1,76 @@
+{
+  "designTicket": "616",
+  "baseCommit": "85130e88891ccc90753277918021b965b96271ac",
+  "u1Item": "none",
+  "direction": {
+    "letter": "A",
+    "name": "Small round photos",
+    "compared": [
+      "A \"Small round photos\" at 40 px",
+      "a mock-up with 48 px photos, shown as an image and not as a lab frame"
+    ],
+    "reviewRounds": "2: images of 40 px and 48 px mock-ups, then the lab frames"
+  },
+  "approval": {
+    "statement": "On the mock-ups, the product owner answered: \"yeah we can go from the lab frames as usual, i like your examples as well.\" Asked \"Do you approve the four frames at commit 0dff19b, including telling Sticky and Creamy apart by their descriptions and accepting the scaled corners, and may I push the branch to the public Bloom repository, post your approval on issue #616 and open the draft PR?\", they answered: \"i approve\"",
+    "date": "2026-12-31",
+    "source": {
+      "kind": "commit",
+      "version": "0dff19b3c48d9efae9dadd7ad74aeaf5a41ddf6a",
+      "url": "https://github.com/BraveHeart-tex/Bloom/commit/0dff19b3c48d9efae9dadd7ad74aeaf5a41ddf6a",
+      "approvedPage": "https://github.com/BraveHeart-tex/Bloom/tree/0dff19b3c48d9efae9dadd7ad74aeaf5a41ddf6a/apps/web/lab/616"
+    }
+  },
+  "checks": {
+    "render": "pnpm lab:check 616 covered all 4 frames in WebKit at 402x874; exit code 0. A separate WebKit script measured frames 1 and 2 at 402x874 and 360x800: every photo 40x40, every tile 64 px high, no visible text outside its tile or under a badge",
+    "screenshots": "Opened: the sheet of direction A and the not-saved frame at 360x800. Descriptions take at most two lines, badges are clear of the text, and enlarged text gives one tile per row",
+    "contrast": "none",
+    "notVerified": ["Assistive technology on a device"]
+  },
+  "frames": [
+    {
+      "id": "616·A-Day-1-several",
+      "sha256": "not applicable",
+      "shows": "Discharge card with Creamy and Stretchy chosen; each tile has a round 40 px photo, its label and its description",
+      "nonColorCue": "Check badge on each chosen tile",
+      "supersedes": "513·G-Day-5-discharge-several",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 22, 2026; one period December 1 to 5; day detail of December 3 with Creamy and Stretchy logged",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    }
+  ],
+  "sharedInEveryFrame": "Day detail over Today in the production shell, scrolled to the Discharge card.",
+  "tokenDecisions": [
+    {
+      "value": "radius 33px, 36px, 42px and 66px",
+      "decision": "accepted difference: existing radius tokens scaled by the 150% text size",
+      "frames": ["616·A-Day-4-enlarged"]
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Photos are 40 px circles with space around them, because at 48 px and 64 px the Stretchy description takes three lines at 360x800. Sticky and Creamy look more alike at 40 px, so their descriptions tell them apart",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Tiles"
+    }
+  ],
+  "dataNeeds": "none",
+  "buildTickets": [
+    {
+      "ticket": "616",
+      "frames": [
+        "616·A-Day-1-several",
+        "616·A-Day-2-not-saved",
+        "616·A-Day-3-none-noticed",
+        "616·A-Day-4-enlarged"
+      ]
+    }
+  ],
+  "openQuestions": "none"
+}

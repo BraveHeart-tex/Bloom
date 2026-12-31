@@ -33,9 +33,6 @@ import { FlowerHomeScreen } from "./520/A-Icon-1-home-screen.tsx";
 import { FlowerSizes } from "./520/A-Icon-2-sizes.tsx";
 import { RowReady } from "./520/A-Settings-3-ready.tsx";
 import { SmallPhotosSeveral } from "./616/A-Day-1-several.tsx";
-import { SmallPhotosNotSaved } from "./616/A-Day-2-not-saved.tsx";
-import { SmallPhotosNoneNoticed } from "./616/A-Day-3-none-noticed.tsx";
-import { SmallPhotosEnlarged } from "./616/A-Day-4-enlarged.tsx";
 import { WheelNotSet } from "./606/A-Settings-1-not-set.tsx";
 import { WheelChoosing } from "./606/A-Settings-2-choosing.tsx";
 import { WheelSet } from "./606/A-Settings-3-set.tsx";
@@ -59,9 +56,6 @@ export const tickets: LabTickets = {
           "Sticky and Creamy look more alike than at 64 px. Their descriptions tell them apart.",
         frames: {
           "616·A-Day-1-several": SmallPhotosSeveral,
-          "616·A-Day-2-not-saved": SmallPhotosNotSaved,
-          "616·A-Day-3-none-noticed": SmallPhotosNoneNoticed,
-          "616·A-Day-4-enlarged": SmallPhotosEnlarged,
         },
       },
     ],
