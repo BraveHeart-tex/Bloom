@@ -177,58 +177,6 @@
         "action": "none"
       },
       "knownDifferences": "none"
-    },
-    {
-      "id": "602·A-Length-2-choosing",
-      "sha256": "not applicable",
-      "shows": "The \"Usual period length\" sheet from not set: \"From the first day to the last, both included.\", the wheel on 5 \"days\", **Save**, **Cancel**",
-      "nonColorCue": "The chosen number is heavier, sits in the band and has \"days\" beside it",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/settings",
-        "data": "no usual period length and no cycle length set",
-        "action": "tap \"Usual period length\""
-      },
-      "knownDifferences": [
-        "the frame's wheel is a custom draft with role slider, as in 606·A-Settings-2-choosing; the build may choose other semantics if it looks and moves the same"
-      ]
-    },
-    {
-      "id": "602·A-Length-3-set",
-      "sha256": "not applicable",
-      "shows": "Settings with \"Usual period length\" \"5 days\" above \"Cycle length\" \"28 days\", and \"Your recorded cycles average 31 days\" below the card",
-      "nonColorCue": "The values in words",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/settings",
-        "data": "usual period length 5 days; cycle length 28 days; three or more eligible recorded cycles that average 31 days",
-        "action": "none"
-      },
-      "knownDifferences": "none"
-    },
-    {
-      "id": "602·A-Length-4-not-saved",
-      "sha256": "not applicable",
-      "shows": "A failed save in the sheet: 6 stays chosen with an outline and \"!\", \"Not saved\", \"Your usual period length is still 5 days. Try again.\", **Retry**, **Cancel**, and **Clear** beside the title",
-      "nonColorCue": "\"!\" badges and the words \"Not saved\"",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/settings",
-        "data": "usual period length 5 days; cycle length 28 days; three or more eligible recorded cycles that average 31 days; saving fails",
-        "action": "tap \"Usual period length\", choose 6, tap \"Save\""
-      },
-      "knownDifferences": [
-        "the frame's wheel is a custom draft with role slider, as in 606·A-Settings-2-choosing; the build may choose other semantics if it looks and moves the same"
-      ]
     }
   ],
   "sharedInEveryFrame": "Today and Calendar are in the production shell with its tab bar. Sheets cover their dimmed screen. Settings shows its other groups as context.",

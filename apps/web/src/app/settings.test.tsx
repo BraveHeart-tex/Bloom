@@ -46,12 +46,13 @@ function SettingsScreen({
     isOnline: () => true,
     close: doNothing,
   };
-  const { sexualActivity } = useHistory(account);
+  const { sexualActivity, usualPeriodLength } = useHistory(account);
   return (
     <Settings
       access={access}
       view={view}
       sexualActivity={sexualActivity}
+      usualPeriodLength={usualPeriodLength}
       readiness={readiness}
     />
   );
@@ -98,6 +99,8 @@ test("Log sexual activity is off by default, and the line below says entries are
   await expectAccessible();
 
   await user.tab();
+  await user.tab();
+  expect(document.activeElement?.textContent).toContain("Usual period length");
   await user.tab();
   expect(document.activeElement).toBe(screen.getByRole("switch"));
   await user.keyboard(" ");

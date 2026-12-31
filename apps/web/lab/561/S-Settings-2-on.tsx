@@ -29,7 +29,7 @@ const navigator = {
 };
 
 export function SettingsOn() {
-  const { sexualActivity } = useHistory(account);
+  const { sexualActivity, usualPeriodLength } = useHistory(account);
   const view: OpenedProps["view"] = {
     kind: "opened",
     account,
@@ -47,6 +47,7 @@ export function SettingsOn() {
               access={{ ...access, view: () => view }}
               view={view}
               sexualActivity={sexualActivity}
+              usualPeriodLength={usualPeriodLength}
               readiness={readiness}
             />
           }

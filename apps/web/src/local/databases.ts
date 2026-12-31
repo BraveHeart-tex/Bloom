@@ -1,5 +1,5 @@
 import { Dexie } from "dexie";
-import type { EntityTable } from "dexie";
+import type { EntityTable, Table } from "dexie";
 import type {
   CalendarDate,
   DailyObservation,
@@ -55,12 +55,19 @@ interface SexualActivitySetting {
   readonly enabled: boolean;
 }
 
+interface UsualPeriodLengthSetting {
+  readonly key: "usual-period-length";
+  readonly days: number;
+}
+
+type StoredSetting = SexualActivitySetting | UsualPeriodLengthSetting;
+
 export type AccountDatabase = Dexie & {
   readonly periods: EntityTable<StoredPeriod, "id">;
   readonly dailyObservations: EntityTable<StoredObservation, "date">;
   readonly encounters: EntityTable<StoredEncounter, "id">;
   readonly historyGaps: EntityTable<StoredGap, "id">;
-  readonly settings: EntityTable<SexualActivitySetting, "key">;
+  readonly settings: Table<StoredSetting, StoredSetting["key"]>;
   readonly meta: EntityTable<AccountMeta, "key">;
   readonly reminderIntent: EntityTable<ReminderIntent, "key">;
 };

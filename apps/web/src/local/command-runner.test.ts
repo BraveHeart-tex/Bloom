@@ -91,6 +91,8 @@ const commands: readonly (readonly [
     "set sexual-activity visibility",
     (a) => a.setSexualActivityVisibility({ enabled: false }),
   ],
+  ["set usual period length", (a) => a.setUsualPeriodLength({ days: 5 })],
+  ["clear usual period length", (a) => a.clearUsualPeriodLength()],
 ];
 
 interface Probed {

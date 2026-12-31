@@ -63,4 +63,8 @@ export {
   validateSexualEncounter,
 } from "./sexual-encounter";
 export type { ProtectionMethod, SexualEncounter } from "./sexual-encounter";
+export {
+  longestUsualPeriodLength,
+  validateUsualPeriodLength,
+} from "./usual-period-length";
 export type { Invalid } from "./validation";
