@@ -20,8 +20,8 @@ Each record has an opaque random ID and an integer revision unless stated.
 **Daily observation** (one per calendar date, all fields optional; absent field = unknown)
 - Flow: one of No flow, Light, Medium, Heavy.
 - Spotting: one of Spotting noticed or No spotting noticed, or absent (not recorded). [Approved in specification review](../discovery/period-tracker.md#specification-review-refinements). Independent of flow: any flow value, including No flow, may coexist with either answer. Neither answer changes period boundaries. Interaction: a single two-option control (tap to choose, tap the selected option again to clear), no extra step.
-- Symptoms: for each of Cramps/pain, Headache, Bloating, Breast tenderness, either absent or present with intensity Mild, Moderate, Severe or unspecified.
-- Mood: non-empty set from Happy, Calm, Neutral, Irritable, Anxious, Sad, or absent. Neutral is an explicit value.
+- Symptoms: for each of Cramps/pain, Lower back pain, Leg pain, Headache, Bloating, Breast tenderness, either absent or present with intensity Mild, Moderate, Severe or unspecified. Every combination is allowed. Lower back pain and Leg pain do not change what Cramps/pain means, in new or earlier entries **(product-owner decision, 2026-12-31)**.
+- Mood: non-empty set from Happy, Calm, Neutral, Irritable, Anxious, Sad, Sensitive, Mood swings, or absent. Neutral is an explicit value. Sensitive means easily upset or tearful, and Mood swings means feelings that change suddenly. Moods have no intensity **(product-owner decision, 2026-12-31)**.
 - Energy: one of Low, Usual, High, or absent.
 - Discharge: non-empty set from Sticky, Creamy, Watery, Stretchy/egg-white-like; or exactly {None noticed}; or exactly {Not sure}; or absent. Selecting an exclusive option in the UI clears the others; commands and imports reject mixed sets.
 - A daily observation whose fields are all absent is deleted rather than stored empty.
