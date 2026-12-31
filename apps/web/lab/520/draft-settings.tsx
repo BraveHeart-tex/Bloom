@@ -42,20 +42,7 @@ const beforeYourData = (host: HTMLElement) => {
   last.before(host);
   return true;
 };
-const afterEverything = (host: HTMLElement) => {
-  const main = document.querySelector("main");
-  if (!main?.querySelector("section")) return false;
-  main.append(host);
-  return true;
-};
-
-export function DraftSettings({
-  isLast = false,
-  children,
-}: {
-  readonly isLast?: boolean;
-  readonly children: ReactNode;
-}) {
+export function DraftSettings({ children }: { readonly children: ReactNode }) {
   const { sexualActivity } = useHistory(account);
   return (
     <Router location={webRoutes.settings} navigator={navigator}>
@@ -71,9 +58,7 @@ export function DraftSettings({
           }
         />
       </Routes>
-      <Inserted place={isLast ? afterEverything : beforeYourData}>
-        {children}
-      </Inserted>
+      <Inserted place={beforeYourData}>{children}</Inserted>
     </Router>
   );
 }
