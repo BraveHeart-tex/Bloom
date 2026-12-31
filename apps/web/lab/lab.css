@@ -2,12 +2,6 @@
 @source "../src";
 @source "./**/*.{ts,tsx}";
 
-@theme inline {
-  --text-7xl: 3.25rem;
-  --text-7xl--line-height: 1;
-  --text-7xl--letter-spacing: -0.02em;
-}
-
 :root[data-safe-area] {
   --inset-top: 0px;
   --inset-right: 0px;

@@ -10,7 +10,7 @@ function whenShown(listener: () => void) {
   };
 }
 
-export const useToday = ({ today }: AccountSession) =>
+export const useToday = ({ today }: Pick<AccountSession, "today">) =>
   useSyncExternalStore(whenShown, today);
 
 export type MonthStyle = "long" | "short";

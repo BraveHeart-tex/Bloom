@@ -227,6 +227,18 @@ test("Calendar keeps inert, hidden placeholders until periods and logged days ar
   expect(shapes()).toHaveLength(0);
 });
 
+test("Insights shows its title and inert, hidden placeholders until history arrives, and never again on return", async () => {
+  const { shapes, readPeriods } = await pendingTabs(webRoutes.insights);
+  expect(title()).toBe("Insights");
+  expect(screen.queryByRole("region")).toBeNull();
+  readPeriods();
+  expect(screen.getByRole("region", { name: "Cycle length" })).toBeDefined();
+  expect(shapes()).toHaveLength(0);
+  pressBeforeAnyRead("link", "Today");
+  pressBeforeAnyRead("link", "Insights");
+  expect(shapes()).toHaveLength(0);
+});
+
 test("returning to Today from another tab or Settings shows its history at once", async () => {
   const { account, launched } = await testAccount(december);
   renderTabs(webRoutes.today, account);

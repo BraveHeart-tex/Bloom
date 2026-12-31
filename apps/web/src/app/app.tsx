@@ -12,7 +12,8 @@ import {
 import type { AccessState, OpenedProps } from "./access-state.ts";
 import { Calendar } from "./calendar.tsx";
 import { useHistory } from "./history.ts";
-import { Insights, Log } from "./placeholders.tsx";
+import { Insights } from "./insights.tsx";
+import { Log } from "./placeholders.tsx";
 import { Settings } from "./settings.tsx";
 import { Shell } from "./shell.tsx";
 import { useTabPlaces } from "./tab-places.ts";
@@ -81,7 +82,10 @@ function ShellRoutes({
           path={webRoutes.calendar}
           element={<Calendar account={view.account} history={history} />}
         />
-        <Route path={webRoutes.insights} element={<Insights />} />
+        <Route
+          path={webRoutes.insights}
+          element={<Insights account={view.account} history={history} />}
+        />
       </Route>
       <Route
         path={webRoutes.settings}

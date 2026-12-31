@@ -78,6 +78,7 @@ Nunito is the only typeface (U1). Size and weight make the hierarchy:
 
 | Token       | Use it for                                                                    | Source                                 |
 | ----------- | ----------------------------------------------------------------------------- | -------------------------------------- |
+| `text-7xl`  | The number of the average cycle on Insights                                   | 414·A-Insights                         |
 | `text-6xl`  | Today's date or question, when it is the focal point                          | 85·A-Today-3-window                    |
 | `text-5xl`  | Screen titles, and Today's message when there is no date to show              | 85·A-Calendar, 85·A-Today-5-paused     |
 | `text-4xl`  | Sheet titles, and the number on a summary card                                | 85·A-Dialog-delete, 85·A-Insights      |

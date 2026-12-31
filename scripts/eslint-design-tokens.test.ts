@@ -77,7 +77,7 @@ describe("a class whose token app.css does not define fails", () => {
   test.each([
     element("bg-red-500"),
     element("bg-white/80"),
-    element("text-7xl"),
+    element("text-8xl"),
     element("rounded"),
     element("rounded-xs"),
     element("shadow-md"),
