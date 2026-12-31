@@ -28,7 +28,7 @@ Estimates (possible-start window, estimated ovulation date, fertile-window estim
 
 ### Onboarding and Today
 
-12. As a new user, I want onboarding to ask only for my most recent period start if I know it, and let me skip, so that I can start immediately.
+12. As a new user, I want onboarding to ask for my latest period start, my usual period length and my cycle length, and let me skip any of them or close it, so that I can start immediately.
 13. As a new user who skipped, I want a useful empty state with an obvious way to record my next period, so that the app is not a dead end.
 14. As a user with too little history, I want no personalized forecast shown, so that I am not misled by invented dates.
 15. As a user, I want Today to answer "Where am I with my period?" with one clear logging action, so that the most common task is one tap away.

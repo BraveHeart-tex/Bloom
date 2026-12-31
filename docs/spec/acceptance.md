@@ -15,6 +15,7 @@ Each criterion is observable through the named seam. Stories map in parentheses.
 - A2.4 Marking a gap excludes its interval from start-to-start intervals in Insights and from prediction inputs; editing or deleting an anchor either re-anchors atomically or returns `resolution-required`. (30–32, 75)
 - A2.5 A period whose last day is today or later shows its dates on Today with no duration and no "ongoing"; from the day after its last day it reads as a recorded period, with no prompt. (23a)
 - A2.6 With a usual period length set, a new period's last day is filled in only when it is today or later, and is stored only as the user saves it; without one nothing is filled in. (23b)
+- A2.7 Onboarding opens once, only for an account with no recorded period and neither length set; after it is closed in any way it does not open again for that account on that device, confirmed answers stay, and skipped ones stay not set. (12)
 
 **Observations and encounters (2)**
 - A3.1 Each approved field stores exactly the approved values; blank remains unknown after save, reload, migration and backup round trip. (33–41, 47)
