@@ -21,7 +21,7 @@ scripts/gh.sh pr list --state open --limit 100 --json number,title,url,isDraft,h
    [approval](../../../docs/agents/worktrees.md#managed-permissions).
 2. **Early Stops.** Check `pr:context`'s net source line count (~400), whether the linked issue has
    acceptance criteria, and any `guardrail` or `high-risk` marks. If a Hard Stop is already
-   conclusive, report `SPLIT_PR` or `REQUEST_CHANGES` immediately and skip the diff, mutations and
+   conclusive, report **Split this PR** or **Request changes** immediately and skip the diff, mutations and
    frame checks.
 3. **Diff, one area at a time.** Group the summary's files into areas, such as a workspace, a
    folder or a source file with its test, and read each with
@@ -61,18 +61,18 @@ the docs this skill links, but not the files in this skill's own folder: open th
 - Commit and PR title format, PR body shape and a stale `Head commit:` (`commit-metadata`),
   audit.
 
-## Hard Stops (Auto `SPLIT_PR` or `REQUEST_CHANGES`)
+## Hard Stops (Auto Split This PR or Request Changes)
 
-- `REQUEST_CHANGES`: the linked issue has no acceptance criteria, or the diff does work the
+- **Request changes:** the linked issue has no acceptance criteria, or the diff does work the
   issue does not ask for.
-- `SPLIT_PR`: over ~400 net lines of non-test source (`pr:context` prints the count), or files
+- **Split this PR:** over ~400 net lines of non-test source (`pr:context` prints the count), or files
   that trace to no acceptance criterion of the issue.
-- `REQUEST_CHANGES`: weakened CI, or a skipped, `.only`, deleted or loosened test.
-- `REQUEST_CHANGES`: an edit to a file `pr:context` marks `guardrail` or `high-risk` that no
+- **Request changes:** weakened CI, or a skipped, `.only`, deleted or loosened test.
+- **Request changes:** an edit to a file `pr:context` marks `guardrail` or `high-risk` that no
   acceptance criterion needs. When a criterion needs the edit but the issue does not name the
-  file, report a `WARN` instead. An in-place rewrite of a `docs/spec/` or `docs/adr/` rule that a section in the issue's
-  `## Read` governs is the change `implement-issue` requires, not a stop: check the rewrite
-  states the behavior the diff implements.
+  file, report a finding that does not block the merge. An in-place rewrite of a `docs/spec/`
+  or `docs/adr/` rule that a section in the issue's `## Read` governs is the change
+  `implement-issue` requires, not a stop: check the rewrite states the behavior the diff implements.
 
 ## 3-Question Review Scope (Changed Hunks Only)
 
@@ -101,7 +101,9 @@ the docs this skill links, but not the files in this skill's own folder: open th
 
 ## Judging That a Test Goes Red
 
-Name the method for each criterion in the report:
+Settle every acceptance criterion of the linked issue by one of these methods. One that is unproven
+or weakly proven is a finding, unless it is `not checked`; a documentation criterion is settled by
+reading.
 
 - **`reading`**, the default: read the test's assertion against the diff and name to yourself the
   changed line whose removal fails it.
@@ -137,12 +139,12 @@ scripts/gh.sh pr view <n> --json headRefOid,statusCheckRollup --jq '.headRefOid,
 Never wait for CI or poll it. When a check turned red since the summary, read the summary again for
 its failures.
 
-| CI                                     | Review                                                |
-| -------------------------------------- | ----------------------------------------------------- |
-| Still pending at that read             | Report `CI: pending` and name it under `Not checked:` |
-| Red, failure also on `main`            | `WARN`, proposed as `file issue`                      |
-| Red, failure caused by the PR          | `BLOCKER`                                             |
-| Red, neither, such as a runner failure | Named under `Not checked:`                            |
+| CI                                     | Review                                           |
+| -------------------------------------- | ------------------------------------------------ |
+| Still pending at that read             | Named under `Not checked:`                       |
+| Red, failure also on `main`            | Finding that does not block, recommended as file |
+| Red, failure caused by the PR          | Finding that blocks the merge                    |
+| Red, neither, such as a runner failure | Named under `Not checked:`                       |
 
 - `also failing on main` for a whole check, such as `eslint`, is the same failure only when both
   logs show the same error. A different error in the PR's log is judged on its own.
@@ -154,32 +156,31 @@ its failures.
 
 ## Report
 
-Print Markdown that renders in chat, in the shape of the [example](#example-report). A code block
-holds only a command to copy. Print every part, with `none` for an empty one.
+Write for the maintainer, a smart reader who has not opened the diff or the issue. Tell them what
+happens in the app or the repository and why it matters, in everyday words and full sentences.
+Explain a code name or project term where it first appears, or say what it does instead. Print
+Markdown that renders in chat, in the shape of the [example](#example-report):
 
-- **Heading:** `APPROVE`, `REQUEST_CHANGES` or `SPLIT_PR`, then the summary's linked PR title. Below
-  it the short head commit, `CI: green`, `CI: pending` or `CI: red`, and the finding counts.
-- **Findings:** at most 5, no style nits, severity `BLOCKER` or `WARN` only. Any `BLOCKER` means
-  `REQUEST_CHANGES` or `SPLIT_PR`; `APPROVE` allows only `WARN`s. Each is a list item whose first
-  line has its number, severity and label in bold, then a link to the file and line at the reviewed
-  commit. `Problem`, `Impact` and `Fix` follow, each on its own line of one short sentence; `Impact`
-  may take two. End every line but the last with `\`, or the chat joins them.
-  - **Label:** the most serious one that applies of `User`, `Data`, `Privacy/Security`,
-    `Performance`, `Tests`, `Docs/Process` and `Maintenance`. It says what is affected; the severity
-    says how serious the finding is.
-  - **Impact:** who is affected, when, and what happens to them. When users are not affected, say so,
-    then say who or what is.
-- **Proof:** check every acceptance criterion of the linked issue. Print one line with the number
-  met and the methods used, then one line for each criterion that is unproven, weak or proven by
-  `mutation`. A documentation criterion counts as `reading`.
-- **Stops:** the net source lines, then each marked file with the criterion that needs it or
-  `needed by no criterion`, and for a guardrail whether it is declared.
-- **Not checked:** what the review did not verify, and why.
-- **Next:** each open finding by number, as `fix` or as `file "<proposed title>"`. Fix what this PR
-  caused or its issue asks for; file what stands without this PR. A `BLOCKER` is always `fix`. End
-  with the replies that apply.
-- **Approve block:** only on `APPROVE` of an open PR, the `pnpm pr:approve` command with the full head
-  commit.
+- **Heading:** `Approve`, `Request changes` or `Split this PR`, then the summary's linked PR title.
+- **Opening:** whether the code works, how many findings there are and whether any blocks the merge.
+  Then your overall recommendation in bold, with its reason. For a split, say which parts go where.
+- **Findings:** at most 5, no style nits, as a numbered list with those that block the merge first.
+  A blocking finding means `Request changes` or `Split this PR`. Each finding has:
+  - a bold title that states the problem, starting with `Blocks the merge:` when it does;
+  - two to four sentences: what is wrong, then who it affects, when, and what happens to them;
+  - on its own line, **Recommendation:** with one of these, its reason and a link to the file and
+    line at the reviewed commit:
+    - **Fix now**, for what this PR caused or its issue asks for, and always for a blocking finding.
+      Say what the fix is.
+    - **File an issue**, for a real problem that stands without this PR. Give the proposed title.
+    - **Skip**, when the fix costs more than the problem does.
+- **Not checked:** what the review did not verify and why, or `nothing`. This is what an approval
+  does not cover, so always print it.
+- **Replies:** the ones that apply, with the reply that carries out your recommendations first and
+  marked `(recommended)`.
+
+Checks that passed stay out of the report: CI, criteria met, line count, guardrail and high-risk
+files. One that needs attention is a finding.
 
 Finding numbers stay in chat. A commit, PR description, issue or comment describes the finding
 instead, because GitHub links `#` and a number to an issue.
@@ -190,14 +191,16 @@ instead, because GitHub links `#` and a number to an issue.
   [applying-findings.md](applying-findings.md) for every open finding, or for those named.
 - **`file`** with finding numbers: open an issue for each with `pnpm issue:create`
   ([issue tracker](../../../docs/agents/issue-tracker.md)), under its proposed title.
-- **`approve`:** run `pnpm pr:approve <n> --head <full reviewed commit>` and report what it printed.
-  With a `BLOCKER` still open, name it and ask once first. When the command refuses a moved head,
+- **`approve`:** run `pnpm pr:approve <n> --head <sha>` and report the result. `<sha>` is the full
+  commit you last reported on: the reviewed one, or the pushed fix commit. When a finding that blocks
+  the merge is still open, name it and ask once first. When the command refuses a moved head,
   report that and offer a [second review](second-review.md). Run `--no-review` only when the
   maintainer asks to skip the review and gives the reason.
-- **`fix all and approve`:** do both, approving the pushed fix commit without asking again. When a
-  finding could not be fixed, report it and stop before the approval.
+- **Several at once**, such as `fix all and approve` or `fix 1, file 2 and approve`: do each in that
+  order, approving the pushed fix commit without asking again. When a finding could not be fixed,
+  report it and stop before the approval.
 
-A reply that names numbers applies to those findings whatever **Next** proposed. When another
+A reply that names numbers applies to those findings whatever you recommended. When another
 numbered list came later in the session, such as a retrospective, a bare number means the most
 recent list.
 
@@ -205,28 +208,23 @@ recent list.
 
 Everything below is one report as it is printed.
 
-### APPROVE: [PR #210: feat(#73): add reminders](https://github.com/BraveHeart-tex/Bloom/pull/210)
+### Approve: [PR #210: feat(#73): add reminders](https://github.com/BraveHeart-tex/Bloom/pull/210)
 
-`e7c9197` · CI: green · 0 BLOCKER, 1 WARN
+Reminders work as the issue asks. I found two small problems, and neither blocks the merge.
+**I recommend fixing the first in this PR and filing the second**, because only the first comes from
+this change.
 
-**Findings**
+1. **Paused reminders use up the daily limit.** Bloom allows three reminders a day, and a paused one
+   still counts. Someone with two active reminders and one paused cannot turn on another, even though
+   only two will ever go off.\
+   **Recommendation:** Fix now, since this PR adds the limit. Leave paused reminders out of the
+   count. ([reminders.ts:42](https://github.com/BraveHeart-tex/Bloom/blob/e7c91970c2f1a4b8d3e6f5a7b9c8d1e2f3a4b5c6/apps/web/src/local/reminders.ts#L42))
+2. **The settings list jumps when the phone goes offline.** The list is sorted again each time the
+   connection drops, so a person can tap the wrong row. It already happened before this PR.\
+   **Recommendation:** File an issue, "Keep the settings order when offline", since the fix belongs to
+   the settings page. ([settings.ts:18](https://github.com/BraveHeart-tex/Bloom/blob/e7c91970c2f1a4b8d3e6f5a7b9c8d1e2f3a4b5c6/apps/web/src/local/settings.ts#L18))
 
-- **#1 WARN · User** [reminders.ts:42](https://github.com/BraveHeart-tex/Bloom/blob/e7c91970c2f1a4b8d3e6f5a7b9c8d1e2f3a4b5c6/apps/web/src/local/reminders.ts#L42)\
-  **Problem:** A paused reminder still counts toward the daily limit.\
-  **Impact:** Users with two active reminders and a paused one cannot turn on a third.\
-  **Fix:** Filter out paused reminders before the count.
+**Not checked:** whether the notification appears on a real iPhone. No test covers that, so it needs a
+try on a device.
 
-**Proof:** 5 of 6 criteria met, 4 by reading and 1 by mutation.
-
-- Criterion 3, a deleted reminder sends nothing: proven by mutation, `reminders.test.ts` goes red.
-- Criterion 5, the list keeps its order offline: weak, the test never goes offline.
-
-**Stops:** size 120/400 · guardrails: none · high-risk: `docs/spec/testing.md` (criterion 2)
-
-**Not checked:** the notification on a real iPhone, which no test observes.
-
-**Next:** #1 fix. Reply `fix all`, `fix 1`, `file 1`, `approve` or `fix all and approve`.
-
-```bash
-pnpm pr:approve 210 --head e7c91970c2f1a4b8d3e6f5a7b9c8d1e2f3a4b5c6
-```
+Reply `fix 1, file 2 and approve` (recommended), `fix all`, `fix 1`, `file 2` or `approve`.

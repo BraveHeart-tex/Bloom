@@ -30,12 +30,14 @@ commit on the PR's branch.
    `pnpm pr:evidence-head <n> --head "$(git rev-parse HEAD)"`, then push the branch.
    _Done when_ `pnpm -s pr:context <n>` shows the new head and the `commit-metadata` check
    passes.
-5. **Report the fixes**, not a new review, as Markdown that renders in chat:
-   - one line per finding: its number from the review, `fixed in <short commit>` and the test that
+5. **Report the fixes**, not a new review, in the plain language of the
+   [report](SKILL.md#report):
+   - one line per finding: its number from the review, what now happens instead and the test that
      proves it, or why it is still open;
-   - `CI: green`, `CI: pending` or `CI: red` for the new head;
-   - when no `BLOCKER` is open, `pnpm pr:approve <n> --head <full new head>` in a `bash` code block.
+   - CI only when it is pending or red for the new head, and what that means;
+   - your recommendation and the replies that apply, `approve` among them when no finding that
+     blocks the merge is open.
 
-   After `fix all and approve`, run that command instead of printing it. Mergify waits for a
-   pending `Merge check`.
+   When the reply also asked to approve, run `pnpm pr:approve <n> --head <full new head>` instead of
+   offering it. Mergify waits for a pending `Merge check`.
    _Done when_ every finding the reply named has its line.
