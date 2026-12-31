@@ -2,24 +2,24 @@ import { webRoutes } from "@bloom/contracts/web-routes";
 import type { CalendarDate } from "@bloom/domain";
 import type { ReactNode } from "react";
 import { MonthName, MonthTurns, WeekdayLetters } from "../../src/app/month.tsx";
-import { accountWith } from "../fixtures.ts";
+import type { AccountSession } from "../../src/local";
 import { ShellFrame } from "../shell-frame.tsx";
 
 export function DraftMonth({
-  today,
-  shown = today,
+  account,
+  shown,
   isLoading = false,
   below,
   children,
 }: {
-  readonly today: CalendarDate;
-  readonly shown?: CalendarDate;
+  readonly account: AccountSession;
+  readonly shown: CalendarDate;
   readonly isLoading?: boolean;
   readonly below?: ReactNode;
   readonly children: ReactNode;
 }) {
   return (
-    <ShellFrame account={accountWith({ today })} path={webRoutes.calendar}>
+    <ShellFrame account={account} path={webRoutes.calendar}>
       <div className="-mr-2 -mb-1 flex min-h-14 flex-wrap items-center gap-2.5 self-stretch">
         <h1 id="draft-month" className="flex-auto narrow:text-4xl">
           <MonthName shown={shown} yearClassName="font-extrabold" />

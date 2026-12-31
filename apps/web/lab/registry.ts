@@ -58,11 +58,13 @@ import { MarksSpottingLogged } from "./632/D-Calendar-6-spotting-logged.tsx";
 import { MarksExpectedDay } from "./632/D-Calendar-7-expected-day.tsx";
 import { MarksExpectedRange } from "./632/D-Calendar-8-expected-range.tsx";
 import { MarksHeadsUpOver } from "./632/D-Calendar-9-heads-up-over.tsx";
+import { MarksEmptyDay } from "./632/D-Calendar-10-empty-day.tsx";
+import { MarksFullDay } from "./632/D-Calendar-11-full-day.tsx";
+import { MarksHeadsUpAfter } from "./632/D-Calendar-12-heads-up-after.tsx";
+import { MarksHeadsUpToday } from "./632/D-Calendar-13-heads-up-today.tsx";
 import { MarksLoading } from "./632/D-Calendar-loading.tsx";
 import { SheetBusy } from "./632/D-Key-1-busy.tsx";
 import { SheetHeadsUp } from "./632/D-Key-2-heads-up.tsx";
-import { DayBeforeStart } from "./632/S-Day-1-before-start.tsx";
-import { DayAfterPeriod } from "./632/S-Day-2-after-period.tsx";
 import { PastMonthNoMarks } from "./632/S-Calendar-past-none.tsx";
 
 export const tickets: LabTickets = {
@@ -236,7 +238,7 @@ export const tickets: LabTickets = {
         name: "Shared states",
         pitch:
           "Settings, the Calendar heart, the outcomes of a save and the delete question. Drawn on the Short form; the messages do not depend on it.",
-        tradeOffs: "None: these do not depend on the direction.",
+        tradeOffs: "None: this does not depend on the direction.",
         frames: {
           "561·S-Settings-2-on": SettingsOn,
           "561·S-Calendar-1-presence": CalendarPresence,
@@ -317,10 +319,11 @@ export const tickets: LabTickets = {
     directions: [
       {
         letter: "D",
-        name: "Marks on request",
+        name: "The day below",
         pitch:
-          "Nothing is listed under the month. One link, What do the marks mean?, opens a small sheet that names the marks of the shown month, and it is absent when there are none. While the current month has no marks, Bloom offers Log today instead. Today is a white disc on a period and the dark disc elsewhere, and is not listed as a mark. Other logs are a blue dot. Possible spotting is a hollow drop, and logged spotting stays a filled one.",
-        tradeOffs: "Looking up a mark takes a tap, and today has two looks.",
+          "Tapping a day outlines it and shows its entries in a card under the month; tapping it again opens the day. A day with nothing logged shows Bloom and a button that names the day. One link, What do the marks mean?, opens a small sheet that names the marks of the shown month, and it is absent when there are none. Today is a white disc on a period and the dark disc elsewhere, and is not listed as a mark. Other logs are a blue dot. Possible spotting is a hollow drop, and logged spotting stays a filled one.",
+        tradeOffs:
+          "Opening a day other than the selected one takes two taps, looking up a mark takes one, and today has two looks.",
         frames: {
           "632·D-Calendar-1-recorded": MarksRecorded,
           "632·D-Calendar-2-only-today": MarksOnlyToday,
@@ -331,6 +334,10 @@ export const tickets: LabTickets = {
           "632·D-Calendar-7-expected-day": MarksExpectedDay,
           "632·D-Calendar-8-expected-range": MarksExpectedRange,
           "632·D-Calendar-9-heads-up-over": MarksHeadsUpOver,
+          "632·D-Calendar-10-empty-day": MarksEmptyDay,
+          "632·D-Calendar-11-full-day": MarksFullDay,
+          "632·D-Calendar-12-heads-up-after": MarksHeadsUpAfter,
+          "632·D-Calendar-13-heads-up-today": MarksHeadsUpToday,
           "632·D-Calendar-loading": MarksLoading,
           "632·D-Key-1-busy": SheetBusy,
           "632·D-Key-2-heads-up": SheetHeadsUp,
@@ -339,13 +346,10 @@ export const tickets: LabTickets = {
       {
         letter: "S",
         name: "Shared states",
-        pitch:
-          "A past month with nothing to name has no key, and day detail says why spotting is possible. The same in every direction.",
-        tradeOffs: "None: these do not depend on the direction.",
+        pitch: "A past month with no marks and no selected day.",
+        tradeOffs: "None: this does not depend on the direction.",
         frames: {
           "632·S-Calendar-past-none": PastMonthNoMarks,
-          "632·S-Day-1-before-start": DayBeforeStart,
-          "632·S-Day-2-after-period": DayAfterPeriod,
         },
       },
     ],

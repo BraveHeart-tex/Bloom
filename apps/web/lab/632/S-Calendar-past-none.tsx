@@ -19,7 +19,7 @@ export function PastMonthNoMarks() {
   const firstDay = useRef<HTMLButtonElement>(null);
   return (
     <DraftMonth
-      today={today}
+      account={account}
       shown={shown}
       below={
         <EmptyMonth

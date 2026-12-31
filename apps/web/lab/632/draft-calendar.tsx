@@ -1,8 +1,11 @@
 import { cn } from "cn";
-import type { ReactNode } from "react";
+import type { CalendarDate } from "@bloom/domain";
+import { type ReactNode, useRef, useState } from "react";
 import { IntimacyIcon, SpottingIcon } from "#ui/icons";
 import { gapOutline } from "../../src/app/gap-swatch.tsx";
 import { Band, dayText } from "../../src/app/month.tsx";
+import { DayDetailDrawer } from "../../src/app/day-detail.tsx";
+import { DayCard } from "./day-card.tsx";
 import { DraftMonth } from "./draft-month.tsx";
 import { MarksLink } from "./marks-link.tsx";
 import {
@@ -12,39 +15,80 @@ import {
   PossibleSpottingIcon,
   TodayMark,
 } from "./marks.tsx";
-import { QuietMonth } from "./quiet-month.tsx";
-import { type Mark, marksOf, type Scene } from "./scenes.ts";
+import {
+  accountOf,
+  type Mark,
+  marksOf,
+  periodsOf,
+  type Scene,
+} from "./scenes.ts";
 
 export function DraftCalendar({
   scene,
   isKeyOpen = false,
-  children,
 }: {
   readonly scene: Scene;
   readonly isKeyOpen?: boolean;
-  readonly children?: ReactNode;
 }) {
   const { today } = scene;
+  const [account] = useState(() => accountOf(scene));
+  const [selected, setSelected] = useState(scene.selected ?? today);
+  const [opening, setOpening] = useState(0);
+  const [isOpen, setIsOpen] = useState(false);
+  const returnTo = useRef<HTMLButtonElement>(null);
   const marks = marksOf(scene);
   const entries = keyOf(marks);
+  const open = (opener: HTMLButtonElement) => {
+    returnTo.current = opener;
+    setOpening(opening + 1);
+    setIsOpen(true);
+  };
   return (
     <DraftMonth
-      today={today}
+      account={account}
+      shown={today}
       below={
-        entries.length > 0 ? (
-          <MarksLink entries={entries} month={today} startsOpen={isKeyOpen} />
-        ) : (
-          <QuietMonth month={today} />
-        )
+        <>
+          <DayCard scene={scene} day={selected} onOpen={open} />
+          {entries.length > 0 && (
+            <MarksLink entries={entries} month={today} startsOpen={isKeyOpen} />
+          )}
+          <DayDetailDrawer
+            isOpen={isOpen}
+            opening={opening}
+            onClose={() => {
+              setIsOpen(false);
+            }}
+            finalFocus={returnTo}
+            account={account}
+            periods={periodsOf(scene)}
+            gaps={[]}
+            day={selected}
+          />
+        </>
       }
     >
-      <Days marks={marks} />
-      {children}
+      <Days
+        marks={marks}
+        selected={selected}
+        onPress={(day, opener) => {
+          if (day === selected) open(opener);
+          else setSelected(day);
+        }}
+      />
     </DraftMonth>
   );
 }
 
-function Days({ marks }: { readonly marks: Mark }) {
+function Days({
+  marks,
+  selected,
+  onPress,
+}: {
+  readonly marks: Mark;
+  readonly selected: CalendarDate;
+  readonly onPress: (day: CalendarDate, opener: HTMLButtonElement) => void;
+}) {
   const { days, blanks, passed, ahead, incomplete } = marks;
   return (
     <ol
@@ -69,8 +113,15 @@ function Days({ marks }: { readonly marks: Mark }) {
             <WeekRun {...run} days={marks.estimate}>
               <EstimateMark className="block h-8" />
             </WeekRun>
+            {day === selected && (
+              <span className="pointer-events-none absolute inset-x-0 -top-1.5 -bottom-0.75 rounded-md border-2 border-ring" />
+            )}
             <button
               type="button"
+              aria-pressed={day === selected}
+              onClick={({ currentTarget }) => {
+                onPress(day, currentTarget);
+              }}
               className={cn(
                 "relative flex h-12 w-full flex-col items-center text-lg font-extrabold focus-visible:z-10",
                 isPassed && "font-black text-primary-foreground",

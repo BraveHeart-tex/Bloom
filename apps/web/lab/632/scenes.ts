@@ -1,9 +1,14 @@
 import { calendarMonth } from "@bloom/domain";
-import type { CalendarDate, Period } from "@bloom/domain";
-import { date } from "../fixtures.ts";
+import type { CalendarDate, DailyObservation, Period } from "@bloom/domain";
+import { dateRange, monthDay } from "../../src/app/dates.ts";
+import { symptomTiles } from "../../src/app/day-logging.tsx";
+import { moods } from "../../src/app/day-rows.tsx";
+import { accountWith, date } from "../fixtures.ts";
 
 export interface Scene {
   readonly today: CalendarDate;
+  readonly selected?: CalendarDate;
+  readonly details?: Omit<DailyObservation, "date">;
   readonly period?: Period;
   readonly otherPeriods?: readonly Period[];
   readonly estimate?: Period;
@@ -34,6 +39,11 @@ export const recordedMonth: Scene = {
 
 export const onlyToday: Scene = { today: date("2026-12-22") };
 
+export const emptyDay: Scene = {
+  ...recordedMonth,
+  selected: date("2026-12-14"),
+};
+
 export const busyMonth: Scene = {
   today: date("2026-12-29"),
   period: span("2026-12-28", "2027-01-01"),
@@ -42,6 +52,18 @@ export const busyMonth: Scene = {
   spotting: december(3, 18, 24),
   logs: december(3, 11, 12, 18, 21, 24, 28, 29),
   intimacy: december(6, 18, 22),
+};
+
+export const fullDay: Scene = {
+  ...busyMonth,
+  selected: date("2026-12-18"),
+  details: {
+    flow: "no-flow",
+    symptoms: { "cramps-pain": "moderate", headache: "unspecified" },
+    mood: ["calm", "sad"],
+    energy: "low",
+    discharge: ["creamy"],
+  },
 };
 
 export const firstDay: Scene = {
@@ -58,7 +80,12 @@ export const lastDay: Scene = {
   headsUp: december(26, 27),
 };
 
-export const afterPeriod: Scene = {
+export const headsUpAfter: Scene = {
+  ...lastDay,
+  selected: date("2026-12-26"),
+};
+
+export const headsUpToday: Scene = {
   today: date("2026-12-26"),
   period: ended,
   headsUp: december(26, 27),
@@ -89,6 +116,7 @@ export const expectedDay: Scene = {
 export const expectedRange: Scene = {
   ...expectedDay,
   estimate: span("2026-12-24", "2026-12-28"),
+  selected: date("2026-12-23"),
 };
 
 const isWithin = (day: CalendarDate, span: Period | undefined) =>
@@ -121,3 +149,99 @@ const withoutLogged = (
   days: readonly CalendarDate[],
   spotting: readonly boolean[],
 ) => days.map((day, index) => headsUp.includes(day) && !spotting[index]);
+
+const observationOn = (
+  scene: Scene,
+  day: CalendarDate,
+): DailyObservation | undefined => {
+  const isLogged = scene.logs?.includes(day) === true;
+  const hasSpotting = scene.spotting?.includes(day) === true;
+  if (!isLogged && !hasSpotting) return undefined;
+  const isRecorded = [scene.period, ...(scene.otherPeriods ?? [])].some(
+    (period) => isWithin(day, period),
+  );
+  const usual: Omit<DailyObservation, "date"> = isRecorded
+    ? { flow: "medium", symptoms: { "cramps-pain": "mild" } }
+    : { mood: ["calm"] };
+  return {
+    date: day,
+    ...(isLogged &&
+      (day === scene.selected && scene.details ? scene.details : usual)),
+    ...(hasSpotting && { spotting: "spotting-noticed" }),
+  };
+};
+
+export function accountOf(scene: Scene) {
+  const { days } = calendarMonth(scene.today);
+  return accountWith({
+    today: scene.today,
+    periods: periodsOf(scene),
+    observations: days.flatMap((day) => observationOn(scene, day) ?? []),
+    isSexualActivityOn: scene.intimacy !== undefined,
+    encounterDates: scene.intimacy ?? [],
+    encounters: (scene.intimacy ?? []).map((day) => ({ date: day })),
+  });
+}
+
+export const periodsOf = ({ period, otherPeriods = [] }: Scene) =>
+  [...(period ? [period] : []), ...otherPeriods].map((recorded, index) => ({
+    ...recorded,
+    id: `synthetic-period-${String(index + 1)}`,
+    revision: 1,
+  }));
+
+export function headsUpReason(scene: Scene, day: CalendarDate) {
+  const { headsUp = [], spotting = [], estimate, period } = scene;
+  if (!headsUp.includes(day) || spotting.includes(day)) return undefined;
+  if (estimate) return `Your period may start ${possibleStart(estimate)}.`;
+  return period?.end && `Your period ended ${monthDay(period.end, "short")}.`;
+}
+
+const possibleStart = ({ start, end = start }: Period) =>
+  start === end ? monthDay(start, "short") : dateRange(start, end, "short");
+
+const flowNames = {
+  "no-flow": "None",
+  light: "Light",
+  medium: "Medium",
+  heavy: "Heavy",
+};
+const energyNames = { low: "Low", usual: "Usual", high: "High" };
+
+const labelsOf = <Value extends string>(
+  choices: readonly { readonly value: Value; readonly label: string }[],
+  isChosen: (value: Value) => boolean,
+) =>
+  choices
+    .filter(({ value }) => isChosen(value))
+    .map(({ label }) => label)
+    .join(", ");
+
+export function summaryOf(scene: Scene, day: CalendarDate) {
+  const period = periodsOf(scene).find((recorded) => isWithin(day, recorded));
+  const seen = observationOn(scene, day);
+  const { flow, spotting, symptoms = {}, mood = [], energy } = seen ?? {};
+  return [
+    {
+      name: "Period",
+      value: period?.end && dateRange(period.start, period.end, "short"),
+    },
+    {
+      name: "History",
+      value: isWithin(day, scene.gap) ? "Incomplete" : undefined,
+    },
+    { name: "Flow", value: flow && flowNames[flow] },
+    { name: "Spotting", value: spotting && "Noticed" },
+    {
+      name: "Symptoms",
+      value: labelsOf(symptomTiles, (symptom) => symptom in symptoms),
+    },
+    { name: "Mood", value: labelsOf(moods, (one) => mood.includes(one)) },
+    { name: "Energy", value: energy && energyNames[energy] },
+    { name: "Discharge", value: seen?.discharge && "Creamy" },
+    {
+      name: "Intimacy",
+      value: scene.intimacy?.includes(day) ? "Recorded" : undefined,
+    },
+  ].filter(({ value }) => value);
+}
