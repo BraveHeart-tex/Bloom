@@ -71,6 +71,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm pr:context <pr> --diff`/`--show` | Print a PR's filtered diff, or files at its head commit, under 12,000 characters a page     |
 | `pnpm pr:approve <pr> --head <sha>`    | Set the `Reviewed` status on the reviewed commit, then mark the PR ready or queue it        |
 | `pnpm pr:rebase <pr>`                  | Rebase a PR on origin/main in its worktree, verify, refresh its evidence, push with a lease |
-| `pnpm pr:wait [pr]`                    | Wait for a PR's checks and print the result                                                 |
+| `pnpm pr:wait [pr]`                    | Wait for a PR's checks, print the result and why any failed                                 |
+| `pnpm ci:failure <pr>`                 | Print why each failed check on a PR failed, with the command that reruns it                 |
 | `pnpm merge:check`                     | The PR `Merge check` CI job: metadata and exact-head `verify` in one mode passed            |
 | `pnpm worktree <n>`, `--prune-closed`  | Create `.claude/worktrees/issue-<n>` off origin/main; remove landed, closed-issue worktrees |

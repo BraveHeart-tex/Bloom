@@ -7,6 +7,7 @@ import { usage as artifactCheck } from "./artifact-check.ts";
 import { usage as browserMedian } from "./browser-median.ts";
 import { usage as browserTimes } from "./browser-times.ts";
 import { usage as bundleCheck } from "./bundle-check.ts";
+import { usage as ciFailure } from "./ci-failure.ts";
 import { usage as closeoutPr } from "./closeout-pr.ts";
 import { usage as commitCheck } from "./commit-check.ts";
 import { usage as deployGuard } from "./deploy-guard.ts";
@@ -68,6 +69,7 @@ const recipes = {
   "pnpm pr:evidence": prEvidence,
   "pnpm pr:rebase": prRebase,
   "pnpm pr:wait": prWait,
+  "pnpm ci:failure": ciFailure,
   "node scripts/test-queue.ts": testQueue,
   "pnpm test:related": testRelated,
   "pnpm ticket:lint": ticketLint,

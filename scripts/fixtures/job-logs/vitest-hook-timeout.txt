@@ -1,0 +1,58 @@
+Full verify (non-browser)	Run pnpm verify --job non-browser	﻿2026-12-28T15:33:10.0006894Z ##[group]Run pnpm verify --job non-browser
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:10.0007116Z ^[[36;1mpnpm verify --job non-browser^[[0m
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:10.0044482Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:10.0044683Z ##[endgroup]
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:10.0318962Z $ node scripts/verify.ts --job non-browser
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:10.2157914Z Progress: resolved 1, reused 0, downloaded 0, added 0
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:10.2874611Z Packages are hard linked from the content-addressable store to the virtual store.
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:10.2879644Z   Content-addressable store is at: /home/runner/.local/share/pnpm/store/v11
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:12.9234250Z Done in 2.8s using pnpm v12.30.1
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:12.9581160Z $ prettier --check .
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:13.0227408Z Checking formatting...
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:16.0419633Z All matched files use Prettier code style!
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:16.0979812Z $ node scripts/links-check.ts
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:16.2218225Z Every relative link resolves: 433 links in 80 Markdown files.
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:16.2488206Z $ tsc --build
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:23.4961012Z $ node scripts/types-check.ts
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:24.2296889Z apps/api/worker-configuration.d.ts matches `wrangler types --include-runtime=false`.
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:24.2573208Z $ eslint --max-warnings=0 .
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:42.7291527Z $ knip --include-entry-exports && knip --production
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:47.2238439Z $ node scripts/test-queue.ts vitest run
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:47.7701034Z 
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:47.7702666Z ^[[1m^[[30m^[[46m RUN ^[[49m^[[39m^[[22m ^[[36mv4.1.12 ^[[39m^[[90m/home/runner/work/Bloom/Bloom^[[39m
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:33:47.7703048Z 
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:15.4762497Z  ^[[32m✓^[[39m ^[[30m^[[46m worker ^[[49m^[[39m src/http/route.test.ts ^[[2m(^[[22m^[[2m4 tests^[[22m^[[2m)^[[22m^[[32m 23^[[2mms^[[22m^[[39m
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:15.9427692Z  ^[[32m✓^[[39m ^[[30m^[[46m worker ^[[49m^[[39m src/store/migrations.test.ts ^[[2m(^[[22m^[[2m1 test^[[22m^[[2m)^[[22m^[[32m 17^[[2mms^[[22m^[[39m
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0057456Z  ^[[32m✓^[[39m ^[[30m^[[46m worker ^[[49m^[[39m src/env.test.ts ^[[2m(^[[22m^[[2m1 test^[[22m^[[2m)^[[22m^[[32m 2^[[2mms^[[22m^[[39m
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0107045Z 
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0108239Z ^[[31m⎯⎯⎯⎯⎯⎯^[[39m^[[1m^[[41m Failed Suites 1 ^[[49m^[[22m^[[31m⎯⎯⎯⎯⎯⎯⎯^[[39m
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0108568Z 
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0109156Z ^[[41m^[[1m FAIL ^[[22m^[[49m ^[[30m^[[43m app ^[[49m^[[39m tests/worker-serves-web.test.ts^[[2m [ tests/worker-serves-web.test.ts ]^[[22m
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0114335Z ^[[31m^[[1mError^[[22m: Hook timed out in 10000ms.
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0115112Z If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".^[[39m
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0115935Z ^[[36m ^[[2m❯^[[22m tests/worker-serves-web.test.ts:^[[2m20:1^[[22m^[[39m
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0138570Z     ^[[90m 18|^[[39m })^[[33m;^[[39m
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0138869Z     ^[[90m 19|^[[39m
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0139211Z     ^[[90m 20|^[[39m ^[[34mafterAll^[[39m(^[[35masync^[[39m () ^[[33m=>^[[39m {
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0139551Z     ^[[90m   |^[[39m ^[[31m^^[[39m
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0139946Z     ^[[90m 21|^[[39m   ^[[35mawait^[[39m server^[[33m.^[[39m^[[34mclose^[[39m()^[[33m;^[[39m
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0140927Z     ^[[90m 22|^[[39m })^[[33m;^[[39m
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0141066Z 
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0141330Z ^[[31m^[[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯^[[22m^[[39m
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0142131Z 
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0142789Z 
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0150952Z ^[[2m Test Files ^[[22m ^[[1m^[[31m1 failed^[[39m^[[22m^[[2m | ^[[22m^[[1m^[[32m77 passed^[[39m^[[22m^[[90m (78)^[[39m
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0163707Z ^[[2m      Tests ^[[22m ^[[1m^[[32m2337 passed^[[39m^[[22m^[[90m (2337)^[[39m
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0164103Z ^[[2m   Start at ^[[22m 15:33:47
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0165252Z ^[[2m   Duration ^[[22m 28.23s^[[2m (transform 2.22s, setup 3.25s, import 11.45s, tests 57.10s, environment 6ms)^[[22m
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0166727Z 
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0181988Z 
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0201476Z ##[error]Error: Hook timed out in 10000ms.
+Full verify (non-browser)	Run pnpm verify --job non-browser	If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".
+Full verify (non-browser)	Run pnpm verify --job non-browser	 ❯ tests/worker-serves-web.test.ts:20:1
+Full verify (non-browser)	Run pnpm verify --job non-browser	
+Full verify (non-browser)	Run pnpm verify --job non-browser	
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.0230429Z Test budget warning: the app tier took 37.9s of test time, over its 20.0s budget
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.1060556Z [ELIFECYCLE] Test failed. See above for more details.
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.1240154Z [ELIFECYCLE] Command failed with exit code 1.
+Full verify (non-browser)	Run pnpm verify --job non-browser	2026-12-28T15:34:16.1266405Z ##[error]Process completed with exit code 1.

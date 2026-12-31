@@ -1,4 +1,3 @@
-import { stripVTControlCharacters } from "node:util";
 import {
   commandsRun,
   type Failure,
@@ -144,9 +143,7 @@ export function failedVerifySection(
           ]),
     ].join("\n"),
     ...(log
-      ? [
-          `Last log lines:\n${stripVTControlCharacters(logExcerpt(log)).replace(/^/gm, "    ")}`,
-        ]
+      ? [`Last log lines:\n${logExcerpt(log).replace(/^/gm, "    ")}`]
       : []),
   ]);
   return [[header, ...reports].join("\n\n")];
