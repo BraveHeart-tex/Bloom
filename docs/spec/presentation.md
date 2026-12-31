@@ -10,12 +10,12 @@ Moving between tabs **(product-owner decision, #422, 2026-12-29)**: once a tab's
 
 Today states (each must be demonstrable in U1 review):
 1. No history: empty state with Record period action. The onboarding sheet, described below, opens over it once **(product-owner decision, #608, 2026-12-31)**.
-2. Period recorded, end unknown: start date and Add last day action; no ongoing-bleeding assertion and no "day N of your period" wording. A quieter action records a new period and leaves this one's end unknown **(product-owner decision, 2026-12-25)**.
+2. Period recorded, end unknown: start date and Add last day action; no ongoing-bleeding assertion and no "day N of your period" wording. A quieter action records a new period and leaves this one's end unknown **(product-owner decision, 2026-12-25)**. This state comes before states 3 to 6 through the 14th day of the period. From the 15th day those states show, with Add last day as a quieter action **(product-owner decision, #43, 2026-12-31)**.
 3. Possible-start window available: headline in the form "Your period may start December 24 to 28" (illustrative copy), or "Your period may start around July 22" with a set cycle length **(product-owner decision, 2026-12-31)**.
 4. Window passed: past estimate retained and labeled, plus check-in.
 5. Paused: estimates paused (manual or contraception), logging available, how to resume.
-6. Unavailable: concise reason.
-7. Secondary: ovulation/fertile/phase result in its own state; never the focal point; no encounter details.
+6. Unavailable: "No estimate right now" and a concise reason. For history marked incomplete, "Your history after October 7 is marked incomplete.", with Record period and **Review history in Calendar** **(product-owner decision, #43, 2026-12-31)**.
+7. Secondary: ovulation/fertile/phase result in its own state; never the focal point; no encounter details. "More estimates" has one row for each enabled output. An unavailable one reads "No estimate", and opening its row gives the reason **(product-owner decision, #43, 2026-12-31)**.
 8. Period ended, possible-start output not enabled: the last period's dates and duration, with Record period action. Once that output is enabled, states 3 to 6 take its place **(product-owner decision, 2026-12-25)**.
 9. Last day not passed yet, from the save through the last day itself: "Your period" with the dates, such as "December 31 to January 4", and **Change last day**. There is no strip of days, and no Record period until the last day has passed **(product-owner decision, #602, 2026-12-31)**. No duration, no "last period", no "ongoing" and no "day N of your period" wording. Today shows no estimate, even when one is available, so this state comes before states 3 and 4; Calendar still marks the estimate **(product-owner decision, #606, 2026-12-31)**. From the next day the period is in state 8, with no prompt **(product-owner decision, 2026-12-31)**.
 
