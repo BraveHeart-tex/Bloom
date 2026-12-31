@@ -2,7 +2,7 @@
 
 #### Possible-start window policy (P1)
 
-Policy `possible-start-calendar`, version 1. A calendar estimate, not a validated forecast: Bloom claims no measured accuracy. Until gate P1 passes for this output (this policy, product-owner approval on #29 and the #47 regression suite), it returns `unavailable: output not enabled`.
+Policy `possible-start-calendar`, version 2. Version 2 adds the set cycle length; the product owner approves it by approving the pull request that added it. A calendar estimate, not a validated forecast: Bloom claims no measured accuracy. Until gate P1 passes for this output (this policy, product-owner approval on #29 for version 1 and as above for version 2, and the #47 regression suite), it returns `unavailable: output not enabled`.
 
 Sources:
 - [S1] NHS, [Periods](https://www.nhs.uk/conditions/periods/): periods come "around every 28 days" for most women, and commonly every 21 to 35 days.
@@ -11,7 +11,7 @@ Sources:
 - [S4] Balen AH, Tamblyn J, Skorupskaite K, Munro MG. [A comprehensive review of the new FIGO classification of ovulatory disorders](https://academic.oup.com/humupd/article/30/3/355/7615073). Hum Reprod Update 2024;30(3):355-382: the normal variation in cycle length "can be alternatively expressed as 24-38 ± 4 days".
 - [S5] NHS, [Irregular periods](https://www.nhs.uk/symptoms/irregular-periods/): hormonal contraception can change bleeding patterns.
 
-Inputs: recorded period start dates, incomplete history gaps, the contraception setting with the date it last left "Using", manual pause and the reference date. Period end dates, known or unknown, are not used and are never imputed: cycle length runs start to start ([S1], [S3]).
+Inputs: recorded period start dates, incomplete history gaps, the contraception setting with the date it last left "Using", manual pause, the [set cycle length](records.md#domain-records-and-invariants) and the reference date. Period end dates, known or unknown, are not used and are never imputed: cycle length runs start to start ([S1], [S3]).
 
 Evaluation, in order:
 1. Manual pause or contraception "Using": `paused` (Prediction contract rules).
@@ -22,13 +22,14 @@ Evaluation, in order:
 6. Usable cycle lengths: every cycle length (consecutive recorded starts with no incomplete gap between them) whose later start is on or after A minus 6 calendar months ([S3]'s 6-month basis), and whose earlier start is on or after D when D exists. No value is trimmed, smoothed or weighted, including very long intervals that may hide an unrecorded period ([S2]): they widen the window instead.
 7. Centre cycle length C: with no usable cycle length, the 28-day starting cycle ([S1]); otherwise the arithmetic mean of the usable lengths ([S2]), rounded to the nearest whole day, halves up.
 8. Window, in cycle-length days: from the smaller of the shortest usable length and C − 4, to the larger of the longest usable length and C + 4. The ±4-day minimum is FIGO's normal variation ([S4]), which is also within the 7-9 day shortest-to-longest spread FIGO calls regular ([S3]); Bloom does not record age, so no age band is chosen. A window day earlier than A + 1 becomes A + 1. With the starting cycle the window is A + 24 to A + 32.
-9. Result: `available` with the window dates [A + low, A + high] inclusive, an uncertainty basis (starting cycle, or the usable count, mean, shortest and longest) and provenance (policy ID and version, input data revision, reference date).
+9. Set cycle length S, when there is one: the window is the single day A + S, in place of the window of step 8 **(product-owner decision, 2026-12-31)**. The number is the user's own statement, so it has no cited source, and Bloom adds no spread to it. Steps 1-4 still apply first. The ovulation, fertile-window and phase policies take C, low and high from steps 5-8 and never use S: a single day would shorten the fertile window and could make other days look safe.
+10. Result: `available` with the window dates [A + low, A + high] inclusive, or the day A + S, an uncertainty basis (set cycle length, starting cycle, or the usable count, mean, shortest and longest) and provenance (policy ID and version, input data revision, reference date).
 
 Variability: irregular recorded cycles only widen this window; this output has no variability limit and never returns `unsupported variability`. The variability limit that withholds ovulation, fertile-window and phase estimates belongs to their own policies ([ovulation and fertile window](#ovulation-and-fertile-window-policies-p1); [phase](#estimated-cycle-phase-policy-p1)). Contraception "not set" is eligible.
 
 Passed window: when the reference date is after the window end and no start after A is recorded, the result is the same window marked passed, with the check-in. No new window is computed until a new period start is recorded; that start becomes the new anchor. Because evaluation depends only on current data, re-evaluating after an invalidation gives the same passed window unless the data changed.
 
-Corrections and invalidation: any period or gap create, edit or delete, contraception or pause change, restore, or policy version change re-evaluates from current data under the Prediction contract rules. Earlier windows are not kept or compared.
+Corrections and invalidation: any period or gap create, edit or delete, contraception, pause or set cycle length change, restore, or policy version change re-evaluates from current data under the Prediction contract rules. Earlier windows are not kept or compared.
 
 Resumption: after a manual pause ends, evaluation uses all current history. After contraception leaves "Using", step 4 and the D bound in step 6 apply until enough post-D history exists; the first post-D start uses the 28-day starting cycle.
 
@@ -43,11 +44,14 @@ Unavailable reasons for this output (closed set) and their copy:
 
 Label and explanation: every available or passed window carries the visible label "Estimate" and a "How this is calculated" link. Copy (illustrative values):
 - Available: "Your period may start December 24 to 28".
+- Available, set cycle length: "Your period may start around July 22".
+- Passed, set cycle length: "Your estimate was around July 22", from July 23, then the same check-in.
 - Passed: "Your estimate was December 24 to 28", then "Has your period started?" with Log period and Not yet.
 - Explanation, starting cycle: "Bloom doesn't have a full cycle from your history yet, so this assumes a 28-day cycle, a common length, counted from your last period start. The window runs 4 days either side, because even regular cycles vary. Once you've recorded two periods in a row, Bloom uses your own cycles instead. This is an estimate, not a tested forecast."
+- Explanation, set cycle length: "Based on the 28 days you set as your cycle length, counted from your last period start. You can change it in Settings. This is an estimate, not a tested forecast."
 - Explanation, recorded cycles: "Based on your 5 recorded cycles from the past 6 months: average 29 days, shortest 27, longest 33. The window covers your shortest to longest cycle, and at least 4 days either side of the average, because even regular cycles vary. This is an estimate, not a tested forecast."
 
-Known limitations: the sources define normal cycle variation and describe a baseline; none validates this window's coverage. FIGO norms are not well defined below 18 or after 45 ([S3]). Unrecorded periods inflate the mean and widen the window ([S2]); marking an incomplete gap removes that interval. Recent changes in cycle length take up to 6 months to leave the calculation.
+Known limitations: the sources define normal cycle variation and describe a baseline; none validates this window's coverage. FIGO norms are not well defined below 18 or after 45 ([S3]). Unrecorded periods inflate the mean and widen the window ([S2]); marking an incomplete gap removes that interval. Recent changes in cycle length take up to 6 months to leave the calculation. A set cycle length shows one day even when recorded cycles vary, and stays wrong until the user changes it; Settings shows the recorded average beside it.
 
 #### Ovulation and fertile-window policies (P1)
 
@@ -127,7 +131,7 @@ Evaluation, in order:
    - O < R ≤ A + high: `available`, estimated phase luteal, from L until the next recorded period start.
    - R > A + high and no start after A is recorded: the luteal result marked passed.
 
-Each available result carries the phase, its start date, the estimated luteal start L with its range, an uncertainty basis (starting cycle, or the usable count, mean, shortest and longest, plus the 10-16 day offset range) and provenance (policy ID and version, input data revision, reference date). Within the variability limit, L is always before the possible-start window's first day.
+Each available result carries the phase, its start date, the estimated luteal start L with its range, an uncertainty basis (starting cycle, or the usable count, mean, shortest and longest, plus the 10-16 day offset range) and provenance (policy ID and version, input data revision, reference date). Within the variability limit, L is always before the first day of the window of possible-start step 8. A short set cycle length can put the expected day of step 9 on or before L; each output still shows its own result.
 
 Reminder-eligible transition events (closed set): one, the estimated luteal start, due on L. It is eligible only while this output is `available`, not passed, and L is on or after the reference date (the planner drops a due time already past); it carries the template parameter phase name "luteal" and nothing else. The follicular phase starts on a recorded period start, an observation, so it has no estimated event; the period reminder covers its approach. [Reminder planning](reminders.md#reminder-planning-client) bounds, same-date merging and the consecutive-day rule apply.
 

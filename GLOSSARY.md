@@ -17,7 +17,7 @@ Information that has not been established by the user's entries. An unlogged sym
 _Avoid_: Absent, none, ongoing
 
 **Period end date**:
-The last calendar day of menstrual bleeding in a recorded period, included in that period's duration. It is not the first day without bleeding.
+The last calendar day of menstrual bleeding in a recorded period, as the user gives it, included in that period's duration. It is not the first day without bleeding. The user may give it before it arrives; until that day has passed, it does not establish that bleeding lasted until then.
 _Avoid_: First day without bleeding
 
 **Spotting**:
@@ -77,8 +77,16 @@ The calendar date the user identifies as the beginning of a period. A separate s
 **Cycle length**:
 The number of calendar days from one period start to the next consecutive period start, when the intervening history is established as complete. A gap known to contain missing period information is not a confirmed cycle length.
 
+**Set cycle length**:
+The number of days the user states as their cycle length. It is their statement, not a recorded cycle length or an average, and it replaces recorded cycles when estimating the next period start.
+_Avoid_: Average cycle, cycle length (without "set")
+
+**Usual period length**:
+The number of days the user states their periods usually last. It only suggests a period end date when a period is recorded and never establishes one.
+_Avoid_: Period duration, average period
+
 **Possible-start window**:
-An estimated interval of dates when the next period may begin. It expresses onset uncertainty rather than a predicted span of bleeding days.
+An estimated interval of dates when the next period may begin. It expresses onset uncertainty rather than a predicted span of bleeding days. With a set cycle length it is a single day.
 
 **Estimated ovulation date**:
 An inferred date for ovulation, distinct from a directly reported observation or confirmation that ovulation occurred. It does not establish pregnancy chances or contraceptive safety.

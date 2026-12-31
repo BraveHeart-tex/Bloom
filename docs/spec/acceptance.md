@@ -10,9 +10,11 @@ Each criterion is observable through the named seam. Stories map in parentheses.
 
 **Period history (2)**
 - A2.1 Recording a start without an end leaves end unknown indefinitely; Today and Insights never show an end, a duration or "ongoing". (16, 23)
-- A2.2 End before start, or a new or changed start or end after the device-local today, returns `invalid`; an overlapping period returns `conflict` naming the other period; nothing changes in either case. (26, 27)
+- A2.2 End before start, a new or changed start after the device-local today, or a new or changed end more than 14 days after it, returns `invalid`; an overlapping period returns `conflict` naming the other period; nothing changes in either case. (26, 27)
 - A2.3 Flow, No flow, Spotting noticed or No spotting noticed entries on any date never change period boundaries; spotting before a start does not move it. (34, 35)
 - A2.4 Marking a gap excludes its interval from start-to-start intervals in Insights and from prediction inputs; editing or deleting an anchor either re-anchors atomically or returns `resolution-required`. (30–32, 75)
+- A2.5 A period whose last day is today or later shows its dates on Today with no duration and no "ongoing"; from the day after its last day it reads as a recorded period, with no prompt. (23a)
+- A2.6 With a usual period length set, a new period's last day is filled in only when it is today or later, and is stored only as the user saves it; without one nothing is filled in. (23b)
 
 **Observations and encounters (2)**
 - A3.1 Each approved field stores exactly the approved values; blank remains unknown after save, reload, migration and backup round trip. (33–41, 47)
@@ -28,7 +30,7 @@ Each criterion is observable through the named seam. Stories map in parentheses.
 
 **Insights (1, 2)**
 - A4a.1 Cycle-length and period-duration averages appear only with at least 3 eligible values, always with count and range, labeled as summaries of recorded history; with fewer, individual values and count are shown without an average. (74a)
-- A4a.2 Intervals containing an incomplete gap, including at an open boundary, and periods with unknown end are excluded from averages, ranges and counts and listed with their dates and reason; the current cycle is neither counted nor listed; no other value is dropped. (75)
+- A4a.2 Intervals containing an incomplete gap, including at an open boundary, and periods with unknown end or a last day that has not passed are excluded from averages, ranges and counts and listed with their dates and reason; the current cycle is neither counted nor listed; no other value is dropped. (75)
 - A4a.3 Averages never appear on Today, Calendar estimates or reminders, never use estimate styling or forecast wording, and are not inputs to prediction evaluation (type-enforced). (74a)
 - A4a.4 Symptom summaries show days recorded present and their dates only; unrecorded days are not counted as absence; no causal or pattern statement is rendered. (74b, 76)
 
@@ -39,6 +41,7 @@ Each criterion is observable through the named seam. Stories map in parentheses.
 - A5.4 A passed window stays displayed as past with the check-in; advancing the reference date by any number of days does not move it; Not yet changes no records or results. (18, 19)
 - A5.5 Any period/gap correction, context change, pause change, restore or policy version change discards the snapshot and marks reminders pending. (70)
 - A5.6 For each output, once P1 defines criteria: supported inputs produce `available` with provenance and uncertainty; each documented unsupported condition produces the documented `unavailable` reason. (14, 22, 66, 67)
+- A5.8 A set cycle length gives one expected day, the latest start plus that length, whatever the recorded cycles are; clearing it returns the range; ovulation, fertile-window and phase results are the same with and without it. (17a)
 - A5.7 No rendered text in Today, Calendar, Insights, reminders or derived output contains safe-day, effectiveness, probability, confirmed-ovulation or phase-to-feeling language (wording regression list maintained with the copy). (68, 69)
 
 **Access (2, 4, E2E; gated by A1)**
@@ -64,6 +67,7 @@ Each criterion is observable through the named seam. Stories map in parentheses.
 - A9.2 Generated instructions contain only the approved fields; generic template carries no category or dates; detailed parameters appear only with opt-in. (80)
 - A9.3 Paused, unavailable, passed or signed-out states produce zero instructions after reconciliation. (82)
 - A9.4 Schedule respects ≤ 16 instructions, ≤ 60 days, current episode; DST nonexistent/repeated times resolve per policy and send once. (83)
+- A9.9 The period reminder is due 2 days before the expected day, or before the first day of the range, unless the user chose 0, 1 or 3 days. (79a)
 - A9.5 Concurrent replacements, duplicate request IDs, out-of-order revisions and overlapping Cron claims leave exactly one consistent schedule; a stale device cannot reclaim routing after handover. (85)
 - A9.6 Transient errors retry with backoff within the deadline and ≤ 5 attempts; Retry-After respected; expired work dropped; invalid destination disables routing. (89)
 - A9.7 Offline changes show pending updates until acknowledged. (84, 87)
