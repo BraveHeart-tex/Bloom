@@ -135,23 +135,49 @@ describe("prediction evaluation", () => {
   });
 
   test("changes no result when observations and encounters change", async () => {
-    const readWholeInput = (input: { referenceDate: CalendarDate }) => {
-      const date = addDays(input.referenceDate, JSON.stringify(input).length);
-      return {
-        kind: "available",
-        estimate: { first: date, last: date },
-        basis: { kind: "starting-cycle" },
-      } as const;
-    };
+    const basis = { kind: "starting-cycle" } as const;
+    const dateFrom = (input: { referenceDate: CalendarDate }) =>
+      addDays(input.referenceDate, JSON.stringify(input).length);
+    const rangeFrom = (input: { referenceDate: CalendarDate }) => ({
+      first: dateFrom(input),
+      last: dateFrom(input),
+    });
     const inputReadingPolicies: PredictionPolicies = {
-      ...availablePolicies,
       possibleStartWindow: {
         ...availablePolicies.possibleStartWindow,
-        evaluate: readWholeInput,
+        evaluate: (input) => ({
+          kind: "available",
+          estimate: rangeFrom(input),
+          basis,
+        }),
+      },
+      estimatedOvulationDate: {
+        ...availablePolicies.estimatedOvulationDate,
+        evaluate: (input) => ({
+          kind: "available",
+          estimate: { date: dateFrom(input), range: rangeFrom(input) },
+          basis,
+        }),
       },
       fertileWindowEstimate: {
         ...availablePolicies.fertileWindowEstimate,
-        evaluate: readWholeInput,
+        evaluate: (input) => ({
+          kind: "available",
+          estimate: rangeFrom(input),
+          basis,
+        }),
+      },
+      estimatedCyclePhase: {
+        ...availablePolicies.estimatedCyclePhase,
+        evaluate: (input) => ({
+          kind: "available",
+          estimate: {
+            phase: "luteal",
+            start: dateFrom(input),
+            lutealStart: { date: dateFrom(input), range: rangeFrom(input) },
+          },
+          basis,
+        }),
       },
     };
 
