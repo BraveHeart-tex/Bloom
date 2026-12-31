@@ -1,6 +1,8 @@
-import { DraftCalendar } from "./draft-calendar.tsx";
-import { onlyToday } from "./scenes.ts";
+import { BuiltCalendar } from "../602/built-tab.tsx";
+import { accountOf, onlyToday } from "./scenes.ts";
+
+const account = accountOf(onlyToday);
 
 export function MarksOnlyToday() {
-  return <DraftCalendar scene={onlyToday} />;
+  return <BuiltCalendar account={account} />;
 }

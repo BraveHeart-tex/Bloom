@@ -36,13 +36,18 @@ async function renderCalendar(...periods: PeriodDates[]) {
   await screen.findByRole("list", { name: "December 2026" });
   const tap = (name: string) =>
     rendered.user.click(screen.getByRole("button", { name }));
+  const openDay = async (name: string) => {
+    const button = screen.getByRole("button", { name });
+    if (button.getAttribute("aria-pressed") === "false") await tap(name);
+    await tap(name);
+  };
   const recorded = async () => {
     const read = await account.readPeriods();
     return read.kind === "read"
       ? read.value.map(({ start, end }) => [start, end])
       : read.kind;
   };
-  return { ...rendered, account, device, recorded, tap };
+  return { ...rendered, account, device, openDay, recorded, tap };
 }
 
 const month = () => screen.getByRole("heading", { level: 1 }).textContent;
@@ -182,6 +187,115 @@ test("a failed read shows its message, never an empty month", async () => {
     screen.getAllByRole("button").map(({ textContent }) => textContent),
   ).toEqual(["Reload"]);
   await expectAccessible();
+});
+
+const cardText = () =>
+  screen
+    .queryByRole("heading", { level: 2 })
+    ?.closest("section")
+    ?.textContent.trim();
+const selectedDays = () =>
+  screen
+    .queryAllByRole("button", { pressed: true })
+    .map((button) => button.querySelector(".sr-only")?.textContent);
+const marksUnder = (name: string) => {
+  const button = screen.getByRole("button", { name });
+  return {
+    disc: button.querySelector(".size-7, .size-8") !== null,
+    line: button.querySelector(".w-4") !== null,
+  };
+};
+
+test("the first tap selects a day and moves the disc to it, and a second tap or its log button opens it", async () => {
+  const { tap, expectAccessible } = await renderCalendar();
+  const today = "Tuesday, December 22, today";
+  expect(selectedDays()).toEqual([today]);
+  expect(marksUnder(today)).toEqual({ disc: true, line: false });
+  expect(cardText()).toBe("Nothing logged todayLog today");
+
+  await tap("Monday, December 14");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(selectedDays()).toEqual(["Monday, December 14"]);
+  expect(marksUnder("Monday, December 14")).toEqual({
+    disc: true,
+    line: false,
+  });
+  expect(marksUnder(today)).toEqual({ disc: false, line: true });
+  expect(cardText()).toBe("Nothing loggedLog December 14");
+  await expectAccessible();
+
+  await tap("Monday, December 14");
+  expect(screen.getByRole("dialog", { name: "Monday, Dec 14" })).toBeDefined();
+  await tap("Done");
+  await tap("Log December 14");
+  expect(screen.getByRole("dialog", { name: "Monday, Dec 14" })).toBeDefined();
+  await tap("Done");
+  expect(document.activeElement?.textContent).toBe("Log December 14");
+});
+
+test("a day with an entry shows its date and Edit, and closing a day whose log button is gone returns focus to the day", async () => {
+  const { account, tap, expectAccessible } = await renderCalendar([
+    "2026-12-04",
+    "2026-12-08",
+  ]);
+  await commitForTest(
+    account.setObservationField({
+      date: "2026-12-11",
+      field: "spotting",
+      value: "no-spotting-noticed",
+    }),
+  );
+  await tap("Saturday, December 5, period");
+  expect(cardText()).toBe("Saturday, Dec 5Edit");
+  await screen.findByRole("button", { name: "Friday, December 11, logged" });
+  await tap("Friday, December 11, logged");
+  expect(cardText()).toBe("Friday, Dec 11Edit");
+  await expectAccessible();
+  await tap("Edit");
+  expect(screen.getByRole("dialog", { name: "Friday, Dec 11" })).toBeDefined();
+  await tap("Done");
+  expect(document.activeElement?.textContent).toBe("Edit");
+
+  await tap("Monday, December 14");
+  await tap("Log December 14");
+  await screen.findByRole("button", { name: "Light" });
+  await tap("Light");
+  await screen.findByRole("button", {
+    name: "Monday, December 14, logged",
+    hidden: true,
+  });
+  await tap("Done");
+  expect(cardText()).toBe("Monday, Dec 14Edit");
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "Monday, December 14, logged" }),
+  );
+});
+
+test("a future day says from when it can be logged and has no log button, and a day ahead in a period keeps Edit", async () => {
+  const { tap } = await renderCalendar(["2026-12-20", "2026-12-25"]);
+  await tap("Saturday, December 26");
+  expect(cardText()).toBe(
+    "Saturday, Dec 26You can log this day from December 26.",
+  );
+  await tap("Thursday, December 24, period, ahead");
+  expect(cardText()).toBe(
+    "Thursday, Dec 24EditYou can log this day from December 24.",
+  );
+});
+
+test("another month has no selected day and no card until a tap, and today's month returns to today", async () => {
+  const { tap } = await renderCalendar();
+  await tap("Monday, December 14");
+  await tap("Previous month");
+  expect(selectedDays()).toEqual([]);
+  expect(cardText()).toBeUndefined();
+
+  await tap("Saturday, November 14");
+  expect(selectedDays()).toEqual(["Saturday, November 14"]);
+  await screen.findByRole("button", { name: "Log November 14" });
+
+  await tap("Next month");
+  expect(selectedDays()).toEqual(["Tuesday, December 22, today"]);
 });
 
 const drawings = (element: HTMLElement) =>
@@ -388,12 +502,12 @@ const day = (name: string) => screen.getByRole("dialog", { name });
 const sheet = () => screen.queryByRole("dialog", { name: "Record period" });
 
 async function openRecordPeriod(
-  { user, tap }: Awaited<ReturnType<typeof renderCalendar>>,
+  { user, openDay, tap }: Awaited<ReturnType<typeof renderCalendar>>,
   name = "Friday, November 6",
   title = "Friday, Nov 6",
 ) {
   if (name.includes("November")) await tap("Previous month");
-  await tap(name);
+  await openDay(name);
   await user.click(
     within(day(title)).getByRole("button", { name: "Record period" }),
   );
@@ -423,6 +537,8 @@ test("every day of the month opens its day detail, titled with its date", async 
   ).getAllByRole("button");
   const titles: (string | null)[] = [];
   for (const button of buttons) {
+    if (button.getAttribute("aria-pressed") === "false")
+      await user.click(button);
     await user.click(button);
     titles.push(
       screen.getByRole("heading", { level: 2, name: /Dec/ }).textContent,
@@ -502,18 +618,18 @@ test.each<{
       "PeriodNone recordedYou can log this day or record a period from December 24.",
   },
 ])("a day $of", async ({ periods, opens, title, shows }) => {
-  const { tap, expectAccessible } = await renderCalendar(...periods);
-  await tap(opens);
+  const { openDay, expectAccessible } = await renderCalendar(...periods);
+  await openDay(opens);
 
   expect(day(title).textContent).toBe(`${title}Done${shows}`);
   await expectAccessible();
 });
 
 test("a press outside closes Record period and records nothing, but leaves day detail open, and a press inside closes none", async () => {
-  const { user, tap } = await renderCalendar();
+  const { user, openDay, tap } = await renderCalendar();
   const pressOutside = (popup: HTMLElement) =>
     user.click(popup.parentElement ?? popup);
-  await tap("Friday, December 11");
+  await openDay("Friday, December 11");
   const detail = day("Friday, Dec 11");
   await tap("Record period");
   const record = screen.getByRole("dialog", { name: "Record period" });
@@ -694,7 +810,7 @@ test("a failed save keeps both dates, and Retry saves them", async () => {
 async function openEditPeriod(
   view: Awaited<ReturnType<typeof renderCalendar>>,
 ) {
-  await view.tap("Saturday, December 5, period");
+  await view.openDay("Saturday, December 5, period");
   await view.tap("Edit");
   return (name: string | RegExp) => {
     const sheets = screen.getAllByRole("dialog");
@@ -922,7 +1038,7 @@ const enterDecember6To9 = [
 
 async function openOverlap() {
   const view = await renderCalendar(december);
-  await view.tap("Wednesday, December 9");
+  await view.openDay("Wednesday, December 9");
   const choose = onTop(view);
   await choose(...enterDecember6To9);
   await screen.findByRole("dialog", { name: "These dates overlap" });
@@ -949,7 +1065,7 @@ test("a correction that overlaps two recorded periods is named Changed dates and
   const later: PeriodDates = ["2026-12-12", "2026-12-14"];
   const open: PeriodDates = ["2026-12-19"];
   const view = await renderCalendar(december, later, open);
-  await view.tap("Saturday, December 5, period");
+  await view.openDay("Saturday, December 5, period");
   await onTop(view)("Edit", "Sunday, December 20", "Save period");
   await screen.findByRole("dialog", { name: "These dates overlap" });
 
@@ -983,7 +1099,7 @@ test.each([
   async (_, taps, lastDay) => {
     const view = await renderCalendar(["2026-12-19", "2026-12-22"]);
     await commitForTest(view.account.setUsualPeriodLength({ days: 5 }));
-    await view.tap("Friday, December 18");
+    await view.openDay("Friday, December 18");
     const choose = onTop(view);
     await choose("Record period");
     await screen.findByText(/^Last day filled in/);
@@ -1030,7 +1146,7 @@ test("deleting the overlapped period brings the unsaved dates back, ready to sav
 
 test("a correction left for the period it overlaps comes back when that one overlaps it in turn", async () => {
   const view = await renderCalendar(december, ["2026-12-12", "2026-12-14"]);
-  await view.tap("Saturday, December 5, period");
+  await view.openDay("Saturday, December 5, period");
   const choose = onTop(view);
   await choose("Edit", "Sunday, December 13", "Save period");
   await screen.findByRole("dialog", { name: "These dates overlap" });
@@ -1059,7 +1175,7 @@ test.each([
   { last: "Wednesday, December 16", labels: "317" },
 ])("a timeline up to $last labels $labels", async ({ last, labels }) => {
   const view = await renderCalendar(december);
-  await view.tap("Wednesday, December 9");
+  await view.openDay("Wednesday, December 9");
   const choose = onTop(view);
   await choose("Record period", /^First day/, "Sunday, December 6");
   await choose(/^Last day/, last, "Save period");
@@ -1069,7 +1185,7 @@ test.each([
 });
 
 test("leaving day detail or switching account ends the undo", async () => {
-  const { rerender, tap, user } = await renderCalendar();
+  const { openDay, rerender, tap, user } = await renderCalendar();
   const opened = "Saturday, December 5";
   const removeSevereHeadache = async () => {
     await user.click(await screen.findByRole("button", { name: "Headache" }));
@@ -1078,7 +1194,7 @@ test("leaving day detail or switching account ends the undo", async () => {
     await tap("Remove Headache");
     await screen.findByRole("button", { name: "Undo" });
   };
-  await tap(opened);
+  await openDay(opened);
   await removeSevereHeadache();
   await tap("Done");
   await user.click(

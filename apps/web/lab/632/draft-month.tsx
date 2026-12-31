@@ -8,13 +8,11 @@ import { ShellFrame } from "../shell-frame.tsx";
 export function DraftMonth({
   account,
   shown,
-  isLoading = false,
   below,
   children,
 }: {
   readonly account: AccountSession;
   readonly shown: CalendarDate;
-  readonly isLoading?: boolean;
   readonly below?: ReactNode;
   readonly children: ReactNode;
 }) {
@@ -25,21 +23,11 @@ export function DraftMonth({
           <MonthName shown={shown} yearClassName="font-extrabold" />
         </h1>
         <div className="ml-auto flex gap-2.5">
-          {isLoading ? (
-            [0, 1].map((turn) => (
-              <div
-                key={turn}
-                aria-hidden="true"
-                className="size-11 rounded-full bg-card shadow-control"
-              />
-            ))
-          ) : (
-            <MonthTurns
-              shown={shown}
-              onTurn={() => undefined}
-              className="bg-card text-card-foreground shadow-control"
-            />
-          )}
+          <MonthTurns
+            shown={shown}
+            onTurn={() => undefined}
+            className="bg-card text-card-foreground shadow-control"
+          />
         </div>
       </div>
       <div className="-mx-2.5 flex flex-col gap-2 self-stretch rounded-3xl bg-card px-[clamp(0px,(100%+1.25rem-308px)/2,0.625rem)] pt-3.5 pb-2 text-card-foreground shadow-card">

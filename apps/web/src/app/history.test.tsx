@@ -243,6 +243,7 @@ test("Calendar keeps inert, hidden placeholders until periods and logged days ar
   hiddenAndInert();
   readLogged();
   expect(day("Tuesday, December 22, today")).not.toBeNull();
+  await screen.findByText("Nothing logged today");
   expect(shapes()).toHaveLength(0);
 });
 
@@ -352,6 +353,10 @@ test("another month shows its days and periods before its markers are read", asy
   expect(title()).toBe("November 2026");
   expect(day("Saturday, November 21, period")).not.toBeNull();
   expect(day("Monday, November 30")).not.toBeNull();
+
+  pressBeforeAnyRead("button", "Monday, November 30");
+  expect(document.querySelectorAll(".history-placeholder")).toHaveLength(1);
+  expect(screen.queryByText("Nothing logged")).toBeNull();
 });
 
 test("a change saved while a tab is hidden shows on the return to it", async () => {
@@ -518,6 +523,43 @@ test("tapping Calendar while it is open returns to today's month at the top, and
   for (const name of ["Insights", "Insights", "Calendar"])
     pressBeforeAnyRead("link", name);
   expect(title()).toBe("November 2026");
+});
+
+const selectedDay = () =>
+  screen.queryByRole("button", { pressed: true })?.querySelector(".sr-only")
+    ?.textContent;
+
+test("today is selected again after the Calendar tab and after leaving Calendar", async () => {
+  const { account, launched } = await testAccount();
+  renderTabs(webRoutes.calendar, account);
+  await launched();
+  const today = "Tuesday, December 22, today";
+  for (const tabs of [["Calendar"], ["Insights", "Calendar"]]) {
+    pressBeforeAnyRead("button", "Monday, December 14");
+    expect(selectedDay()).toBe("Monday, December 14");
+    for (const name of tabs) pressBeforeAnyRead("link", name);
+    expect(selectedDay(), tabs.join()).toBe(today);
+  }
+});
+
+test("when the date changes while Calendar is on screen, the new day is selected", async () => {
+  const device = { clock: localClock("2026-12-22", "12:00", "UTC") };
+  const { account, launched } = await accountOn({
+    clock: {
+      epochMilliseconds: () => device.clock.epochMilliseconds(),
+      timeZone: () => "UTC",
+    },
+  });
+  renderTabs(webRoutes.calendar, account);
+  await launched();
+  pressBeforeAnyRead("button", "Monday, December 14");
+
+  device.clock = localClock("2026-12-23", "08:00", "UTC");
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+
+  expect(selectedDay()).toBe("Wednesday, December 23, today");
 });
 
 test("when the date changed since the user left Calendar, it opens on today's month at the top", async () => {

@@ -125,6 +125,7 @@ const savePeriod = () =>
 const recordNovember: Taps = [
   "Previous month",
   /^Saturday, November 14/,
+  /^Saturday, November 14/,
   "Record period",
   /^First day/,
   "Tuesday, November 10",
@@ -176,6 +177,7 @@ test.each<{
     tab: Calendar,
     account: { periods: [october, ["2026-11-20", "2026-11-24"], december] },
     taps: [
+      /^Tuesday, December 1,/,
       /^Tuesday, December 1,/,
       "Edit",
       /^First day/,

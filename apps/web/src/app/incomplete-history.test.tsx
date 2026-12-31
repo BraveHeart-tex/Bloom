@@ -63,7 +63,9 @@ async function openCalendar(
   const visit = async (day: string) => {
     if (screen.queryByRole("dialog")) await tap("Done");
     await show(day.split(" ")[0] ?? "");
-    await tap(new RegExp(`, ${day}(,|$)`));
+    const name = new RegExp(`, ${day}(,|$)`);
+    if (!screen.queryByRole("button", { name, pressed: true })) await tap(name);
+    await tap(name);
   };
   const interval = async (index: number) => {
     const read = await account.readPeriods();

@@ -118,6 +118,7 @@ test("a period added from its day in Calendar keeps the keyboard inside and stay
   await page.getByRole("button", { name: "Previous month" }).tap();
   await focusByKeyboard(opened);
   await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
   await expect(detail).toBeVisible();
   await expect(detail.getByRole("group", { name: "Symptoms" })).toBeVisible();
   await expectKeyboardInside(detail);
@@ -171,6 +172,7 @@ test("a swipe closes only the sheet on top, records nothing and returns focus", 
   const record = detail.getByRole("button", { name: "Record period" });
 
   await opened.tap();
+  await opened.tap();
   await record.tap();
   await sheet.getByRole("button", { name: "Tuesday, December 15" }).tap();
   await swipeDown(sheet);
@@ -196,6 +198,7 @@ test("a swipe leaves day detail open while a choice is saving and closes it afte
   const opened = page.getByRole("button", { name: /^Friday, December 11/ });
   const detail = page.getByRole("dialog", { name: "Friday, Dec 11" });
   const flow = detail.getByRole("group", { name: "Flow" });
+  await opened.tap();
   await opened.tap();
   await expect(flow).toBeVisible();
   const releaseStorage = await holdStorage(page);
@@ -229,6 +232,7 @@ test("a swipe closes neither a deleting question nor day detail, and focus retur
     await account.recordPeriodStart({ start: "2026-12-04", end: "2026-12-08" }),
   ]);
   await page.goto("/calendar");
+  await page.getByRole("button", { name: /^Saturday, December 5/ }).tap();
   await page.getByRole("button", { name: /^Saturday, December 5/ }).tap();
   const detail = page.getByRole("dialog", { name: "Saturday, Dec 5" });
   const question = page.getByRole("dialog", { name: "Delete this period?" });
@@ -273,6 +277,7 @@ test("a period corrected and then deleted from its day keeps the keyboard focus 
   const done = detail.getByRole("button", { name: "Done" });
 
   await opened.tap();
+  await opened.tap();
   await focusByKeyboard(edit);
   await page.keyboard.press("Enter");
   await expect(sheet).toBeVisible();
@@ -294,6 +299,7 @@ test("a period corrected and then deleted from its day keeps the keyboard focus 
   await page.reload();
   await expect(recorded).toHaveText([/ 3,/, / 4,/, / 5,/, / 6,/, / 7,/]);
 
+  await opened.tap();
   await opened.tap();
   await expect(detail.getByText("Dec 3 to 7", { exact: true })).toBeVisible();
   await edit.tap();
@@ -342,6 +348,7 @@ test("an overlap keeps the keyboard inside its dialog, and the unsaved dates com
     await sheet.getByRole("button", { name: "Wednesday, December 9" }).tap();
   };
 
+  await page.getByRole("button", { name: "Wednesday, December 9" }).tap();
   await page.getByRole("button", { name: "Wednesday, December 9" }).tap();
   await record.tap();
   await enterDates();
@@ -397,6 +404,7 @@ test("a logged day is still there after day detail closes and after a reload", a
   const logged = ["Medium", "Noticed", "Cramps or pain", "Moderate"];
 
   await opened.tap();
+  await opened.tap();
   await focusByKeyboard(
     detail.getByRole("button", { name: "None", exact: true }),
   );
@@ -420,6 +428,7 @@ test("a logged day is still there after day detail closes and after a reload", a
   await expect(chosen).toHaveText(reopened);
 
   await page.reload();
+  await opened.tap();
   await opened.tap();
   await expect(chosen).toHaveText(reopened);
 });
@@ -564,6 +573,7 @@ test("a logged day opens at the top with its mood, energy and discharge, also af
   };
 
   await opened.tap();
+  await opened.tap();
   for (const name of logged)
     await detail.getByRole("button", { name, exact: true }).tap();
   await expect(detail.getByRole("status")).toHaveText("Saved");
@@ -574,6 +584,7 @@ test("a logged day opens at the top with its mood, energy and discharge, also af
   await expectLoggedAtTop();
 
   await page.reload();
+  await opened.tap();
   await opened.tap();
   await expectLoggedAtTop();
 });
@@ -591,6 +602,7 @@ test("a choice that storage refuses stays as not saved, and Retry saves it", asy
   const detail = page.getByRole("dialog", { name: "Saturday, Dec 5" });
   const light = detail.getByRole("button", { name: "Light", pressed: true });
   await opened.tap();
+  await opened.tap();
   await refuseNextWrite(page);
 
   await detail.getByRole("button", { name: "Light" }).tap();
@@ -604,6 +616,7 @@ test("a choice that storage refuses stays as not saved, and Retry saves it", asy
 
   await page.reload();
   await opened.tap();
+  await opened.tap();
   await expect(light).toHaveText("Light");
 });
 
@@ -616,6 +629,7 @@ test("a message that appears leaves the last choice of the sheet clear of it", a
   await page.clock.setFixedTime("2026-12-22T12:00:00");
   await seed();
   await page.goto("/calendar");
+  await page.getByRole("button", { name: "Saturday, December 5" }).tap();
   await page.getByRole("button", { name: "Saturday, December 5" }).tap();
   const detail = page.getByRole("dialog", { name: "Saturday, Dec 5" });
   const last = detail.getByRole("button", { name: "Not sure" });
@@ -650,6 +664,7 @@ test("Saving… under the date moves nothing below it", async ({
   await page.clock.setFixedTime("2026-12-22T12:00:00");
   await seed();
   await page.goto("/calendar");
+  await page.getByRole("button", { name: "Saturday, December 5" }).tap();
   await page.getByRole("button", { name: "Saturday, December 5" }).tap();
   const detail = page.getByRole("dialog", { name: "Saturday, Dec 5" });
   const tops = () =>
@@ -696,6 +711,7 @@ test("undo returns the day to its previous answers after a reload", async ({
   };
 
   await day.tap();
+  await day.tap();
   await light.tap();
   await headache.tap();
   await detail.getByRole("button", { name: "Severe" }).tap();
@@ -711,6 +727,7 @@ test("undo returns the day to its previous answers after a reload", async ({
   await expectLogged();
 
   await page.reload();
+  await day.tap();
   await day.tap();
   await expectLogged();
 });
@@ -750,6 +767,7 @@ test("the month and both controls share a line and days stay 44 px wide on narro
 });
 
 async function openDischarge(page: Page) {
+  await page.getByRole("button", { name: "Saturday, December 5" }).tap();
   await page.getByRole("button", { name: "Saturday, December 5" }).tap();
   return page.getByRole("region", { name: "Discharge", exact: true });
 }
@@ -834,6 +852,7 @@ test("a time marked as incomplete and then unmarked stays so after each reload",
   const openDay = async () => {
     await page.getByRole("button", { name: "Previous month" }).tap();
     await page.getByRole("button", { name: /^Saturday, November 14/ }).tap();
+    await page.getByRole("button", { name: /^Saturday, November 14/ }).tap();
   };
 
   await page.goto("/calendar");
@@ -903,6 +922,7 @@ test("the split question with a failed save fits above Safari's toolbar without 
   });
   await page.goto("/calendar");
   await page.getByRole("button", { name: "Previous month" }).tap();
+  await page.getByRole("button", { name: /^Saturday, November 14/ }).tap();
   await page.getByRole("button", { name: /^Saturday, November 14/ }).tap();
   await page.getByRole("button", { name: "Record period" }).tap();
   const dates = page.getByRole("dialog", { name: "Record period" });

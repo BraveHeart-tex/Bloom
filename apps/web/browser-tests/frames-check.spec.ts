@@ -287,9 +287,12 @@ test("a tap reaches the topmost sheet, not the same name behind it", async ({
       account: "open",
       url: "/calendar",
       data: { periods: [], today: "2026-12-22", failsSave: false },
-      steps: ["Friday, December 4", "Record period", "Monday, December 7"].map(
-        (name) => ({ kind: "tap", name }),
-      ),
+      steps: [
+        "Friday, December 4",
+        "Friday, December 4",
+        "Record period",
+        "Monday, December 7",
+      ].map((name) => ({ kind: "tap", name })),
     },
     (page) => page.getByRole("group", { name: "Period dates" }).textContent(),
   );
@@ -347,9 +350,12 @@ test("the Data can stall a save, or fail those after one that is saved", async (
             ...extra,
           },
           steps: [
-            ...["Saturday, December 5", "Light", "Noticed"].map(
-              (name) => ({ kind: "tap", name }) as const,
-            ),
+            ...[
+              "Saturday, December 5",
+              "Saturday, December 5",
+              "Light",
+              "Noticed",
+            ].map((name) => ({ kind: "tap", name }) as const),
             { kind: "wait 1 second" },
           ],
         },
@@ -414,6 +420,7 @@ test("the Data can make every delete fail", async ({ browser }) => {
         failsDelete: true,
       },
       steps: [
+        "Saturday, December 5, period",
         "Saturday, December 5, period",
         "Edit",
         "Delete period",

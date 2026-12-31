@@ -128,7 +128,7 @@ test.each<
   {
     sheet: "Record period in Calendar",
     tab: Calendar,
-    opens: [/^Friday, December 18/, "Record period"],
+    opens: [/^Friday, December 18/, /^Friday, December 18/, "Record period"],
     name: "Record period",
     save: "Save period",
     shows: "!Not savedDecember 18 is still chosen. Try again.",
@@ -136,7 +136,12 @@ test.each<
   {
     sheet: "Edit period in Calendar",
     tab: Calendar,
-    opens: [/^Saturday, December 5/, "Edit", "Monday, December 7"],
+    opens: [
+      /^Saturday, December 5/,
+      /^Saturday, December 5/,
+      "Edit",
+      "Monday, December 7",
+    ],
     name: "Edit period",
     save: "Save period",
     shows: "!Not savedDecember 4 to 7 are still chosen. Try again.",
@@ -144,7 +149,12 @@ test.each<
   {
     sheet: "the delete question in Calendar",
     tab: Calendar,
-    opens: [/^Saturday, December 5/, "Edit", "Delete period"],
+    opens: [
+      /^Saturday, December 5/,
+      /^Saturday, December 5/,
+      "Edit",
+      "Delete period",
+    ],
     name: "Delete this period?",
     save: "Delete period",
     shows: "!Not deletedDecember 4 to 8 is still recorded. Try again.",
@@ -153,7 +163,12 @@ test.each<
     sheet: "the split question in Calendar",
     tab: Calendar,
     hasGap: true,
-    opens: [/^Friday, December 18/, "Record period", "Save period"],
+    opens: [
+      /^Friday, December 18/,
+      /^Friday, December 18/,
+      "Record period",
+      "Save period",
+    ],
     name: splitQuestion,
     save: "Save period",
     shows: "!Not savedYour dates and answers are still chosen. Try again.",
@@ -161,7 +176,11 @@ test.each<
   {
     sheet: "the mark question in Calendar",
     tab: Calendar,
-    opens: [/^Friday, December 18/, "Don’t remember the dates?"],
+    opens: [
+      /^Friday, December 18/,
+      /^Friday, December 18/,
+      "Don’t remember the dates?",
+    ],
     name: "Don’t remember the dates?",
     save: "Mark as incomplete",
     shows: "!Not savedThis time isn’t marked yet. Try again.",
@@ -178,7 +197,7 @@ test.each<
     sheet: "the remove-mark question in Calendar",
     tab: Calendar,
     hasGap: true,
-    opens: [/^Friday, December 18/, "Remove mark"],
+    opens: [/^Friday, December 18/, /^Friday, December 18/, "Remove mark"],
     name: "Remove this mark?",
     save: "Remove mark",
     shows: "!Not removedThis time is still marked. Try again.",
@@ -214,7 +233,12 @@ test.each<
 
 test("Delete period does not replace an edit that is saving", async () => {
   const { device, hold, tap } = await openTab(Calendar, {});
-  await tap(/^Saturday, December 5/, "Edit", "Monday, December 7");
+  await tap(
+    /^Saturday, December 5/,
+    /^Saturday, December 5/,
+    "Edit",
+    "Monday, December 7",
+  );
   const release = hold();
   device.failing = true;
   await tap("Save period", "Delete period");

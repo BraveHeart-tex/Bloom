@@ -7,6 +7,7 @@ import { IntimacyIcon, LoggedIcon, SpottingIcon } from "#ui/icons";
 import type { AccountSession, LoggedDay, PeriodHistory } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { useToday } from "./dates.ts";
+import { DayCard, DayCardPlaceholder } from "./day-card.tsx";
 import { DayDetailDrawer } from "./day-detail.tsx";
 import { EmptyMonth } from "./empty-month.tsx";
 import { gapOutline } from "./gap-swatch.tsx";
@@ -51,7 +52,8 @@ export function Calendar({
           sexualActivity={history.sexualActivity}
           isLoading={history.isCalendarLoading}
           shown={history.shown}
-          onTurn={history.setShown}
+          selected={history.selected}
+          onPlace={history.setPlace}
         />
       );
   }
@@ -73,7 +75,8 @@ function PeriodCalendar({
   sexualActivity,
   isLoading,
   shown,
-  onTurn,
+  selected,
+  onPlace,
 }: PeriodCalendarProps & {
   readonly account: AccountSession;
   readonly logged: History["logged"];
@@ -81,12 +84,14 @@ function PeriodCalendar({
   readonly sexualActivity: History["sexualActivity"];
   readonly isLoading: boolean;
   readonly shown: CalendarDate;
-  readonly onTurn: (month: CalendarDate) => void;
+  readonly selected: CalendarDate | undefined;
+  readonly onPlace: History["setPlace"];
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [{ day, opening }, setOpened] = useState({ day: today, opening: 0 });
   const returnTo = useRef<HTMLButtonElement>(null);
   const firstDay = useRef<HTMLButtonElement>(null);
+  const selectedDay = useRef<HTMLButtonElement>(null);
   const reads = [logged, encounters, sexualActivity];
   if (reads.some(({ kind }) => kind === "fenced")) return null;
   if (reads.some(({ kind }) => kind === "storage-failed"))
@@ -100,13 +105,33 @@ function PeriodCalendar({
     logged: logged.kind === "read" ? logged.value.days : [],
     encounterDates: encounters.kind === "read" ? encounters.value.dates : [],
   };
+  const open = (date: CalendarDate, opener: HTMLButtonElement) => {
+    returnTo.current = opener;
+    setOpened({ day: date, opening: opening + 1 });
+    setIsOpen(true);
+  };
   return (
     <>
       <CalendarMonth
         shown={shown}
-        onTurn={onTurn}
+        onTurn={(month) => {
+          onPlace({ shown: month });
+        }}
         belowDays={
           <>
+            {selected &&
+              (reads.every(({ kind }) => kind === "read") ? (
+                <DayCard
+                  day={selected}
+                  today={today}
+                  isEmpty={isEmptyDay(selected, recorded)}
+                  onOpen={(opener) => {
+                    open(selected, opener);
+                  }}
+                />
+              ) : (
+                <DayCardPlaceholder />
+              ))}
             <EmptyMonth
               key={shown}
               account={account}
@@ -123,10 +148,11 @@ function PeriodCalendar({
         <MonthDays
           {...recorded}
           firstDay={firstDay}
-          onOpen={(date, opener) => {
-            returnTo.current = opener;
-            setOpened({ day: date, opening: opening + 1 });
-            setIsOpen(true);
+          selected={selected}
+          selectedDay={selectedDay}
+          onPress={(date, button) => {
+            if (date === selected) open(date, button);
+            else onPlace({ shown, chosen: { day: date, on: today } });
           }}
         />
       </CalendarMonth>
@@ -136,7 +162,9 @@ function PeriodCalendar({
         onClose={() => {
           setIsOpen(false);
         }}
-        finalFocus={returnTo}
+        finalFocus={() =>
+          returnTo.current?.isConnected ? returnTo.current : selectedDay.current
+        }
         account={account}
         periods={periods}
         gaps={gaps}
@@ -199,7 +227,7 @@ function CalendarMonth({
 function CalendarPending({ today }: { readonly today: CalendarDate }) {
   const { days, blanks } = calendarMonth(today);
   return (
-    <CalendarMonth shown={today}>
+    <CalendarMonth shown={today} belowDays={<DayCardPlaceholder />}>
       <div aria-hidden="true" className="grid grid-cols-7 gap-y-3.5 pb-2">
         {days.map((date, index) => (
           <div
@@ -230,6 +258,12 @@ const incompleteDays = (
       date <= today && isMarkedIncomplete(historyTimeOf(date, periods), gaps),
   );
 
+const isEmptyDay = (day: CalendarDate, month: RecordedMonth) =>
+  !recordedDays([day], month.periods).includes(true) &&
+  !incompleteDays([day], month).includes(true) &&
+  !month.logged.some(({ date }) => date === day) &&
+  !month.encounterDates.includes(day);
+
 function marksIn(month: RecordedMonth) {
   const { today, shown, periods, logged, encounterDates } = month;
   const { days } = calendarMonth(shown);
@@ -248,16 +282,20 @@ function marksIn(month: RecordedMonth) {
 
 function MonthDays({
   firstDay,
+  selected,
+  selectedDay,
   shown,
   today,
   periods,
   gaps,
   logged,
   encounterDates,
-  onOpen,
+  onPress,
 }: RecordedMonth & {
   readonly firstDay: RefObject<HTMLButtonElement | null>;
-  readonly onOpen: (date: CalendarDate, opener: HTMLButtonElement) => void;
+  readonly selected: CalendarDate | undefined;
+  readonly selectedDay: RefObject<HTMLButtonElement | null>;
+  readonly onPress: (date: CalendarDate, button: HTMLButtonElement) => void;
 }) {
   const { days, blanks } = calendarMonth(shown);
   const recorded = recordedDays(days, periods);
@@ -270,8 +308,10 @@ function MonthDays({
       {days.map((date, index) => {
         const column = (blanks + index) % 7;
         const isToday = date === today;
+        const isSelected = date === selected;
         const isRecorded = recorded[index] === true;
         const isAhead = isRecorded && date > today;
+        const isOnPeriod = isRecorded && !isAhead;
         const isIncomplete = incomplete[index] === true;
         const { hasSpotting = false, hasOther = false } =
           logged.find((day) => day.date === date) ?? {};
@@ -284,15 +324,20 @@ function MonthDays({
           >
             <GapOutline days={incomplete} index={index} column={column} />
             <button
-              ref={index === 0 ? firstDay : undefined}
+              ref={(button) => {
+                if (index === 0) firstDay.current = button;
+                if (isSelected) selectedDay.current = button;
+              }}
               type="button"
+              aria-pressed={isSelected}
               className={cn(
                 "relative flex h-12 w-full flex-col items-center text-lg font-extrabold focus-visible:z-10",
-                ((isRecorded && !isAhead) || isToday) &&
-                  "font-black text-primary-foreground",
+                (isOnPeriod || isToday || isSelected) && "font-black",
+                (isOnPeriod || isSelected) && "text-primary-foreground",
+                isOnPeriod && isSelected && "text-primary",
               )}
               onClick={({ currentTarget }) => {
-                onOpen(date, currentTarget);
+                onPress(date, currentTarget);
               }}
             >
               <Band
@@ -309,7 +354,22 @@ function MonthDays({
                   ],
                 )}
               />
-              {isToday && <Disc className="top-0 size-8 bg-foreground" />}
+              {isSelected && (
+                <Disc
+                  className={cn(
+                    isRecorded || isIncomplete ? "size-7" : "top-0 size-8",
+                    isOnPeriod ? "bg-card" : "bg-foreground",
+                  )}
+                />
+              )}
+              {isToday && !isSelected && (
+                <span
+                  className={cn(
+                    "absolute top-6.25 left-1/2 h-0.75 w-4 -translate-x-1/2 rounded-full",
+                    isOnPeriod ? "bg-card" : "bg-foreground",
+                  )}
+                />
+              )}
               <span
                 aria-hidden="true"
                 className="relative flex h-8 items-center"

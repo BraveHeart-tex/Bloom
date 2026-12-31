@@ -105,7 +105,9 @@ for (const [size, gap] of [
   }) => {
     await openLab(page, { frame: "428·A-Calendar-logged", size });
     const frame = page.frameLocator("iframe");
-    await frame.getByRole("button", { name: /December 3,/ }).click();
+    const day = frame.getByRole("button", { name: /December 3,/ });
+    await day.click();
+    await day.click();
     await frame.getByRole("button", { name: "Edit" }).click();
     const editor = frame.getByRole("dialog", { name: "Edit period" });
     await expect(editor.locator("> div")).toHaveCSS("row-gap", gap);

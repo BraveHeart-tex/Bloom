@@ -6,6 +6,11 @@ import { useToday } from "./dates.ts";
 import { useProjection } from "./use-projection.ts";
 import type { Observe } from "./use-projection.ts";
 
+interface CalendarPlace {
+  readonly shown: CalendarDate;
+  readonly chosen?: { readonly day: CalendarDate; readonly on: CalendarDate };
+}
+
 export type History = ReturnType<typeof useHistory>;
 
 export function useHistory(account: AccountSession) {
@@ -20,8 +25,12 @@ export function useHistory(account: AccountSession) {
   const symptoms = useProjection(
     periods.kind === "read" ? observeRecorded : undefined,
   );
-  const [shown, setShown] = useState(today);
+  const [{ shown, chosen }, setPlace] = useState<CalendarPlace>({
+    shown: today,
+  });
   const isThisMonth = shown.slice(0, 7) === today.slice(0, 7);
+  const selected =
+    chosen?.on === today ? chosen.day : isThisMonth ? today : undefined;
   const thisMonth = periods.kind === "read" ? today : undefined;
   const otherMonth = isThisMonth ? undefined : shown;
   const loggedThisMonth = useMonth(account.observeLoggedDays, thisMonth);
@@ -42,7 +51,8 @@ export function useHistory(account: AccountSession) {
     sexualActivity,
     usualPeriodLength,
     shown,
-    setShown,
+    selected,
+    setPlace,
   };
 }
 
