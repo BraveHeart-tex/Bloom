@@ -127,14 +127,10 @@ function CycleCard({ cycles }: { readonly cycles: readonly Cycle[] }) {
 
 export function PeriodHistory({
   history,
-  isOpened = false,
-  yearAtFirst = 0,
 }: {
   readonly history: readonly RecordedPeriod[];
-  readonly isOpened?: boolean;
-  readonly yearAtFirst?: number;
 }) {
-  const [isOpen, setIsOpen] = useState(isOpened);
+  const [isOpen, setIsOpen] = useState(false);
   const cycles = cyclesOf(history);
   const years = groupBy(cycles, ({ period }) => yearOf(period.start));
   const inYear = (year: string) =>
@@ -166,7 +162,7 @@ export function PeriodHistory({
           setIsOpen(false);
         }}
       >
-        <ByYear years={years.map(([year]) => year)} shownAtFirst={yearAtFirst}>
+        <ByYear years={years.map(([year]) => year)}>
           {(year) => <CycleCard cycles={inYear(year)} />}
         </ByYear>
       </Sheet>

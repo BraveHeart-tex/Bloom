@@ -79,7 +79,6 @@ test("with six eligible cycles, no line says that the chart leaves cycles out", 
 });
 
 test.each([
-  { periods: [], cycles: [] },
   { periods: [["2026-11-02", "2026-11-05"]] as const, cycles: [] },
   {
     periods: [

@@ -232,7 +232,7 @@ test("Insights shows its title and inert, hidden placeholders until history arri
   expect(title()).toBe("Insights");
   expect(screen.queryByRole("region")).toBeNull();
   readPeriods();
-  expect(screen.getByRole("region", { name: "Cycle length" })).toBeDefined();
+  expect(screen.getByRole("region", { name: "No periods yet" })).toBeDefined();
   expect(shapes()).toHaveLength(0);
   pressBeforeAnyRead("link", "Today");
   pressBeforeAnyRead("link", "Insights");

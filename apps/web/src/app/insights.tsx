@@ -13,9 +13,10 @@ import { HistoryPlaceholder } from "#ui/history-placeholder";
 import { CalendarIcon, MediumFlowIcon } from "#ui/icons";
 import type { AccountSession, PeriodHistory } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
-import { monthDay, useToday } from "./dates.ts";
+import { daysText, monthDay, useToday } from "./dates.ts";
 import { gapOutline } from "./gap-swatch.tsx";
 import type { History } from "./history.ts";
+import { RecentPeriods } from "./recent-periods.tsx";
 
 type Cycles = ReturnType<typeof summarizeCycles>;
 type Durations = ReturnType<typeof summarizePeriodDurations>;
@@ -88,6 +89,7 @@ function Summaries({
   readonly history: PeriodHistory;
   readonly today: CalendarDate;
 }) {
+  if (periods.length === 0) return <NoPeriods />;
   const cycles = summarizeCycles(periods, gaps);
   const durations = summarizePeriodDurations(periods, today);
   const earliest = periods
@@ -142,7 +144,27 @@ function Summaries({
         </div>
       )}
       <NotCounted cycles={cycles} durations={durations} today={today} />
+      <RecentPeriods periods={periods} cycles={cycles} />
     </>
+  );
+}
+
+function NoPeriods() {
+  return (
+    <section
+      aria-labelledby="no-periods"
+      className="-mx-1 flex flex-col items-center gap-3 self-stretch rounded-3xl bg-blush px-5 py-10 text-center"
+    >
+      <Companion pose="waving" className="size-50" />
+      <div className="flex flex-col gap-1">
+        <h2 id="no-periods" className="text-2xl font-black">
+          No periods yet
+        </h2>
+        <p className="font-semibold text-muted-foreground">
+          Record your first from Today or Calendar.
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -360,9 +382,6 @@ function NotCounted({
     </section>
   );
 }
-
-const daysText = (days: number) =>
-  `${String(days)} ${days === 1 ? "day" : "days"}`;
 
 const rangeText = ({ range }: Pick<Cycles, "range">) =>
   range && `from ${String(range.shortest)} to ${String(range.longest)} days`;

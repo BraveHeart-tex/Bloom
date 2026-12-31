@@ -97,38 +97,6 @@
       "knownDifferences": "none"
     },
     {
-      "id": "584·D-History-2-long",
-      "sha256": "not applicable",
-      "shows": "Sheet \"All periods\", 2026, 12 of 25 periods; **Previous year** is active and **Next year** disabled",
-      "nonColorCue": "Dates and numbers in words, bar length, and a key; an unknown end is an outlined \"?\" and a gap is a dotted outline with \"?\", both named in the key; a disabled year button is faded and does not respond",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/insights",
-        "data": "today is December 22, 2026; 25 periods from January 2, 2025 to November 30, 2026 as in longHistory in apps/web/lab/584/history.ts; the period from June 6, 2026 has an unknown end and an incomplete history gap lies between August 28 and September 29, 2026",
-        "action": "tap \"See all\""
-      },
-      "knownDifferences": "none"
-    },
-    {
-      "id": "584·D-History-3-earlier-year",
-      "sha256": "not applicable",
-      "shows": "Sheet \"All periods\", 2025, 13 periods; **Next year** is active; the key has only \"Period\" and \"Cycle\"",
-      "nonColorCue": "Dates and numbers in words, bar length, and a key",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/insights",
-        "data": "today is December 22, 2026; 25 periods from January 2, 2025 to November 30, 2026 as in longHistory in apps/web/lab/584/history.ts; the period from June 6, 2026 has an unknown end and an incomplete history gap lies between August 28 and September 29, 2026",
-        "action": "tap \"See all\", tap \"Previous year\""
-      },
-      "knownDifferences": "none"
-    },
-    {
       "id": "584·D-Symptoms-1-many-dates",
       "sha256": "not applicable",
       "shows": "Sheet \"Cramps or pain\", \"2026\" and \"23 days\", each month with its days as numbered discs; **Previous year** and **Next year**",

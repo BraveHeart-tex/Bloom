@@ -33,3 +33,6 @@ export function dateRange(
     : monthDay(end, month);
   return `${monthDay(start, month)} to ${last}`;
 }
+
+export const daysText = (days: number) =>
+  `${String(days)} ${days === 1 ? "day" : "days"}`;
