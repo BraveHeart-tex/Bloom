@@ -22,6 +22,15 @@ import { ShortFormEdit } from "./561/B-Form-3-edit.tsx";
 import { SettingsOn } from "./561/S-Settings-2-on.tsx";
 import { CalendarPresence } from "./561/S-Calendar-1-presence.tsx";
 import { DeleteQuestion } from "./561/S-Delete-1-question.tsx";
+import { GlancePage } from "./584/D-Insights-page.tsx";
+import { GlanceBelow } from "./584/D-Insights-below.tsx";
+import { GlanceHistoryShort } from "./584/D-History-1-short.tsx";
+import { GlanceHistoryLong } from "./584/D-History-2-long.tsx";
+import { GlanceHistoryEarlier } from "./584/D-History-3-earlier-year.tsx";
+import { GlanceSymptoms } from "./584/D-Symptoms-1-many-dates.tsx";
+import { GlanceNoSymptoms } from "./584/D-Symptoms-2-none.tsx";
+import { GlanceNoPeriods } from "./584/D-Insights-no-periods.tsx";
+import { NothingRecorded } from "./584/S-Insights-nothing.tsx";
 import { FlowerHomeScreen } from "./520/A-Icon-1-home-screen.tsx";
 import { FlowerSizes } from "./520/A-Icon-2-sizes.tsx";
 import { RowReady } from "./520/A-Settings-3-ready.tsx";
@@ -171,6 +180,36 @@ export const tickets: LabTickets = {
           "520·A-Icon-2-sizes": FlowerSizes,
           "520·A-Settings-3-ready": RowReady,
         },
+      },
+    ],
+  },
+  584: {
+    title: "Insights period history, symptoms and empty state",
+    directions: [
+      {
+        letter: "D",
+        name: "At a glance",
+        pitch:
+          "Insights shows the latest 3 periods and one row for each symptom. A period is one line: its dates and a bar whose dark part holds the period days and whose end holds the cycle days. Everything older opens in a sheet, one year at a time.",
+        tradeOffs:
+          "Older periods and symptom dates are one tap away, and a small key explains the bars.",
+        frames: {
+          "584·D-Insights-page": GlancePage,
+          "584·D-Insights-below": GlanceBelow,
+          "584·D-History-1-short": GlanceHistoryShort,
+          "584·D-History-2-long": GlanceHistoryLong,
+          "584·D-History-3-earlier-year": GlanceHistoryEarlier,
+          "584·D-Symptoms-1-many-dates": GlanceSymptoms,
+          "584·D-Symptoms-2-none": GlanceNoSymptoms,
+          "584·D-Insights-no-periods": GlanceNoPeriods,
+        },
+      },
+      {
+        letter: "S",
+        name: "Shared states",
+        pitch: "Insights with nothing recorded. The same in every direction.",
+        tradeOffs: "None: this does not depend on the direction.",
+        frames: { "584·S-Insights-nothing": NothingRecorded },
       },
     ],
   },
