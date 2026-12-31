@@ -25,8 +25,6 @@ import { DeleteQuestion } from "./561/S-Delete-1-question.tsx";
 import { GlancePage } from "./584/D-Insights-page.tsx";
 import { GlanceBelow } from "./584/D-Insights-below.tsx";
 import { GlanceHistoryShort } from "./584/D-History-1-short.tsx";
-import { GlanceHistoryLong } from "./584/D-History-2-long.tsx";
-import { GlanceHistoryEarlier } from "./584/D-History-3-earlier-year.tsx";
 import { GlanceSymptoms } from "./584/D-Symptoms-1-many-dates.tsx";
 import { GlanceNoSymptoms } from "./584/D-Symptoms-2-none.tsx";
 import { GlanceNoPeriods } from "./584/D-Insights-no-periods.tsx";
@@ -197,8 +195,6 @@ export const tickets: LabTickets = {
           "584·D-Insights-page": GlancePage,
           "584·D-Insights-below": GlanceBelow,
           "584·D-History-1-short": GlanceHistoryShort,
-          "584·D-History-2-long": GlanceHistoryLong,
-          "584·D-History-3-earlier-year": GlanceHistoryEarlier,
           "584·D-Symptoms-1-many-dates": GlanceSymptoms,
           "584·D-Symptoms-2-none": GlanceNoSymptoms,
           "584·D-Insights-no-periods": GlanceNoPeriods,

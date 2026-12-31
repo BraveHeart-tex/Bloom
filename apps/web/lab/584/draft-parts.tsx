@@ -40,16 +40,14 @@ export function Sheet({
 
 export function ByYear({
   years,
-  shownAtFirst = 0,
   noteOf,
   children,
 }: {
   readonly years: readonly string[];
-  readonly shownAtFirst?: number;
   readonly noteOf?: (year: string) => string;
   readonly children: (year: string) => ReactNode;
 }) {
-  const [shown, setShown] = useState(shownAtFirst);
+  const [shown, setShown] = useState(0);
   const year = years[shown] ?? "";
   const turns = [
     { name: "Previous year", to: shown + 1, Icon: BackIcon },

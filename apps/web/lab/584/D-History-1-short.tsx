@@ -1,13 +1,8 @@
-import { PeriodHistory } from "./draft-history.tsx";
-import { DraftInsights } from "./draft-insights.tsx";
-import { Symptoms } from "./draft-symptoms.tsx";
-import { shortHistory, symptomRecords } from "./history.ts";
+import { BuiltHistory } from "./built-history.tsx";
+import { shortHistory } from "./history.ts";
+
+const taps = ["See all"];
 
 export function GlanceHistoryShort() {
-  return (
-    <DraftInsights history={shortHistory}>
-      <PeriodHistory history={shortHistory} isOpened />
-      <Symptoms records={symptomRecords} />
-    </DraftInsights>
-  );
+  return <BuiltHistory history={shortHistory} taps={taps} />;
 }

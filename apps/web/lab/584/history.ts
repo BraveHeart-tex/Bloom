@@ -52,33 +52,6 @@ export const shortHistory = recorded("2026-06-14", [
   ...sinceJune,
 ]);
 
-const twoYears = [
-  [0, 5],
-  [28, 5],
-  [31, 4],
-  [27, 5],
-  [29, 6],
-  [30, 5],
-  [28, 5],
-  [26, 4],
-  [32, 5],
-  [29, 5],
-  [27, 6],
-  [30, 5],
-  [28, 4],
-  [29, 5],
-  [31, 5],
-  [28, 5],
-  [27, 4],
-  [30, 5],
-] as const;
-
-export const longHistory = recorded("2025-01-02", [
-  ...twoYears.map(([after, days]) => ({ after, days })),
-  { after: 30 },
-  ...sinceJune,
-]);
-
 export interface SymptomRecord {
   readonly symptom: Symptom;
   readonly label: string;

@@ -1,10 +1,12 @@
 import { expect } from "@playwright/test";
 import { test } from "./journey.ts";
 
-test("Insights passes the page checks, and its title steps down on a narrow phone", async ({
+test("Insights and All periods pass the page checks, and the title steps down on a narrow phone", async ({
   page,
   seed,
   checkPage,
+  focusByKeyboard,
+  expectKeyboardInside,
 }) => {
   await page.clock.setFixedTime("2026-12-22T12:00:00");
   await seed(async (account) => {
@@ -62,4 +64,14 @@ test("Insights passes the page checks, and its title steps down on a narrow phon
     await expect(title).toHaveCSS("font-size", size);
     await checkPage();
   }
+  const seeAll = page.getByRole("button", { name: "See all" });
+  await focusByKeyboard(seeAll);
+  await page.keyboard.press("Enter");
+  const sheet = page.getByRole("dialog", { name: "All periods" });
+  await expect(sheet.getByText("Jun 14")).toBeVisible();
+  await expectKeyboardInside(sheet);
+  await checkPage();
+  await sheet.getByRole("button", { name: "Done" }).tap();
+  await expect(sheet).toBeHidden();
+  await expect(seeAll).toBeFocused();
 });
