@@ -32,24 +32,12 @@ import { NothingRecorded } from "./584/S-Insights-nothing.tsx";
 import { FlowerHomeScreen } from "./520/A-Icon-1-home-screen.tsx";
 import { FlowerSizes } from "./520/A-Icon-2-sizes.tsx";
 import { RowReady } from "./520/A-Settings-3-ready.tsx";
-import { StepperNotSet } from "./606/A-Settings-1-not-set.tsx";
-import { StepperChoosing } from "./606/A-Settings-2-choosing.tsx";
-import { StepperSet } from "./606/A-Settings-3-set.tsx";
-import { StepperNotSaved } from "./606/A-Settings-4-not-saved.tsx";
+import { WheelNotSet } from "./606/A-Settings-1-not-set.tsx";
+import { WheelChoosing } from "./606/A-Settings-2-choosing.tsx";
+import { WheelSet } from "./606/A-Settings-3-set.tsx";
+import { WheelNotSaved } from "./606/A-Settings-4-not-saved.tsx";
 import { WeekExpected } from "./606/A-Today-1-expected.tsx";
 import { CardLastDayAhead } from "./606/A-Today-2-last-day-ahead.tsx";
-import { WheelNotSet } from "./606/B-Settings-1-not-set.tsx";
-import { WheelChoosing } from "./606/B-Settings-2-choosing.tsx";
-import { WheelSet } from "./606/B-Settings-3-set.tsx";
-import { WheelNotSaved } from "./606/B-Settings-4-not-saved.tsx";
-import { SentenceExpected } from "./606/B-Today-1-expected.tsx";
-import { LineLastDayAhead } from "./606/B-Today-2-last-day-ahead.tsx";
-import { RowNotSet } from "./606/C-Settings-1-not-set.tsx";
-import { RowChoosing } from "./606/C-Settings-2-choosing.tsx";
-import { RowSet } from "./606/C-Settings-3-set.tsx";
-import { RowNotSaved } from "./606/C-Settings-4-not-saved.tsx";
-import { FortnightExpected } from "./606/C-Today-1-expected.tsx";
-import { PanelLastDayAhead } from "./606/C-Today-2-last-day-ahead.tsx";
 import { OneDayExpected } from "./606/S-Calendar-1-expected.tsx";
 import { OneDayGone } from "./606/S-Calendar-2-passed.tsx";
 import { OneDayPassed } from "./606/S-Today-3-passed.tsx";
@@ -62,48 +50,16 @@ export const tickets: LabTickets = {
         letter: "A",
         name: "Same place, one day",
         pitch:
-          "The approved Today screen with one date and one marked day. Cycle length opens a sheet with a big number and two round buttons. While a last day is ahead, the estimate is a card below the main action.",
+          "The approved Today screen with one date and one marked day. Cycle length opens a sheet with a phone wheel picker. While a last day is ahead, the estimate is a card below the main action.",
         tradeOffs:
-          "The week strip shows the expected day only in its last week. A length far from 28 takes many taps or typing.",
+          "The week strip shows the expected day only in its last week. The wheel is a custom control to build and make accessible.",
         frames: {
-          "606·A-Settings-1-not-set": StepperNotSet,
-          "606·A-Settings-2-choosing": StepperChoosing,
-          "606·A-Settings-3-set": StepperSet,
-          "606·A-Settings-4-not-saved": StepperNotSaved,
+          "606·A-Settings-1-not-set": WheelNotSet,
+          "606·A-Settings-2-choosing": WheelChoosing,
+          "606·A-Settings-3-set": WheelSet,
+          "606·A-Settings-4-not-saved": WheelNotSaved,
           "606·A-Today-1-expected": WeekExpected,
           "606·A-Today-2-last-day-ahead": CardLastDayAhead,
-        },
-      },
-      {
-        letter: "B",
-        name: "In one sentence",
-        pitch:
-          "Today says the estimate as one sentence, with no week strip. Cycle length opens a sheet with a wheel, like the iPhone's own pickers. While a last day is ahead, the estimate is one quiet line under the dates.",
-        tradeOffs:
-          "The date stands out less, and there is no picture of the day on Today. The wheel is a custom control to build and make accessible.",
-        frames: {
-          "606·B-Settings-1-not-set": WheelNotSet,
-          "606·B-Settings-2-choosing": WheelChoosing,
-          "606·B-Settings-3-set": WheelSet,
-          "606·B-Settings-4-not-saved": WheelNotSaved,
-          "606·B-Today-1-expected": SentenceExpected,
-          "606·B-Today-2-last-day-ahead": LineLastDayAhead,
-        },
-      },
-      {
-        letter: "C",
-        name: "Two weeks ahead",
-        pitch:
-          "Today shows two weeks, so the expected day is marked earlier. Cycle length is changed in its own row, without a sheet. While a last day is ahead, the estimate sits in the blush area with its marked day.",
-        tradeOffs:
-          "Today is taller and differs from the approved range screen. The row gets crowded while it is edited.",
-        frames: {
-          "606·C-Settings-1-not-set": RowNotSet,
-          "606·C-Settings-2-choosing": RowChoosing,
-          "606·C-Settings-3-set": RowSet,
-          "606·C-Settings-4-not-saved": RowNotSaved,
-          "606·C-Today-1-expected": FortnightExpected,
-          "606·C-Today-2-last-day-ahead": PanelLastDayAhead,
         },
       },
       {

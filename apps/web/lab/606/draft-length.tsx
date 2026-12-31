@@ -1,10 +1,5 @@
 import { type ReactNode, useState } from "react";
-import {
-  averageNote,
-  DraftSettings,
-  LengthRow,
-  notSetNote,
-} from "./draft-settings.tsx";
+import { averageNote, DraftSettings, LengthRow } from "./draft-settings.tsx";
 import { LengthSheet } from "./draft-sheet.tsx";
 
 export function DraftLength({
@@ -29,7 +24,7 @@ export function DraftLength({
           }}
         />
       }
-      note={days === undefined ? notSetNote : averageNote}
+      note={days === undefined ? undefined : averageNote}
     >
       <LengthSheet
         isOpen={isOpen}

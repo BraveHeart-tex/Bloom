@@ -11,7 +11,7 @@ export function WeekExpected() {
       >
         July 22
       </Headline>
-      <DayStrip today={beforeDay} length={7} />
+      <DayStrip today={beforeDay} />
     </DraftExpected>
   );
 }

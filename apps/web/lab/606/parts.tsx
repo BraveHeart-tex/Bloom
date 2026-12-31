@@ -66,33 +66,25 @@ export function InfoButton({ className }: { readonly className?: string }) {
   );
 }
 
-export function DayStrip({
-  today,
-  length,
-}: {
-  readonly today: CalendarDate;
-  readonly length: 7 | 14;
-}) {
+export function DayStrip({ today }: { readonly today: CalendarDate }) {
   const { days } = calendarMonth(today);
   const from = days.indexOf(today);
   return (
     <ol
-      aria-label={length === 7 ? "This week" : "The next two weeks"}
-      className="relative mt-4 grid grid-cols-7 gap-y-2.5 self-stretch rounded-2xl bg-card/70 px-2 py-2.5"
+      aria-label="This week"
+      className="relative mt-4 grid grid-cols-7 self-stretch rounded-2xl bg-card/70 px-2 py-2.5"
     >
-      {days.slice(from, from + length).map((day, index) => {
+      {days.slice(from, from + 7).map((day) => {
         const isToday = day === today;
         const isExpected = day === expectedDay;
         return (
           <li key={day} className="flex flex-col gap-1.5">
-            {index < 7 && (
-              <span
-                aria-hidden="true"
-                className="text-center text-3xs font-extrabold text-muted-foreground"
-              >
-                {formatCalendarDate(day, { weekday: "narrow" })}
-              </span>
-            )}
+            <span
+              aria-hidden="true"
+              className="text-center text-3xs font-extrabold text-muted-foreground"
+            >
+              {formatCalendarDate(day, { weekday: "narrow" })}
+            </span>
             <span className="relative flex h-10 items-center justify-center font-black">
               {isExpected && <EstimateMark className="absolute inset-0" />}
               <span

@@ -1,5 +1,4 @@
 import { type ReactNode, useId } from "react";
-import { Button } from "#ui/button";
 import {
   BackIcon,
   CalendarIcon,
@@ -14,25 +13,20 @@ import {
   mainClassName,
   pageClassName,
 } from "../../src/app/class-names.ts";
-import { FloatingAlert } from "../../src/app/floating-alert.tsx";
 import { OfflineUse } from "../../src/app/offline-use.tsx";
 import { readinessAt } from "../fixtures.ts";
 
 const readiness = readinessAt("ready");
 
-export const notSetNote =
-  "If your cycle is always the same length, set it to see one expected day instead of a range.";
 export const averageNote = "Your recorded cycles average 31 days";
 
 export function DraftSettings({
   cycle,
   note,
-  hasFailed = false,
   children,
 }: {
   readonly cycle: ReactNode;
-  readonly note: string;
-  readonly hasFailed?: boolean;
+  readonly note?: string | undefined;
   readonly children?: ReactNode;
 }) {
   return (
@@ -46,23 +40,10 @@ export function DraftSettings({
           Settings
         </h1>
       </header>
-      {hasFailed && (
-        <FloatingAlert className="top-[calc(var(--header-gap)+0.25rem)] mt-1 mb-2.5">
-          <div className="min-w-0 flex-1 leading-[1.3]">
-            <p className="font-extrabold">Not saved</p>
-            <p className="text-sm font-semibold text-muted-foreground">
-              Cycle length is still 28 days.
-            </p>
-          </div>
-          <Button size="compact" className="px-5 font-black shadow-none">
-            Retry
-          </Button>
-        </FloatingAlert>
-      )}
       <main className={`${mainClassName} items-stretch px-4 pt-1.5`}>
         <Group title="Your cycle">
           <div className="rounded-xl bg-card shadow-card">{cycle}</div>
-          <Note>{note}</Note>
+          {note && <Note>{note}</Note>}
         </Group>
         <Group title="Sexual activity">
           <label

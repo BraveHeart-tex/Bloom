@@ -1,10 +1,10 @@
 import { DraftLength } from "./draft-length.tsx";
-import { LengthStepper } from "./draft-stepper.tsx";
+import { LengthWheel } from "./draft-wheel.tsx";
 
-export function StepperSet() {
+export function WheelSet() {
   return (
     <DraftLength days={28}>
-      <LengthStepper size="large" start={28} />
+      <LengthWheel start={28} />
     </DraftLength>
   );
 }

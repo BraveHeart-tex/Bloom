@@ -40,7 +40,7 @@ export function LengthSheet({
             )}
           </div>
           <p className="leading-[1.45] text-muted-foreground">
-            From the first day of one period to the first day of the next.
+            From the start of one period to the next.
           </p>
         </div>
         {children}
