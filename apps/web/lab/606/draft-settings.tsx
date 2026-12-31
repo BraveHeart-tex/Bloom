@@ -112,7 +112,7 @@ function Note({ children }: { readonly children: ReactNode }) {
   );
 }
 
-export function CycleIcon() {
+function CycleIcon() {
   return (
     <span className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-accent text-accent-foreground [&_svg]:size-5">
       <CalendarIcon />
