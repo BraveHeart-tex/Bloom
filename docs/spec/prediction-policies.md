@@ -42,14 +42,14 @@ Unavailable reasons for this output (closed set) and their copy:
 | `incomplete history` | Your history after October 7 is marked incomplete. (The date is the last recorded day of the latest period, or its first day when the last is unknown.) |
 | `awaiting period after contraception` | Estimates return once you record a period after stopping hormonal contraception. |
 
-Label and explanation: every available or passed window is worded as an estimate, with no "Estimate" label, and a **How this is estimated** button opens the explanation **(product-owner decision, #43, 2026-12-31)**. Copy (illustrative values):
+Label and explanation: every available or passed window is worded as an estimate, with no "Estimate" label, and a **How this is estimated** button opens the explanation **(product-owner decision, #43, 2026-12-31)**. The explanation repeats no result, because the headline already shows it **(product-owner decision, #685, 2026-12-31)**. Copy (illustrative values):
 - Available: "Your period may start December 24 to 28".
 - Available, set cycle length: "Your period may start around July 22".
 - Passed, set cycle length: "Your estimate was around July 22", from July 23, then the same check-in.
 - Passed: "Your estimate was December 24 to 28", then "Has your period started?" with Log period and Not yet.
-- Explanation, starting cycle: "Bloom doesn't have a full cycle from your history yet, so this assumes a 28-day cycle, a common length, counted from your last period start. The window runs 4 days either side, because even regular cycles vary. Once you've recorded two periods in a row, Bloom uses your own cycles instead. This is an estimate, not a tested forecast."
-- Explanation, set cycle length: "Based on the 28 days you set as your cycle length, counted from your last period start. You can change it in Settings. This is an estimate, not a tested forecast."
-- Explanation, recorded cycles: "Based on your 5 recorded cycles from the past 6 months: average 29 days, shortest 27, longest 33. The window covers your shortest to longest cycle, and at least 4 days either side of the average, because even regular cycles vary. This is an estimate, not a tested forecast."
+- Explanation, starting cycle: "Bloom doesn’t have a full cycle from you yet, so this assumes 28 days, a common length. The dates cover 4 days either side. Once you’ve recorded two periods in a row, Bloom uses your own cycles. Your period may still start earlier or later."
+- Explanation, set cycle length: "This uses the 28-day cycle you set in Settings, counted from the start of your last period. Your period may still start earlier or later."
+- Explanation, recorded cycles: "Your 5 cycles from the past 6 months averaged 29 days. The shortest was 27 and the longest was 33. The dates cover all of these, and at least 4 days either side of the average. Your period may still start earlier or later."
 
 Known limitations: the sources define normal cycle variation and describe a baseline; none validates this window's coverage. FIGO norms are not well defined below 18 or after 45 ([S3]). Unrecorded periods inflate the mean and widen the window ([S2]); marking an incomplete gap removes that interval. Recent changes in cycle length take up to 6 months to leave the calculation. A set cycle length shows one day even when recorded cycles vary, and stays wrong until the user changes it; Settings shows the recorded average beside it.
 
@@ -93,14 +93,14 @@ Unavailable reasons for each output (closed set) and their copy:
 | `incomplete history` | Your history after your last recorded period is marked incomplete. Record your latest period to see an estimate. | (same) |
 | `awaiting period after contraception` | Estimates return once you record a period after stopping hormonal contraception. | (same) |
 | `unsupported context` | To see this estimate, choose whether you use hormonal contraception in Settings. | (same) |
-| `unsupported variability` | Your recent cycles vary by more than 9 days, or include one shorter than 24 or longer than 38 days. A calendar estimate can't follow that, so Bloom doesn't show one. | (same) |
+| `unsupported variability` | Your recent cycles vary too much for a calendar estimate. They differ by more than 9 days, or one was shorter than 24 or longer than 38 days. | (same) |
 
-Label and explanation: every available or passed result is worded as an estimate, with no "Estimate" label, and its row under "More estimates" opens the explanation **(product-owner decision, #43, 2026-12-31)**. Copy (illustrative values: anchor November 26; 5 recorded cycles, average 29, shortest 27, longest 33):
-- Ovulation, available: "Estimated ovulation: around December 11", with "Could be December 5 to 19". Passed: "Estimated ovulation was around December 11".
-- Fertile window, available: "Fertile-window estimate: November 30 to December 19". Passed: "Fertile-window estimate was November 30 to December 19".
-- Ovulation explanation, starting cycle: "Bloom doesn't have a full cycle from your history yet, so this assumes a 28-day cycle, a common length. Ovulation usually happens 10 to 16 days before a period starts; Bloom counts 14 days back from when your next period may start. The range covers 10 to 16 days back from the whole period window. This is a calendar estimate: it can't tell you whether or when you ovulate."
-- Ovulation explanation, recorded cycles: "Based on your 5 recorded cycles from the past 6 months: average 29 days, shortest 27, longest 33. Ovulation usually happens 10 to 16 days before a period starts; Bloom counts 14 days back from your average. The range covers 10 to 16 days back from your shortest to longest cycle. This is a calendar estimate: it can't tell you whether or when you ovulate."
-- Fertile-window explanation (both cases, with the ovulation basis sentence first): "The fertile window is the 5 days before ovulation and the day of ovulation. This estimate runs from 5 days before the earliest estimated ovulation date to the latest. Ovulation timing varies, even in regular cycles, so don't use this estimate to prevent pregnancy."
+Label and explanation: every available or passed result is worded as an estimate, with no "Estimate" label, and its row under "More estimates" opens the result and its explanation **(product-owner decision, #43, 2026-12-31)**. The row's name is the title, so the result does not repeat it, and the average, shortest and longest cycle stay in **How this is estimated** **(product-owner decision, #685, 2026-12-31)**. Copy (illustrative values: anchor November 26; 5 recorded cycles, average 29, shortest 27, longest 33):
+- Ovulation, available: "Around December 11", with "Could be December 5 to 19". Passed: "Your estimate was around December 11".
+- Fertile window, available: "May be November 30 to December 19". Passed: "Your estimate was November 30 to December 19".
+- Ovulation explanation: "Ovulation usually happens 10 to 16 days before a period. Using your 5 recorded cycles, Bloom counts back 14 days from when your next one may start. A calendar can’t tell you if or when you ovulate."
+- Fertile-window explanation: "The fertile window is the 5 days before ovulation and the day itself. These dates span longer because Bloom can only estimate when you ovulate, using your 5 recorded cycles. Ovulation varies, even in regular cycles, so don’t use this to prevent pregnancy."
+- With the starting cycle, "a 28-day cycle for now" replaces "your 5 recorded cycles" in both explanations.
 
 Forbidden in all copy: safe or unsafe days, effectiveness, chance, likelihood, risk or probability of pregnancy, "confirmed", "expected", accuracy claims, and any day ranking inside the window.
 
@@ -148,14 +148,14 @@ Unavailable reasons for this output (closed set) and their copy:
 | `incomplete history` | Your history after your last recorded period is marked incomplete. Record your latest period to see an estimate. |
 | `awaiting period after contraception` | Estimates return once you record a period after stopping hormonal contraception. |
 | `unsupported context` | To see this estimate, choose whether you use hormonal contraception in Settings. |
-| `unsupported variability` | Your recent cycles vary by more than 9 days, or include one shorter than 24 or longer than 38 days. A calendar estimate can't follow that, so Bloom doesn't show one. |
+| `unsupported variability` | Your recent cycles vary too much for a calendar estimate. They differ by more than 9 days, or one was shorter than 24 or longer than 38 days. |
 
-Label and explanation: every available or passed result is worded as an estimate, with no "Estimate" label, and its row under "More estimates" opens the explanation **(product-owner decision, #43, 2026-12-31)**. Copy (illustrative values: anchor November 26; 5 recorded cycles, average 29, shortest 27, longest 33; O December 11, L December 12, range December 6-20):
-- Follicular, available: "Estimated phase: follicular", with "Your luteal phase may start around December 12".
-- Luteal, available: "Estimated phase: luteal", with "Since around December 12".
-- Passed: "Estimated phase: luteal", with "Your period window has passed. This estimate updates when you record a period."
-- Explanation, starting cycle: "Bloom doesn't have a full cycle from your history yet, so this assumes a 28-day cycle, a common length. The follicular phase runs from the first day of your period through ovulation; the luteal phase runs from the day after ovulation until your next period. Bloom uses its ovulation estimate, 14 days before your next period may start, so the change could come anywhere from December 5 to December 19. This is a calendar estimate: it doesn't measure your hormones and can't tell you how you'll feel." (With the starting cycle from November 26.)
-- Explanation, recorded cycles: "Based on your 5 recorded cycles from the past 6 months: average 29 days, shortest 27, longest 33. The follicular phase runs from the first day of your period through ovulation; the luteal phase runs from the day after ovulation until your next period. Bloom uses its ovulation estimate, 14 days before your next period may start, so the change could come anywhere from December 6 to December 20. This is a calendar estimate: it doesn't measure your hormones and can't tell you how you'll feel."
+Label and explanation: every available or passed result is worded as an estimate, with no "Estimate" label, and its row under "More estimates" opens the result and its explanation **(product-owner decision, #43, 2026-12-31)**. The row's name is the title, so the result does not repeat it, and the average, shortest and longest cycle stay in **How this is estimated** **(product-owner decision, #685, 2026-12-31)**. Copy (illustrative values: anchor November 26; 5 recorded cycles, average 29, shortest 27, longest 33; O December 11, L December 12, range December 6-20):
+- Follicular, available: "You may be in your follicular phase", with "Your luteal phase may start around December 12".
+- Luteal, available: "You may be in your luteal phase", with "Since around December 12".
+- Passed: "You may be in your luteal phase", with "This updates when you record a period."
+- Explanation: "Your follicular phase runs from the start of your period through ovulation. Your luteal phase follows, until your next period. Based on your 5 recorded cycles, the change could come anywhere from December 6 to 20. A calendar can’t measure your hormones or tell you how you’ll feel." In the luteal phase, "the change could have come anywhere from December 6 to 20".
+- With the starting cycle, "Based on a 28-day cycle for now" replaces "Based on your 5 recorded cycles".
 - Phase reminder, detailed text (illustrative): "You may be entering your luteal phase, by estimate. Take things at your own pace." Generic text names no phase.
 
 Forbidden in all copy, including reminders: any prediction or prescription of mood, energy, productivity, sociability, creativity, appetite or capability; fertility, ovulation or pregnancy in reminders; "confirmed", "expected" and accuracy claims; PMS or other diagnoses.

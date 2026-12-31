@@ -65,6 +65,24 @@ import { PastMonthNoMarks } from "./632/S-Calendar-past-none.tsx";
 import { QuietStart } from "./649/A-Onboarding-1-start.tsx";
 import { QuietLastDay } from "./649/A-Onboarding-3-last-day.tsx";
 import { QuietNotSaved } from "./649/A-Onboarding-5-not-saved.tsx";
+import { PlainExplainStarting } from "./685/A-Explain-1-starting.tsx";
+import { PlainExplainSetLength } from "./685/A-Explain-2-set-length.tsx";
+import { PlainExplainRecorded } from "./685/A-Explain-3-recorded.tsx";
+import { PlainTodayNoLastDay } from "./685/A-Today-1-no-last-day.tsx";
+import { PlainTodayNoLastDayPassed } from "./685/A-Today-2-no-last-day-passed.tsx";
+import { PlainMoreList } from "./685/A-More-1-list.tsx";
+import { PlainMoreOvulation } from "./685/A-More-2-ovulation.tsx";
+import { PlainMoreFertileWindow } from "./685/A-More-3-fertile-window.tsx";
+import { PlainMorePhase } from "./685/A-More-4-phase.tsx";
+import { PlainMoreNoEstimate } from "./685/A-More-5-no-estimate.tsx";
+import { PlainMoreReason } from "./685/A-More-6-reason.tsx";
+import { PlainMorePassed } from "./685/A-More-7-passed.tsx";
+import { PlainMorePassedOvulation } from "./685/A-More-8-passed-ovulation.tsx";
+import { PlainMorePassedPhase } from "./685/A-More-9-passed-phase.tsx";
+import { PlainMoreLuteal } from "./685/A-More-10-luteal.tsx";
+import { PlainMoreStarting } from "./685/A-More-11-starting.tsx";
+import { PlainMoreNotAnswered } from "./685/A-More-12-not-answered.tsx";
+import { PlainMorePassedFertileWindow } from "./685/A-More-13-passed-fertile-window.tsx";
 
 export const tickets: LabTickets = {
   615: {
@@ -363,6 +381,39 @@ export const tickets: LabTickets = {
           "649·A-Onboarding-1-start": QuietStart,
           "649·A-Onboarding-3-last-day": QuietLastDay,
           "649·A-Onboarding-5-not-saved": QuietNotSaved,
+        },
+      },
+    ],
+  },
+  685: {
+    title: "What the estimates on Today open",
+    directions: [
+      {
+        letter: "A",
+        name: "Plain answer",
+        pitch:
+          "Everything opens the same small sheet: the result first, then the explanation in short paragraphs. Log today stays right under the main action, with More estimates below it. Add last day is the quiet text button Today already uses.",
+        tradeOffs:
+          "Explanations are words only, and More estimates starts lower on the screen.",
+        frames: {
+          "685·A-Explain-1-starting": PlainExplainStarting,
+          "685·A-Explain-2-set-length": PlainExplainSetLength,
+          "685·A-Explain-3-recorded": PlainExplainRecorded,
+          "685·A-Today-1-no-last-day": PlainTodayNoLastDay,
+          "685·A-Today-2-no-last-day-passed": PlainTodayNoLastDayPassed,
+          "685·A-More-1-list": PlainMoreList,
+          "685·A-More-2-ovulation": PlainMoreOvulation,
+          "685·A-More-3-fertile-window": PlainMoreFertileWindow,
+          "685·A-More-4-phase": PlainMorePhase,
+          "685·A-More-5-no-estimate": PlainMoreNoEstimate,
+          "685·A-More-6-reason": PlainMoreReason,
+          "685·A-More-7-passed": PlainMorePassed,
+          "685·A-More-8-passed-ovulation": PlainMorePassedOvulation,
+          "685·A-More-9-passed-phase": PlainMorePassedPhase,
+          "685·A-More-10-luteal": PlainMoreLuteal,
+          "685·A-More-11-starting": PlainMoreStarting,
+          "685·A-More-12-not-answered": PlainMoreNotAnswered,
+          "685·A-More-13-passed-fertile-window": PlainMorePassedFertileWindow,
         },
       },
     ],
