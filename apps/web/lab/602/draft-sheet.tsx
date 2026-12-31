@@ -13,8 +13,8 @@ const doNothing = () => undefined;
 export type Problem = Parameters<typeof SaveActions>[0]["saving"]["problem"];
 
 export const tooFarProblem: Problem = {
-  title: "January 15 is more than 14 days away",
-  detail: "Nothing was saved. Choose January 14 or an earlier day.",
+  title: "January 15 is too far ahead",
+  detail: "Nothing was saved. Choose January 14 or earlier.",
 };
 
 export function OnToday({
