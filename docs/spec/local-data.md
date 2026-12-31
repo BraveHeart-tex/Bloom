@@ -26,7 +26,7 @@ All health mutations go through commands. Each command: validates input with a b
 | Set/clear cycle length | 15 to 90 whole days, else `invalid`; invalidates forecasts and reminder intent |
 | Set/clear usual period length | 1 to 14 whole days, else `invalid`; changes no recorded period and no forecast |
 | Close onboarding | Records on this device, for this account, that onboarding was closed; repeating it changes nothing |
-| Set usual period length in onboarding | Saves the length and, when shown, the last day of the period just recorded, in one transaction or not at all |
+| Set usual period length in onboarding | Saves the length and, when shown, the last day of the period just recorded, in one transaction or not at all; with a last day, expected revision of that period, else `conflict`, also on overlap; invalidates forecasts and reminder intent |
 | Set sexual-activity visibility | Presentation only; explains retention; disabled until first enabled; while disabled, projections return no encounters or encounter dates |
 | Set reminder preferences | Marks reminder intent pending |
 | Undo last change | Validated inverse command; expects the data revision its change committed |

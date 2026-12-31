@@ -67,6 +67,7 @@ Onboarding sheet and copy **(product-owner decision, #649, 2026-12-31)**:
 - The sheet closes with a round button at the top right named "Close", a swipe down or a tap outside.
 - The last day has its own panel under the wheel: "Last day", "Saving adds it to your period" and the date, as in "January 1".
 - A failed save keeps the answer chosen, shows "Not saved" and turns Save into "Retry". Below "Not saved" it says "Your period is still not recorded. Try again.", "Your usual period length is still not set. Try again.", "Your usual period length and last day are still not set. Try again." when a last day is shown, or "Your cycle length is still not set. Try again."
+- When the period just recorded was changed or deleted in another tab, or its last day would overlap another period, nothing is saved and the last-day panel goes. The chosen length stays, with "Your history changed in another tab" and "Nothing was saved. Save again to set only the length." Save then stores only the length **(product-owner decision, #678, 2026-12-31)**.
 - A first day after today is refused with the Record period message: "January 5 is in the future" and "Nothing was saved. Choose today or an earlier day."
 
 Cycle and period length in Settings **(product-owner decision, 2026-12-31)**: "Cycle length" and "Usual period length" are each optional and can be cleared. With at least 3 eligible recorded cycles, their average is shown with the cycle length, as in "Your recorded cycles average 31 days". It is information only: no alert, no comparison and no change to the setting.
