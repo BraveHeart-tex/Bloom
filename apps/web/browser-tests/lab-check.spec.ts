@@ -16,6 +16,9 @@ const at = (left: number, top: number, style = "") =>
 const sound = `<p style="height:48px">Today</p><button type="button" class="rounded-full bg-primary text-primary-foreground shadow-control" style="width:200px;height:44px">Log a period</button>`;
 const frame = "2·A-Today";
 
+const withoutNotes = (stdout = "") =>
+  stdout.split("\n").filter((line) => !line.startsWith("  note: "));
+
 const problems = {
   "cut-off text": {
     markup: `<p style="width:90px;overflow:hidden;white-space:nowrap">Your next period may start soon</p>`,
@@ -51,19 +54,30 @@ const problems = {
   },
 };
 
-for (const [name, { markup, line }] of Object.entries(problems))
-  test(`${name} fails without an image path`, async ({ browser }) => {
-    const { status, stdout, stderr } = await check(browser, {
-      A: { [frame]: sound + markup },
-    });
-
-    expect(stderr?.split("\n")).toEqual([
-      expect.stringContaining(`${frame}: ${line}`),
-    ]);
-    expect(stdout?.split("\n")[0]).toBe(`${frame}: failed`);
-    expect(stdout).not.toContain(".png");
-    expect(status).toBe(1);
+test("each failing case is reported under its own frame, without an image path", async ({
+  browser,
+}) => {
+  const cases = Object.entries(problems).map(([name, problem]) => ({
+    ...problem,
+    frame: `2·A-${name}`,
+  }));
+  const { status, stdout, stderr } = await check(browser, {
+    A: Object.fromEntries(
+      cases.map(({ frame, markup }) => [frame, sound + markup]),
+    ),
   });
+
+  expect(stderr?.split("\n")).toEqual(
+    cases.map(({ frame, line }) =>
+      expect.stringContaining(`${frame}: ${line}`),
+    ),
+  );
+  expect(withoutNotes(stdout)).toEqual(
+    cases.map(({ frame }) => `${frame}: failed`),
+  );
+  expect(stdout).not.toContain(".png");
+  expect(status).toBe(1);
+});
 
 test("a floating layer, a filled background and a covering tap area are no overlap", async ({
   browser,

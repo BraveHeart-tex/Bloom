@@ -9,17 +9,21 @@ function framesFolder() {
   return dir;
 }
 
-function check(browser: Browser, markup: string) {
+function checkFrames(browser: Browser, frames: Record<string, string>) {
   const dir = framesFolder();
-  writeFileSync(
-    join(dir, "A-Today.dc.html"),
-    `<!doctype html><html lang="en"><head><title>Synthetic</title><script src="./support.js"></script></head>
+  for (const [name, markup] of Object.entries(frames))
+    writeFileSync(
+      join(dir, `${name}.dc.html`),
+      `<!doctype html><html lang="en"><head><title>Synthetic</title><script src="./support.js"></script></head>
 <body><x-dc><helmet><style>body{margin:0}</style></helmet>
 <div style="width:402px;height:874px;position:relative;overflow:hidden;background:#fff;color:#2e1a22;font:16px/24px sans-serif">${markup}</div>
 </x-dc></body></html>`,
-  );
+    );
   return checkDesign([dir], browser);
 }
+
+const check = (browser: Browser, markup: string) =>
+  checkFrames(browser, { "A-Today": markup });
 
 const sound = `<h1>Today</h1>
 <button type="button" style="width:200px;height:44px;border:0;border-radius:999px;background:#c92f60;color:#fff">Log a period</button>`;
@@ -39,46 +43,64 @@ test("a sound frame passes with one 402x874 screenshot", async ({
 const problems = {
   "text cut off by its container": {
     markup: `<p style="width:90px;overflow:hidden;white-space:nowrap">Your next period may start soon</p>`,
-    line: 'A-Today: <p> "Your next period may start soon" is cut off by <p>',
+    line: '<p> "Your next period may start soon" is cut off by <p>',
   },
   "text cut off at the bottom of a short container": {
     markup: `<div style="width:120px;height:30px;overflow:hidden"><p style="margin:0">Your next period may start soon</p></div>`,
-    line: 'A-Today: <p> "Your next period may start soon" is cut off by <div>',
+    line: '<p> "Your next period may start soon" is cut off by <div>',
   },
   "a label wider than its button": {
     markup: `<button type="button" style="width:90px;height:44px;padding:0;display:flex"><span style="white-space:nowrap">Sign in with Google</span></button>`,
-    line: 'A-Today: <span> "Sign in with Google" runs past its box <button>',
+    line: '<span> "Sign in with Google" runs past its box <button>',
   },
   "text past the side of the frame": {
     markup: `<p style="position:absolute;left:350px;white-space:nowrap">Period day 3</p>`,
-    line: 'A-Today: <p> "Period day 3" runs past the frame',
+    line: '<p> "Period day 3" runs past the frame',
   },
   "a small button": {
     markup: `<button type="button" style="width:60px;height:43px">Edit</button>`,
-    line: 'A-Today: <button> "Edit" is 60x43 CSS px, under 44x44',
+    line: '<button> "Edit" is 60x43 CSS px, under 44x44',
   },
   "a small link": {
     markup: `<a href="#" style="display:block;width:40px;height:44px;color:#222">Day</a>`,
-    line: 'A-Today: <a> "Day" is 40x44 CSS px, under 44x44',
+    line: '<a> "Day" is 40x44 CSS px, under 44x44',
   },
   "text below AA contrast": {
     markup: `<p style="color:#999">Expected</p>`,
-    line: 'A-Today: <p> "Expected" has contrast 2.84:1, under 4.5:1',
+    line: '<p> "Expected" has contrast 2.84:1, under 4.5:1',
   },
   "a template only the canvas can fill": {
     markup: `<p>{{ title }}</p>`,
-    line: "A-Today: uses {{ }} templates, which only the canvas fills; write the values out",
+    line: "uses {{ }} templates, which only the canvas fills; write the values out",
   },
 };
 
-for (const [name, { markup, line }] of Object.entries(problems))
-  test(`${name} fails, naming the frame and element`, async ({ browser }) => {
-    const { status, stdout, stderr } = await check(browser, sound + markup);
+test("each failing case is reported under its own frame, naming the element", async ({
+  browser,
+}) => {
+  const cases = Object.entries(problems)
+    .map(([name, problem]) => ({ ...problem, frame: `A-${name}` }))
+    .sort((a, b) => (a.frame < b.frame ? -1 : 1));
+  const { status, stdout, stderr } = await checkFrames(
+    browser,
+    Object.fromEntries(
+      cases.map(({ frame, markup }) => [frame, sound + markup]),
+    ),
+  );
 
-    expect(stderr).toBe(line);
-    expect(stdout).toContain("A-Today.png");
-    expect(status).toBe(1);
-  });
+  expect(stderr?.split("\n")).toEqual(
+    cases.map(({ frame, line }) => `${frame}: ${line}`),
+  );
+  expect(
+    stdout?.split("\n").filter((line) => !line.startsWith("  note: ")),
+  ).toEqual(
+    cases.map(
+      ({ frame }) =>
+        `${frame}: ${test.info().outputPath(`frames/screenshots/${frame}.png`)}`,
+    ),
+  );
+  expect(status).toBe(1);
+});
 
 test("content below the fold is a note", async ({ browser }) => {
   const { status, stdout } = await check(
