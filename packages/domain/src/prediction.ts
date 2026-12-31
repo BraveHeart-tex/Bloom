@@ -1,0 +1,197 @@
+import type { CalendarDate } from "./calendar-date";
+import type { IncompleteHistoryGap, PeriodId } from "./incomplete-history-gap";
+import type { Period } from "./period";
+import type { OngoingContraceptionContext } from "./prediction-context";
+
+interface PeriodRecord extends Period {
+  readonly id: PeriodId;
+}
+
+export interface PredictionContext {
+  readonly contraception: OngoingContraceptionContext;
+  readonly manualPause: boolean;
+  readonly setCycleLength?: number;
+}
+
+interface DateRange {
+  readonly first: CalendarDate;
+  readonly last: CalendarDate;
+}
+
+interface EstimatedDate {
+  readonly date: CalendarDate;
+  readonly range: DateRange;
+}
+
+interface EstimatedCyclePhase {
+  readonly phase: "follicular" | "luteal";
+  readonly start: CalendarDate;
+  readonly lutealStart: EstimatedDate;
+}
+
+type UncertaintyBasis =
+  | { readonly kind: "set-cycle-length" }
+  | { readonly kind: "starting-cycle" }
+  | {
+      readonly kind: "recorded-cycles";
+      readonly count: number;
+      readonly mean: number;
+      readonly shortest: number;
+      readonly longest: number;
+    };
+
+export type UnavailableReason =
+  | "output-not-enabled"
+  | "insufficient-history"
+  | "incomplete-history"
+  | "awaiting-period-after-contraception"
+  | "unsupported-context"
+  | "unsupported-variability";
+
+interface Unavailable {
+  readonly kind: "unavailable";
+  readonly reason: UnavailableReason;
+}
+
+interface Paused {
+  readonly kind: "paused";
+  readonly reason: "manual-pause" | "hormonal-contraception";
+}
+
+interface Estimated<Estimate> {
+  readonly kind: "available";
+  readonly estimate: Estimate;
+  readonly basis: UncertaintyBasis;
+}
+
+interface Provenance {
+  readonly policyId: PolicyId;
+  readonly policyVersion: number;
+  readonly referenceDate: CalendarDate;
+}
+
+type PredictionResult<Estimate> =
+  | (Estimated<Estimate> & { readonly provenance: Provenance })
+  | Unavailable
+  | Paused;
+
+type PolicyId =
+  | "possible-start-calendar"
+  | "ovulation-calendar"
+  | "fertile-window-calendar"
+  | "phase-calendar"
+  | `test-policy-${string}`;
+
+interface PolicyInput {
+  readonly periodHistory: readonly PeriodRecord[];
+  readonly gaps: readonly IncompleteHistoryGap[];
+  readonly contraception: OngoingContraceptionContext;
+  readonly referenceDate: CalendarDate;
+}
+
+interface PossibleStartInput extends PolicyInput {
+  readonly setCycleLength: number | undefined;
+}
+
+interface Policy<Estimate, Input = PolicyInput> {
+  readonly id: PolicyId;
+  readonly version: number;
+  readonly evaluate: (input: Input) => Estimated<Estimate> | Unavailable;
+}
+
+export interface PredictionPolicies {
+  readonly possibleStartWindow: Policy<DateRange, PossibleStartInput>;
+  readonly estimatedOvulationDate: Policy<EstimatedDate>;
+  readonly fertileWindowEstimate: Policy<DateRange>;
+  readonly estimatedCyclePhase: Policy<EstimatedCyclePhase>;
+}
+
+interface PredictionResults {
+  readonly possibleStartWindow: PredictionResult<DateRange>;
+  readonly estimatedOvulationDate: PredictionResult<EstimatedDate>;
+  readonly fertileWindowEstimate: PredictionResult<DateRange>;
+  readonly estimatedCyclePhase: PredictionResult<EstimatedCyclePhase>;
+}
+
+const notEnabled = (): Unavailable => ({
+  kind: "unavailable",
+  reason: "output-not-enabled",
+});
+
+export const shippedPolicies: PredictionPolicies = {
+  possibleStartWindow: {
+    id: "possible-start-calendar",
+    version: 2,
+    evaluate: notEnabled,
+  },
+  estimatedOvulationDate: {
+    id: "ovulation-calendar",
+    version: 1,
+    evaluate: notEnabled,
+  },
+  fertileWindowEstimate: {
+    id: "fertile-window-calendar",
+    version: 1,
+    evaluate: notEnabled,
+  },
+  estimatedCyclePhase: {
+    id: "phase-calendar",
+    version: 1,
+    evaluate: notEnabled,
+  },
+};
+
+function pauseOf(context: PredictionContext): Paused | undefined {
+  if (context.manualPause) {
+    return { kind: "paused", reason: "manual-pause" };
+  }
+  return context.contraception.status === "using"
+    ? { kind: "paused", reason: "hormonal-contraception" }
+    : undefined;
+}
+
+function apply<Estimate, Input extends PolicyInput>(
+  policy: Policy<Estimate, Input>,
+  input: Input,
+): PredictionResult<Estimate> {
+  const outcome = policy.evaluate(input);
+  return outcome.kind === "unavailable"
+    ? outcome
+    : {
+        ...outcome,
+        provenance: {
+          policyId: policy.id,
+          policyVersion: policy.version,
+          referenceDate: input.referenceDate,
+        },
+      };
+}
+
+export function evaluate(
+  periodHistory: readonly PeriodRecord[],
+  gaps: readonly IncompleteHistoryGap[],
+  context: PredictionContext,
+  referenceDate: CalendarDate,
+  policy: PredictionPolicies,
+): PredictionResults {
+  const paused = pauseOf(context);
+  if (paused !== undefined) {
+    return {
+      possibleStartWindow: paused,
+      estimatedOvulationDate: paused,
+      fertileWindowEstimate: paused,
+      estimatedCyclePhase: paused,
+    };
+  }
+  const { contraception, setCycleLength } = context;
+  const input = { periodHistory, gaps, contraception, referenceDate };
+  return {
+    possibleStartWindow: apply(policy.possibleStartWindow, {
+      ...input,
+      setCycleLength,
+    }),
+    estimatedOvulationDate: apply(policy.estimatedOvulationDate, input),
+    fertileWindowEstimate: apply(policy.fertileWindowEstimate, input),
+    estimatedCyclePhase: apply(policy.estimatedCyclePhase, input),
+  };
+}

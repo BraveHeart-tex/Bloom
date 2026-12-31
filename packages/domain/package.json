@@ -6,7 +6,8 @@
     ".": "./src/index.ts",
     "./test-support/calendar-dates": "./src/test-support/calendar-dates.ts",
     "./test-support/logging-records": "./src/test-support/logging-records.ts",
-    "./test-support/periods": "./src/test-support/periods.ts"
+    "./test-support/periods": "./src/test-support/periods.ts",
+    "./test-support/prediction-policies": "./src/test-support/prediction-policies.ts"
   },
   "dependencies": {
     "temporal-polyfill": "catalog:"
