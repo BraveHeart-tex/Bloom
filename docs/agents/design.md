@@ -9,6 +9,11 @@ approved visual direction is in the
 behavior and copy contracts are in the [spec](../spec/presentation.md#presentation-contracts). A design
 draws them and never changes them: a design that needs a behavior change escalates it.
 
+**Copy.** The spec owns what copy must say and must never say. The design ticket owns the exact words, and
+the approved words go back into the spec at handoff ([decisions](#approval)).
+
+A good screen passes the [design checklist](../../.agents/skills/design-ticket/checklist.md).
+
 Designs are drawn in the [lab](#lab). Use a claude.ai Design canvas only when the product owner asks
 for it by name. Canvas designs, and tickets that cite a frame approved on a canvas, follow
 [Canvas frames](design-canvas.md). A frame `<n>·<stem>` is a lab frame when
@@ -45,7 +50,7 @@ refuses an import of it in `apps/web/src/`.
   storage or network. Every save in a frame fails, because nothing is stored.
 - **Material.** Start from the production screen, with [DESIGN.md](../../DESIGN.md) for the visual
   rules. New work extends the approved direction; a new direction needs the product owner's ask.
-- **Every frame** carries a non-color cue for its state, copy from the spec's contracts, and text and
+- **Every frame** carries a non-color cue for its state, copy that meets the spec's contracts, and text and
   indicator colors at WCAG 2.2 AA (4.5:1 text, 3:1 large text and non-text), computed for every new
   color pair with `pnpm design:contrast`. Buttons and links are at least 44x44 CSS px. The size is the
   [primary visual viewport](../spec/presentation.md#presentation-contracts), 402x874 in portrait.
@@ -117,7 +122,7 @@ the new one in the same rescope.
   difference with its reason, such as the device's own black camera cutout. The entry lists each
   decision. The build ticket adds a new token to `app.css` and lists an accepted difference under
   [Known differences](#state-setup).
-- **Decisions.** A decision that settles a spec choice or refines copy is rewritten in place
+- **Decisions.** A decision that settles a spec choice or the words of copy is rewritten in place
   at its rule in the spec or discovery docs, as `docs(#<n>): …`, pushed and green before the
   ticket closes ([verification](verification.md#validation-order)).
 - **Frame table.** The design ticket's description gains the `## Approved design` section the same

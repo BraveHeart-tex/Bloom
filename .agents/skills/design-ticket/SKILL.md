@@ -16,15 +16,23 @@ ready-for-human`. Worked example: #398 (Calendar log markers).
 Only when the product owner asks for a canvas by name, draw there instead, with the replacements in
 [canvas frames](../../../docs/agents/design-canvas.md#drawing-on-a-canvas).
 
-Work **lean**: the "Work lean" list in [implement-issue](../implement-issue/SKILL.md) governs every
-step here. Open only the images `pnpm lab:check` prints, once each, and take no screenshots of your own.
+Work **lean**. This command prints the list that governs every step here; leave the rest of that file
+unopened:
+
+```sh
+awk '/^## |^[0-9]+\. /{p=/^## Work lean/} p' .agents/skills/implement-issue/SKILL.md
+```
+
+[checklist.md](checklist.md) is what a good screen and good copy are; read it before drawing.
+Open only the images `pnpm lab:check` prints, once each, and take no screenshots of your own.
 
 Write `<n>` for the design ticket's number; examples show `398`.
 
 ## Steps
 
 1. **Load the issue.** Handed off from implement-issue: reuse its `issue.json` and `base`.
-   Otherwise follow implement-issue step 1.
+   Otherwise follow the step this prints, and leave the rest of that file unopened:
+   `awk '/^## |^[0-9]+\. /{p=/^1\. /} p' .agents/skills/implement-issue/SKILL.md`
    _Done when_ the issue is In Progress and `base` is saved. A refusal stops the run: report it
    and ask.
 
@@ -34,7 +42,7 @@ Write `<n>` for the design ticket's number; examples show `398`.
    (`scripts/gh.sh issue list --state closed --search 'Design: in:title'`, plus #15). Fetch and
    read their `## Approved design` tables only for tickets that share target screens, navigation,
    or tokens with this ticket, plus #15. List
-   every screen and state the criteria name, with its copy from the spec, and the approved
+   every screen and state the criteria name, with what the spec says its copy must say, and the approved
    frames to reuse by ID.
    _Done when_ each criterion maps to at least one listed state and every reused frame is
    named by ID.
@@ -50,8 +58,9 @@ Write `<n>` for the design ticket's number; examples show `398`.
 4. **Check the frames** after each round of changes with `pnpm lab:check <n>`. Fix a failure from its
    text. Look in the images it prints for what the command cannot judge: icons, the companion's pose,
    alignment and each `note:` line, except values without a token, which step 6 decides. Check every
-   frame against the spec copy and for a non-color cue, and compute the contrast of all new color pairs
-   in one `pnpm design:contrast` command. Fix in one pass, then run the check again.
+   frame's copy against what the spec says it must and must never say, check every frame for a non-color
+   cue, and compute the contrast of all new color pairs in one `pnpm design:contrast` command.
+   Fix in one pass, then run the check again.
    _Done when_ `pnpm lab:check <n>` exits 0 on the frames as they are, you have opened every image it
    printed once, and you have a contrast table for the new pairs.
 
@@ -75,7 +84,8 @@ Write `<n>` for the design ticket's number; examples show `398`.
 7. **Save the handoff.** Write `apps/web/lab/<n>/handoff.json` from its
    [contract](../../../docs/agents/design-handoff.md) and run the check there. Quote the product
    owner's approval and name the approval commit's full SHA. The next session sees only this file, so
-   write down every decision and requested change that lives only in this conversation. Commit it after
+   write down every decision and requested change that lives only in this conversation, and give new or
+   changed copy a decision with its exact words and the spec rule they go back to. Commit it after
    the approval commit and push the branch.
    Then end with the exact command for a fresh session, alone in a `text` code block with the real
    issue number, for the

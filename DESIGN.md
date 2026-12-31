@@ -21,9 +21,9 @@ The parentheses after a rule name its source. `85·`, `253·`, `325·`, `343·`,
 [#343](https://github.com/BraveHeart-tex/Bloom/issues/343),
 [#396](https://github.com/BraveHeart-tex/Bloom/issues/396) and
 [#414](https://github.com/BraveHeart-tex/Bloom/issues/414); "spec" is Presentation contracts; "U1"
-is the U1 record; "#278" is the product owner's review of this file. When a frame and this file
-seem to disagree, or neither covers your case, ask the product owner. A look no frame shows needs
-a [design ticket](docs/agents/design.md#design-tickets).
+is the U1 record; "#278" is the product owner's review of this file, and any other `#n` is a design
+ticket. When a frame and this file seem to disagree, or neither covers your case, ask the product
+owner. A look no frame shows needs a [design ticket](docs/agents/design.md#design-tickets).
 
 ## Foundations
 
@@ -446,6 +446,29 @@ hatching. Its words mark it as an estimate. (85·A-Today-3-window, 85·A-Today-7
 - The words are "may start", "Your estimate was" and "More estimates". There is no Estimate badge.
   (U1, 85·A-Today-7-secondary)
 - An average of recorded cycles is a record. Show it solid. (85·A-Insights, spec)
+
+## Taste
+
+What the product owner has liked and refused, as judgment for what the rules above leave open. At most
+ten entries. While designing, the agent proposes a new or changed entry, and the product owner approves
+it together with the design; past ten, it replaces one. **No** was rejected, **Yes** was accepted.
+
+1. **Show a summary first.** Long lists open on request. No: every period and symptom date on the
+   Insights page. Yes: the 3 latest periods, with the rest behind **See all**. (#584)
+2. **Layout and visuals explain**, instead of the same words repeated in every row. No: "Started 29 days
+   after the one before" under each period. Yes: a bar as long as the cycle, with one key. (#584)
+3. **Fewer things on screen beats more.** No: "Counts only the days you logged each symptom." under a
+   list of counts. Yes: the list without it. (#584)
+4. **Logging shows its choices as open cards**, not collapsed sections. No: sections that open one at a
+   time. Yes: a card for each field, always open. (#513)
+5. **An important action has a way in where people notice the problem**, not only inside a day. No:
+   marking incomplete history only from day detail. Yes: also under an empty past month on Calendar.
+   (#516)
+6. **Copy is short, warm and simple:** never robotic, wordy or easy to misread. No: "Missing a period?"
+   Yes: "Don’t remember the dates?" (#516)
+7. **Icons clearly mean what they show**, have some personality and stay neatly aligned. No: one heart
+   for both Fertile window and Sexual activity. Yes: a sprout for Fertile window. (#685)
+8. **Familiar patterns from popular trackers** beat clever new ones.
 
 ## Don'ts
 
