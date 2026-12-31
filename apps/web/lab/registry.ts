@@ -32,8 +32,50 @@ import { NothingRecorded } from "./584/S-Insights-nothing.tsx";
 import { FlowerHomeScreen } from "./520/A-Icon-1-home-screen.tsx";
 import { FlowerSizes } from "./520/A-Icon-2-sizes.tsx";
 import { RowReady } from "./520/A-Settings-3-ready.tsx";
+import { WheelNotSet } from "./606/A-Settings-1-not-set.tsx";
+import { WheelChoosing } from "./606/A-Settings-2-choosing.tsx";
+import { WheelSet } from "./606/A-Settings-3-set.tsx";
+import { WheelNotSaved } from "./606/A-Settings-4-not-saved.tsx";
+import { WeekExpected } from "./606/A-Today-1-expected.tsx";
+import { LastDayAhead } from "./606/A-Today-2-last-day-ahead.tsx";
+import { OneDayExpected } from "./606/S-Calendar-1-expected.tsx";
+import { OneDayGone } from "./606/S-Calendar-2-passed.tsx";
+import { OneDayPassed } from "./606/S-Today-3-passed.tsx";
 
 export const tickets: LabTickets = {
+  606: {
+    title: "Cycle length setting and one-day estimate",
+    directions: [
+      {
+        letter: "A",
+        name: "Same place, one day",
+        pitch:
+          "The approved Today screen with one date and one marked day. Cycle length opens a sheet with a phone wheel picker. While a last day is ahead, Today shows only the period, and the estimate waits in Calendar.",
+        tradeOffs:
+          "The week strip shows the expected day only in its last week. The wheel is a custom control to build and make accessible.",
+        frames: {
+          "606·A-Settings-1-not-set": WheelNotSet,
+          "606·A-Settings-2-choosing": WheelChoosing,
+          "606·A-Settings-3-set": WheelSet,
+          "606·A-Settings-4-not-saved": WheelNotSaved,
+          "606·A-Today-1-expected": WeekExpected,
+          "606·A-Today-2-last-day-ahead": LastDayAhead,
+        },
+      },
+      {
+        letter: "S",
+        name: "Shared states",
+        pitch:
+          "Today after the expected day, and Calendar before and after it. The same in every direction.",
+        tradeOffs: "None: these reuse the approved looks with one day.",
+        frames: {
+          "606·S-Calendar-1-expected": OneDayExpected,
+          "606·S-Calendar-2-passed": OneDayGone,
+          "606·S-Today-3-passed": OneDayPassed,
+        },
+      },
+    ],
+  },
   526: {
     title: "Simple design lab navigation",
     directions: [
