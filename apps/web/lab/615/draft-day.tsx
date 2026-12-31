@@ -1,12 +1,16 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
-import { cn } from "cn";
-import { type ReactNode, useState } from "react";
+import {
+  LegPainIcon,
+  LowerBackPainIcon,
+  MoodSwingsIcon,
+  SensitiveIcon,
+} from "./draft-icons.tsx";
+import { useState } from "react";
 import { Button } from "#ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
 import {
   BloatingIcon,
   BreastTendernessIcon,
-  CheckIcon,
   CrampsIcon,
   HeadacheIcon,
   HeavyFlowIcon,
@@ -14,7 +18,7 @@ import {
   MediumFlowIcon,
   NoFlowIcon,
 } from "#ui/icons";
-import { ToggleGroup, ToggleGroupItem } from "#ui/toggle-group";
+import { ToggleGroup } from "#ui/toggle-group";
 import type { DayLog } from "../../src/app/day-autosave.ts";
 import { Card, Segments, Tile } from "../../src/app/day-choices.tsx";
 import { DischargeCard, EnergyCard, moods } from "../../src/app/day-rows.tsx";
@@ -63,22 +67,13 @@ const severities = [
   { value: "severe", label: "Severe" },
 ];
 
-export interface NewIcons {
-  readonly back: ReactNode;
-  readonly leg: ReactNode;
-  readonly sensitive: ReactNode;
-  readonly swings: ReactNode;
-}
-type MoodLayout = "three" | "four" | "wide";
 type Severities = Readonly<Record<string, string>>;
 
 function SymptomsCard({
-  icons,
   logged,
   tapped,
   isShownFirst,
 }: {
-  readonly icons: NewIcons;
   readonly logged: Severities;
   readonly tapped: string | undefined;
   readonly isShownFirst: boolean;
@@ -87,8 +82,12 @@ function SymptomsCard({
   const [editedValue, setEdited] = useState(tapped);
   const symptoms = [
     { value: "cramps-pain", label: "Cramps or pain", icon: <CrampsIcon /> },
-    { value: "lower-back-pain", label: "Lower back pain", icon: icons.back },
-    { value: "leg-pain", label: "Leg pain", icon: icons.leg },
+    {
+      value: "lower-back-pain",
+      label: "Lower back pain",
+      icon: LowerBackPainIcon,
+    },
+    { value: "leg-pain", label: "Leg pain", icon: LegPainIcon },
     { value: "headache", label: "Headache", icon: <HeadacheIcon /> },
     { value: "bloating", label: "Bloating", icon: <BloatingIcon /> },
     {
@@ -172,13 +171,9 @@ function SymptomsCard({
 }
 
 function MoodCard({
-  icons,
-  layout,
   logged,
   isShownFirst,
 }: {
-  readonly icons: NewIcons;
-  readonly layout: MoodLayout;
   readonly logged: readonly string[];
   readonly isShownFirst: boolean;
 }) {
@@ -187,8 +182,8 @@ function MoodCard({
     ...moods.filter(
       ({ value }) => !["sensitive", "mood-swings"].includes(value),
     ),
-    { value: "sensitive", label: "Sensitive", icon: icons.sensitive },
-    { value: "mood-swings", label: "Mood swings", icon: icons.swings },
+    { value: "sensitive", label: "Sensitive", icon: SensitiveIcon },
+    { value: "mood-swings", label: "Mood swings", icon: MoodSwingsIcon },
   ];
   const toggle = (value: string) => {
     setChosen(
@@ -201,45 +196,21 @@ function MoodCard({
     <Card title="Mood" ref={isShownFirst ? scrollTo : undefined}>
       <ToggleGroup
         multiple
-        variant={layout === "wide" ? "wide-tile" : "tile"}
+        variant="tile"
         aria-label="Mood"
-        className={cn(
-          layout === "three" && "grid-cols-3",
-          layout === "wide" && "gap-y-2",
-        )}
         value={[...chosen]}
       >
-        {tiles.map(({ value, label, icon }) =>
-          layout === "wide" ? (
-            <ToggleGroupItem
-              key={value}
-              variant="wide-tile"
-              value={value}
-              className="relative gap-2 rounded-xl bg-card-muted px-2.5 py-1.5 data-pressed:bg-mint"
-              onPressedChange={() => {
-                toggle(value);
-              }}
-            >
-              {icon}
-              <span className="min-w-0 text-sm leading-tight">{label}</span>
-              <span className="absolute -top-1.5 -right-1.5 hidden size-5.5 items-center justify-center rounded-full border-2 border-card bg-ring text-card group-data-pressed/toggle:flex">
-                <CheckIcon className="size-3" strokeWidth="3.6" />
-              </span>
-            </ToggleGroupItem>
-          ) : (
-            <Tile
-              key={value}
-              value={value}
-              label={label}
-              icon={icon}
-              subject="mood"
-              isUnsaved={false}
-              onPressedChange={() => {
-                toggle(value);
-              }}
-            />
-          ),
-        )}
+        {tiles.map((tile) => (
+          <Tile
+            key={tile.value}
+            {...tile}
+            subject="mood"
+            isUnsaved={false}
+            onPressedChange={() => {
+              toggle(tile.value);
+            }}
+          />
+        ))}
       </ToggleGroup>
     </Card>
   );
@@ -250,15 +221,11 @@ function scrollTo(card: HTMLElement | null) {
 }
 
 export function DraftDay({
-  icons,
-  moodLayout,
   symptoms = {},
   tapped,
   moods: loggedMoods = [],
   startsAt,
 }: {
-  readonly icons: NewIcons;
-  readonly moodLayout: MoodLayout;
   readonly symptoms?: Severities;
   readonly tapped?: string;
   readonly moods?: readonly string[];
@@ -320,17 +287,11 @@ export function DraftDay({
               </div>
             </Card>
             <SymptomsCard
-              icons={icons}
               logged={symptoms}
               tapped={tapped}
               isShownFirst={startsAt === "symptoms"}
             />
-            <MoodCard
-              icons={icons}
-              layout={moodLayout}
-              logged={loggedMoods}
-              isShownFirst={startsAt === "mood"}
-            />
+            <MoodCard logged={loggedMoods} isShownFirst={startsAt === "mood"} />
             <EnergyCard log={nothingLogged} choose={doNothing} />
             <DischargeCard log={nothingLogged} chooseDischarge={doNothing} />
             {loggedMoods.length > 0 && (

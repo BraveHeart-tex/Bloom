@@ -1,6 +1,16 @@
-import { fourAcross, severalSymptoms } from "./directions.tsx";
 import { DraftDay } from "./draft-day.tsx";
 
 export function FourAcrossSymptoms() {
-  return <DraftDay {...fourAcross} {...severalSymptoms} />;
+  return (
+    <DraftDay
+      symptoms={{
+        "cramps-pain": "severe",
+        "lower-back-pain": "moderate",
+        "leg-pain": "mild",
+        headache: "unspecified",
+      }}
+      tapped="lower-back-pain"
+      startsAt="symptoms"
+    />
+  );
 }
