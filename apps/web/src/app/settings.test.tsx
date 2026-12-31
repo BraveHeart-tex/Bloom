@@ -1,6 +1,8 @@
 import { screen, within } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { expect, onTestFinished, test, vi } from "vitest";
+import { CheckIcon, ClockIcon, DownloadIcon } from "#ui/icons";
 import { quotaExceeded } from "../local/test-support/account-stores";
 import type { AccountSession } from "../local";
 import {
@@ -8,6 +10,8 @@ import {
   openTestAccount,
 } from "../local/test-support/fake-indexeddb";
 import { renderComponent } from "../test-support/render-component.ts";
+import type { Readiness } from "../pwa/offline-readiness.ts";
+import { fakeReadiness } from "../test-support/fake-readiness.ts";
 import type { OpenedProps } from "./access-state.ts";
 import { useHistory } from "./history.ts";
 import { Settings } from "./settings.tsx";
@@ -18,8 +22,10 @@ const finish = () => Promise.resolve();
 function SettingsScreen({
   account,
   signOut = finish,
+  readiness = fakeReadiness("ready"),
 }: {
   readonly account: AccountSession;
+  readonly readiness?: ReturnType<typeof fakeReadiness>;
   readonly signOut?: OpenedProps["access"]["signOut"];
 }) {
   const view: OpenedProps["view"] = {
@@ -42,11 +48,20 @@ function SettingsScreen({
   };
   const { sexualActivity } = useHistory(account);
   return (
-    <Settings access={access} view={view} sexualActivity={sexualActivity} />
+    <Settings
+      access={access}
+      view={view}
+      sexualActivity={sexualActivity}
+      readiness={readiness}
+    />
   );
 }
 
-async function renderSettings({ isOn = false } = {}) {
+async function renderSettings({
+  isOn = false,
+  offline = "ready",
+}: { readonly isOn?: boolean; readonly offline?: Readiness } = {}) {
+  const readiness = fakeReadiness(offline);
   const device = { failing: false };
   const { account, close } = await openTestAccount({
     probes: {
@@ -60,7 +75,7 @@ async function renderSettings({ isOn = false } = {}) {
     await commitForTest(account.setSexualActivityVisibility({ enabled: true }));
   const rendered = renderComponent(
     <MemoryRouter>
-      <SettingsScreen account={account} />
+      <SettingsScreen account={account} readiness={readiness} />
     </MemoryRouter>,
   );
   await toggle(isOn);
@@ -152,4 +167,58 @@ test("a failed read of the setting says how to try again in place of the switch,
 
   await user.click(screen.getByRole("button", { name: "Sign out" }));
   expect(signOut).toHaveBeenCalledOnce();
+});
+
+const offlineUse = () =>
+  within(screen.getByRole("region", { name: "This app" }));
+
+test.each([
+  {
+    offline: "not-yet",
+    value: "Not ready yet",
+    note: "Keep Bloom open while you’re online to get it ready.",
+    icon: <ClockIcon />,
+  },
+  {
+    offline: "preparing",
+    value: "Getting ready",
+    note: "Keep Bloom open and stay online until this is done.",
+    icon: <DownloadIcon />,
+  },
+  {
+    offline: "ready",
+    value: "Ready",
+    note: "Bloom opens without internet. This is not a backup of your history.",
+    icon: <CheckIcon className="size-4.5" strokeWidth="3" />,
+  },
+  {
+    offline: "failed",
+    value: "Not ready",
+    note: "Something didn’t download. Check your connection, then try again. Tracking still works.",
+    icon: <span className="text-xl font-black">!</span>,
+  },
+] as const)(
+  "offline use that is $offline says $value with its own note and icon",
+  async ({ offline, value, note, icon }) => {
+    const { expectAccessible } = await renderSettings({ offline });
+    const row = offlineUse();
+    expect(row.getByText("Offline use")).toBeDefined();
+    expect(row.getByRole("status").textContent).toBe(value);
+    expect(row.getByText(note)).toBeDefined();
+    expect(row.queryAllByRole("button")).toHaveLength(
+      offline === "failed" ? 1 : 0,
+    );
+    expect(row.getByText("Offline use").previousElementSibling?.innerHTML).toBe(
+      renderToStaticMarkup(icon),
+    );
+    await expectAccessible();
+  },
+);
+
+test("Try again returns the row to Getting ready and keeps the keyboard's place", async () => {
+  const { user } = await renderSettings({ offline: "failed" });
+  await user.click(offlineUse().getByRole("button", { name: "Try again" }));
+  expect(offlineUse().getByRole("status").textContent).toBe("Getting ready");
+  expect(offlineUse().queryByRole("button")).toBeNull();
+  expect(document.activeElement?.textContent).toContain("Offline use");
 });

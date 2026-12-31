@@ -101,6 +101,23 @@ export function ChevronIcon() {
   );
 }
 
+export function ClockIcon() {
+  return (
+    <Icon className="size-5" strokeWidth="2.2">
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </Icon>
+  );
+}
+
+export function DownloadIcon() {
+  return (
+    <Icon className="size-5" strokeWidth="2.2">
+      <path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14" />
+    </Icon>
+  );
+}
+
 export function SignInIcon() {
   return (
     <Icon className="size-4.5" strokeWidth="2">

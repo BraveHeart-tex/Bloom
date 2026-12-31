@@ -10,41 +10,14 @@ function showPage(state: DocumentVisibilityState) {
   document.dispatchEvent(new Event("visibilitychange"));
 }
 
-function start(update: () => Promise<ServiceWorkerRegistration>) {
-  const register = vi.fn(() =>
-    Promise.resolve({ update } as ServiceWorkerRegistration),
-  );
-  onTestFinished(keepWorkerUpdated({ register }));
-  return register;
-}
-
-const settled = async () => {
-  for (let turn = 0; turn < 5; turn += 1) await Promise.resolve();
-};
-
-test("the worker is checked for an update on start and on each resume", async () => {
-  const update = vi.fn(() => Promise.resolve({} as ServiceWorkerRegistration));
-  const register = start(update);
-  await settled();
-  expect(register).toHaveBeenCalledWith("/service-worker.js", {
-    updateViaCache: "none",
-  });
-  expect(update).toHaveBeenCalledTimes(1);
+test("the worker is checked for an update on start and on each resume", () => {
+  const check = vi.fn();
+  onTestFinished(keepWorkerUpdated(check));
+  expect(check).toHaveBeenCalledTimes(1);
 
   showPage("hidden");
-  await settled();
-  expect(update).toHaveBeenCalledTimes(1);
+  expect(check).toHaveBeenCalledTimes(1);
 
   showPage("visible");
-  await settled();
-  expect(update).toHaveBeenCalledTimes(2);
-});
-
-test("a check that fails offline is repeated on the next resume", async () => {
-  const update = vi.fn(() => Promise.reject(new TypeError("offline")));
-  start(update);
-  await settled();
-  showPage("visible");
-  await settled();
-  expect(update).toHaveBeenCalledTimes(2);
+  expect(check).toHaveBeenCalledTimes(2);
 });

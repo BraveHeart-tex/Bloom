@@ -4,6 +4,7 @@ import { apiClient } from "./api/client.ts";
 import { accessState } from "./app/access-state.ts";
 import { App } from "./app/app.tsx";
 import { takeSignInFailure } from "./app/sign-in-failure.ts";
+import { offlineReadiness, withoutWorker } from "./pwa/offline-readiness.ts";
 import { keepWorkerUpdated } from "./pwa/worker-updates.ts";
 
 const root = document.getElementById("root");
@@ -27,12 +28,17 @@ window.addEventListener("online", () => {
   void opened.then(access.refresh);
 });
 
+let readiness = withoutWorker;
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  keepWorkerUpdated(navigator.serviceWorker);
+  const prepared = offlineReadiness(navigator.serviceWorker);
+  keepWorkerUpdated(() => {
+    void prepared.prepare();
+  });
+  readiness = prepared;
 }
 
 createRoot(root).render(
   <StrictMode>
-    <App access={access} />
+    <App access={access} readiness={readiness} />
   </StrictMode>,
 );

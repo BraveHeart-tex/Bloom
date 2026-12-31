@@ -1,9 +1,10 @@
-import { realpathSync } from "node:fs";
-import { join } from "node:path";
+import { createHash } from "node:crypto";
+import { readFileSync, realpathSync } from "node:fs";
+import { join, resolve } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
-import { VitePWA } from "vite-plugin-pwa";
+import { VitePWA, type VitePWAOptions } from "vite-plugin-pwa";
 
 const font =
   "/node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2";
@@ -18,6 +19,35 @@ const preloadSameFontUrlAsCssInDev: Plugin = {
     ),
 };
 
+function precacheWithIntegrity(): Pick<
+  VitePWAOptions,
+  "injectManifest" | "integration"
+> {
+  let outDir = "";
+  const sha256 = (url: string) =>
+    createHash("sha256")
+      .update(readFileSync(join(outDir, url)))
+      .digest("base64");
+  return {
+    integration: {
+      configureOptions: ({ root, build }) => {
+        outDir = resolve(root, build.outDir);
+      },
+    },
+    injectManifest: {
+      globPatterns: ["**/*"],
+      manifestTransforms: [
+        (entries) => ({
+          manifest: entries.map((entry) => ({
+            ...entry,
+            integrity: `sha256-${sha256(entry.url)}`,
+          })),
+        }),
+      ],
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
@@ -29,7 +59,7 @@ export default defineConfig({
       filename: "service-worker.ts",
       injectRegister: false,
       manifest: false,
-      injectManifest: { globPatterns: ["**/*"] },
+      ...precacheWithIntegrity(),
     }),
   ],
 });
