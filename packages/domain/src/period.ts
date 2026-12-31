@@ -56,6 +56,27 @@ export function periodDuration(period: Period): number | undefined {
     : inclusiveSpan(period.start, period.end);
 }
 
+export function endBeforePossibleSpotting(
+  date: CalendarDate,
+  periods: readonly Period[],
+): CalendarDate | undefined {
+  const latest = periods
+    .filter(({ start }) => compareCalendarDates(start, date) <= 0)
+    .reduce<Period | undefined>(
+      (last, period) =>
+        last && compareCalendarDates(last.start, period.start) > 0
+          ? last
+          : period,
+      undefined,
+    );
+  const end = latest?.end;
+  return end &&
+    compareCalendarDates(end, date) < 0 &&
+    compareCalendarDates(date, addDays(end, 2)) <= 0
+    ? end
+    : undefined;
+}
+
 function overlaps(left: Period, right: Period): boolean {
   const order = compareCalendarDates(left.start, right.start);
   if (order === 0) {

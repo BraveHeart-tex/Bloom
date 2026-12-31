@@ -1,6 +1,8 @@
-import { DraftCalendar } from "./draft-calendar.tsx";
-import { headsUpToday } from "./scenes.ts";
+import { BuiltCalendar } from "../602/built-tab.tsx";
+import { accountOf, headsUpToday } from "./scenes.ts";
+
+const account = accountOf(headsUpToday);
 
 export function MarksHeadsUpToday() {
-  return <DraftCalendar scene={headsUpToday} />;
+  return <BuiltCalendar account={account} />;
 }

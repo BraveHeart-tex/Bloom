@@ -2,20 +2,6 @@ import { cn } from "cn";
 import { calendarMarks, type NamedMark } from "../../src/app/marks-link.tsx";
 import type { Mark } from "./scenes.ts";
 
-export function PossibleSpottingIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-3.25 w-2.75 fill-card stroke-primary"
-      viewBox="0 0 10 12"
-      strokeWidth="1.4"
-      strokeLinejoin="round"
-    >
-      <path d="M5 1.4C3.7 3.7 2 5.2 2 7.2a3 3 0 0 0 6 0c0-2-1.7-3.5-3-5.8Z" />
-    </svg>
-  );
-}
-
 export function LogMark() {
   return <span className="size-2 rounded-full bg-sky-foreground" />;
 }
@@ -76,11 +62,7 @@ export const keyOf = (marks: Mark): readonly NamedMark[] =>
     },
     { ...calendarMarks.incomplete, days: marks.incomplete },
     { ...calendarMarks.spotting, days: marks.spotting },
-    {
-      name: "Spotting possible",
-      days: marks.headsUp,
-      drawing: <PossibleSpottingIcon />,
-    },
+    { ...calendarMarks.possibleSpotting, days: marks.headsUp },
     { ...calendarMarks.logged, days: marks.logs },
     { ...calendarMarks.intimacy, days: marks.intimacy },
   ].filter(({ days }) => days.includes(true));

@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import type { CalendarDate } from "@bloom/domain";
 import { type ReactNode, useRef, useState } from "react";
-import { IntimacyIcon, SpottingIcon } from "#ui/icons";
+import { IntimacyIcon, PossibleSpottingIcon, SpottingIcon } from "#ui/icons";
 import { gapOutline } from "../../src/app/gap-swatch.tsx";
 import { Band, dayText } from "../../src/app/month.tsx";
 import { DayDetailDrawer } from "../../src/app/day-detail.tsx";
@@ -13,7 +13,6 @@ import {
   EstimateMark,
   keyOf,
   LogMark,
-  PossibleSpottingIcon,
   SelectedMark,
   TodayLine,
 } from "./marks.tsx";

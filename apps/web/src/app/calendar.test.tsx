@@ -428,15 +428,83 @@ test("a failed read of the selected day shows its message, never an empty day", 
 
 test("a future day says from when it can be logged and has no log button, and a day ahead in a period keeps Edit", async () => {
   const { tap } = await renderCalendar(["2026-12-20", "2026-12-25"]);
-  await tap("Saturday, December 26");
+  await tap("Monday, December 28");
   expect(cardText()).toBe(
-    "Saturday, Dec 26You can log this day from December 26.",
+    "Monday, Dec 28You can log this day from December 28.",
   );
   await tap("Thursday, December 24, period, ahead");
   expect(cardText()).toBe(
     "Thursday, Dec 24EditPeriodDec 20 to 25You can log this day from December 24.",
   );
 });
+
+test("the 2 days after a last day are named spotting possible with the reason, today and later only", async () => {
+  const { tap, user, expectAccessible } = await renderCalendar(
+    ["2026-11-26", "2026-11-30"],
+    ["2026-12-17", "2026-12-21"],
+  );
+  const today = "Tuesday, December 22, today, spotting possible";
+  const tomorrow = "Wednesday, December 23, spotting possible";
+  const possible = () =>
+    days().filter((name) => name.includes("spotting possible"));
+  expect(possible()).toEqual([today, tomorrow]);
+  expect(cardText()).toBe(
+    "Nothing logged todaySpotting possibleYour period ended Dec 21.Log today",
+  );
+  await expectAccessible();
+  const { names, markers } = await readMarks(user);
+  expect(names).toEqual(["Period", "Spotting possible"]);
+  expect(markers(today)).toEqual(["Spotting possible"]);
+
+  await tap(tomorrow);
+  expect(cardText()).toBe(
+    "Wednesday, Dec 23Spotting possibleYour period ended Dec 21.You can log this day from December 23.",
+  );
+
+  await tap("Previous month");
+  expect((await readMarks(user)).names).toEqual(["Period"]);
+});
+
+test("no day before today is marked spotting possible", async () => {
+  const { user } = await renderCalendar(["2026-12-16", "2026-12-20"]);
+  expect(days().filter((name) => name.includes("spotting"))).toEqual([
+    "Tuesday, December 22, today, spotting possible",
+  ]);
+  expect((await readMarks(user)).names).toEqual([
+    "Period",
+    "Spotting possible",
+  ]);
+});
+
+test.each([
+  {
+    value: "spotting-noticed",
+    name: "Tuesday, December 22, today, spotting",
+    answer: "Noticed",
+  },
+  {
+    value: "no-spotting-noticed",
+    name: "Tuesday, December 22, today, logged",
+    answer: "Not noticed",
+  },
+] as const)(
+  "logged spotting, $answer, replaces spotting possible on its day",
+  async ({ value, name, answer }) => {
+    const { account } = await renderCalendar(["2026-12-17", "2026-12-21"]);
+    await commitForTest(
+      account.setObservationField({
+        date: "2026-12-22",
+        field: "spotting",
+        value,
+      }),
+    );
+    await screen.findByRole("button", { name });
+    expect(days().filter((day) => day.includes("possible"))).toEqual([
+      "Wednesday, December 23, spotting possible",
+    ]);
+    expect(cardText()).toBe(`Tuesday, Dec 22EditSpotting${answer}`);
+  },
+);
 
 test("another month has no selected day and no card until a tap, and today's month returns to today", async () => {
   const { tap } = await renderCalendar();
@@ -479,7 +547,11 @@ test("the marks sheet names each mark in the shown month and no other, and Done 
     ["2026-10-20", "2026-10-24"],
     ["2026-12-19", "2026-12-26"],
   );
-  expect((await readMarks(user)).names).toEqual(["Period", "Days ahead"]);
+  expect((await readMarks(user)).names).toEqual([
+    "Period",
+    "Days ahead",
+    "Spotting possible",
+  ]);
 
   const read = await account.readPeriods();
   const [earlier = "", later = ""] =
@@ -503,7 +575,13 @@ test("the marks sheet names each mark in the shown month and no other, and Done 
   );
   expect(
     sheet.getAllByRole("listitem").map(({ textContent }) => textContent),
-  ).toEqual(["Period", "Days ahead", "?Incomplete", "Spotting"]);
+  ).toEqual([
+    "Period",
+    "Days ahead",
+    "?Incomplete",
+    "Spotting",
+    "Spotting possible",
+  ]);
   await expectAccessible();
   await user.click(sheet.getByRole("button", { name: "Done" }));
   const link = await screen.findByRole("button", marksLink);

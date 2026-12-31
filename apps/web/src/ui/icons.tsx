@@ -188,6 +188,18 @@ export function SpottingIcon() {
   );
 }
 
+export function PossibleSpottingIcon() {
+  return (
+    <Icon
+      className="h-3.25 w-2.75 shrink-0 fill-card stroke-primary"
+      viewBox="0 0 10 12"
+      strokeWidth="1.4"
+    >
+      <path d="M5 1.4C3.7 3.7 2 5.2 2 7.2a3 3 0 0 0 6 0c0-2-1.7-3.5-3-5.8Z" />
+    </Icon>
+  );
+}
+
 export function LoggedIcon() {
   return (
     <Icon

@@ -1,6 +1,8 @@
-import { DraftCalendar } from "./draft-calendar.tsx";
-import { spottingLogged } from "./scenes.ts";
+import { BuiltCalendar } from "../602/built-tab.tsx";
+import { accountOf, spottingLogged } from "./scenes.ts";
+
+const account = accountOf(spottingLogged);
 
 export function MarksSpottingLogged() {
-  return <DraftCalendar scene={spottingLogged} />;
+  return <BuiltCalendar account={account} />;
 }

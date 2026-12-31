@@ -1,6 +1,11 @@
 import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { checkPeriodOverlap, periodDuration, validatePeriod } from "./index";
+import {
+  checkPeriodOverlap,
+  endBeforePossibleSpotting,
+  periodDuration,
+  validatePeriod,
+} from "./index";
 import type { Period } from "./index";
 import { day } from "./test-support/calendar-dates";
 import {
@@ -93,6 +98,43 @@ describe("period duration", () => {
   test("is absent when the end is unknown", () => {
     expect(periodDuration(period("2024-12-01"))).toBeUndefined();
   });
+});
+
+describe("possible spotting after a period", () => {
+  test.each([
+    ["on the last day", "2026-12-25", undefined],
+    ["1 day after", "2026-12-26", "2026-12-25"],
+    ["2 days after", "2026-12-27", "2026-12-25"],
+    ["3 days after", "2026-12-28", undefined],
+    ["across a month's end", "2026-12-01", "2026-11-30"],
+  ])("%s", (_, date, end) => {
+    const periods = [
+      period("2026-11-26", "2026-11-30"),
+      period("2026-12-21", "2026-12-25"),
+    ];
+    expect(endBeforePossibleSpotting(day(date), periods)).toBe(end);
+  });
+
+  test("is absent when the last day is unknown", () => {
+    const periods = [period("2026-12-21")];
+    expect(
+      endBeforePossibleSpotting(day("2026-12-22"), periods),
+    ).toBeUndefined();
+  });
+
+  test.each([
+    ["2026-12-26", undefined],
+    ["2026-12-27", "2026-12-26"],
+  ])(
+    "is never on a day of the next period, and then follows that one: %s",
+    (date, end) => {
+      const periods = [
+        period("2026-12-26", "2026-12-26"),
+        period("2026-12-21", "2026-12-25"),
+      ];
+      expect(endBeforePossibleSpotting(day(date), periods)).toBe(end);
+    },
+  );
 });
 
 describe("period overlap", () => {

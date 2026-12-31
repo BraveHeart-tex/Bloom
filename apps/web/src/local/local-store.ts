@@ -79,6 +79,7 @@ export interface DayObservation {
 export interface LoggedDay {
   readonly date: CalendarDate;
   readonly hasSpotting: boolean;
+  readonly hasSpottingAnswer: boolean;
   readonly hasOther: boolean;
 }
 
