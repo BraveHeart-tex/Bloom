@@ -12,51 +12,7 @@ import {
 import { renderComponent } from "../test-support/render-component.ts";
 import type { Readiness } from "../pwa/offline-readiness.ts";
 import { fakeReadiness } from "../test-support/fake-readiness.ts";
-import type { OpenedProps } from "./access-state.ts";
-import { useHistory } from "./history.ts";
-import { Settings } from "./settings.tsx";
-
-const doNothing = () => undefined;
-const finish = () => Promise.resolve();
-
-function SettingsScreen({
-  account,
-  signOut = finish,
-  readiness = fakeReadiness("ready"),
-}: {
-  readonly account: AccountSession;
-  readonly readiness?: ReturnType<typeof fakeReadiness>;
-  readonly signOut?: OpenedProps["access"]["signOut"];
-}) {
-  const view: OpenedProps["view"] = {
-    kind: "opened",
-    account,
-    session: "valid",
-    problem: undefined,
-    attempt: 0,
-  };
-  const access: OpenedProps["access"] = {
-    view: () => view,
-    subscribe: () => doNothing,
-    open: finish,
-    refresh: finish,
-    startSignIn: finish,
-    dismissProblem: doNothing,
-    signOut,
-    isOnline: () => true,
-    close: doNothing,
-  };
-  const { sexualActivity, usualPeriodLength } = useHistory(account);
-  return (
-    <Settings
-      access={access}
-      view={view}
-      sexualActivity={sexualActivity}
-      usualPeriodLength={usualPeriodLength}
-      readiness={readiness}
-    />
-  );
-}
+import { SettingsScreen } from "../test-support/settings-screen.tsx";
 
 async function renderSettings({
   isOn = false,
@@ -102,6 +58,8 @@ test("Log sexual activity is off by default, and the line below says entries are
   await user.tab();
   expect(document.activeElement?.textContent).toContain("Usual period length");
   await user.tab();
+  expect(document.activeElement?.textContent).toContain("Cycle length");
+  await user.tab();
   expect(document.activeElement).toBe(screen.getByRole("switch"));
   await user.keyboard(" ");
   await toggle(true);
@@ -144,12 +102,12 @@ test.each([
 test("a failed read of the setting says how to try again in place of the switch, and Sign out still works", async () => {
   const { account, close } = await openTestAccount();
   onTestFinished(close);
-  const signOut = vi.fn(finish);
+  const signOut = vi.fn(() => Promise.resolve());
   const failing: AccountSession = {
     ...account,
     observeSexualActivityVisibility: (listener) => {
       listener({ kind: "storage-failed", code: "unavailable" });
-      return doNothing;
+      return () => undefined;
     },
   };
   const { user, expectAccessible } = renderComponent(

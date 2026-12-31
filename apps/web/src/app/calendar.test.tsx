@@ -34,6 +34,7 @@ async function renderCalendar(...periods: PeriodDates[]) {
   for (const period of periods) await recordPeriodForTest(account, period);
   const rendered = renderComponent(<CalendarTab account={account} />);
   await screen.findByRole("list", { name: "December 2026" });
+  await screen.findByRole("heading", { level: 2 });
   const tap = (name: string) =>
     rendered.user.click(screen.getByRole("button", { name }));
   const openDay = async (name: string) => {

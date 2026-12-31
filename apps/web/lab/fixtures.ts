@@ -22,6 +22,7 @@ interface SyntheticAccount {
   readonly encounterDates?: readonly CalendarDate[];
   readonly encounters?: readonly SexualEncounter[];
   readonly usualPeriodLength?: number | undefined;
+  readonly cycleLength?: number | undefined;
 }
 
 const accountId = "synthetic-lab-account";
@@ -55,6 +56,7 @@ export function accountWith({
   encounterDates = [],
   encounters = [],
   usualPeriodLength,
+  cycleLength,
 }: SyntheticAccount): AccountSession {
   const stored = periods.map((period, index) => ({
     ...period,
@@ -96,6 +98,7 @@ export function accountWith({
       dataRevision,
       days: usualPeriodLength,
     }),
+    observeCycleLength: observed({ dataRevision, days: cycleLength }),
     observeSexualActivityVisibility: observed({
       dataRevision,
       enabled: isSexualActivityOn,
@@ -131,6 +134,8 @@ export function accountWith({
     undoObservationChange: notStored,
     setUsualPeriodLength: notStored,
     clearUsualPeriodLength: notStored,
+    setCycleLength: notStored,
+    clearCycleLength: notStored,
     setSexualActivityVisibility: notStored,
     addEncounter: notStored,
     editEncounter: notStored,

@@ -24,11 +24,8 @@ import {
   isSexualActivityEnabled,
 } from "./encounter-commands";
 import type { EncounterCommands } from "./encounter-commands";
-import {
-  readUsualPeriodLength,
-  usualPeriodLengthCommands,
-} from "./usual-period-length-commands";
-import type { UsualPeriodLengthCommands } from "./usual-period-length-commands";
+import { lengthCommands, readLength } from "./length-commands";
+import type { LengthCommands } from "./length-commands";
 import { gapCommands } from "./gap-commands";
 import type { GapCommands } from "./gap-commands";
 import { observationCommands } from "./observation-commands";
@@ -106,7 +103,7 @@ interface EncounterDays {
   readonly dates: readonly CalendarDate[];
 }
 
-interface UsualPeriodLength {
+interface ObservedLength {
   readonly dataRevision: number;
   readonly days: number | undefined;
 }
@@ -126,7 +123,7 @@ export interface AccountSession
     GapCommands,
     ObservationCommands,
     EncounterCommands,
-    UsualPeriodLengthCommands {
+    LengthCommands {
   readonly accountId: string;
   readonly today: () => CalendarDate;
   readonly readPeriods: () => Promise<QueryResult<readonly StoredPeriod[]>>;
@@ -149,7 +146,10 @@ export interface AccountSession
     listener: ProjectionListener<DayObservation>,
   ) => () => void;
   readonly observeUsualPeriodLength: (
-    listener: ProjectionListener<UsualPeriodLength>,
+    listener: ProjectionListener<ObservedLength>,
+  ) => () => void;
+  readonly observeCycleLength: (
+    listener: ProjectionListener<ObservedLength>,
   ) => () => void;
   readonly observeSexualActivityVisibility: (
     listener: ProjectionListener<SexualActivitySection>,
@@ -296,7 +296,7 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
       ...gapCommands(context),
       ...observationCommands(context, clock),
       ...encounterCommands(context, clock, newId),
-      ...usualPeriodLengthCommands(context),
+      ...lengthCommands(context),
       readObservation: (date) => read(() => db.dailyObservations.get(date)),
       observeObservation: (date, listener) =>
         live.observe(
@@ -361,7 +361,16 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
           () =>
             read(async ({ dataRevision }) => ({
               dataRevision,
-              days: await readUsualPeriodLength(db),
+              days: await readLength(db, "usual-period-length"),
+            })),
+          listener,
+        ),
+      observeCycleLength: (listener) =>
+        live.observe(
+          () =>
+            read(async ({ dataRevision }) => ({
+              dataRevision,
+              days: await readLength(db, "cycle-length"),
             })),
           listener,
         ),

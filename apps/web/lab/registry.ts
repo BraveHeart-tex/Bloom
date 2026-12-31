@@ -29,9 +29,6 @@ import { FlowerSizes } from "./520/A-Icon-2-sizes.tsx";
 import { RowReady } from "./520/A-Settings-3-ready.tsx";
 import { SmallPhotosSeveral } from "./616/A-Day-1-several.tsx";
 import { WheelNotSet } from "./606/A-Settings-1-not-set.tsx";
-import { WheelChoosing } from "./606/A-Settings-2-choosing.tsx";
-import { WheelSet } from "./606/A-Settings-3-set.tsx";
-import { WheelNotSaved } from "./606/A-Settings-4-not-saved.tsx";
 import { WeekExpected } from "./606/A-Today-1-expected.tsx";
 import { LastDayAhead } from "./606/A-Today-2-last-day-ahead.tsx";
 import { OneDayExpected } from "./606/S-Calendar-1-expected.tsx";
@@ -111,9 +108,6 @@ export const tickets: LabTickets = {
           "The week strip shows the expected day only in its last week. The wheel is a custom control to build and make accessible.",
         frames: {
           "606·A-Settings-1-not-set": WheelNotSet,
-          "606·A-Settings-2-choosing": WheelChoosing,
-          "606·A-Settings-3-set": WheelSet,
-          "606·A-Settings-4-not-saved": WheelNotSaved,
           "606·A-Today-1-expected": WeekExpected,
           "606·A-Today-2-last-day-ahead": LastDayAhead,
         },

@@ -93,6 +93,8 @@ const commands: readonly (readonly [
   ],
   ["set usual period length", (a) => a.setUsualPeriodLength({ days: 5 })],
   ["clear usual period length", (a) => a.clearUsualPeriodLength()],
+  ["set cycle length", (a) => a.setCycleLength({ days: 28 })],
+  ["clear cycle length", (a) => a.clearCycleLength()],
 ];
 
 interface Probed {

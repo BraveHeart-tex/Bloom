@@ -55,3 +55,58 @@ test.each([0, 15, -1, 5.5, NaN, Infinity])(
     expect(await readLength(account)).toMatchObject({ value: { days: 5 } });
   },
 );
+
+const readCycleLength = (account: AccountSession) =>
+  new Promise<QueryResult<{ readonly days: number | undefined }>>((resolve) => {
+    onTestFinished(account.observeCycleLength(resolve));
+  });
+
+test("every whole number from 15 to 90 is saved as the set cycle length, and clearing returns it to not set, with the usual period length unchanged", async () => {
+  const { account } = await testAccount();
+  await commitForTest(account.setUsualPeriodLength({ days: 5 }));
+  expect(await readCycleLength(account)).toMatchObject({
+    value: { days: undefined },
+  });
+
+  for (let days = 15; days <= 90; days += 1) {
+    await commitForTest(account.setCycleLength({ days }));
+    expect(await readCycleLength(account)).toMatchObject({ value: { days } });
+  }
+
+  await commitForTest(account.clearCycleLength());
+  expect(await readCycleLength(account)).toMatchObject({
+    value: { days: undefined },
+  });
+  expect(await readLength(account)).toMatchObject({ value: { days: 5 } });
+});
+
+test.each([14, 91, 0, -28, 28.5, NaN, Infinity])(
+  "a cycle length of %d is refused and the set length stays",
+  async (days) => {
+    const { account } = await testAccount();
+    await commitForTest(account.setCycleLength({ days: 28 }));
+    expect(await account.setCycleLength({ days })).toEqual({
+      kind: "invalid",
+      reasons: [{ field: "days", code: "not-an-allowed-value" }],
+    });
+    expect(await readCycleLength(account)).toMatchObject({
+      value: { days: 28 },
+    });
+  },
+);
+
+test("setting, changing and clearing the cycle length each mark reminders pending", async () => {
+  const { account, storage } = await testAccount();
+  const pending = async () =>
+    (await dumpAccountStores(storage, testAccountId)).reminderIntent;
+  const marked = (dataRevision: number) => [
+    { key: "reminders", dirty: true, dataRevision },
+  ];
+
+  await commitForTest(account.setCycleLength({ days: 28 }));
+  expect(await pending()).toEqual(marked(1));
+  await commitForTest(account.setCycleLength({ days: 30 }));
+  expect(await pending()).toEqual(marked(2));
+  await commitForTest(account.clearCycleLength());
+  expect(await pending()).toEqual(marked(3));
+});

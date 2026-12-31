@@ -94,8 +94,7 @@ function ShellRoutes({
             key={view.account.accountId}
             access={access}
             view={view}
-            sexualActivity={history.sexualActivity}
-            usualPeriodLength={history.usualPeriodLength}
+            history={history}
             readiness={readiness}
           />
         }
