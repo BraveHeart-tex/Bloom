@@ -6,6 +6,7 @@ export type {
   LoggedDay,
   LoggedDays,
   PeriodHistory,
+  RecordedSymptoms,
   LocalStore,
   LocalStoreOptions,
   OpenAccountResult,

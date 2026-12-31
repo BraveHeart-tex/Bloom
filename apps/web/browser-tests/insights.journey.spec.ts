@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import { test } from "./journey.ts";
 
-test("Insights and All periods pass the page checks, and the title steps down on a narrow phone", async ({
+test("Insights, All periods and a symptom's dates pass the page checks, and the title steps down on a narrow phone", async ({
   page,
   seed,
   checkPage,
@@ -37,11 +37,24 @@ test("Insights and All periods pass the page checks, and the title steps down on
         end: "2026-12-12",
       }),
     ];
+    const symptoms = [
+      await account.setObservationField({
+        date: "2025-11-18",
+        field: "symptoms",
+        value: { "cramps-pain": "mild" },
+      }),
+      await account.setObservationField({
+        date: "2026-12-09",
+        field: "symptoms",
+        value: { "cramps-pain": "mild" },
+      }),
+    ];
     const [earlier, later] = periods.slice(3, 5);
     if (earlier?.kind !== "committed" || later?.kind !== "committed")
-      return periods;
+      return [...periods, ...symptoms];
     return [
       ...periods,
+      ...symptoms,
       await account.markHistoryGap({
         anchor: {
           kind: "between",
@@ -74,4 +87,15 @@ test("Insights and All periods pass the page checks, and the title steps down on
   await sheet.getByRole("button", { name: "Done" }).tap();
   await expect(sheet).toBeHidden();
   await expect(seeAll).toBeFocused();
+
+  const row = page.getByRole("button", { name: /^Cramps or pain/ });
+  await focusByKeyboard(row);
+  await page.keyboard.press("Enter");
+  const dates = page.getByRole("dialog", { name: "Cramps or pain" });
+  await expect(dates.getByText("December")).toBeVisible();
+  await expectKeyboardInside(dates);
+  await checkPage();
+  await dates.getByRole("button", { name: "Done" }).tap();
+  await expect(dates).toBeHidden();
+  await expect(row).toBeFocused();
 });

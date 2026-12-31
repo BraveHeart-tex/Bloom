@@ -45,24 +45,6 @@
   },
   "frames": [
     {
-      "id": "584·D-Insights-page",
-      "sha256": "not applicable",
-      "shows": "The whole Insights page: the approved summaries, then \"Recent periods\" with the 3 latest and **See all**, then \"Symptoms\"",
-      "nonColorCue": "Dates and numbers in words, bar length, and a key",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/insights",
-        "data": "today is December 22, 2026; seven periods in 2026: Jun 14 (unknown end), Jul 11 to 15, Aug 10 to 13, Sep 5 to 10, Oct 7 to 11, Nov 9 to 13, Dec 8 to 12; an incomplete history gap between Sep 5 and Oct 7; cramps or pain on 27 days (23 in 2026, 4 in 2025), headache on 4 days, bloating on 1 day",
-        "action": "none"
-      },
-      "knownDifferences": [
-        "the summaries are drawn from this history to give context and belong to #585"
-      ]
-    },
-    {
       "id": "584·D-Insights-below",
       "sha256": "not applicable",
       "shows": "The new sections: \"Recent periods\", three one-line bars, key \"Period\" and \"Cycle\", **See all**; \"Symptoms\" with one row each: icon, name, \"Last logged Dec 9\", \"27 days\" and a chevron",
@@ -111,24 +93,6 @@
         "action": "tap \"Cramps or pain\""
       },
       "knownDifferences": "none"
-    },
-    {
-      "id": "584·D-Symptoms-2-none",
-      "sha256": "not applicable",
-      "shows": "Periods but no symptoms: \"Symptoms you log will show up here.\"",
-      "nonColorCue": "Words",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/insights",
-        "data": "today is December 22, 2026; seven periods in 2026: Jun 14 (unknown end), Jul 11 to 15, Aug 10 to 13, Sep 5 to 10, Oct 7 to 11, Nov 9 to 13, Dec 8 to 12; an incomplete history gap between Sep 5 and Oct 7; no symptoms",
-        "action": "scroll to Recent periods"
-      },
-      "knownDifferences": [
-        "the frame starts below the title and summaries so that the new sections are in view; in the app they follow \"Not counted\", which #585 builds"
-      ]
     },
     {
       "id": "584·D-Insights-no-periods",

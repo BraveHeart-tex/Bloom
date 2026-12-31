@@ -7,10 +7,9 @@ import type { Period } from "@bloom/domain";
 import { cn } from "cn";
 import { useState } from "react";
 import { Button } from "#ui/button";
-import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
-import { BackIcon, ChevronIcon } from "#ui/icons";
 import { dateRange, daysText, monthDay } from "./dates.ts";
 import { gapOutline } from "./gap-swatch.tsx";
+import { HistorySheet } from "./history-sheet.tsx";
 
 const latestShown = 3;
 const leastFullWidth = 35;
@@ -31,9 +30,6 @@ export function RecentPeriods({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const lines = linesOf(periods, cycles);
-  const close = () => {
-    setIsOpen(false);
-  };
   return (
     <section
       aria-labelledby="recent-periods"
@@ -57,27 +53,18 @@ export function RecentPeriods({
         )}
       </div>
       <PeriodLines lines={lines.slice(0, latestShown)} />
-      <Drawer open={isOpen} onOpenChange={close}>
-        <DrawerContent
-          size="full"
-          className="pb-[max(1.25rem,var(--inset-bottom))]"
-        >
-          <div className="sticky top-0 z-10 flex shrink-0 items-center justify-between gap-3 rounded-t-3xl bg-background pt-3.5 pr-4 pb-1 pl-6">
-            <DrawerTitle>All periods</DrawerTitle>
-            <Button
-              variant="secondary"
-              size="compact"
-              className="px-5 font-black"
-              onClick={close}
-            >
-              Done
-            </Button>
-          </div>
-          <div className="flex flex-col gap-3 px-4.5 pt-1">
-            <LinesByYear lines={lines} />
-          </div>
-        </DrawerContent>
-      </Drawer>
+      <HistorySheet
+        title="All periods"
+        isOpen={isOpen}
+        onClose={() => {
+          setIsOpen(false);
+        }}
+        years={[...new Set(lines.map(yearOf))]}
+      >
+        {(year) => (
+          <PeriodLines lines={lines.filter((line) => yearOf(line) === year)} />
+        )}
+      </HistorySheet>
     </section>
   );
 }
@@ -102,47 +89,6 @@ function linesOf(
 }
 
 const yearOf = ({ period }: Line) => period.start.slice(0, 4);
-
-function LinesByYear({ lines }: { readonly lines: readonly Line[] }) {
-  const years = [...new Set(lines.map(yearOf))];
-  const [chosen, setChosen] = useState(years[0]);
-  const shown = Math.max(
-    0,
-    years.findIndex((year) => year === chosen),
-  );
-  const year = years[shown];
-  const turns = [
-    { name: "Previous year", to: years[shown + 1], Icon: BackIcon },
-    { name: "Next year", to: years[shown - 1], Icon: ChevronIcon },
-  ];
-  return (
-    <>
-      <div className="flex min-h-11 items-center pl-1.5">
-        <p role="status" className="flex-1 text-2xl font-black">
-          {year}
-        </p>
-        {years.length > 1 &&
-          turns.map(({ name, to, Icon }) => (
-            <Button
-              key={name}
-              variant="ghost"
-              size="icon"
-              aria-label={name}
-              disabled={to === undefined}
-              focusableWhenDisabled
-              className="data-disabled:pointer-events-none data-disabled:text-muted-foreground data-disabled:opacity-35"
-              onClick={() => {
-                setChosen(to);
-              }}
-            >
-              <Icon />
-            </Button>
-          ))}
-      </div>
-      <PeriodLines lines={lines.filter((line) => yearOf(line) === year)} />
-    </>
-  );
-}
 
 function PeriodLines({ lines }: { readonly lines: readonly Line[] }) {
   const fullWidth = Math.max(

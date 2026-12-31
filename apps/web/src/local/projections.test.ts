@@ -4,6 +4,7 @@ import type {
   LoggedDays,
   PeriodHistory,
   QueryResult,
+  RecordedSymptoms,
 } from "./index";
 import { openLocalStore } from "./index";
 import { projections } from "./projections";
@@ -216,6 +217,68 @@ describe("period history projection", () => {
       kind: "storage-failed",
       code: "unexpected",
     });
+  });
+});
+
+describe("recorded symptoms projection", () => {
+  const clock = localClock("2026-12-22", "12:00", "UTC");
+  const cramps = { "cramps-pain": "mild" } as const;
+
+  test("returns every date of each recorded symptom, across years, and no other day", async () => {
+    const { account, close } = await openTestAccount({ clock });
+    onTestFinished(close);
+    for (const change of [
+      { date: "2026-12-09", field: "symptoms", value: cramps },
+      { date: "2019-02-28", field: "symptoms", value: cramps },
+      {
+        date: "2025-11-18",
+        field: "symptoms",
+        value: { ...cramps, headache: "unspecified" },
+      },
+      { date: "2026-12-10", field: "mood", value: ["calm"] },
+    ] as const)
+      await commitForTest(account.setObservationField(change));
+    const seen = emissions<QueryResult<RecordedSymptoms>>();
+    account.observeSymptoms(seen.listener);
+
+    expect(await seen.next()).toEqual({
+      kind: "read",
+      value: {
+        accountId: "account-test-1",
+        dataRevision: 4,
+        symptoms: [
+          {
+            symptom: "cramps-pain",
+            dates: ["2019-02-28", "2025-11-18", "2026-12-09"],
+            count: 3,
+          },
+          { symptom: "headache", dates: ["2025-11-18"], count: 1 },
+        ],
+      },
+    });
+  });
+
+  test("saving and clearing a symptom updates the open read", async () => {
+    const { account, close } = await openTestAccount({ clock });
+    onTestFinished(close);
+    const seen = emissions<QueryResult<RecordedSymptoms>>();
+    account.observeSymptoms(seen.listener);
+    expect(await seen.next()).toMatchObject({ value: { symptoms: [] } });
+
+    const symptoms = { date: "2025-12-10", field: "symptoms" } as const;
+    await commitForTest(
+      account.setObservationField({ ...symptoms, value: cramps }),
+    );
+    expect(await seen.next()).toMatchObject({
+      value: {
+        symptoms: [{ symptom: "cramps-pain", dates: ["2025-12-10"], count: 1 }],
+      },
+    });
+
+    await commitForTest(
+      account.clearObservationField({ ...symptoms, expectedRevision: 1 }),
+    );
+    expect(await seen.next()).toMatchObject({ value: { symptoms: [] } });
   });
 });
 

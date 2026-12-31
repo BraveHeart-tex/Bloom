@@ -1,4 +1,4 @@
-import { gapId, parseCalendarDate } from "@bloom/domain";
+import { gapId, parseCalendarDate, summarizeSymptoms } from "@bloom/domain";
 import type {
   CalendarDate,
   DailyObservation,
@@ -76,6 +76,11 @@ export function accountWith({
     readObservation: (day) =>
       Promise.resolve({ kind: "read", value: observationOf(day) }),
     observeLoggedDays: observed({ accountId, dataRevision, days: logged }),
+    observeSymptoms: observed({
+      accountId,
+      dataRevision,
+      symptoms: summarizeSymptoms(observations),
+    }),
     observeObservation: (day, listener) =>
       observed({ dataRevision, observation: observationOf(day) })(listener),
     observeSexualActivityVisibility: observed({
