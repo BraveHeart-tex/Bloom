@@ -52,8 +52,61 @@ import { TwoDatesFilled } from "./602/A-Record-2-filled.tsx";
 import { TwoDatesTooFar } from "./602/A-Record-3-too-far.tsx";
 import { TwoDatesLastDay } from "./602/A-Record-4-last-day.tsx";
 import { TwoDatesToday } from "./602/A-Today-ahead.tsx";
+import { ThreeAcrossEmpty } from "./615/A-Day-1-empty.tsx";
+import { ThreeAcrossSymptoms } from "./615/A-Day-2-symptoms.tsx";
+import { ThreeAcrossMoods } from "./615/A-Day-3-moods.tsx";
+import { FourAcrossEmpty } from "./615/B-Day-1-empty.tsx";
+import { FourAcrossSymptoms } from "./615/B-Day-2-symptoms.tsx";
+import { FourAcrossMoods } from "./615/B-Day-3-moods.tsx";
+import { SideBySideEmpty } from "./615/C-Day-1-empty.tsx";
+import { SideBySideSymptoms } from "./615/C-Day-2-symptoms.tsx";
+import { SideBySideMoods } from "./615/C-Day-3-moods.tsx";
 
 export const tickets: LabTickets = {
+  615: {
+    title: "More symptoms and moods",
+    directions: [
+      {
+        letter: "A",
+        name: "Three across",
+        pitch:
+          "Moods keep today's three columns, the same grid as the symptoms above. Pain is a spot with marks around it. Sensitive sheds one tear, and Mood swings is one face split between happy and sad.",
+        tradeOffs:
+          "The last mood row holds only two. The Mood card is the tallest of the three.",
+        frames: {
+          "615·A-Day-1-empty": ThreeAcrossEmpty,
+          "615·A-Day-2-symptoms": ThreeAcrossSymptoms,
+          "615·A-Day-3-moods": ThreeAcrossMoods,
+        },
+      },
+      {
+        letter: "B",
+        name: "Four across",
+        pitch:
+          "Eight moods fill two even rows of four, like Flow. Pain is the bolt from Headache. Sensitive has welling eyes, and Mood swings is a happy face in front of a sad one.",
+        tradeOffs:
+          "Moods and symptoms no longer share columns. The two small faces have little room for detail.",
+        frames: {
+          "615·B-Day-1-empty": FourAcrossEmpty,
+          "615·B-Day-2-symptoms": FourAcrossSymptoms,
+          "615·B-Day-3-moods": FourAcrossMoods,
+        },
+      },
+      {
+        letter: "C",
+        name: "Side by side",
+        pitch:
+          "Each mood is a wide tile, two to a row, with the face before the label, like the discharge tiles. Pain is a solid spot on a figure. Sensitive cries, and Mood swings has an up and down arrow.",
+        tradeOffs:
+          "The faces have no square of their own, and the card reads as a list rather than a grid.",
+        frames: {
+          "615·C-Day-1-empty": SideBySideEmpty,
+          "615·C-Day-2-symptoms": SideBySideSymptoms,
+          "615·C-Day-3-moods": SideBySideMoods,
+        },
+      },
+    ],
+  },
   616: {
     title: "Discharge tiles",
     directions: [
