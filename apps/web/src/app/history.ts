@@ -1,7 +1,7 @@
 import { calendarMonth } from "@bloom/domain";
 import type { CalendarDate } from "@bloom/domain";
 import { useMemo, useState } from "react";
-import type { AccountSession, PeriodHistory, QueryResult } from "../local";
+import type { AccountSession, QueryResult } from "../local";
 import { useToday } from "./dates.ts";
 import { useProjection } from "./use-projection.ts";
 import type { Observe } from "./use-projection.ts";
@@ -10,9 +10,16 @@ export type History = ReturnType<typeof useHistory>;
 
 export function useHistory(account: AccountSession) {
   const today = useToday(account);
-  const { observePeriods } = account;
+  const { observePeriods, observeSymptoms } = account;
   const observe = useMemo(() => untilFailed(observePeriods), [observePeriods]);
   const periods = useProjection(observe);
+  const observeRecorded = useMemo(
+    () => untilFailed(observeSymptoms),
+    [observeSymptoms],
+  );
+  const symptoms = useProjection(
+    periods.kind === "read" ? observeRecorded : undefined,
+  );
   const [shown, setShown] = useState(today);
   const isThisMonth = shown.slice(0, 7) === today.slice(0, 7);
   const thisMonth = periods.kind === "read" ? today : undefined;
@@ -27,6 +34,7 @@ export function useHistory(account: AccountSession) {
   const sexualActivity = useProjection(account.observeSexualActivityVisibility);
   return {
     periods,
+    symptoms,
     isCalendarLoading: !hasReadCalendar,
     logged: isThisMonth ? loggedThisMonth : loggedOther,
     encounters: isThisMonth ? encountersThisMonth : encountersOther,
@@ -57,7 +65,7 @@ function useMonth<T>(
 }
 
 const untilFailed =
-  (observe: Observe<PeriodHistory>): Observe<PeriodHistory> =>
+  <T>(observe: Observe<T>): Observe<T> =>
   (listener) => {
     let hasFailed = false;
     return observe((result) => {

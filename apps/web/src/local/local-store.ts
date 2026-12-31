@@ -1,4 +1,4 @@
-import { loggedMarkers, today } from "@bloom/domain";
+import { loggedMarkers, summarizeSymptoms, today } from "@bloom/domain";
 import type { CalendarDate, DeviceClock } from "@bloom/domain";
 import { Dexie } from "dexie";
 import { accessCommands, syncAccountAccess } from "./access-commands";
@@ -83,6 +83,12 @@ export interface LoggedDays {
   readonly days: readonly LoggedDay[];
 }
 
+export interface RecordedSymptoms {
+  readonly accountId: string;
+  readonly dataRevision: number;
+  readonly symptoms: ReturnType<typeof summarizeSymptoms>;
+}
+
 interface SexualActivitySection {
   readonly dataRevision: number;
   readonly enabled: boolean;
@@ -118,6 +124,9 @@ export interface AccountSession
   readonly observeLoggedDays: (
     listener: ProjectionListener<LoggedDays>,
     range: Required<DateRange>,
+  ) => () => void;
+  readonly observeSymptoms: (
+    listener: ProjectionListener<RecordedSymptoms>,
   ) => () => void;
   readonly observeObservation: (
     date: CalendarDate,
@@ -315,6 +324,16 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
                 })),
               };
             }),
+          listener,
+        ),
+      observeSymptoms: (listener) =>
+        live.observe(
+          () =>
+            read(async ({ dataRevision }) => ({
+              accountId,
+              dataRevision,
+              symptoms: summarizeSymptoms(await db.dailyObservations.toArray()),
+            })),
           listener,
         ),
       observeSexualActivityVisibility: (listener) =>

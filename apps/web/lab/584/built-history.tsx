@@ -3,13 +3,13 @@ import { useEffect, useState } from "react";
 import { accountWith } from "../fixtures.ts";
 import { ShellFrame } from "../shell-frame.tsx";
 import { InsightsTab } from "../tabs.tsx";
-import { Symptoms } from "./draft-symptoms.tsx";
-import { type RecordedPeriod, symptomRecords, today } from "./history.ts";
+import { type RecordedPeriod, symptomDays, today } from "./history.ts";
 
-function accountOf(history: readonly RecordedPeriod[]) {
+export function accountOf(history: readonly RecordedPeriod[]) {
   const oldestFirst = history.toReversed();
   return accountWith({
     today,
+    observations: symptomDays,
     periods: oldestFirst.map(({ start, end }) => ({
       start,
       ...(end && { end }),
@@ -28,12 +28,14 @@ function accountOf(history: readonly RecordedPeriod[]) {
   });
 }
 
+const noTaps: readonly string[] = [];
+
 export function BuiltHistory({
   history,
-  taps,
+  taps = noTaps,
 }: {
   readonly history: readonly RecordedPeriod[];
-  readonly taps: readonly string[];
+  readonly taps?: readonly string[];
 }) {
   const [account] = useState(() => accountOf(history));
   useEffect(() => {
@@ -41,7 +43,8 @@ export function BuiltHistory({
     const tapNext = () => {
       const button = [...document.querySelectorAll("button")].find(
         ({ ariaLabel, textContent }) =>
-          (ariaLabel ?? textContent) === waiting[0],
+          waiting[0] !== undefined &&
+          (ariaLabel ?? textContent).startsWith(waiting[0]),
       );
       if (!button) return;
       waiting.shift();
@@ -58,7 +61,6 @@ export function BuiltHistory({
   return (
     <ShellFrame account={account} path={webRoutes.insights}>
       <InsightsTab account={account} />
-      <Symptoms records={symptomRecords} />
     </ShellFrame>
   );
 }

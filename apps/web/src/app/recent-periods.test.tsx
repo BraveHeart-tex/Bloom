@@ -1,32 +1,23 @@
-import { addDays, gapId } from "@bloom/domain";
+import { addDays } from "@bloom/domain";
 import type { GapAnchor } from "@bloom/domain";
 import { day } from "@bloom/domain/test-support/calendar-dates";
 import { screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
+import {
+  type Dates,
+  readPeriods,
+  readSymptoms,
+} from "../test-support/insights-history.ts";
 import { renderComponent } from "../test-support/render-component.ts";
 import { Insights } from "./insights.tsx";
-
-type Dates = readonly [start: string, end?: string];
 
 const show = (periods: readonly Dates[], gaps: readonly GapAnchor[] = []) =>
   renderComponent(
     <Insights
       account={{ today: () => day("2026-12-22") }}
       history={{
-        periods: {
-          kind: "read",
-          value: {
-            accountId: "account-test-1",
-            dataRevision: 1,
-            periods: periods.map(([start, end], index) => ({
-              id: `p${String(index + 1)}`,
-              revision: 1,
-              start: day(start),
-              ...(end !== undefined && { end: day(end) }),
-            })),
-            gaps: gaps.map((anchor) => ({ id: gapId(anchor), anchor })),
-          },
-        },
+        periods: readPeriods(periods, gaps),
+        symptoms: readSymptoms(),
       }}
     />,
   );
