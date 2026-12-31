@@ -2,7 +2,7 @@ import {
   day as calendarDay,
   localClock,
 } from "@bloom/domain/test-support/calendar-dates";
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { expect, onTestFinished, test } from "vitest";
 import type { AccountSession } from "../local";
 import { quotaExceeded } from "../local/test-support/account-stores";
@@ -690,12 +690,11 @@ test("removing a recorded last day leaves it unknown, and Calendar marks only th
   expect(periodDays()).toEqual(["Friday, December 4, period"]);
 });
 
-test("Remove last day is offered only while the last day is being chosen", async () => {
+test("Remove last day empties the recorded last day while the first day is chosen", async () => {
   const choose = await openEditPeriod(await renderCalendar(december));
   await choose(/^First day/);
-  expect(screen.queryByRole("button", { name: "Remove last day" })).toBeNull();
-  await choose(/^Last day/);
-  expect(screen.getByRole("button", { name: "Remove last day" })).toBeDefined();
+  await choose("Remove last day");
+  expect(dates()).toEqual(["First dayDecember 4", "Last dayNot recorded"]);
 });
 
 test("Delete period asks first, and confirming removes the period and announces it", async () => {
@@ -940,6 +939,34 @@ test("Edit on the entered dates returns to the sheet with them", async () => {
   expect(dates()).toEqual(["First dayDecember 6", "Last dayDecember 9"]);
   expect(await view.recorded()).toEqual([december]);
 });
+
+test.each([
+  ["filled in again from the new start", [], "Last dayDecember 25"],
+  ["still removed", ["Remove last day"], "Last dayNot recorded"],
+])(
+  "back from the overlap dialog, the last day is %s",
+  async (_, taps, lastDay) => {
+    const view = await renderCalendar(["2026-12-19", "2026-12-22"]);
+    await commitForTest(view.account.setUsualPeriodLength({ days: 5 }));
+    await view.tap("Friday, December 18");
+    const choose = onTop(view);
+    await choose("Record period");
+    await screen.findByText(/^Last day filled in/);
+    await choose(/^First day/);
+    await choose(...taps, "Sunday, December 20", "Save period");
+    await screen.findByRole("dialog", { name: "These dates overlap" });
+    await choose(/^Edit .*December 20/);
+    await choose(/^First day/, "Monday, December 21");
+    await act(
+      () =>
+        new Promise((resolve) => {
+          onTestFinished(view.account.observeUsualPeriodLength(resolve));
+        }),
+    );
+
+    expect(dates()).toEqual(["First dayDecember 21", lastDay]);
+  },
+);
 
 test("Cancel in the overlap dialog saves nothing and returns to Record period", async () => {
   const view = await openOverlap();

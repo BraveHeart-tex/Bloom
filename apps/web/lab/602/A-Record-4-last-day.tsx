@@ -1,5 +1,8 @@
-import { TwoDates } from "./draft-two-dates.tsx";
+import { BuiltToday } from "./built-tab.tsx";
+import { beforeRecordingUsual } from "./story.ts";
+
+const taps = ["Record period", "Last day"];
 
 export function TwoDatesLastDay() {
-  return <TwoDates usualLength={5} opensOnEnd />;
+  return <BuiltToday account={beforeRecordingUsual} taps={taps} />;
 }

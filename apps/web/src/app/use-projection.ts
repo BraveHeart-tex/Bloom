@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { QueryResult } from "../local";
+import type { AccountSession, QueryResult } from "../local";
 
 export type Observe<T> = (
   listener: (result: QueryResult<T>) => void,
@@ -20,4 +20,9 @@ export function useProjection<T>(
     [observe],
   );
   return seen && seen.observe === observe ? seen.result : { kind: "loading" };
+}
+
+export function useUsualDays(account: AccountSession) {
+  const length = useProjection(account.observeUsualPeriodLength);
+  return length.kind === "read" ? length.value.days : undefined;
 }

@@ -1,4 +1,4 @@
-import type { CalendarDate, Period } from "@bloom/domain";
+import { addDays, type CalendarDate, type Period } from "@bloom/domain";
 import { cn } from "cn";
 import { useRef, useState, type RefObject } from "react";
 import { Button } from "#ui/button";
@@ -20,6 +20,7 @@ const fieldNames = { start: "First day", end: "Last day" };
 export interface PeriodEntry {
   readonly dates: Period;
   readonly period?: RecordedPeriod;
+  readonly hasChosenLastDay?: boolean;
 }
 
 export const savePeriod = (
@@ -40,6 +41,7 @@ export function RecordPeriodForm({
   account,
   isSavingRef,
   entry,
+  usualDays,
   opensOn,
   onSaved,
   onOverlap,
@@ -49,23 +51,37 @@ export function RecordPeriodForm({
   readonly account: AccountSession;
   readonly isSavingRef: RefObject<boolean>;
   readonly entry: PeriodEntry;
+  readonly usualDays: number | undefined;
   readonly opensOn: DateField;
   readonly onSaved: () => void;
   readonly onOverlap?: (
-    dates: Period,
+    entered: PeriodEntry,
     recorded: readonly RecordedPeriod[],
   ) => void;
   readonly onSplit: (dates: Period, split: Split) => void;
   readonly onCancel: () => void;
 }) {
   const today = useToday(account);
-  const [dates, setDates] = useState(entry.dates);
+  const [chosen, setChosen] = useState(entry.dates);
+  const [hasChosenLastDay, setHasChosenLastDay] = useState(
+    entry.period !== undefined || entry.hasChosenLastDay === true,
+  );
   const [field, setField] = useState(opensOn);
   const lastDay = useRef<HTMLButtonElement>(null);
-  const { start, end } = dates;
+  const { start } = chosen;
+  const filledIn = hasChosenLastDay
+    ? undefined
+    : usualLastDay(start, usualDays, today);
+  const end = hasChosenLastDay ? chosen.end : filledIn;
+  const dates: Period = { start, ...(end && { end }) };
+  const entered: PeriodEntry = { ...entry, dates, hasChosenLastDay };
+  const chooseLastDay = (date?: CalendarDate) => {
+    setChosen({ start, ...(date && { end: date }) });
+    setHasChosenLastDay(true);
+  };
   const saving = usePeriodSave({
     isSavingRef,
-    command: () => savePeriod(account, { ...entry, dates }),
+    command: () => savePeriod(account, entered),
     explain: (refusal) =>
       problemWith(
         refusal,
@@ -80,7 +96,7 @@ export function RecordPeriodForm({
     onOverlap:
       onOverlap &&
       ((recorded) => {
-        onOverlap(dates, recorded);
+        onOverlap(entered, recorded);
       }),
     onSplit: (split) => {
       onSplit(dates, split);
@@ -123,35 +139,49 @@ export function RecordPeriodForm({
         joined={problem && !problem.canRetry ? undefined : dates}
         isRefused={problem !== undefined}
         onChoose={(date) => {
-          setDates({ ...dates, [field]: date });
+          if (field === "end") chooseLastDay(date);
+          else setChosen({ ...chosen, start: date });
           clearProblem();
         }}
       />
       <SaveActions name="Save period" saving={saving} onCancel={onCancel}>
-        <div className="flex min-h-11 items-center">
-          {end ? (
-            field === "end" && (
-              <Button
-                variant="link"
-                size="compact"
-                className="-mx-3.5 font-black underline"
-                onClick={() => {
-                  setDates({ start });
-                  lastDay.current?.focus();
-                }}
-              >
-                Remove last day
-              </Button>
-            )
-          ) : (
-            <p className="text-sm leading-[1.4] text-muted-foreground">
-              Leave the last day empty if you don’t know it.
+        <div className="flex min-h-11 items-center gap-2">
+          {(!end || filledIn) && (
+            <p className="min-w-0 flex-1 text-sm leading-[1.4] text-muted-foreground">
+              {filledIn
+                ? "Last day filled in from your usual period length."
+                : "Leave the last day empty if you don’t know it."}
             </p>
+          )}
+          {end && (
+            <Button
+              variant="link"
+              size="compact"
+              className={cn(
+                "font-black underline",
+                filledIn ? "-mr-3.5" : "-ml-3.5",
+              )}
+              onClick={() => {
+                chooseLastDay();
+                lastDay.current?.focus();
+              }}
+            >
+              Remove last day
+            </Button>
           )}
         </div>
       </SaveActions>
     </>
   );
+}
+
+function usualLastDay(
+  start: CalendarDate,
+  days: number | undefined,
+  today: CalendarDate,
+) {
+  const end = days === undefined ? undefined : addDays(start, days - 1);
+  return end && end >= today ? end : undefined;
 }
 
 function DateTile({

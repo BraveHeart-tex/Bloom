@@ -125,6 +125,16 @@ test("the sheet opens on today, and saving shows the start, announces it and clo
   expect(await starts()).toEqual([["2026-12-19", undefined]]);
 });
 
+test("with a usual period length set, Record period opens with the last day filled in", async () => {
+  const { account, tap } = await renderToday();
+  await act(() => commitForTest(account.setUsualPeriodLength({ days: 5 })));
+  await tap("Record period");
+
+  expect(
+    await screen.findByRole("button", { name: /^Last day ?December 23$/ }),
+  ).toBeDefined();
+});
+
 test("Cancel saves nothing, and the sheet opens on today again", async () => {
   const { tap, starts } = await renderToday();
   await tap("Record period");
