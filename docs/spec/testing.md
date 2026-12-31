@@ -32,6 +32,8 @@ Local command tests reuse `apps/web/src/local/test-support/`:
 - `fake-indexeddb.ts`: a fresh fake-IndexedDB factory per test, an opened test account with an injected clock and sequential IDs, a test-only fence setter, a test-only control database upgrade, a seeder that writes a store dump at a chosen schema version, a native snapshot of the account or control database (version, stores, indexes, records), a held connection that dumps and restores every account store cheaply enough to use after each step of a property (one transaction per store, so await every command first), a factory whose latest connection a test can close as the browser would, command probes for a hook between validation and the transaction and a storage failure before commit. Importing it lets Dexie live queries run in Node; projection tests record emissions and await the next one instead of waiting.
 - `migration-check.ts`: the migration check over the released versions, their fixtures and hashes.
 
+The wording regression list (A5.7) is `apps/web/src/test-support/forbidden-wording.ts`. A ticket that adds copy about estimates adds its screens to `apps/web/src/app/forbidden-wording.test.tsx`, and a newly forbidden phrase goes on the list with a seeded case.
+
 Component tests reuse `apps/web/src/test-support/`:
 
 - `render-component.ts`: renders a component, unmounts it after the test, and returns the user-event session and an axe check that names each failing rule ([component tests](../agents/testing-ui.md#component-tests)).

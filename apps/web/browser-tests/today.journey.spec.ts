@@ -177,9 +177,10 @@ test("swiping a date sheet down discards the chosen day and returns focus to its
     await account.recordPeriodStart({ start: "2026-12-10" }),
   ]);
   await page.goto("/");
-  const before = await storage();
   const sheet = page.getByRole("dialog", { name: "When was the last day?" });
   const add = button(page, "Add last day");
+  await expect(add).toBeVisible();
+  const before = await storage();
   await add.tap();
   await button(page, "Monday, December 21").tap();
   await swipeDown(sheet);
@@ -204,9 +205,10 @@ test("tapping the dimmed area discards the chosen day and returns focus to its b
     await account.recordPeriodStart({ start: "2026-12-10" }),
   ]);
   await page.goto("/");
-  const before = await storage();
   const sheet = page.getByRole("dialog", { name: "When was the last day?" });
   const add = button(page, "Add last day");
+  await expect(add).toBeVisible();
+  const before = await storage();
   await add.tap();
   await button(page, "Monday, December 21").tap();
   await page.touchscreen.tap(200, 20);
