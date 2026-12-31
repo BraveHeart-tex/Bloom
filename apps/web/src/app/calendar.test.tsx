@@ -548,11 +548,11 @@ test.each<{
     detail: "Nothing was saved. Choose December 14 or later.",
   },
   {
-    refused: "a future last day",
-    taps: ["Thursday, December 24"],
-    marked: "Last dayDecember 24!",
-    title: "December 24 is in the future",
-    detail: "Nothing was saved. Choose today or an earlier day.",
+    refused: "a last day more than 14 days ahead",
+    taps: ["Next month", "Wednesday, January 6"],
+    marked: "Last dayJanuary 6!",
+    title: "January 6 is too far ahead",
+    detail: "Nothing was saved. Choose January 5 or earlier.",
   },
   {
     refused: "a future first day",
@@ -580,7 +580,7 @@ test.each<{
     expect(await view.recorded()).toEqual([december]);
     await view.expectAccessible();
 
-    await choose("Saturday, December 12");
+    await choose(/ 12$/);
     expect(screen.queryByRole("alert")).toBeNull();
   },
 );
@@ -705,11 +705,11 @@ test.each<{
     detail: "Nothing was saved. Choose December 10 or later.",
   },
   {
-    refused: "a last day moved after today",
-    taps: ["Thursday, December 24"],
-    marked: "Last dayDecember 24!",
-    title: "December 24 is in the future",
-    detail: "Nothing was saved. Choose today or an earlier day.",
+    refused: "a last day moved more than 14 days ahead",
+    taps: ["Next month", "Wednesday, January 6"],
+    marked: "Last dayJanuary 6!",
+    title: "January 6 is too far ahead",
+    detail: "Nothing was saved. Choose January 5 or earlier.",
   },
   {
     refused: "a first day moved after today",

@@ -1,5 +1,6 @@
-import { TodayDates } from "./draft-today.tsx";
+import { BuiltToday } from "./built-today.tsx";
+import { recordedAhead } from "./story.ts";
 
 export function TwoDatesToday() {
-  return <TodayDates />;
+  return <BuiltToday account={recordedAhead} />;
 }

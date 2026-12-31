@@ -13,12 +13,13 @@ import { MediumFlowIcon, HappyIcon, PlusIcon, SymptomsIcon } from "#ui/icons";
 import type { AccountSession, PeriodHistory } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { linkClassName } from "./class-names.ts";
-import { dateRange, monthDay, useToday } from "./dates.ts";
+import { dateRange, daysText, monthDay, useToday } from "./dates.ts";
 import { DayDetailDrawer } from "./day-detail.tsx";
 import type { LoggingField } from "./day-logging.tsx";
 import type { History } from "./history.ts";
 import { PeriodDateForm, type RecordedPeriod } from "./period-date-form.tsx";
 import type { Split } from "./period-saving.tsx";
+import { RecordPeriodForm } from "./record-period-form.tsx";
 import { questionSheetClassName, SplitQuestion } from "./split-question.tsx";
 
 export function Today({
@@ -96,7 +97,8 @@ function PeriodToday({
   readonly periods: PeriodHistory["periods"];
   readonly gaps: PeriodHistory["gaps"];
 }) {
-  const record = useRef<HTMLButtonElement>(null);
+  const today = useToday(account);
+  const primary = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const popup = useRef<HTMLDivElement>(null);
@@ -123,16 +125,17 @@ function PeriodToday({
     if (!isSavingRef.current) setIsOpen(false);
   };
   const finish = () => {
-    returnTo.current = record.current;
+    returnTo.current = primary.current;
     close();
     setIsSaved(true);
   };
   const latest = periods.at(-1);
   const isEndUnknown = latest !== undefined && latest.end === undefined;
+  const isAhead = latest?.end !== undefined && latest.end >= today;
   return (
     <>
       {latest ? (
-        <LatestPeriod period={latest} />
+        <LatestPeriod period={latest} isAhead={isAhead} />
       ) : (
         <FocalArea
           pose="waving"
@@ -163,15 +166,19 @@ function PeriodToday({
           </Button>
         )}
         <Button
-          ref={record}
+          ref={primary}
           variant={isEndUnknown ? "ghost" : "default"}
           className={cn("w-full", isEndUnknown && "min-h-12")}
           onClick={({ currentTarget }) => {
-            ask(currentTarget);
+            ask(currentTarget, isAhead ? latest : undefined);
           }}
         >
-          <PlusIcon />
-          {isEndUnknown ? "Record a new period" : "Record period"}
+          {!isAhead && <PlusIcon />}
+          {isAhead
+            ? "Change last day"
+            : isEndUnknown
+              ? "Record a new period"
+              : "Record period"}
         </Button>
         {!latest && (
           <Link
@@ -186,7 +193,7 @@ function PeriodToday({
         account={account}
         periods={periods}
         gaps={gaps}
-        fallbackFocus={record}
+        fallbackFocus={primary}
       />
       <p role="status" aria-live="polite" className="sr-only">
         {isSaved && "Saved"}
@@ -206,7 +213,7 @@ function PeriodToday({
               : "gap-4.5 px-6 pt-4.5 pb-[max(0.5rem,var(--inset-bottom))]"
           }
           finalFocus={() =>
-            returnTo.current?.isConnected ? returnTo.current : record.current
+            returnTo.current?.isConnected ? returnTo.current : primary.current
           }
         >
           {splitting ? (
@@ -226,9 +233,11 @@ function PeriodToday({
             <>
               <div className="flex flex-col gap-1">
                 <DrawerTitle>
-                  {ending
-                    ? "When was the last day?"
-                    : "When was the first day?"}
+                  {!ending
+                    ? "Record period"
+                    : ending.end
+                      ? "Change last day"
+                      : "When was the last day?"}
                 </DrawerTitle>
                 {ending && (
                   <p className="leading-[1.45] text-muted-foreground">
@@ -236,16 +245,28 @@ function PeriodToday({
                   </p>
                 )}
               </div>
-              <PeriodDateForm
-                key={opening}
-                account={account}
-                isSavingRef={isSavingRef}
-                periods={periods}
-                ending={ending}
-                onCancel={close}
-                onSplit={askAboutSplit}
-                onSaved={finish}
-              />
+              {ending ? (
+                <PeriodDateForm
+                  key={opening}
+                  account={account}
+                  isSavingRef={isSavingRef}
+                  periods={periods}
+                  ending={ending}
+                  onCancel={close}
+                  onSaved={finish}
+                />
+              ) : (
+                <RecordPeriodForm
+                  key={opening}
+                  account={account}
+                  isSavingRef={isSavingRef}
+                  entry={{ dates: { start: today } }}
+                  opensOn="start"
+                  onCancel={close}
+                  onSplit={askAboutSplit}
+                  onSaved={finish}
+                />
+              )}
             </>
           )}
         </DrawerContent>
@@ -254,30 +275,38 @@ function PeriodToday({
   );
 }
 
-function LatestPeriod({ period }: { readonly period: RecordedPeriod }) {
+function LatestPeriod({
+  period,
+  isAhead,
+}: {
+  readonly period: RecordedPeriod;
+  readonly isAhead: boolean;
+}) {
   const { start, end } = period;
   const days = periodDuration(period);
   return (
     <FocalArea
-      pose={end ? "waving" : "hugging"}
+      pose={end && !isAhead ? "waving" : "hugging"}
       className="gap-[calc(0.25rem+min(0.25rem,var(--inset-top)))] pb-[calc(3.4375rem+min(0.75rem,var(--inset-top)))]"
       companionClassName="size-[calc(8.5rem+min(1.25rem,var(--inset-top)))]"
     >
       <h1 className="leading-[1.05]">
         <span className="mb-1.5 block text-lg font-extrabold tracking-normal text-muted-foreground">
-          {end ? "Your last period" : "Your period started"}
+          {isAhead
+            ? "Your period"
+            : end
+              ? "Your last period"
+              : "Your period started"}
         </span>{" "}
         <span className="block text-6xl narrow:text-5xl">
           {dateRange(start, end ?? start)}
         </span>
       </h1>
-      <p className="leading-[1.45] text-muted-foreground">
-        {days === undefined
-          ? "Last day not recorded yet."
-          : days === 1
-            ? "1 day"
-            : `${String(days)} days`}
-      </p>
+      {!isAhead && (
+        <p className="leading-[1.45] text-muted-foreground">
+          {days === undefined ? "Last day not recorded yet." : daysText(days)}
+        </p>
+      )}
     </FocalArea>
   );
 }

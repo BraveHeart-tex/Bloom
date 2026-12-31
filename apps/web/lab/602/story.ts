@@ -6,8 +6,7 @@ const earlier = [
 ];
 
 export const today = date("2026-12-31");
-export const lastDay = date("2027-01-04");
-export const tooFar = date("2027-01-15");
+const lastDay = date("2027-01-04");
 export const beforeRecording = accountWith({ today, periods: earlier });
 export const recordedAhead = accountWith({
   today,

@@ -49,7 +49,6 @@ import { LengthSet } from "./602/A-Length-3-set.tsx";
 import { LengthNotSaved } from "./602/A-Length-4-not-saved.tsx";
 import { TwoDatesEmpty } from "./602/A-Record-1-empty.tsx";
 import { TwoDatesFilled } from "./602/A-Record-2-filled.tsx";
-import { TwoDatesTooFar } from "./602/A-Record-3-too-far.tsx";
 import { TwoDatesLastDay } from "./602/A-Record-4-last-day.tsx";
 import { TwoDatesToday } from "./602/A-Today-ahead.tsx";
 import { FourAcrossEmpty } from "./615/B-Day-1-empty.tsx";
@@ -319,7 +318,6 @@ export const tickets: LabTickets = {
           "602·A-Length-4-not-saved": LengthNotSaved,
           "602·A-Record-1-empty": TwoDatesEmpty,
           "602·A-Record-2-filled": TwoDatesFilled,
-          "602·A-Record-3-too-far": TwoDatesTooFar,
           "602·A-Record-4-last-day": TwoDatesLastDay,
           "602·A-Today-ahead": TwoDatesToday,
         },

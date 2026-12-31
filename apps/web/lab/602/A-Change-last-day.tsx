@@ -1,5 +1,8 @@
-import { ChangeLastDay } from "./draft-shared.tsx";
+import { BuiltToday } from "./built-today.tsx";
+import { recordedAhead } from "./story.ts";
+
+const taps = ["Change last day"];
 
 export function ChangeLastDayFrame() {
-  return <ChangeLastDay />;
+  return <BuiltToday account={recordedAhead} taps={taps} />;
 }

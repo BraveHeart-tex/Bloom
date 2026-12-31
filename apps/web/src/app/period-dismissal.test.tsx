@@ -103,7 +103,7 @@ test.each<
     sheet: "Record period on Today",
     tab: Today,
     opens: ["Record period", "Friday, December 18"],
-    name: "When was the first day?",
+    name: "Record period",
     save: "Save period",
     shows: "!Not savedDecember 18 is still chosen. Try again.",
   },

@@ -454,6 +454,7 @@ function DayDetail({
                   account={account}
                   isSavingRef={isSavingRef}
                   entry={sheet.entry}
+                  opensOn="end"
                   onCancel={close}
                   onOverlap={(dates, recorded) => {
                     show({

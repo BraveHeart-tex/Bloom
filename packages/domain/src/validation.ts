@@ -8,6 +8,7 @@ type InvalidCode =
   | "not-a-calendar-date"
   | "end-before-start"
   | "after-today"
+  | "too-far-ahead"
   | "not-an-allowed-value"
   | "not-a-period-id"
   | "same-period"

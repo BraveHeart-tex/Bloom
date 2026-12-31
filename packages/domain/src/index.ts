@@ -23,7 +23,12 @@ export {
   summarizePeriodDurations,
   summarizeSymptoms,
 } from "./insights-summary";
-export { checkPeriodOverlap, periodDuration, validatePeriod } from "./period";
+export {
+  checkPeriodOverlap,
+  latestPeriodEnd,
+  periodDuration,
+  validatePeriod,
+} from "./period";
 export type { Period } from "./period";
 export {
   changeContraceptionContext,
