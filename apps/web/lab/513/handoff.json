@@ -50,24 +50,7 @@
       "Landscape and a 200% text size"
     ]
   },
-  "frames": [
-    {
-      "id": "513·G-Day-2-logged",
-      "sha256": "not applicable",
-      "shows": "A logged day inside a recorded period: \"Dec 1 to 5\" with **Edit**; Medium flow, Not noticed, Cramps or pain \"Moderate\", Headache, Calm, Sad, Creamy; the day opens at the top",
-      "nonColorCue": "A chosen tile has a check badge at its top right corner as well as its fill; a chosen segment is raised with a check",
-      "supersedes": "374·D-Day-5-all-logged",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "one period December 1 to 5, 2026; today is December 22, 2026; December 3 has medium flow, no spotting noticed, cramps or pain moderate, headache without severity, calm, sad and creamy discharge",
-        "action": "tap December 3"
-      },
-      "knownDifferences": "none"
-    }
-  ],
+  "frames": [],
   "sharedInEveryFrame": "Every Day frame: the full-height sheet with its grabber, date and **Done**, over a dimmed Today. In the app the sheet opens over Calendar or Today. The status line under the date keeps its height when empty.",
   "tokenDecisions": [
     {

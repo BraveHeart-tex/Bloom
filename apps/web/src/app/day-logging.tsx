@@ -13,7 +13,9 @@ import {
   CrampsIcon,
   HeadacheIcon,
   HeavyFlowIcon,
+  LegPainIcon,
   LightFlowIcon,
+  LowerBackPainIcon,
   MediumFlowIcon,
   NoFlowIcon,
 } from "#ui/icons";
@@ -52,6 +54,12 @@ export const symptomTiles: readonly (Choice<Symptom> & {
   readonly icon: ReactNode;
 })[] = [
   { value: "cramps-pain", label: "Cramps or pain", icon: <CrampsIcon /> },
+  {
+    value: "lower-back-pain",
+    label: "Lower back pain",
+    icon: <LowerBackPainIcon />,
+  },
+  { value: "leg-pain", label: "Leg pain", icon: <LegPainIcon /> },
   { value: "headache", label: "Headache", icon: <HeadacheIcon /> },
   { value: "bloating", label: "Bloating", icon: <BloatingIcon /> },
   {
@@ -197,10 +205,9 @@ function SymptomsCard({
   const { answers, recorded, failed } = log;
   const [tapped, setTapped] = useState<Symptom>();
   const editedTile = useRef<HTMLButtonElement>(null);
-  const editedIndex = symptomTiles.findIndex(
+  const edited = symptomTiles.find(
     ({ value }) => value === tapped && answers[value],
   );
-  const edited = symptomTiles[editedIndex];
   const isPresenceUnsaved = (symptom: Symptom) =>
     failed.includes(symptom) && !(answers[symptom] && recorded[symptom]);
   const unsavedIntensity = (symptom: Symptom) => {
@@ -214,7 +221,7 @@ function SymptomsCard({
         multiple
         variant="tile"
         aria-label="Symptoms"
-        className={narrowTiles}
+        className={`grid-cols-3 ${narrowTiles}`}
         value={symptomTiles
           .map(({ value }) => value)
           .filter((value) => answers[value])}
@@ -247,17 +254,7 @@ function SymptomsCard({
         })}
       </ToggleGroup>
       {edited && (
-        <div className="relative flex flex-col gap-1 border-t border-border pt-1.5">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 16 8"
-            className="absolute -top-2 w-4 -translate-x-1/2 fill-ring @max-[17rem]:hidden"
-            style={{
-              left: `${String(((editedIndex + 0.5) / symptomTiles.length) * 100)}%`,
-            }}
-          >
-            <path d="M8 0 16 8H0Z" />
-          </svg>
+        <div className="flex flex-col gap-1 border-t border-border pt-1.5">
           <div className="flex items-center justify-between leading-[1.15] font-extrabold">
             {edited.label}
             <Button

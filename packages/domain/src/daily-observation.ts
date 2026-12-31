@@ -22,6 +22,8 @@ type Spotting = (typeof spottingValues)[number];
 
 export const symptoms = [
   "cramps-pain",
+  "lower-back-pain",
+  "leg-pain",
   "headache",
   "bloating",
   "breast-tenderness",

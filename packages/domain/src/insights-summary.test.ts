@@ -218,6 +218,29 @@ describe("symptom summary", () => {
     );
   });
 
+  test("counts the days of lower back pain and leg pain apart from cramps or pain", () => {
+    expect(
+      summarizeSymptoms([
+        {
+          date: day("2024-01-02"),
+          symptoms: { "lower-back-pain": "mild", "leg-pain": "unspecified" },
+        },
+        {
+          date: day("2024-01-01"),
+          symptoms: { "cramps-pain": "severe", "lower-back-pain": "severe" },
+        },
+      ]),
+    ).toEqual([
+      { symptom: "cramps-pain", dates: ["2024-01-01"], count: 1 },
+      {
+        symptom: "lower-back-pain",
+        dates: ["2024-01-01", "2024-01-02"],
+        count: 2,
+      },
+      { symptom: "leg-pain", dates: ["2024-01-02"], count: 1 },
+    ]);
+  });
+
   test("leaves out a symptom that was never recorded", () => {
     expect(
       summarizeSymptoms([

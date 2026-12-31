@@ -53,6 +53,23 @@ test("each recorded symptom has its latest date, with another year named, and it
   await expectAccessible();
 });
 
+test("lower back pain and leg pain each have a row with their name and icon", () => {
+  show(december, {
+    "2026-12-09": { "leg-pain": "mild", "lower-back-pain": "unspecified" },
+    "2026-12-07": { "leg-pain": "severe" },
+  });
+  expect(rows()).toEqual([
+    ["Lower back pain", "Last logged Dec 9", "1 day"],
+    ["Leg pain", "Last logged Dec 9", "2 days"],
+  ]);
+  const [backPain, legPain] = section()
+    .getAllByRole("button")
+    .map((row) => row.querySelector("svg")?.innerHTML);
+  expect(backPain).toBeTruthy();
+  expect(legPain).toBeTruthy();
+  expect(backPain).not.toBe(legPain);
+});
+
 test("a row opens its dates by month, one year at a time with that year's day count", async () => {
   const { user, expectAccessible } = show(december, {
     "2025-08-04": cramps,
