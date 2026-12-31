@@ -1,9 +1,9 @@
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
 import { commandRunner } from "./lib/runner.ts";
+import { workingTree } from "./lib/working-tree.ts";
 import { runCommand, type Session, withTurn } from "./test-queue.ts";
 import { relatedTests } from "./test-related.ts";
 import { classifyDiff } from "./verify-mode.ts";
-import { workingTree } from "./verify-tree.ts";
 
 export const usage = `Usage: pnpm check:quick
 
@@ -21,7 +21,7 @@ whole run, stops at the first step that fails and exits with its code:
 
 A change that selects Markdown mode (docs/agents/verify-modes.md) runs pnpm verify:markdown
 instead. It runs no browser tests: a web change ends with a reminder to run the affected spec.
-An iteration aid: it records no pass for the pre-push hook.`;
+Run it before each push. CI runs the full pnpm verify and gates the merge.`;
 
 const READS_BUILD = new Set([
   "scripts/artifact-hash.test.ts",

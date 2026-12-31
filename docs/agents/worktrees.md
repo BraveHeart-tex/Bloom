@@ -76,7 +76,8 @@ staging, committing, rebasing and adding or removing a worktree write Git metada
 can also update a local tracking ref. When the session blocks a required write, request
 approval for the specific command and checkout through the tool's escalation mechanism
 when available. This applies to wrapper recipes such as `pnpm worktree` and
-`pnpm pr:rebase`, and to checks that write metadata, such as recording a verify pass.
+`pnpm pr:rebase`, and to checks that write metadata, such as `pnpm check:quick`, which queues in the
+shared Git folder.
 An existing verified worktree in a writable location can avoid creating a worktree or attaching
 a branch. It still shares the same Git metadata. If a required write remains blocked, report
 the operation and path and resume in a session with the necessary access. Keep the main

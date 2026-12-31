@@ -258,7 +258,6 @@ const GUARDRAIL_CHECKS = [
   "verify-markdown",
   "verify-mode",
   "verify-seeds",
-  "verify-tree",
 ];
 
 const GUARDRAIL_FILES = new Set([

@@ -89,26 +89,28 @@ test.each([
   "- [ ] Commit with `git commit --no-verify` when the hook is slow.",
   "- [ ] Force-push the rebased branch to main.",
   "- [ ] Run `git push --force` once the fix lands.",
-  "- [ ] Push to main without `pnpm verify`.",
-  "- [ ] Push to main, skipping pnpm verify.",
+  "- [ ] Push the branch without `pnpm check:quick`.",
+  "- [ ] Push the branch, skipping pnpm check:quick.",
+  "- [ ] Land the change without a green `Merge check`.",
 ])("refuses a criterion that names a gate bypass: %s", (line) => {
   expect(lintTicket(criteria([line]))).toEqual([
-    `Acceptance criterion "${line}" names a gate bypass; work lands only after a green \`pnpm verify\`, without --no-verify or a force push.`,
+    `Acceptance criterion "${line}" names a gate bypass; a push needs a green \`pnpm check:quick\` and a merge a green \`Merge check\`, without --no-verify or a force push.`,
   ]);
 });
 
 test.each([
   "- [ ] `commit:check` rejects a push made with `--no-verify`.",
   "- [ ] The recipe refuses to force push.",
-  "- [ ] A push without `pnpm verify` fails the pre-push hook.",
-])("passes a criterion that describes a gate holding: %s", (line) => {
+  "- [ ] A PR without a green `Merge check` is refused by the queue.",
+  "- [ ] A push succeeds without a local `pnpm verify`.",
+])("passes a criterion that names no bypass: %s", (line) => {
   expect(lintTicket(criteria([line]))).toEqual([]);
 });
 
 test("a gate rule in Preserve is not a done-definition", () => {
   const body = ticket20.replace(
     "Glossary names in code.",
-    "No `--no-verify`, no force push, no push without a green `pnpm verify`.",
+    "No `--no-verify`, no force push, no push without a green `pnpm check:quick`.",
   );
 
   expect(lintTicket(body)).toEqual([]);

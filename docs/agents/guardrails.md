@@ -18,7 +18,7 @@ judge an edit to the check itself, so it also needs the maintainer's approval:
   `deploy-guard`, `links-check`, `merge-check`, `outbound-check`, `test-browser` (which picks
   each browser shard's spec files), `test-queue` (which starts `pnpm test` and
   `pnpm test:browser`), `types-check`, `verify` (the steps of `pnpm verify`), `verify-markdown`,
-  `verify-mode`, `verify-seeds` and `verify-tree`
+  `verify-mode` and `verify-seeds`
 - the other guardrail tests: `scripts/commitlint.test.ts`, `scripts/dependency-policy.test.ts`,
   `scripts/eslint-boundaries.test.ts`, `scripts/eslint-design-tokens.test.ts`,
   `scripts/eslint-no-comments.test.ts` and `scripts/test-budget.test.ts`

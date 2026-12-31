@@ -144,36 +144,41 @@ const ciSession: Session = {
 };
 
 test.each([
-  { args: [], steps: order, recorded: 1 },
-  { args: ["--job", "non-browser"], steps: order.slice(0, -1), recorded: 0 },
+  { args: [], steps: order },
+  { args: ["--job", "non-browser"], steps: order.slice(0, -1) },
   ...["1", "2", "3"].map((shard) => ({
     args: ["--job", `browser-${shard}`],
     steps: [
       "pnpm install --frozen-lockfile",
       `pnpm test:browser --shard=${shard}/3`,
     ],
-    recorded: 0,
   })),
-])(
-  "pnpm verify $args runs its steps and records $recorded full passes",
-  async ({ args, steps, recorded }) => {
-    const { started, run } = recorder();
-    let records = 0;
+])("pnpm verify $args runs its steps", async ({ args, steps }) => {
+  const { started, run } = recorder();
 
-    const outcome = await verify(args, {
-      run,
-      record: async (_cwd, _mode, check) => {
-        records += 1;
-        return { status: await check(unchanged) };
-      },
-      session: ciSession,
-    });
+  const outcome = await verify(args, {
+    run,
+    tree: () => "same",
+    session: ciSession,
+  });
 
-    expect(outcome).toEqual({ status: 0 });
-    expect(started).toEqual(steps);
-    expect(records).toBe(recorded);
-  },
-);
+  expect(outcome).toEqual({ status: 0 });
+  expect(started).toEqual(steps);
+});
+
+test("fails when files changed while its steps ran, and keeps a failed step's exit code", async () => {
+  const edited = (statuses?: Record<string, number>) => {
+    const { started, run } = recorder(statuses);
+    const tree = () => String(started.length);
+    return verify([], { run, tree, session: ciSession });
+  };
+
+  const { status, stderr } = await edited();
+
+  expect(status).toBe(1);
+  expect(stderr).toContain("Files changed while pnpm verify ran");
+  expect(await edited({ "pnpm lint": 3 })).toEqual({ status: 3 });
+});
 
 test.each([
   [["--job", "lint"]],

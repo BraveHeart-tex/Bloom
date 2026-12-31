@@ -10,7 +10,7 @@ Checks the files that differ from <base> (a branch, tag or SHA, such as origin/m
 working tree, untracked files included and deleted files excluded: prettier --check on every one
 Prettier knows, as pnpm format:check does, then ESLint on the JavaScript and TypeScript ones with
 the same config and --max-warnings=0 as pnpm lint. Exits 0 when nothing changed or every check
-passes. An iteration aid: pnpm verify stays the final gate.`;
+passes. An iteration aid: CI stays the final gate.`;
 
 const EXTENSIONS = new Set([".js", ".cjs", ".mjs", ".ts", ".tsx", ".jsx"]);
 const lintable = (file: string) => EXTENSIONS.has(extname(file));

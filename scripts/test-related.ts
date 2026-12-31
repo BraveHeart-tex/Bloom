@@ -9,7 +9,7 @@ Runs the tests that import the given source files, directly or through other mod
 Vitest project except tooling (pnpm check:quick and pnpm verify run those). Adds the listed tests
 that read a file from disk instead, such as the Worker tests for files under apps/api/. A new test
 that does so needs an entry in scripts/test-related.ts.
-An iteration aid: pnpm verify stays the final gate.`;
+An iteration aid: CI stays the final gate.`;
 
 const appTests = "{apps/web,packages/*}/src/**/*.test.{ts,tsx}";
 const workerTests = "apps/api/src/**/*.test.ts";
