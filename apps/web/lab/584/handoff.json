@@ -77,7 +77,7 @@
         "action": "scroll to Recent periods"
       },
       "knownDifferences": [
-        "the frame starts below the title and summaries so that the new sections are in view; in the app they follow Not counted (414·A-Insights)"
+        "the frame starts below the title and summaries so that the new sections are in view; in the app they follow \"Not counted\", which #585 builds"
       ]
     },
     {
@@ -159,7 +159,7 @@
         "action": "scroll to Recent periods"
       },
       "knownDifferences": [
-        "the frame starts below the title and summaries so that the new sections are in view; in the app they follow Not counted (414·A-Insights)"
+        "the frame starts below the title and summaries so that the new sections are in view; in the app they follow \"Not counted\", which #585 builds"
       ]
     },
     {
@@ -279,15 +279,20 @@
     {
       "ticket": "586",
       "frames": [
-        "584·D-Insights-page",
-        "584·D-Insights-below",
         "584·D-History-1-short",
         "584·D-History-2-long",
         "584·D-History-3-earlier-year",
+        "584·S-Insights-nothing"
+      ]
+    },
+    {
+      "ticket": "592",
+      "frames": [
+        "584·D-Insights-page",
+        "584·D-Insights-below",
         "584·D-Symptoms-1-many-dates",
         "584·D-Symptoms-2-none",
-        "584·D-Insights-no-periods",
-        "584·S-Insights-nothing"
+        "584·D-Insights-no-periods"
       ]
     }
   ],
