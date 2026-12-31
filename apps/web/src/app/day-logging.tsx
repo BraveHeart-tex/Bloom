@@ -22,7 +22,13 @@ import {
 import { ToggleGroup } from "#ui/toggle-group";
 import type { AnswerKey, DayAutosave, DayLog } from "./day-autosave.ts";
 import { unsavedAnswer } from "./day-autosave.ts";
-import { Card, type Choice, Segments, Tile } from "./day-choices.tsx";
+import {
+  Card,
+  type Choice,
+  narrowTiles,
+  Segments,
+  Tile,
+} from "./day-choices.tsx";
 import {
   DischargeCard,
   EnergyCard,
@@ -111,8 +117,6 @@ export function undoableChangeText({
     ? `${symptom.label} removed`
     : undefined;
 }
-
-const narrowTiles = "@max-[17rem]:grid-cols-2";
 
 export type LoggingField = "flow" | "symptoms" | "mood";
 

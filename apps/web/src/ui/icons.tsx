@@ -492,6 +492,33 @@ export function SadIcon() {
   );
 }
 
+export function SensitiveIcon() {
+  return (
+    <MoodIcon>
+      <g fill="currentColor" stroke="none">
+        <circle cx="8.8" cy="11.6" r="2.3" />
+        <circle cx="15.2" cy="11.6" r="2.3" />
+      </g>
+      <g className="fill-mood-face" stroke="none">
+        <circle cx="8.1" cy="10.8" r=".85" />
+        <circle cx="14.5" cy="10.8" r=".85" />
+      </g>
+      <path d="M7 7.6l2-.8M17 7.6l-2-.8M10.6 16.8c.8-.7 2-.7 2.8 0" />
+    </MoodIcon>
+  );
+}
+
+export function MoodSwingsIcon() {
+  return (
+    <Icon className="size-7 text-butter-foreground">
+      <circle cx="16" cy="7.8" r="5.8" className="fill-mood-face" />
+      <path d="M14.4 6.4v.1M17.9 6.4v.1M14.8 10c.7-.7 2.2-.7 2.9 0" />
+      <circle cx="8.6" cy="15" r="6.2" className="fill-mood-face" />
+      <path d="M6.4 13.6v.1M10.8 13.6v.1M6 16.4c1 1.7 4.2 1.7 5.2 0" />
+    </Icon>
+  );
+}
+
 export function SymptomsIcon() {
   return (
     <Icon className="size-7" strokeWidth="1.9">
