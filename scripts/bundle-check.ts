@@ -1,16 +1,27 @@
-import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+} from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { failed, type Outcome, runCli } from "./lib/cli.ts";
 
-export const usage = `Usage: pnpm bundle:check [--worker <dir>]
+export const usage = `Usage: pnpm bundle:check [--worker <dir>] [--web <dir>]
 
 Checks the built API Worker for health-domain code: it fails, naming each module, when any
 module from packages/domain/, apps/web/src/local/ or apps/web/src/backup/ put bytes into the
 bundle, however it was imported. It reads the esbuild metadata the Worker build writes to
 <dir>/dist/bundle-meta.json with --metafile, so it runs after \`pnpm build\` in \`pnpm verify\`.
 
-  --worker <dir>   the Worker folder whose build to check (default: apps/api)`;
+It also checks the built web app and service worker for test prediction policies: it fails, naming
+each output file, when a script or page in <dir>/dist contains the \`test-policy-\` prefix, which
+the PolicyId type requires of every policy ID that does not ship.
+
+  --worker <dir>   the Worker folder whose build to check (default: apps/api)
+  --web <dir>      the web app folder whose build to check (default: apps/web)`;
 
 const root = realpathSync(new URL("..", import.meta.url));
 
@@ -97,14 +108,68 @@ export function bundleCheck({
   }
 }
 
+const testPolicyPrefix = "test-policy-";
+
+export function webBundleCheck({
+  web = join(root, "apps/web"),
+}: {
+  web?: string;
+}): Outcome {
+  try {
+    const dist = join(web, "dist");
+    const files = existsSync(dist)
+      ? readdirSync(dist, { recursive: true, encoding: "utf8" })
+          .map((path) => path.split(sep).join("/"))
+          .filter((path) => /\.(js|mjs|html)$/.test(path))
+          .sort()
+      : [];
+    if (
+      !files.includes("service-worker.js") ||
+      !files.some((path) => /^assets\/.*\.js$/.test(path))
+    ) {
+      return {
+        status: 1,
+        stderr: `${dist} has no built web app and service worker. Build them first (pnpm build).`,
+      };
+    }
+    const found = files.filter((path) =>
+      readFileSync(join(dist, path), "utf8").includes(testPolicyPrefix),
+    );
+    if (found.length) {
+      return {
+        status: 1,
+        stderr: [
+          "The web build contains a test prediction policy:",
+          ...found.map((path) => `  ${path}`),
+          "Shipped code uses shippedPolicies from @bloom/domain, never a policy from test-support/.",
+        ].join("\n"),
+      };
+    }
+    return {
+      status: 0,
+      stdout: `The web app and service worker contain no test prediction policy (${String(files.length)} files).`,
+    };
+  } catch (error) {
+    return failed(error);
+  }
+}
+
 if (import.meta.main) {
   await runCli(usage, (args) => {
     const { values } = parseArgs({
       args,
-      options: { worker: { type: "string" } },
+      options: { worker: { type: "string" }, web: { type: "string" } },
     });
-    return bundleCheck(
-      values.worker === undefined ? {} : { worker: values.worker },
-    );
+    const outcomes = [
+      bundleCheck(values.worker === undefined ? {} : { worker: values.worker }),
+      webBundleCheck(values.web === undefined ? {} : { web: values.web }),
+    ];
+    const lines = (stream: "stdout" | "stderr") =>
+      outcomes.flatMap((outcome) => outcome[stream] ?? []).join("\n");
+    return {
+      status: Math.max(...outcomes.map(({ status }) => status)),
+      stdout: lines("stdout"),
+      stderr: lines("stderr"),
+    };
   });
 }

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, expect, test } from "vitest";
-import { bundleCheck } from "./bundle-check.ts";
+import { bundleCheck, webBundleCheck } from "./bundle-check.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const workers: string[] = [];
@@ -125,4 +125,89 @@ test("fails without bundle metadata, saying how to produce it", () => {
 
   expect(outcome.status).toBe(1);
   expect(outcome.stderr).toMatch(/bundle-meta\.json.*--metafile/s);
+});
+
+const testPolicies = join(
+  root,
+  "packages/domain/src/test-support/prediction-policies.ts",
+);
+
+test("names the output file of a real minified web build that holds a test policy (runs vite)", () => {
+  const useTestPolicies = [
+    `import { availablePolicies } from ${JSON.stringify(testPolicies)};`,
+    'Reflect.set(globalThis, "seeded", availablePolicies);',
+    "",
+  ].join("\n");
+  const dir = worker({
+    "app.js": useTestPolicies,
+    "service-worker.js": useTestPolicies,
+    "vite.config.js": `export default ${JSON.stringify({
+      logLevel: "error",
+      build: {
+        rollupOptions: {
+          input: {
+            "assets/app": "app.js",
+            "service-worker": "service-worker.js",
+          },
+          output: {
+            entryFileNames: "[name].js",
+            chunkFileNames: "assets/[name].js",
+          },
+        },
+      },
+    })};\n`,
+  });
+  execFileSync(
+    process.execPath,
+    [join(root, "apps/web/node_modules/vite/bin/vite.js"), "build"],
+    { cwd: dir, stdio: "pipe" },
+  );
+
+  const outcome = webBundleCheck({ web: dir });
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr).toMatch(
+    /^The web build contains a test prediction policy:\n {2}assets\//,
+  );
+});
+
+test.each(["assets/index-a1.js", "service-worker.js"])(
+  "names %s when it holds a test policy",
+  (path) => {
+    const outcome = webBundleCheck({
+      web: worker({
+        "dist/assets/index-a1.js": "app()",
+        "dist/service-worker.js": "precache()",
+        [`dist/${path}`]: 'const p={id:"test-policy-phase"}',
+      }),
+    });
+
+    expect(outcome.status).toBe(1);
+    expect(outcome.stderr?.split("\n").slice(1, -1)).toEqual([`  ${path}`]);
+  },
+);
+
+test("passes a web build that holds only shipped policies", () => {
+  const outcome = webBundleCheck({
+    web: worker({
+      "dist/assets/index-a1.js": 'const p={id:"phase-calendar"}',
+      "dist/service-worker.js": "precache()",
+    }),
+  });
+
+  expect(outcome).toEqual({
+    status: 0,
+    stdout:
+      "The web app and service worker contain no test prediction policy (2 files).",
+  });
+});
+
+test.each([
+  { missing: "service worker", file: "dist/assets/index-a1.js" },
+  { missing: "web app", file: "dist/service-worker.js" },
+])("fails without a built $missing", ({ file }) => {
+  const outcome = webBundleCheck({ web: worker({ [file]: "built()" }) });
+
+  expect(outcome.status).toBe(1);
+  expect(outcome.stderr).toMatch(/pnpm build/);
 });

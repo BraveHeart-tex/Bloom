@@ -26,5 +26,28 @@ export const bundleCheck: StepSeeds = {
       ],
       fails: /^packages\/domain\/src\/calendar-date\.ts \(\d+ bytes\)$/,
     },
+    {
+      name: "A test prediction policy in the web app",
+      change:
+        "the web app uses a test policy re-exported through `tests/`, which import lint misses",
+      edits: [
+        {
+          file: "tests/seeded-policies.ts",
+          create:
+            'export { availablePolicies } from "../packages/domain/src/test-support/prediction-policies";\n',
+        },
+        {
+          file: "apps/web/src/main.tsx",
+          append: [
+            "",
+            'import { availablePolicies } from "../../../tests/seeded-policies";',
+            "",
+            'Reflect.set(globalThis, "seeded", availablePolicies);',
+            "",
+          ].join("\n"),
+        },
+      ],
+      fails: /^assets\/index-[\w-]+\.js$/,
+    },
   ],
 };

@@ -44,6 +44,12 @@ export {
   validateOngoingContraceptionContext,
 } from "./prediction-context";
 export type { OngoingContraceptionContext } from "./prediction-context";
+export { evaluate, shippedPolicies } from "./prediction";
+export type {
+  PredictionContext,
+  PredictionPolicies,
+  UnavailableReason,
+} from "./prediction";
 export {
   dischargeDescriptors,
   energyValues,

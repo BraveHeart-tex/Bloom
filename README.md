@@ -59,7 +59,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm lint:changed <base>`             | Format-check and lint files changed since a base (iteration aid)                            |
 | `pnpm commit:check <base> <head>`      | Check commit messages against the commit convention                                         |
 | `pnpm evidence:post <n>`               | Post an evidence entry, optionally linked from a gate record issue                          |
-| `pnpm bundle:check`                    | Fail when the built API Worker bundles health-domain code (a `pnpm verify` step)            |
+| `pnpm bundle:check`                    | Fail on health-domain code in the built Worker or test policies in the web build (verify)   |
 | `pnpm artifact:check`                  | Fail when the built artifact has remote scripts, banned SDKs or secrets (verify)            |
 | `pnpm outbound:check`                  | Fail when code names a destination outside its runtime allowlist (verify)                   |
 | `pnpm links:check`                     | Fail when a relative Markdown link names a missing file or heading (verify, both modes)     |
