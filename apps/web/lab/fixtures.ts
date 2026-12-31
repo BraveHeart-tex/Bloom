@@ -7,6 +7,10 @@ import type {
   SexualEncounter,
 } from "@bloom/domain";
 import type { AccountSession, LoggedDay, QueryResult } from "../src/local";
+import type {
+  OfflineReadiness,
+  Readiness,
+} from "../src/pwa/offline-readiness.ts";
 
 interface SyntheticAccount {
   readonly today: CalendarDate;
@@ -114,3 +118,9 @@ export function accountWith({
     close: nothingToStop,
   };
 }
+
+export const readinessAt = (state: Readiness): OfflineReadiness => ({
+  current: () => state,
+  subscribe: () => () => undefined,
+  tryAgain: () => undefined,
+});

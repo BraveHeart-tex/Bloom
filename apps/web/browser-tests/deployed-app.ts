@@ -37,6 +37,7 @@ export async function deployApp(workerURL: string) {
     build: "current" as "current" | "next",
     reachable: true,
     failing: new Set<string>(),
+    held: new Map<string, Promise<unknown>>(),
     apiRequests: [] as string[],
   };
 
@@ -46,6 +47,7 @@ export async function deployApp(workerURL: string) {
       state.apiRequests.push(pathname);
       return Response.json({ state: "signed-out" });
     }
+    await state.held.get(pathname);
     if (state.failing.has(pathname)) return new Response(null, { status: 503 });
     return state.build === "next"
       ? fromNextBuild(pathname)
@@ -144,3 +146,30 @@ export const cachedPaths = (page: Page) =>
     );
     return requests.flat().map(({ url }) => new URL(url).pathname);
   });
+
+export const loseCachedFiles = (page: Page, paths: readonly string[]) =>
+  page.evaluate(async (lost) => {
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name);
+      for (const request of await cache.keys())
+        if (lost.includes(new URL(request.url).pathname))
+          await cache.delete(request);
+    }
+  }, paths);
+
+export const askToRestore = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = ({ data }) => {
+          resolve(data);
+        };
+        navigator.serviceWorker.controller?.postMessage("restore-assets", [
+          port2,
+        ]);
+      }),
+  );
+
+export const resumeApp = (page: Page) =>
+  page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));

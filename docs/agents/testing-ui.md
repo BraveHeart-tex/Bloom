@@ -89,7 +89,7 @@ test("Calendar opens by keyboard", async ({ page, seed, focusByKeyboard }) => {
   reports those insets is proven on a real iPhone.
 - **Service worker:** journeys block it, because `page.route` cannot see a request a worker answers.
   `offline.journey.spec.ts` allows it and serves the build through `deployed-app.ts`, which can go
-  offline, fail one file or switch to the next build. It uses an on-disk profile: WebKit's in-memory
+  offline, fail or hold one file, or switch to the next build. It uses an on-disk profile: WebKit's in-memory
   storage loses the files of a failed install.
 - **Session status** answers `signed-out` by default, faked at the browser's network edge because
   the local Worker has no bindings there. Override it with

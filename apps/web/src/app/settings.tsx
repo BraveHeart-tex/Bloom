@@ -18,6 +18,7 @@ import {
   SignOutIcon,
 } from "#ui/icons";
 import { Switch } from "#ui/switch";
+import type { OfflineReadiness } from "../pwa/offline-readiness.ts";
 import { failures } from "./access-screens.tsx";
 import type { OpenedProps } from "./access-state.ts";
 import {
@@ -28,6 +29,7 @@ import {
 } from "./class-names.ts";
 import { FloatingAlert } from "./floating-alert.tsx";
 import type { History } from "./history.ts";
+import { OfflineUse } from "./offline-use.tsx";
 import { SignInAlert } from "./sign-in-alert.tsx";
 
 const alertPlace = "top-[calc(var(--header-gap)+0.25rem)] mt-1 mb-2.5";
@@ -36,7 +38,9 @@ export function Settings({
   access,
   view,
   sexualActivity,
-}: OpenedProps & Pick<History, "sexualActivity">) {
+  readiness,
+}: OpenedProps &
+  Pick<History, "sexualActivity"> & { readonly readiness: OfflineReadiness }) {
   const [refused, setRefused] = useState<boolean>();
   const toggle = useRef<HTMLElement>(null);
   const isOn =
@@ -140,6 +144,9 @@ export function Settings({
             </div>
           </Group>
         )}
+        <Group title="This app">
+          <OfflineUse readiness={readiness} />
+        </Group>
         <Group title="Your data">
           <div className="divide-y divide-border rounded-xl bg-card shadow-card">
             {view.session === "expired" && (

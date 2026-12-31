@@ -66,7 +66,9 @@ function settleMotion(page: Page) {
       document
         .getAnimations()
         .filter(
-          ({ effect }) => effect?.getComputedTiming().endTime !== Infinity,
+          ({ effect, playState }) =>
+            playState !== "paused" &&
+            effect?.getComputedTiming().endTime !== Infinity,
         )
         .map(({ finished }) => finished),
     );
@@ -117,6 +119,7 @@ export const test = base.extend<
       route.fulfill({ json: { state: "signed-out" } }),
     );
     await use(page);
+    await settleMotion(page);
     await journeyChecks.checkPage(page);
     const problems = [...journeyChecks.problems];
     if (problems.length || testInfo.status !== testInfo.expectedStatus) {

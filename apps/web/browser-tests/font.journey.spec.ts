@@ -32,7 +32,9 @@ test("Nunito is requested before the app runs, and its arrival moves nothing", a
   await page.goto("/", { waitUntil: "commit" });
   await fontRequested;
   script.resolve(undefined);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Your period started June 14" }),
+  ).toBeVisible();
   const loaded = () =>
     page.evaluate(() =>
       [...document.fonts].some(

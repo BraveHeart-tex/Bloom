@@ -1,18 +1,6 @@
-type WorkerContainer = Pick<ServiceWorkerContainer, "register">;
-
-export function keepWorkerUpdated(workers: WorkerContainer): () => void {
-  const check = async () => {
-    try {
-      const registration = await workers.register("/service-worker.js", {
-        updateViaCache: "none",
-      });
-      await registration.update();
-    } catch {
-      return;
-    }
-  };
+export function keepWorkerUpdated(check: () => void): () => void {
   const checkWhenShown = () => {
-    if (document.visibilityState === "visible") void check();
+    if (document.visibilityState === "visible") check();
   };
   checkWhenShown();
   document.addEventListener("visibilitychange", checkWhenShown);
