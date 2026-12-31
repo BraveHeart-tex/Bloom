@@ -23,7 +23,9 @@ unopened:
 awk '/^## |^[0-9]+\. /{p=/^## Work lean/} p' .agents/skills/implement-issue/SKILL.md
 ```
 
-[checklist.md](checklist.md) is what a good screen and good copy are; read it before drawing.
+[checklist.md](checklist.md) is what a good screen and good copy are, and the
+[taste list](../../../DESIGN.md#taste) is what the product owner has liked and refused; read both before
+drawing. Propose a new or changed taste entry when you ask for approval of the design.
 Open only the images `pnpm lab:check` prints, once each, and take no screenshots of your own.
 
 Write `<n>` for the design ticket's number; examples show `398`.
