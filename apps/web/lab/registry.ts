@@ -37,7 +37,7 @@ import { WheelChoosing } from "./606/A-Settings-2-choosing.tsx";
 import { WheelSet } from "./606/A-Settings-3-set.tsx";
 import { WheelNotSaved } from "./606/A-Settings-4-not-saved.tsx";
 import { WeekExpected } from "./606/A-Today-1-expected.tsx";
-import { CardLastDayAhead } from "./606/A-Today-2-last-day-ahead.tsx";
+import { LastDayAhead } from "./606/A-Today-2-last-day-ahead.tsx";
 import { OneDayExpected } from "./606/S-Calendar-1-expected.tsx";
 import { OneDayGone } from "./606/S-Calendar-2-passed.tsx";
 import { OneDayPassed } from "./606/S-Today-3-passed.tsx";
@@ -50,7 +50,7 @@ export const tickets: LabTickets = {
         letter: "A",
         name: "Same place, one day",
         pitch:
-          "The approved Today screen with one date and one marked day. Cycle length opens a sheet with a phone wheel picker. While a last day is ahead, the estimate is a card below the main action.",
+          "The approved Today screen with one date and one marked day. Cycle length opens a sheet with a phone wheel picker. While a last day is ahead, Today shows only the period, and the estimate waits in Calendar.",
         tradeOffs:
           "The week strip shows the expected day only in its last week. The wheel is a custom control to build and make accessible.",
         frames: {
@@ -59,7 +59,7 @@ export const tickets: LabTickets = {
           "606·A-Settings-3-set": WheelSet,
           "606·A-Settings-4-not-saved": WheelNotSaved,
           "606·A-Today-1-expected": WeekExpected,
-          "606·A-Today-2-last-day-ahead": CardLastDayAhead,
+          "606·A-Today-2-last-day-ahead": LastDayAhead,
         },
       },
       {
