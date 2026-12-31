@@ -352,16 +352,20 @@
         "602·A-Record-1-empty",
         "602·A-Record-3-too-far",
         "602·A-Today-ahead",
-        "602·A-Change-last-day",
-        "602·A-Calendar-ahead",
-        "602·A-Day-ahead"
+        "602·A-Change-last-day"
       ]
     },
     {
       "ticket": "605",
+      "frames": ["602·A-Record-2-filled", "602·A-Record-4-last-day"]
+    },
+    {
+      "ticket": "623",
+      "frames": ["602·A-Calendar-ahead", "602·A-Day-ahead"]
+    },
+    {
+      "ticket": "624",
       "frames": [
-        "602·A-Record-2-filled",
-        "602·A-Record-4-last-day",
         "602·A-Length-1-not-set",
         "602·A-Length-2-choosing",
         "602·A-Length-3-set",
