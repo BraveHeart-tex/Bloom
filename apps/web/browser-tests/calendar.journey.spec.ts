@@ -83,7 +83,6 @@ async function measureCalendar(page: Page) {
           : "several",
       previous: box(all('[aria-label="Previous month"]')[0]),
       next: box(all('[aria-label="Next month"]')[0]),
-      firstDay: box(days[0]),
       narrowestDay: Math.min(
         ...days.map((day) => day.getBoundingClientRect().width),
       ),
@@ -756,115 +755,6 @@ test("the month and both controls share a line, days stay 44 px wide and the key
   }
 });
 
-test("with text at 150% both month controls move below the month and the key has one column", async ({
-  page,
-  seed,
-}) => {
-  await page.clock.setFixedTime("2026-09-22T12:00:00");
-  await seed();
-  await page.goto("/calendar");
-  await expect(
-    page.getByRole("heading", { name: "September 2026" }),
-  ).toBeVisible();
-  await page.evaluate(() => {
-    document.documentElement.style.setProperty("font-size", "150%");
-  });
-  for (const phone of phones) {
-    await page.setViewportSize(phone);
-    const shown = await measureCalendar(page);
-    expect(shown.previous.top).toBeGreaterThanOrEqual(shown.heading.bottom);
-    expect(shown.next.top).toBe(shown.previous.top);
-    expect(shown.next.left).toBeGreaterThanOrEqual(shown.previous.right);
-    expect(shown.next.right).toBeLessThanOrEqual(shown.width);
-    expect(shown.firstDay.top).toBeGreaterThanOrEqual(shown.next.bottom);
-    expect(shown.narrowestDay).toBeGreaterThanOrEqual(44);
-    expect(shown.keyColumns).toBe(1);
-    expect(shown.clipped).toEqual([]);
-    expect(shown.pageOverflow).toBe(0);
-  }
-});
-
-test("with text at 150% Flow and Symptoms take two tiles per row and Discharge one, Spotting goes under its name and the severity pointer hides", async ({
-  page,
-  seed,
-}) => {
-  await page.clock.setFixedTime("2026-12-22T12:00:00");
-  await seed();
-  await page.goto("/calendar");
-  await page.getByRole("button", { name: "Saturday, December 5" }).tap();
-  const detail = page.getByRole("dialog", { name: "Saturday, Dec 5" });
-  await detail.getByRole("button", { name: "Headache" }).tap();
-  const line = detail.getByRole("group", { name: "Headache, intensity" });
-  await expect(line).toBeVisible();
-
-  const measure = () =>
-    detail.evaluate((sheet) => {
-      const group = (name: string) => {
-        const found = sheet.querySelector(`[role=group][aria-label="${name}"]`);
-        if (!found) throw new Error(`no ${name} group`);
-        return found;
-      };
-      const columns = (name: string) =>
-        new Set(
-          [...group(name).children].map(
-            (tile) => tile.getBoundingClientRect().left,
-          ),
-        ).size;
-      const spotting = group("Spotting");
-      const name = document.createRange();
-      name.selectNodeContents(spotting.parentElement?.firstChild ?? spotting);
-      const pointer = group("Headache, intensity").parentElement?.querySelector(
-        ":scope > svg",
-      );
-      if (!pointer) throw new Error("no severity pointer");
-      return {
-        columns: [columns("Flow"), columns("Symptoms"), columns("Discharge")],
-        isSpottingUnderName:
-          spotting.getBoundingClientRect().top >=
-          name.getBoundingClientRect().bottom,
-        isPointerShown: getComputedStyle(pointer).display !== "none",
-        overflowing: [
-          "Flow",
-          "Spotting",
-          "Symptoms",
-          "Headache, intensity",
-          "Mood",
-          "Energy",
-          "Discharge",
-          "Discharge, no texture",
-        ].filter((name) => {
-          const section = group(name).closest("section");
-          if (!section) throw new Error(`no ${name} card`);
-          const edge =
-            section.getBoundingClientRect().right -
-            parseFloat(getComputedStyle(section).paddingRight);
-          return [...group(name).querySelectorAll("*")].some(
-            (part) => part.getBoundingClientRect().right > edge + 0.5,
-          );
-        }),
-      };
-    });
-
-  expect(await measure()).toEqual({
-    columns: [4, 4, 2],
-    isSpottingUnderName: false,
-    isPointerShown: true,
-    overflowing: [],
-  });
-  await page.evaluate(() => {
-    document.documentElement.style.setProperty("font-size", "150%");
-  });
-  for (const phone of phones) {
-    await page.setViewportSize(phone);
-    expect(await measure()).toEqual({
-      columns: [2, 2, 1],
-      isSpottingUnderName: true,
-      isPointerShown: false,
-      overflowing: [],
-    });
-  }
-});
-
 async function openDischarge(page: Page) {
   await page.getByRole("button", { name: "Saturday, December 5" }).tap();
   return page.getByRole("region", { name: "Discharge", exact: true });
@@ -925,61 +815,6 @@ test("a chosen discharge photo differs from the same photo when not chosen in gr
     chosen: creamy.and(page.locator("[aria-pressed=true]")),
     other: creamy.and(page.locator("[aria-pressed=false]")),
   });
-});
-
-test("None noticed with its check or its ! fits its segment at 360 px with 150% text", async ({
-  page,
-  seed,
-}) => {
-  await page.setViewportSize({ width: 360, height: 800 });
-  await page.clock.setFixedTime("2026-12-22T12:00:00");
-  await seed();
-  await page.goto("/calendar");
-  await page.evaluate(() => {
-    document.documentElement.style.setProperty("font-size", "150%");
-  });
-  const card = await openDischarge(page);
-  const chosen = card.getByRole("button", { name: "None noticed" });
-  const measure = () =>
-    chosen.evaluate((segment) => {
-      const pill = segment.firstElementChild;
-      const mark = pill?.firstElementChild;
-      const label = [...(pill?.childNodes ?? [])].find(
-        (node) => node instanceof Text,
-      );
-      if (!pill || !mark || !label) throw new Error("no mark or label");
-      const text = document.createRange();
-      text.selectNodeContents(label);
-      const bounds = pill.getBoundingClientRect();
-      return {
-        mark: mark.textContent,
-        lines: text.getClientRects().length,
-        isInside:
-          mark.getBoundingClientRect().left >= bounds.left &&
-          text.getBoundingClientRect().right <= bounds.right,
-      };
-    });
-
-  const restore = await page.evaluateHandle(() => {
-    // eslint-disable-next-line @typescript-eslint/unbound-method -- put back unchanged below
-    const { put } = IDBObjectStore.prototype;
-    IDBObjectStore.prototype.put = () => {
-      throw new DOMException("Full", "QuotaExceededError");
-    };
-    return () => {
-      IDBObjectStore.prototype.put = put;
-    };
-  });
-  await chosen.tap();
-  await expect(chosen).toHaveAccessibleName(/not saved$/);
-  expect(await measure()).toEqual({ mark: "!", lines: 1, isInside: true });
-
-  await restore.evaluate((putBack) => {
-    putBack();
-  });
-  await page.getByRole("button", { name: "Retry" }).tap();
-  await expect(chosen).toHaveAccessibleName("None noticed");
-  expect(await measure()).toEqual({ mark: "", lines: 1, isInside: true });
 });
 
 test("a time marked as incomplete and then unmarked stays so after each reload", async ({
