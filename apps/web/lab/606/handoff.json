@@ -299,20 +299,22 @@
     },
     {
       "ticket": "43",
-      "frames": [
-        "606·A-Today-1-expected",
-        "606·A-Today-2-last-day-ahead",
-        "606·S-Today-3-passed",
-        "606·S-Calendar-1-expected",
-        "606·S-Calendar-2-passed"
-      ]
+      "frames": ["606·A-Today-1-expected", "606·A-Today-2-last-day-ahead"]
+    },
+    {
+      "ticket": "613",
+      "frames": ["606·S-Today-3-passed"]
+    },
+    {
+      "ticket": "614",
+      "frames": ["606·S-Calendar-1-expected", "606·S-Calendar-2-passed"]
     }
   ],
   "openQuestions": [
     "606·A-Today-2-last-day-ahead shows the screen that #602 is designing. #606 decides only that no estimate appears there. When #602 is approved, make sure one build ticket owns that screen and its frame wins on the headline and action. Owner: design-handoff",
     "The failed-save copy names the old length. A failed first save, with nothing set before, and a failed Clear have no approved copy. Proposed: \"Your cycle length is still not set. Try again.\" and the same line as now for Clear. Owner: #607, with the product owner",
     "docs/spec/prediction-policies.md asks for a visible \"Estimate\" label and a \"How this is calculated\" link; these frames keep the approved look, with no label and a button named \"How this is estimated\". The sheet behind that button is not drawn, though the spec has its copy for a set cycle length. Owner: #43, with the product owner",
-    "The past estimate's contrast fix also applies to a past range, which 85·A-Calendar draws with the lower contrast. Owner: #43",
+    "The past estimate's contrast fix also applies to a past range, which 85·A-Calendar draws with the lower contrast. Owner: #614",
     "DESIGN.md has no rule for a wheel picker or for \"Your cycle\". The usual period length of #602 should use the same wheel. Owner: #607, or #605 if it is built first"
   ]
 }
