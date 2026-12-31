@@ -1,12 +1,7 @@
-import { DraftInsights, NoPeriods } from "./draft-insights.tsx";
-import { Symptoms } from "./draft-symptoms.tsx";
-import { symptomRecords } from "./history.ts";
+import { BuiltHistory } from "./built-history.tsx";
+
+const noPeriods = [] as const;
 
 export function GlanceNoPeriods() {
-  return (
-    <DraftInsights history={[]}>
-      <NoPeriods className="py-6" companionClassName="size-32" />
-      <Symptoms records={symptomRecords} />
-    </DraftInsights>
-  );
+  return <BuiltHistory history={noPeriods} />;
 }

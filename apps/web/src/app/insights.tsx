@@ -11,12 +11,23 @@ import type { ReactNode } from "react";
 import { Companion } from "#ui/companion";
 import { HistoryPlaceholder } from "#ui/history-placeholder";
 import { CalendarIcon, MediumFlowIcon } from "#ui/icons";
-import type { AccountSession, PeriodHistory } from "../local";
+import type {
+  AccountSession,
+  PeriodHistory,
+  RecordedSymptoms as Symptoms,
+} from "../local";
 import { FailureMessage } from "./access-screens.tsx";
-import { daysText, monthDay, useToday } from "./dates.ts";
+import {
+  dateText,
+  daysText,
+  monthDay,
+  useToday,
+  yearUnlessCurrent,
+} from "./dates.ts";
 import { gapOutline } from "./gap-swatch.tsx";
 import type { History } from "./history.ts";
 import { RecentPeriods } from "./recent-periods.tsx";
+import { RecordedSymptoms } from "./recorded-symptoms.tsx";
 
 type Cycles = ReturnType<typeof summarizeCycles>;
 type Durations = ReturnType<typeof summarizePeriodDurations>;
@@ -25,32 +36,32 @@ const chartedCycles = 6;
 
 export function Insights({
   account,
-  history: { periods },
+  history: { periods, symptoms },
 }: {
   readonly account: Pick<AccountSession, "today">;
-  readonly history: Pick<History, "periods">;
+  readonly history: Pick<History, "periods" | "symptoms">;
 }) {
   const today = useToday(account);
-  switch (periods.kind) {
-    case "fenced":
-      return null;
-    case "storage-failed":
-      return <FailureMessage failure="storage-failed" />;
-    case "loading":
-    case "read":
-      return (
-        <>
-          <div className="flex min-h-14 items-center">
-            <h1 className="narrow:text-4xl">Insights</h1>
-          </div>
-          {periods.kind === "read" ? (
-            <Summaries history={periods.value} today={today} />
-          ) : (
-            <InsightsPending />
-          )}
-        </>
-      );
-  }
+  const reads = [periods, symptoms];
+  if (reads.some(({ kind }) => kind === "fenced")) return null;
+  if (reads.some(({ kind }) => kind === "storage-failed"))
+    return <FailureMessage failure="storage-failed" />;
+  return (
+    <>
+      <div className="flex min-h-14 items-center">
+        <h1 className="narrow:text-4xl">Insights</h1>
+      </div>
+      {periods.kind === "read" && symptoms.kind === "read" ? (
+        <Recorded
+          history={periods.value}
+          symptoms={symptoms.value.symptoms}
+          today={today}
+        />
+      ) : (
+        <InsightsPending />
+      )}
+    </>
+  );
 }
 
 function InsightsPending() {
@@ -82,6 +93,31 @@ function InsightsPending() {
   );
 }
 
+function Recorded({
+  history,
+  symptoms,
+  today,
+}: {
+  readonly history: PeriodHistory;
+  readonly symptoms: Symptoms["symptoms"];
+  readonly today: CalendarDate;
+}) {
+  const hasPeriods = history.periods.length > 0;
+  const hasSymptoms = symptoms.length > 0;
+  return (
+    <>
+      {hasPeriods ? (
+        <Summaries history={history} today={today} />
+      ) : (
+        <NoPeriods hasSymptoms={hasSymptoms} />
+      )}
+      {(hasPeriods || hasSymptoms) && (
+        <RecordedSymptoms symptoms={symptoms} today={today} />
+      )}
+    </>
+  );
+}
+
 function Summaries({
   history: { periods, gaps },
   today,
@@ -89,7 +125,6 @@ function Summaries({
   readonly history: PeriodHistory;
   readonly today: CalendarDate;
 }) {
-  if (periods.length === 0) return <NoPeriods />;
   const cycles = summarizeCycles(periods, gaps);
   const durations = summarizePeriodDurations(periods, today);
   const earliest = periods
@@ -149,13 +184,19 @@ function Summaries({
   );
 }
 
-function NoPeriods() {
+function NoPeriods({ hasSymptoms }: { readonly hasSymptoms: boolean }) {
   return (
     <section
       aria-labelledby="no-periods"
-      className="-mx-1 flex flex-col items-center gap-3 self-stretch rounded-3xl bg-blush px-5 py-10 text-center"
+      className={cn(
+        "-mx-1 flex flex-col items-center gap-3 self-stretch rounded-3xl bg-blush px-5 text-center",
+        hasSymptoms ? "py-6" : "py-10",
+      )}
     >
-      <Companion pose="waving" className="size-50" />
+      <Companion
+        pose="waving"
+        className={hasSymptoms ? "size-32" : "size-50"}
+      />
       <div className="flex flex-col gap-1">
         <h2 id="no-periods" className="text-2xl font-black">
           No periods yet
@@ -402,16 +443,6 @@ function durationText(durations: Durations) {
     note: `${String(count)} ${count === 1 ? "period" : "periods"}`,
   };
 }
-
-const yearUnlessCurrent = (date: CalendarDate, today: CalendarDate) =>
-  date.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" as const };
-
-const dateText = (date: CalendarDate, today: CalendarDate) =>
-  formatCalendarDate(date, {
-    month: "short",
-    day: "numeric",
-    ...yearUnlessCurrent(date, today),
-  });
 
 const spanText = (from: CalendarDate, to: CalendarDate, today: CalendarDate) =>
   `${dateText(from, today)} to ${dateText(addDays(to, -1), today)}`;

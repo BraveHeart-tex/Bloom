@@ -146,6 +146,8 @@ async function pendingTabs(path: string) {
   let sendPeriods: Parameters<AccountSession["observePeriods"]>[0] = doNothing;
   let sendLogged: Parameters<AccountSession["observeLoggedDays"]>[0] =
     doNothing;
+  let sendSymptoms: Parameters<AccountSession["observeSymptoms"]>[0] =
+    doNothing;
   const waiting: AccountSession = {
     ...account,
     observePeriods: (listener) => {
@@ -154,6 +156,10 @@ async function pendingTabs(path: string) {
     },
     observeLoggedDays: (listener) => {
       sendLogged = listener;
+      return doNothing;
+    },
+    observeSymptoms: (listener) => {
+      sendSymptoms = listener;
       return doNothing;
     },
   };
@@ -199,6 +205,18 @@ async function pendingTabs(path: string) {
         });
       });
     },
+    readSymptoms: () => {
+      act(() => {
+        sendSymptoms({
+          kind: "read",
+          value: {
+            accountId: account.accountId,
+            dataRevision: 0,
+            symptoms: [],
+          },
+        });
+      });
+    },
   };
 }
 
@@ -227,11 +245,14 @@ test("Calendar keeps inert, hidden placeholders until periods and logged days ar
   expect(shapes()).toHaveLength(0);
 });
 
-test("Insights shows its title and inert, hidden placeholders until history arrives, and never again on return", async () => {
-  const { shapes, readPeriods } = await pendingTabs(webRoutes.insights);
+test("Insights shows its title and inert, hidden placeholders until periods and symptoms arrive, and never again on return", async () => {
+  const { shapes, hiddenAndInert, readPeriods, readSymptoms } =
+    await pendingTabs(webRoutes.insights);
   expect(title()).toBe("Insights");
   expect(screen.queryByRole("region")).toBeNull();
   readPeriods();
+  hiddenAndInert();
+  readSymptoms();
   expect(screen.getByRole("region", { name: "No periods yet" })).toBeDefined();
   expect(shapes()).toHaveLength(0);
   pressBeforeAnyRead("link", "Today");
@@ -423,6 +444,32 @@ test("a failed read of the logged days shows only on Calendar", async () => {
   await screen.findByRole("heading", { name: todayTitle });
 
   pressBeforeAnyRead("link", "Calendar");
+  expect(title()).toBe(failureTitle);
+  pressBeforeAnyRead("link", "Today");
+  expect(title()).toBe(todayTitle);
+});
+
+test("a failed read of the symptoms shows only on Insights and keeps its message when a later read succeeds", async () => {
+  const { account } = await testAccount(december);
+  let send: Parameters<AccountSession["observeSymptoms"]>[0] = doNothing;
+  renderTabs(webRoutes.today, {
+    ...account,
+    observeSymptoms: (listener) => {
+      send = listener;
+      listener({ kind: "storage-failed", code: "unavailable" });
+      return doNothing;
+    },
+  });
+  await screen.findByRole("heading", { name: todayTitle });
+
+  pressBeforeAnyRead("link", "Insights");
+  expect(title()).toBe(failureTitle);
+  act(() => {
+    send({
+      kind: "read",
+      value: { accountId: account.accountId, dataRevision: 1, symptoms: [] },
+    });
+  });
   expect(title()).toBe(failureTitle);
   pressBeforeAnyRead("link", "Today");
   expect(title()).toBe(todayTitle);

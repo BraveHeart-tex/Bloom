@@ -1,35 +1,21 @@
-import { gapId } from "@bloom/domain";
-import type { GapAnchor } from "@bloom/domain";
 import { day } from "@bloom/domain/test-support/calendar-dates";
 import { screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
+import {
+  type Dates,
+  readPeriods,
+  readSymptoms,
+} from "../test-support/insights-history.ts";
 import { renderComponent } from "../test-support/render-component.ts";
 import type { History } from "./history.ts";
 import { Insights } from "./insights.tsx";
 
-type Dates = readonly [start: string, end?: string];
-
-const read = (
-  periods: readonly Dates[],
-  gaps: readonly GapAnchor[] = [],
-): History["periods"] => ({
-  kind: "read",
-  value: {
-    accountId: "account-test-1",
-    dataRevision: 1,
-    periods: periods.map(([start, end], index) => ({
-      id: `p${String(index + 1)}`,
-      revision: 1,
-      start: day(start),
-      ...(end !== undefined && { end: day(end) }),
-    })),
-    gaps: gaps.map((anchor) => ({ id: gapId(anchor), anchor })),
-  },
-});
-
 const show = (periods: History["periods"], today = "2026-12-22") =>
   renderComponent(
-    <Insights account={{ today: () => day(today) }} history={{ periods }} />,
+    <Insights
+      account={{ today: () => day(today) }}
+      history={{ periods, symptoms: readSymptoms() }}
+    />,
   );
 
 const itemsOf = (name: string) =>
@@ -51,7 +37,7 @@ const eightPeriods: readonly Dates[] = [
 ];
 
 test("with seven eligible cycles, the chart shows the latest 6 by starting month and every average counts all its values", async () => {
-  const { expectAccessible } = show(read(eightPeriods));
+  const { expectAccessible } = show(readPeriods(eightPeriods));
 
   expect(itemsOf("Recorded cycle lengths in days")).toEqual([
     "29Jun",
@@ -73,7 +59,7 @@ test("with seven eligible cycles, the chart shows the latest 6 by starting month
 });
 
 test("with six eligible cycles, no line says that the chart leaves cycles out", () => {
-  show(read(eightPeriods.slice(1)));
+  show(readPeriods(eightPeriods.slice(1)));
   expect(itemsOf("Recorded cycle lengths in days")).toHaveLength(6);
   expect(screen.queryByText("The chart shows the latest 6")).toBeNull();
 });
@@ -91,7 +77,7 @@ test.each([
 ])(
   "with $cycles.length eligible cycles, it lists them and says when an average appears",
   async ({ periods, cycles }) => {
-    const { expectAccessible } = show(read(periods));
+    const { expectAccessible } = show(readPeriods(periods));
     const section = within(region("Cycle length"));
     expect(
       section.queryAllByRole("listitem").map(({ textContent }) => textContent),
@@ -123,7 +109,7 @@ test.each([
       ["2026-12-02", "2026-12-07"],
     ] as const;
     show(
-      read(
+      readPeriods(
         periods.map(([start, end], index) =>
           index < known ? [start, end] : [start],
         ),
@@ -137,7 +123,7 @@ test.each([
 
 test("Not counted lists every exclusion, newest first, with its dates and reason", async () => {
   const { expectAccessible } = show(
-    read(
+    readPeriods(
       [
         ["2025-11-20"],
         ["2025-12-20", "2025-12-24"],
@@ -165,7 +151,7 @@ test("Not counted lists every exclusion, newest first, with its dates and reason
 
 test("Not counted lists a period until its last day passes, with its dates and last day", async () => {
   const { expectAccessible } = show(
-    read([
+    readPeriods([
       ["2027-01-01", "2027-01-04"],
       ["2026-12-03", "2026-12-06"],
     ]),
@@ -178,14 +164,14 @@ test("Not counted lists a period until its last day passes, with its dates and l
 });
 
 test("Not counted names a one-day period by its day", () => {
-  show(read([["2026-12-22", "2026-12-22"]]));
+  show(readPeriods([["2026-12-22", "2026-12-22"]]));
   expect(itemsOf("Not counted")).toEqual([
     "Period on Dec 22Last day is December 22",
   ]);
 });
 
 test("Not counted is absent when every value counts", () => {
-  show(read([["2026-11-02", "2026-11-05"]]));
+  show(readPeriods([["2026-11-02", "2026-11-05"]]));
   expect(screen.queryByText("Not counted")).toBeNull();
 });
 

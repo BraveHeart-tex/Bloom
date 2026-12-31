@@ -48,7 +48,7 @@ const spottings: readonly Choice<NonNullable<DailyObservation["spotting"]>>[] =
     { value: "no-spotting-noticed", label: "Not noticed" },
   ];
 
-const symptomTiles: readonly (Choice<Symptom> & {
+export const symptomTiles: readonly (Choice<Symptom> & {
   readonly icon: ReactNode;
 })[] = [
   { value: "cramps-pain", label: "Cramps or pain", icon: <CrampsIcon /> },

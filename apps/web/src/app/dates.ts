@@ -34,5 +34,15 @@ export function dateRange(
   return `${monthDay(start, month)} to ${last}`;
 }
 
+export const yearUnlessCurrent = (date: CalendarDate, today: CalendarDate) =>
+  date.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" as const };
+
+export const dateText = (date: CalendarDate, today: CalendarDate) =>
+  formatCalendarDate(date, {
+    month: "short",
+    day: "numeric",
+    ...yearUnlessCurrent(date, today),
+  });
+
 export const daysText = (days: number) =>
   `${String(days)} ${days === 1 ? "day" : "days"}`;
