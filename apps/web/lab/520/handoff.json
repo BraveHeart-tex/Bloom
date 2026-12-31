@@ -1,0 +1,232 @@
+{
+  "designTicket": "520",
+  "baseCommit": "2bfa192d5cdaf1fb8384c22d8e17b07e88d99403",
+  "u1Item": "none",
+  "direction": {
+    "letter": "A",
+    "name": "One row",
+    "compared": [
+      "A \"One row\"",
+      "B \"Says it outright\"",
+      "C \"Quiet footer\""
+    ],
+    "reviewRounds": "2: directions A to C, with the icon and the Settings treatment picked separately; A alone, with the copy, action and icon files listed for approval"
+  },
+  "approval": {
+    "statement": "In the first round the product owner chose, from listed options, \"A: One row (Recommended)\" for Settings, \"A: Flower (Recommended)\" for the icon and \"Yes, Try again (Recommended)\" for the new action. Then, asked \"Do you approve all six frames in commit 4a5e3bd, with the copy, Try again behavior and icon file list above?\", with the statement that no token decisions are needed, they answered: \"i approve\".",
+    "date": "2026-12-31",
+    "source": {
+      "kind": "commit",
+      "version": "4a5e3bd9ab6e870fab20690eda47e44b2ddc95d2",
+      "url": "https://github.com/BraveHeart-tex/Bloom/commit/4a5e3bd9ab6e870fab20690eda47e44b2ddc95d2",
+      "approvedPage": "https://github.com/BraveHeart-tex/Bloom/tree/4a5e3bd9ab6e870fab20690eda47e44b2ddc95d2/apps/web/lab/520"
+    }
+  },
+  "checks": {
+    "render": "pnpm lab:check 520 covered all 6 frames in WebKit at 402x874 with the installed safe areas; exit code 0. It reported no value without a token. Its only note was contrast it could not compute for the existing Today link. pnpm verify passed on the approval commit; an earlier run failed only because the review server was running.",
+    "screenshots": "Opened: one half-size sheet for each of A, B and C, then every changed crop the check printed. They showed the offline group above Sexual activity instead of before Your data, and rose slivers around the flower's center; both were fixed and the later crops showed them right. The last run reported all 6 approved frames unchanged.",
+    "contrast": [
+      "Not ready yet clock: #6d5560 on muted #f1e6ea, 5.53:1; required 3:1",
+      "Getting ready arrow: #1e5c97 on sky #dcebff, 5.73:1; required 3:1",
+      "Ready check: #1d6a47 on mint #d9f2e6, 5.55:1; required 3:1",
+      "Failed \"!\": #b3261e on blush #ffe3eb, 5.43:1; required 4.5:1",
+      "State value: #6d5560 on card #ffffff, 6.73:1; required 4.5:1",
+      "Note: #6d5560 on background #fff7f8, 6.38:1; required 4.5:1",
+      "Try again: #a11e4c on card #ffffff, 7.49:1; required 4.5:1",
+      "Icon petals: #fff7f8 on rose #c92f60, 4.91:1; required 3:1"
+    ],
+    "notVerified": [
+      "The icon installed on a real iPhone or in the iOS Simulator, including the dark and tinted icon styles of iOS",
+      "A physical phone: the session has no record of the product owner opening the lab on one",
+      "VoiceOver or any other screen reader",
+      "The Safari preset, 360x800, landscape and enlarged text were not looked at"
+    ]
+  },
+  "frames": [
+    {
+      "id": "520·A-Icon-1-home-screen",
+      "sha256": "not applicable",
+      "shows": "The Bloom icon, a white flower with a yellow center on rose, at 60 pt among placeholder apps on a Home Screen, labeled \"Bloom\"",
+      "nonColorCue": "The flower's shape and the label \"Bloom\"",
+      "supersedes": "none",
+      "setup": {
+        "account": "none",
+        "session": "signed-out",
+        "connection": "online",
+        "url": "/",
+        "data": "none",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "The other apps, the dock and the wallpaper are placeholders; iOS draws the real ones",
+        "iOS applies its own corner mask, which the lab approximates"
+      ]
+    },
+    {
+      "id": "520·A-Icon-2-sizes",
+      "sha256": "not applicable",
+      "shows": "The Bloom icon at 180 px and at 60, 40, 29 and 20 pt, on a light and a dark ground",
+      "nonColorCue": "The flower's shape at every size",
+      "supersedes": "none",
+      "setup": {
+        "account": "none",
+        "session": "signed-out",
+        "connection": "online",
+        "url": "/",
+        "data": "none",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "A specimen sheet, not a screen of the app",
+        "iOS applies its own corner mask, which the lab approximates"
+      ]
+    },
+    {
+      "id": "520·A-Settings-1-not-yet",
+      "sha256": "not applicable",
+      "shows": "Settings, not established in this context: row \"Offline use\" with \"Not ready yet\"; note \"Keep Bloom open while you’re online to get it ready.\"",
+      "nonColorCue": "Clock icon and the words",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/settings",
+        "data": "today is December 22, 2026; no recorded periods; sexual activity off; offline readiness: not established in this context",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "520·A-Settings-2-preparing",
+      "sha256": "not applicable",
+      "shows": "Settings, required assets being prepared: row \"Offline use\" with \"Getting ready\"; note \"Keep Bloom open and stay online until this is done.\"",
+      "nonColorCue": "Down arrow icon and the words",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/settings",
+        "data": "today is December 22, 2026; no recorded periods; sexual activity off; offline readiness: required assets being prepared",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "520·A-Settings-3-ready",
+      "sha256": "not applicable",
+      "shows": "Settings, ready, controlled by the worker with its required assets: row \"Offline use\" with \"Ready\"; note \"Bloom opens without internet. This is not a backup of your history.\"",
+      "nonColorCue": "Check icon and the word",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/settings",
+        "data": "today is December 22, 2026; no recorded periods; sexual activity off; offline readiness: ready, controlled by the worker with its required assets",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    },
+    {
+      "id": "520·A-Settings-4-failed",
+      "sha256": "not applicable",
+      "shows": "Settings, preparation failed or required assets missing: row \"Offline use\" with \"Not ready\" and **Try again**; note \"Something didn’t download. Check your connection, then try again. Tracking still works.\"",
+      "nonColorCue": "\"!\" and the words, and the action",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/settings",
+        "data": "today is December 22, 2026; no recorded periods; sexual activity off; offline readiness: preparation failed or required assets missing",
+        "action": "none"
+      },
+      "knownDifferences": "none"
+    }
+  ],
+  "sharedInEveryFrame": "Settings frames: the production Settings header, the Sexual activity group (off) and Your data with Sign out. The group \"This app\" sits between them. Icon frames share one artwork, apps/web/lab/520/A-icon.svg.",
+  "tokenDecisions": "none",
+  "decisions": [
+    {
+      "decision": "Settings always shows offline readiness as one row in a group between Sexual activity and Your data, outside Your data so it does not read as a backup. The state is the row's value, and a note below the card explains it.",
+      "copy": "This app / Offline use",
+      "rule": "docs/spec/presentation.md, Presentation contracts"
+    },
+    {
+      "decision": "Readiness not established in this context",
+      "copy": "Not ready yet / Keep Bloom open while you’re online to get it ready.",
+      "rule": "docs/spec/presentation.md, Presentation contracts"
+    },
+    {
+      "decision": "Required assets being prepared",
+      "copy": "Getting ready / Keep Bloom open and stay online until this is done.",
+      "rule": "docs/spec/presentation.md, Presentation contracts"
+    },
+    {
+      "decision": "Ready. The note says outright that this is not a backup, so readiness cannot be read as protection of history.",
+      "copy": "Ready / Bloom opens without internet. This is not a backup of your history.",
+      "rule": "docs/spec/presentation.md, Presentation contracts"
+    },
+    {
+      "decision": "Preparation failed or required assets are missing. The note says tracking still works, because Settings and logging stay usable.",
+      "copy": "Not ready / Something didn’t download. Check your connection, then try again. Tracking still works.",
+      "rule": "docs/spec/presentation.md, Presentation contracts"
+    },
+    {
+      "decision": "New user action: Try again restarts preparation in place, without reloading the page, and the row returns to Getting ready. It must also restore files missing from a worker that is already installed. Reloading the page and words without a button were offered and declined. #36 needs this behavior and a criterion for it.",
+      "copy": "Try again",
+      "rule": "docs/spec/pwa.md, PWA lifecycle and deployment"
+    },
+    {
+      "decision": "The Home Screen icon is the flower, from the source artwork apps/web/lab/520/A-icon.svg at the approval commit. #36 produces opaque, uncropped square PNGs from it: the Apple touch icon at 180x180, and manifest icons at 192x192 and 512x512. No maskable icon, because Android is not supported. The companion's face and the whole companion were compared and declined.",
+      "copy": "not applicable",
+      "rule": "docs/discovery/period-tracker.md, U1 visual direction and remaining spec choices"
+    }
+  ],
+  "dataNeeds": [
+    {
+      "need": "Whether this context is controlled by the worker and has its current version's required assets",
+      "frames": [
+        "520·A-Settings-1-not-yet",
+        "520·A-Settings-2-preparing",
+        "520·A-Settings-3-ready",
+        "520·A-Settings-4-failed"
+      ]
+    },
+    {
+      "need": "Whether required assets are being prepared now",
+      "frames": ["520·A-Settings-2-preparing"]
+    },
+    {
+      "need": "That preparation failed, or that a required asset is missing after installation",
+      "frames": ["520·A-Settings-4-failed"]
+    },
+    {
+      "need": "Restart preparation without a reload, including assets missing from an installed worker",
+      "frames": ["520·A-Settings-4-failed"]
+    },
+    {
+      "need": "Icon files made from the source artwork, linked from the page and the manifest",
+      "frames": ["520·A-Icon-1-home-screen", "520·A-Icon-2-sizes"]
+    }
+  ],
+  "buildTickets": [
+    {
+      "ticket": "36",
+      "frames": [
+        "520·A-Icon-1-home-screen",
+        "520·A-Icon-2-sizes",
+        "520·A-Settings-1-not-yet",
+        "520·A-Settings-2-preparing",
+        "520·A-Settings-3-ready",
+        "520·A-Settings-4-failed"
+      ]
+    }
+  ],
+  "openQuestions": [
+    "#36 has no criterion for Try again, including restoring files missing from an installed worker. Owner: design-handoff",
+    "How the dark and tinted icon styles of iOS render the flower is unknown until it is installed. Owner: #36, in its installed-app icon check"
+  ]
+}
