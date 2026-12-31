@@ -40,6 +40,7 @@ Deterministic scripts for recurring work. Each prints its usage with `--help`. T
 | `pnpm issue:finish <n>`                | Close work with no PR: tick criteria, post or reuse evidence, close issue                   |
 | `pnpm ticket:lint [--parent] <file>`   | Check a ticket or tracking-parent body against the template                                 |
 | `pnpm test --project <tier>`           | Run one Vitest tier: `app`, `tooling` or `worker` (docs/agents/testing.md)                  |
+| `pnpm check:quick`                     | Run the fast checks and related tests for what a branch changed, in one queue turn          |
 | `pnpm test:related <files>`            | Run the tests that reach the given files (iteration aid)                                    |
 | `pnpm test:browser`                    | Run the browser tests in Playwright WebKit, installing it if missing (verify)               |
 | `pnpm test:browser:median`             | Run the browser tests five times; fail on a median over 5 s (a scheduled workflow)          |

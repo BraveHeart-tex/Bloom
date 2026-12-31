@@ -10,6 +10,7 @@
   "scripts": {
     "verify": "node scripts/verify.ts",
     "verify:markdown": "node scripts/verify-markdown.ts",
+    "check:quick": "node scripts/check-quick.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "links:check": "node scripts/links-check.ts",
