@@ -20,6 +20,9 @@
         "lab/**/*.{ts,tsx,css}",
         "!src/**/test-support/**!"
       ],
+      "playwright": {
+        "config": ["browser-tests/playwright.config.ts"]
+      },
       "vite": {
         "config": ["{.,lab,browser-tests,browser-tests/lab}/vite.config.ts"]
       }

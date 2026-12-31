@@ -17,8 +17,8 @@ job publishes it:
   request, the merge queue's drafts included, splits the steps between
   four jobs that run at the same time: `Full verify (browser 1/3)`, `Full verify (browser 2/3)`
   and `Full verify (browser 3/3)` each run the install and one third of `pnpm test:browser`
-  (Playwright's `--shard`), and `Full verify (non-browser)` runs every other step. `Merge check`
-  requires all four.
+  ([split by test time](testing.md#browser-shards)), and `Full verify (non-browser)` runs every
+  other step. `Merge check` requires all four.
   Every other run runs the same browser shards first, then `Full verify` runs
   `pnpm verify --job non-browser` and uploads the deploy artifact when requested. A failed or
   skipped shard fails `Full verify` before it builds or uploads anything. Every push to `main`

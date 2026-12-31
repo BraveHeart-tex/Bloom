@@ -9,8 +9,8 @@ The single full verification entry point, which CI runs too. Runs these steps in
 the first one that fails and exits with its code. When every step passes and no file changed
 meanwhile, it records the tree, so the pre-push hook accepts a commit of it.
 --job runs one CI job's share of the steps and never records the tree: browser-1,
-browser-2 and browser-3 each run the install and one third of pnpm test:browser (Playwright's
---shard), non-browser every other step.
+browser-2 and browser-3 each run the install and one third of pnpm test:browser
+(scripts/test-browser.ts), non-browser every other step.
 pnpm test and pnpm test:browser share one turn in the local test queue (scripts/test-queue.ts), and
 verify stops when files changed while it waited for that turn.
 

@@ -1,9 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
+import { specPattern } from "../../../scripts/lib/browser-shards.ts";
 
 const workerPort = process.env.WORKER_PORT;
 
 export default defineConfig({
   testDir: ".",
+  testMatch: specPattern,
   globalSetup: "./warm-up.ts",
   outputDir: "../node_modules/.tmp/browser-tests/results",
   forbidOnly: true,

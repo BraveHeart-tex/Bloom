@@ -4,8 +4,8 @@ A guardrail is a file or setting that decides whether a change passes. `Merge ch
 judge an edit to the check itself, so it also needs the maintainer's approval:
 
 - `eslint.config.js` and the rules it loads from `scripts/eslint/`
-- `vitest.config.ts`, `playwright.config.ts` and `tsconfig*.json` in every workspace, and
-  `scripts/lib/test-budget.ts`
+- `vitest.config.ts`, `playwright.config.ts` and `tsconfig*.json` in every workspace,
+  `scripts/lib/test-budget.ts` and `scripts/lib/browser-shards.ts`
 - `knip.json`, `commitlint.config.ts`, `outbound.json` and `.prettierignore`
 - `.github/workflows/`, `.husky/` and `.mergify.yml`
 - `allowBuilds` in `pnpm-workspace.yaml`
@@ -15,9 +15,10 @@ judge an edit to the check itself, so it also needs the maintainer's approval:
 - `scripts/seeds/`
 - the checks that `pnpm verify` and CI run, each with its test (`scripts/<check>.ts` and
   `scripts/<check>.test.ts`): `artifact-check`, `browser-median`, `bundle-check`, `commit-check`,
-  `deploy-guard`, `links-check`, `merge-check`, `outbound-check`, `test-queue` (which starts
-  `pnpm test` and `pnpm test:browser`), `types-check`, `verify` (the steps of `pnpm verify`),
-  `verify-markdown`, `verify-mode`, `verify-seeds` and `verify-tree`
+  `deploy-guard`, `links-check`, `merge-check`, `outbound-check`, `test-browser` (which picks
+  each browser shard's spec files), `test-queue` (which starts `pnpm test` and
+  `pnpm test:browser`), `types-check`, `verify` (the steps of `pnpm verify`), `verify-markdown`,
+  `verify-mode`, `verify-seeds` and `verify-tree`
 - the other guardrail tests: `scripts/commitlint.test.ts`, `scripts/dependency-policy.test.ts`,
   `scripts/eslint-boundaries.test.ts`, `scripts/eslint-design-tokens.test.ts`,
   `scripts/eslint-no-comments.test.ts` and `scripts/test-budget.test.ts`
