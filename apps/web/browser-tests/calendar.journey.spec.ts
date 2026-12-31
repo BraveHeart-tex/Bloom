@@ -558,7 +558,7 @@ test("a logged day opens at the top with its mood, energy and discharge, also af
   await page.goto("/calendar");
   const opened = page.getByRole("button", { name: "Saturday, December 5" });
   const detail = page.getByRole("dialog", { name: "Saturday, Dec 5" });
-  const logged = ["Calm", "Sad", "High", "Watery Like water"];
+  const logged = ["Calm", "Sad", "High", "Watery Thin and wet"];
   const expectLoggedAtTop = async () => {
     await expect(detail.getByRole("button", { pressed: true })).toHaveText(
       logged,
@@ -909,7 +909,9 @@ test("a chosen discharge photo differs from the same photo when not chosen in gr
   await seed();
   await page.goto("/calendar");
   const card = await openDischarge(page);
-  const creamy = card.getByRole("button", { name: "Creamy Like lotion" });
+  const creamy = card.getByRole("button", {
+    name: "Creamy Smooth, like lotion",
+  });
   await creamy.tap();
   await expect(creamy).toHaveAttribute("aria-pressed", "true");
   await creamy.evaluate((chosen) => {
