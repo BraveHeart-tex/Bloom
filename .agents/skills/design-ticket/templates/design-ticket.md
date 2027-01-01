@@ -4,9 +4,9 @@ Blocking relationships are set as native issue dependencies.
 
 ## What to build
 
-Design frames for {{the flow, from the user's side}} in the design lab, approved by the product owner before #{{build ticket}} starts. Reuse the approved frames {{IDs, such as 15·A-Today-3-window}}; design only what is new. Follows the [design-ticket skill](https://github.com/BraveHeart-tex/Bloom/blob/main/.agents/skills/design-ticket/SKILL.md) and [docs/agents/design.md](https://github.com/BraveHeart-tex/Bloom/blob/main/docs/agents/design.md).
+Design frames for {{the flow, from the user's side}} in the design lab, approved by the product owner before #{{build ticket}} starts. Start from the approved frames {{IDs, such as 15·A-Today-3-window}}; only a direction labelled as a redesign may rearrange them. Follows the [design-ticket skill](https://github.com/BraveHeart-tex/Bloom/blob/main/.agents/skills/design-ticket/SKILL.md) and [docs/agents/design.md](https://github.com/BraveHeart-tex/Bloom/blob/main/docs/agents/design.md).
 
-States the frames must show:
+The first round draws only the main screen, {{screen and state}}, in each direction. The approved direction must show these states:
 
 - {{One state per line, with what the spec says its copy must say and must never say.}}
 

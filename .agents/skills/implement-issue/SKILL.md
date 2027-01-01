@@ -94,7 +94,7 @@ Throughout the run:
    invocation or later, reopens this step: estimate the issue and the additions together. Asking
    for an addition does not approve the oversized whole.
    A design ticket (title `Design: …`) continues in
-   [design-ticket](../design-ticket/SKILL.md) from its step 2 with this `issue.json` and `base`.
+   [design-ticket](../design-ticket/SKILL.md) with this `issue.json` and `base`.
    _Done when_ the estimate is stated and the issue is one tracer bullet of at most 400 lines,
    or the user, shown the estimate, approved building it as it is.
 
