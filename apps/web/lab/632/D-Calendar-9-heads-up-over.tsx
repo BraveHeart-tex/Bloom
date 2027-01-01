@@ -1,8 +1,6 @@
-import { BuiltCalendar } from "../602/built-tab.tsx";
-import { accountOf, headsUpOver } from "./scenes.ts";
-
-const account = accountOf(headsUpOver);
+import { DraftCalendar } from "./draft-calendar.tsx";
+import { headsUpOver } from "./scenes.ts";
 
 export function MarksHeadsUpOver() {
-  return <BuiltCalendar account={account} />;
+  return <DraftCalendar scene={headsUpOver} />;
 }

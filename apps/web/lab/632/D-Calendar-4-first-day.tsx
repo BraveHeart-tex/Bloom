@@ -1,8 +1,6 @@
-import { BuiltCalendar } from "../602/built-tab.tsx";
-import { accountOf, firstDay } from "./scenes.ts";
-
-const account = accountOf(firstDay);
+import { DraftCalendar } from "./draft-calendar.tsx";
+import { firstDay } from "./scenes.ts";
 
 export function MarksFirstDay() {
-  return <BuiltCalendar account={account} />;
+  return <DraftCalendar scene={firstDay} />;
 }

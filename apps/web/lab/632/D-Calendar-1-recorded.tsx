@@ -1,8 +1,6 @@
-import { BuiltCalendar } from "../602/built-tab.tsx";
-import { accountOf, recordedMonth } from "./scenes.ts";
-
-const account = accountOf(recordedMonth);
+import { DraftCalendar } from "./draft-calendar.tsx";
+import { recordedMonth } from "./scenes.ts";
 
 export function MarksRecorded() {
-  return <BuiltCalendar account={account} />;
+  return <DraftCalendar scene={recordedMonth} />;
 }

@@ -97,38 +97,39 @@ test("a period that runs into the next month covers its days in both", async () 
   ]);
 });
 
-function bandsWithPlusAfterOutlinedDays() {
+function strips() {
   const list = screen.getByRole("list", { name: month() });
   return within(list)
-    .getAllByRole("button")
-    .map((button, index) => {
-      const outlined = button.querySelector(".bg-accent.border-primary");
-      const band = outlined ?? button.querySelector(".bg-primary");
-      if (!band) return "";
-      const isClosed = (side: "l" | "r") =>
-        band.classList.contains(`rounded-${side}-full`) &&
-        (!outlined || band.classList.contains(`border-${side}-2`));
-      return `${isClosed("l") ? "(" : " "}${String(index + 1)}${outlined ? "+" : ""}${isClosed("r") ? ")" : ""}`;
-    })
-    .join("");
+    .getAllByRole("listitem")
+    .flatMap((item, index) =>
+      Array.from(
+        item.querySelectorAll<HTMLElement>("[data-strip]"),
+        (strip) => {
+          const first = index + 1;
+          const last = index + parseFloat(strip.style.width) / 100;
+          const open = strip.classList.contains("border-l-0") ? " " : "(";
+          const close = strip.classList.contains("border-r-0") ? " " : ")";
+          const ahead = strip.dataset.strip === "ahead" ? "+" : "";
+          return `${open}${String(first)}-${String(last)}${ahead}${close}`;
+        },
+      ),
+    );
 }
 
-test("a period is solid through today and outlined after it, as one run, in the next month too", async () => {
+test("a period is one strip, open at each week and month break on both sides", async () => {
   const { tap, expectAccessible } = await renderCalendar([
     "2026-12-19",
     "2027-01-04",
   ]);
 
-  expect(bandsWithPlusAfterOutlinedDays()).toBe(
-    "(19 20)(21 22 23+ 24+ 25+ 26+ 27+)(28+ 29+ 30+ 31+)",
-  );
+  expect(strips()).toEqual(["(19-20 ", " 21-22 ", " 23-27+ ", " 28-31+ "]);
   expect(periodDays().slice(2, 5)).toEqual([
     "Monday, December 21, period",
     "Tuesday, December 22, today, period",
     "Wednesday, December 23, period, ahead",
   ]);
   await tap("Next month");
-  expect(bandsWithPlusAfterOutlinedDays()).toBe("(1+ 2+ 3+)(4+)");
+  expect(strips()).toEqual([" 1-3+ ", " 4-4+)"]);
   await expectAccessible();
 });
 
@@ -454,8 +455,8 @@ test("the 2 days after a last day are named spotting possible with the reason, t
   );
   await expectAccessible();
   const { names, markers } = await readMarks(user);
-  expect(names).toEqual(["Period", "Spotting possible"]);
-  expect(markers(today)).toEqual(["Spotting possible"]);
+  expect(names).toEqual(["Period"]);
+  expect(markers(today)).toEqual([]);
 
   await tap(tomorrow);
   expect(cardText()).toBe(
@@ -471,10 +472,7 @@ test("no day before today is marked spotting possible", async () => {
   expect(days().filter((name) => name.includes("spotting"))).toEqual([
     "Tuesday, December 22, today, spotting possible",
   ]);
-  expect((await readMarks(user)).names).toEqual([
-    "Period",
-    "Spotting possible",
-  ]);
+  expect((await readMarks(user)).names).toEqual(["Period"]);
 });
 
 test.each([
@@ -548,11 +546,7 @@ test("the marks sheet names each mark in the shown month and no other, and Done 
     ["2026-10-20", "2026-10-24"],
     ["2026-12-19", "2026-12-26"],
   );
-  expect((await readMarks(user)).names).toEqual([
-    "Period",
-    "Days ahead",
-    "Spotting possible",
-  ]);
+  expect((await readMarks(user)).names).toEqual(["Period", "Days ahead"]);
 
   const read = await account.readPeriods();
   const [earlier = "", later = ""] =
@@ -575,14 +569,12 @@ test("the marks sheet names each mark in the shown month and no other, and Done 
     await screen.findByRole("dialog", { name: "Marks in December" }),
   );
   expect(
+    sheet.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+  ).toEqual(["Recorded"]);
+  expect(
     sheet.getAllByRole("listitem").map(({ textContent }) => textContent),
-  ).toEqual([
-    "Period",
-    "Days ahead",
-    "?Incomplete",
-    "Spotting",
-    "Spotting possible",
-  ]);
+  ).toEqual(["Period", "Days ahead", "Spotting", "Incomplete"]);
+  expect(screen.getByRole("dialog").textContent).not.toContain("?");
   await expectAccessible();
   await user.click(sheet.getByRole("button", { name: "Done" }));
   const link = await screen.findByRole("button", marksLink);
@@ -590,7 +582,10 @@ test("the marks sheet names each mark in the shown month and no other, and Done 
   expect(document.activeElement).toBe(link);
 
   await tap("Previous month");
-  expect((await readMarks(user)).names).toEqual(["?Incomplete"]);
+  expect((await readMarks(user)).names).toEqual(["Incomplete"]);
+  expect(
+    screen.getByRole("list", { name: "November 2026" }).textContent,
+  ).not.toContain("?");
 });
 
 test("a month whose only cue is today, or with nothing at all, has no marks link", async () => {
@@ -631,7 +626,7 @@ test("a day with Spotting noticed shows the drop, and any other logged field the
   const both = "Tuesday, December 15, spotting, logged";
   await screen.findByRole("button", { name: both });
   const { markers } = await readMarks(user);
-  expect(markers(both)).toEqual(["Spotting", "Logged"]);
+  expect(markers(both)).toEqual(["Spotting"]);
   expect(markers("Saturday, December 5, period, logged")).toEqual(["Logged"]);
   expect(markers("Thursday, December 10, spotting")).toEqual(["Spotting"]);
   expect(markers("Friday, December 11, logged")).toEqual(["Logged"]);
@@ -679,7 +674,7 @@ test("while sexual activity is on, a day with encounters shows one heart, and tu
   await screen.findByRole("button", { name: all });
   expect(withHeart()).toEqual([all, "Saturday, December 12, intimacy"]);
   const { names, markers } = await readMarks(user);
-  expect(names).toEqual(["Spotting", "Logged", "Intimacy"]);
+  expect(names).toEqual(["Spotting", "Intimacy"]);
   expect(markers(all)).toEqual(names);
   expect(markers("Saturday, December 12, intimacy")).toEqual(["Intimacy"]);
   await expectAccessible();
@@ -689,7 +684,7 @@ test("while sexual activity is on, a day with encounters shows one heart, and tu
     name: "Thursday, December 10, spotting, logged",
   });
   expect(withHeart()).toEqual([]);
-  expect((await readMarks(user)).names).toEqual(["Spotting", "Logged"]);
+  expect((await readMarks(user)).names).toEqual(["Spotting"]);
 
   await turn(true);
   await tap("Previous month");

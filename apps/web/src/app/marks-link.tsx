@@ -4,12 +4,7 @@ import { cn } from "cn";
 import { type ReactNode, useRef, useState } from "react";
 import { Button } from "#ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
-import {
-  IntimacyIcon,
-  LoggedIcon,
-  PossibleSpottingIcon,
-  SpottingIcon,
-} from "#ui/icons";
+import { IntimacyIcon, LoggedIcon, SpottingIcon } from "#ui/icons";
 import { gapOutline } from "./gap-swatch.tsx";
 
 export interface NamedMark {
@@ -17,52 +12,43 @@ export interface NamedMark {
   readonly drawing: ReactNode;
 }
 
-export const daysAhead = "border-2 border-primary bg-accent";
+export const recordedStrip = "border border-primary bg-accent-pressed";
+export const aheadStrip = "border border-primary bg-card";
 
 const swatch = "h-4 w-6 rounded-full";
 
 export const calendarMarks = {
   period: {
     name: "Period",
-    drawing: <span className={cn(swatch, "bg-primary")} />,
+    drawing: <span className={cn(swatch, recordedStrip)} />,
   },
   ahead: {
     name: "Days ahead",
-    drawing: <span className={cn(swatch, daysAhead)} />,
+    drawing: <span className={cn(swatch, aheadStrip)} />,
   },
   incomplete: {
     name: "Incomplete",
-    drawing: (
-      <span
-        className={cn(
-          swatch,
-          gapOutline,
-          "flex items-center justify-center text-3xs leading-none font-black text-muted-foreground",
-        )}
-      >
-        ?
-      </span>
-    ),
+    drawing: <span className={cn(swatch, gapOutline)} />,
   },
   spotting: { name: "Spotting", drawing: <SpottingIcon /> },
-  possibleSpotting: {
-    name: "Spotting possible",
-    drawing: <PossibleSpottingIcon />,
-  },
   logged: { name: "Logged", drawing: <LoggedIcon /> },
   intimacy: { name: "Intimacy", drawing: <IntimacyIcon /> },
 } satisfies Record<string, NamedMark>;
 
 export function MarksLink({
   shown,
-  marks,
+  groups,
 }: {
   readonly shown: CalendarDate;
-  readonly marks: readonly NamedMark[];
+  readonly groups: readonly {
+    readonly title: string;
+    readonly marks: readonly NamedMark[];
+  }[];
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const link = useRef<HTMLButtonElement>(null);
-  if (marks.length === 0) return null;
+  const named = groups.filter(({ marks }) => marks.length > 0);
+  if (named.length === 0) return null;
   return (
     <>
       <Button
@@ -96,22 +82,29 @@ export function MarksLink({
               Done
             </Button>
           </div>
-          <ul className="grid grid-cols-2 gap-x-2.5 gap-y-3 pb-2">
-            {marks.map(({ name, drawing }) => (
-              <li
-                key={name}
-                className="flex items-center gap-2.5 text-md font-bold"
-              >
-                <span
-                  aria-hidden="true"
-                  className="flex w-6 shrink-0 justify-center"
-                >
-                  {drawing}
-                </span>
-                {name}
-              </li>
-            ))}
-          </ul>
+          {named.map(({ title, marks }) => (
+            <section key={title} className="flex flex-col gap-2.5 pb-2">
+              <h3 className="text-sm font-extrabold text-muted-foreground">
+                {title}
+              </h3>
+              <ul className="grid grid-cols-2 gap-x-2.5 gap-y-3">
+                {marks.map(({ name, drawing }) => (
+                  <li
+                    key={name}
+                    className="flex items-center gap-2.5 text-md font-bold"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="flex w-6 shrink-0 justify-center"
+                    >
+                      {drawing}
+                    </span>
+                    {name}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
         </DrawerContent>
       </Drawer>
     </>

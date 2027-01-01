@@ -1,16 +1,18 @@
 import { cn } from "cn";
 import type { CalendarDate } from "@bloom/domain";
 import { type ReactNode, useRef, useState } from "react";
-import { IntimacyIcon, PossibleSpottingIcon, SpottingIcon } from "#ui/icons";
+import { PossibleSpottingIcon, SpottingIcon } from "#ui/icons";
 import { gapOutline } from "../../src/app/gap-swatch.tsx";
-import { Band, dayText } from "../../src/app/month.tsx";
+import { dayText } from "../../src/app/month.tsx";
+import { Band } from "./band.tsx";
 import { DayDetailDrawer } from "../../src/app/day-detail.tsx";
-import { MarksLink } from "../../src/app/marks-link.tsx";
+import { MarksLink } from "./marks-link.tsx";
 import { useTaps } from "../use-taps.ts";
 import { DayCard } from "./day-card.tsx";
 import { DraftMonth } from "./draft-month.tsx";
 import {
   EstimateMark,
+  IntimacyMark,
   keyOf,
   LogMark,
   SelectedMark,
@@ -184,7 +186,7 @@ function Days({
                 {marks.spotting[index] && <SpottingIcon />}
                 {marks.headsUp[index] && <PossibleSpottingIcon />}
                 {marks.logs[index] && <LogMark />}
-                {marks.intimacy[index] && <IntimacyIcon />}
+                {marks.intimacy[index] && <IntimacyMark />}
               </span>
             </button>
           </li>

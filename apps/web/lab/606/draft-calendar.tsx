@@ -3,10 +3,11 @@ import { calendarMonth } from "@bloom/domain";
 import type { CalendarDate } from "@bloom/domain";
 import { cn } from "cn";
 import type { ReactNode } from "react";
-import { LoggedIcon, SpottingIcon } from "#ui/icons";
+import { SpottingIcon } from "#ui/icons";
+import { Band } from "../632/band.tsx";
+import { LogMark } from "../632/marks.tsx";
 import { GapSwatch } from "../../src/app/gap-swatch.tsx";
 import {
-  Band,
   dayText,
   Disc,
   MonthName,
@@ -33,7 +34,7 @@ const key: readonly { readonly name: string; readonly drawing: ReactNode }[] = [
   },
   { name: "Incomplete", drawing: <GapSwatch /> },
   { name: "Spotting", drawing: <SpottingIcon /> },
-  { name: "Logged", drawing: <LoggedIcon /> },
+  { name: "Logged", drawing: <LogMark /> },
   {
     name: "Today",
     drawing: <span className="size-5 rounded-full bg-foreground" />,

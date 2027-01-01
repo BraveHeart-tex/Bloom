@@ -1,10 +1,22 @@
 import { cn } from "cn";
-import { calendarMarks, type NamedMark } from "../../src/app/marks-link.tsx";
+import { IntimacyIcon, PossibleSpottingIcon, SpottingIcon } from "#ui/icons";
+import { gapOutline } from "../../src/app/gap-swatch.tsx";
+import type { NamedMark } from "../../src/app/marks-link.tsx";
 import type { Mark } from "./scenes.ts";
 
 export function LogMark() {
-  return <span className="size-2 rounded-full bg-sky-foreground" />;
+  return <span className="size-2 shrink-0 rounded-full bg-sky-foreground" />;
 }
+
+export function IntimacyMark() {
+  return (
+    <span className="flex [&>svg]:fill-lilac-foreground">
+      <IntimacyIcon />
+    </span>
+  );
+}
+
+const swatch = "h-4 w-6 rounded-full";
 
 export function SelectedMark({
   isOnPeriod,
@@ -53,16 +65,44 @@ export function EstimateMark({ className }: { readonly className: string }) {
 
 export const keyOf = (marks: Mark): readonly NamedMark[] =>
   [
-    { ...calendarMarks.period, days: marks.passed },
-    { ...calendarMarks.ahead, days: marks.ahead },
+    {
+      name: "Period",
+      days: marks.passed,
+      drawing: <span className={cn(swatch, "bg-primary")} />,
+    },
+    {
+      name: "Days ahead",
+      days: marks.ahead,
+      drawing: (
+        <span className={cn(swatch, "border-2 border-primary bg-accent")} />
+      ),
+    },
     {
       name: "Period may start",
       days: marks.estimate,
       drawing: <EstimateMark className="h-4 w-6" />,
     },
-    { ...calendarMarks.incomplete, days: marks.incomplete },
-    { ...calendarMarks.spotting, days: marks.spotting },
-    { ...calendarMarks.possibleSpotting, days: marks.headsUp },
-    { ...calendarMarks.logged, days: marks.logs },
-    { ...calendarMarks.intimacy, days: marks.intimacy },
+    {
+      name: "Incomplete",
+      days: marks.incomplete,
+      drawing: (
+        <span
+          className={cn(
+            swatch,
+            gapOutline,
+            "flex items-center justify-center text-3xs leading-none font-black text-muted-foreground",
+          )}
+        >
+          ?
+        </span>
+      ),
+    },
+    { name: "Spotting", days: marks.spotting, drawing: <SpottingIcon /> },
+    {
+      name: "Spotting possible",
+      days: marks.headsUp,
+      drawing: <PossibleSpottingIcon />,
+    },
+    { name: "Logged", days: marks.logs, drawing: <LogMark /> },
+    { name: "Intimacy", days: marks.intimacy, drawing: <IntimacyMark /> },
   ].filter(({ days }) => days.includes(true));

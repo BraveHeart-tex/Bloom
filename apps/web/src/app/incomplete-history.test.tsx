@@ -336,11 +336,10 @@ function shownCues() {
   return {
     outlines: cells.flatMap((cell, index) =>
       Array.from(
-        cell.querySelectorAll<HTMLElement>("[style*=width]"),
+        cell.querySelectorAll<HTMLElement>("[style*=width]:not([data-strip])"),
         (line) => [index + 1, index + parseFloat(line.style.width) / 100],
       ),
     ),
-    questions: numbered((cell) => cell.textContent.includes("?")),
     named: numbered(
       (cell) =>
         within(cell).queryByRole("button", { name: /, incomplete history/ }) !==
@@ -355,7 +354,6 @@ test.each<{
   marks: readonly number[];
   month: string;
   outlines: readonly (readonly [number, number])[];
-  questions: readonly number[];
   named: readonly number[];
 }>([
   {
@@ -370,7 +368,6 @@ test.each<{
       [23, 29],
       [30, 30],
     ],
-    questions: [1],
     named: range(1, 30),
   },
   {
@@ -383,7 +380,6 @@ test.each<{
       [14, 20],
       [21, 22],
     ],
-    questions: [6],
     named: range(6, 22),
   },
   {
@@ -397,7 +393,6 @@ test.each<{
       [14, 20],
       [21, 22],
     ],
-    questions: [4],
     named: range(4, 22),
   },
   {
@@ -411,12 +406,11 @@ test.each<{
       [19, 25],
       [26, 31],
     ],
-    questions: [1, 7],
     named: [1, ...range(7, 31)],
   },
 ])(
-  "Calendar outlines a gap $gap along each week, with one ? and a name for each day",
-  async ({ periods, marks, month, outlines, questions, named }) => {
+  "Calendar outlines a gap $gap along each week, with no ? and a name for each day",
+  async ({ periods, marks, month, outlines, named }) => {
     const view = await openCalendar(periods);
     for (const index of marks) await view.mark(index);
     await view.show(month);
@@ -426,12 +420,15 @@ test.each<{
         `, ${month} ${String(named.at(-1))},.* incomplete history$`,
       ),
     });
-    expect(shownCues()).toEqual({ outlines, questions, named });
+    expect(shownCues()).toEqual({ outlines, named });
+    expect(
+      screen.getByRole("list", { name: / 2026$/ }).textContent,
+    ).not.toContain("?");
     await view.expectAccessible();
   },
 );
 
-test("spotting stays under its day beside a ?", async () => {
+test("spotting stays under its day in a gap", async () => {
   const view = await openCalendar();
   await view.mark(2);
   await commitForTest(
@@ -445,7 +442,7 @@ test("spotting stays under its day beside a ?", async () => {
   const day = await screen.findByRole("button", {
     name: "Sunday, December 6, incomplete history, spotting",
   });
-  expect(day.textContent).toContain("?");
+  expect(day.textContent).not.toContain("?");
   expect(day.querySelectorAll("svg")).toHaveLength(1);
 });
 
@@ -552,7 +549,7 @@ test.each<{
     });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(askUnderMonth()).toBeNull();
-    expect(shownCues().questions).toEqual([1]);
+    expect(shownCues().outlines[0]?.[0]).toBe(1);
     expect(screen.getByRole("status").textContent).toBe("Saved");
     expect(document.activeElement).toBe(firstDay);
   },

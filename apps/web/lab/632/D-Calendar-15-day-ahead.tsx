@@ -1,9 +1,6 @@
-import { BuiltCalendar } from "../602/built-tab.tsx";
-import { accountOf, dayAhead } from "./scenes.ts";
-
-const account = accountOf(dayAhead);
-const taps = ["27Sunday, December 27"];
+import { DraftCalendar } from "./draft-calendar.tsx";
+import { dayAhead } from "./scenes.ts";
 
 export function MarksDayAhead() {
-  return <BuiltCalendar account={account} taps={taps} />;
+  return <DraftCalendar scene={dayAhead} />;
 }
