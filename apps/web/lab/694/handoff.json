@@ -1,0 +1,416 @@
+{
+  "designTicket": "694",
+  "baseCommit": "4ddfca314fd5e3dc1e9cc9d075f866e63f858914",
+  "u1Item": "none",
+  "direction": {
+    "letter": "C",
+    "name": "Light strips",
+    "compared": [
+      "A \"Two places\"",
+      "B \"Quiet bands\"",
+      "C, the first one, a redesign led by the fertile window",
+      "A with the period as circles",
+      "B \"Solid and pale strips\"",
+      "C \"Light strips\", built from A with the period as strips",
+      "S \"Now\", the approved look with the same data, for comparison only"
+    ],
+    "reviewRounds": "4"
+  },
+  "approval": {
+    "statement": "Answers chosen from written options; typed notes are quoted as notes. Round 1: \"A, Two places (Recommended)\" with the note \"but why arent we showing the days around ovulation like other apps do?\", \"Show it in Calendar\" for the fertile window and \"Keep the heart\" for intimacy. Round 2: \"Approve all\" with the note \"the direction is going well but i was thinking if we should show the period days in some other way, like a bit light strip? how do apps like apple health, flo and clue do this distinction of expected period vs recorded period? Take a look at examples from the web as well for this.\"; this was not taken as approval. Round 3: \"C, Light strips\", and \"Yes, in a follow-up (Recommended)\" for Today and the date sheets. Round 4: \"Approve\" for the 13 frames, whose option said no new color tokens are needed; \"Approve all 7\" for the listed rule changes; \"Yes, add it (Recommended)\" for the taste entry.",
+    "date": "2027-01-01",
+    "source": {
+      "kind": "commit",
+      "version": "24c81df6ac7996e80091c4a2f272278b24022e5d",
+      "url": "https://github.com/BraveHeart-tex/Bloom/commit/24c81df6ac7996e80091c4a2f272278b24022e5d",
+      "approvedPage": "https://github.com/BraveHeart-tex/Bloom/tree/24c81df6ac7996e80091c4a2f272278b24022e5d/apps/web/lab/694"
+    }
+  },
+  "checks": {
+    "render": "pnpm lab:check 694 on the 13 approved frames and the 2 comparison frames, exit 0. Its only notes: contrast not computed for the text in the two sheets, and for the hatched numbers 29 to 31 in the two comparison frames",
+    "screenshots": "The lab check's images of all 13 approved frames were opened. Strips stay open at week and month breaks, recorded and expected days differ without color, and estimates are gone once they have passed",
+    "contrast": [
+      "primary #c92f60 on card #ffffff, edge of a recorded and an expected strip: 5.17:1, needs 3:1",
+      "primary #c92f60 on accent-pressed #ffcbdb, edge against the recorded fill: 3.65:1, needs 3:1",
+      "foreground #2e1a22 on accent-pressed #ffcbdb, number of a recorded day: 11.51:1, needs 4.5:1",
+      "accent-foreground #a11e4c on card #ffffff, number of an expected day: 7.49:1, needs 4.5:1",
+      "lilac-foreground on card, edge of the fertile window and egg: 7.99:1, needs 3:1",
+      "lilac-foreground on lilac, number of the ovulation day: 6.47:1, needs 4.5:1",
+      "foreground on lilac at 50%, number of a fertile day: 14.72:1, needs 4.5:1",
+      "past-estimate on card, outline of a late expected start: 5.45:1, needs 3:1",
+      "muted-foreground on card, dot and heart: 6.73:1, needs 3:1"
+    ],
+    "notVerified": [
+      "The two design audits ran while period days were circles. They were not repeated after the change to strips",
+      "The shorter Safari viewport",
+      "How it looks and feels on a real phone",
+      "Rendering in the app, because the frames are lab drafts",
+      "A screen reader"
+    ]
+  },
+  "frames": [
+    {
+      "id": "694·C-Calendar-1-busy",
+      "sha256": "not applicable",
+      "shows": "Calendar in the busiest month, today selected: a recorded period, an incomplete gap, the fertile window, ovulation, an expected period, spotting, other logs and intimacy; \"Saturday, Dec 12\", **Edit**, Mood \"Calm\", \"Estimated fertile window\", **What do the marks mean?**",
+      "nonColorCue": "recorded days have a fill and a solid edge, expected days are empty with a dashed edge; a dotted outline for the gap, a dashed band for the fertile window, a tilted egg for ovulation, and a drop, dot or heart below the number",
+      "supersedes": "632·D-Calendar-3-busy",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 12, 2026; period December 3 to 7; incomplete history December 1 and 2; expected period December 29, 2026 to January 2, 2027; ovulation December 15; fertile window December 10 to 15; spotting noticed December 2 and 9; other logs December 2, 4, 5, 8, 9, 11 and 12; intimacy December 5 and 11",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the month, card and sheets are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "694·C-Calendar-2-ordinary",
+      "sha256": "not applicable",
+      "shows": "Calendar in an ordinary month, today selected with no entries: Bloom, \"Nothing logged today\", **Log today**, \"Estimated fertile window\", **What do the marks mean?**",
+      "nonColorCue": "recorded days have a fill and a solid edge, expected days are empty with a dashed edge; a dashed band and a tilted egg",
+      "supersedes": "632·D-Calendar-1-recorded",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 12, 2026; period December 3 to 7, 2026; expected period December 29, 2026 to January 2, 2027; estimated ovulation December 15; fertile window December 10 to 15; other logs on December 3, 4 and 9",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the month, card and sheets are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "694·C-Calendar-3-next-month",
+      "sha256": "not applicable",
+      "shows": "January 2027 with the end of one expected period, the next fertile window and ovulation, and a second expected period; no day is selected, so there is no card",
+      "nonColorCue": "expected days are empty strips with a dashed edge, open on the side where the period started in December; a dashed band and a tilted egg",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 12, 2026; period December 3 to 7; expected periods December 29, 2026 to January 2, 2027 and January 24 to 28, 2027; ovulation January 10; fertile window January 5 to 10",
+        "action": "go to the next month"
+      },
+      "knownDifferences": [
+        "the month, card and sheets are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "694·C-Calendar-4-late",
+      "sha256": "not applicable",
+      "shows": "A late period, today selected: only the expected start on December 29 is still marked; Bloom, \"Nothing logged today\", **Log today**",
+      "nonColorCue": "the expected start is struck through inside a dashed outline",
+      "supersedes": "606·S-Calendar-2-passed",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 31, 2026; period December 3 to 7; expected start December 29 with no new start recorded; other logs on December 3, 4 and 9",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the month, card and sheets are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "694·C-Calendar-5-fertile-day",
+      "sha256": "not applicable",
+      "shows": "A coming day of the fertile window is selected: \"Sunday, Dec 13\", \"Estimated fertile window\", \"You can log this day from December 13.\"",
+      "nonColorCue": "the dashed band, and its name in the card",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 12, 2026; period December 3 to 7, 2026; expected period December 29, 2026 to January 2, 2027; estimated ovulation December 15; fertile window December 10 to 15; other logs on December 3, 4 and 9",
+        "action": "tap December 13"
+      },
+      "knownDifferences": [
+        "the month, card and sheets are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "694·C-Calendar-6-ovulation-day",
+      "sha256": "not applicable",
+      "shows": "The coming ovulation day is selected, with no entries: \"Tuesday, Dec 15\", \"Estimated ovulation\", \"You can log this day from December 15.\"",
+      "nonColorCue": "the tilted egg, and its name in the card",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 12, 2026; period December 3 to 7, 2026; expected period December 29, 2026 to January 2, 2027; estimated ovulation December 15; fertile window December 10 to 15; other logs on December 3, 4 and 9",
+        "action": "tap December 15"
+      },
+      "knownDifferences": [
+        "the month, card and sheets are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "694·C-Calendar-7-ovulation-today",
+      "sha256": "not applicable",
+      "shows": "Today is the ovulation day, with entries: \"Tuesday, Dec 15\", **Edit**, Mood \"Calm\", Intimacy \"Recorded\", \"Estimated ovulation\"",
+      "nonColorCue": "the tilted egg behind the selected disc, its name in the card, and a dot and a heart below the number",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 15, 2026; period December 3 to 7, 2026; expected period December 29, 2026 to January 2, 2027; estimated ovulation December 15; fertile window December 10 to 15; other logs on December 3, 4 and 9; mood and intimacy recorded on December 15",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the month, card and sheets are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "694·C-Calendar-8-ovulation-passed",
+      "sha256": "not applicable",
+      "shows": "The day after ovulation, today selected: the egg and the fertile window are gone; Bloom, \"Nothing logged today\", **Log today**",
+      "nonColorCue": "recorded days have a fill and a solid edge, expected days are empty with a dashed edge",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 16, 2026; period December 3 to 7, 2026; expected period December 29, 2026 to January 2, 2027; estimated ovulation December 15; fertile window December 10 to 15; other logs on December 3, 4 and 9",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the month, card and sheets are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "694·C-Calendar-9-ovulation-on-period",
+      "sha256": "not applicable",
+      "shows": "Ovulation falls on a recorded period day, which is selected: \"Sunday, Dec 13\", **Edit**, Period \"Dec 3 to 13\", \"Estimated ovulation\", \"You can log this day from December 13.\"",
+      "nonColorCue": "the strip stays, empty with a solid edge for the day ahead, and a small egg stands below the number",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 12, 2026; period December 3 to 13, so December 13 is a day ahead; ovulation December 13; fertile window December 8 to 13; expected period December 27, 2026 to January 2, 2027; other logs on December 3, 4 and 9",
+        "action": "tap December 13"
+      },
+      "knownDifferences": [
+        "the month, card and sheets are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "694·C-Calendar-10-expected-day",
+      "sha256": "not applicable",
+      "shows": "The first expected day is selected: \"Tuesday, Dec 29\", \"Expected period\" with \"Dec 29 to Jan 2\", \"Spotting possible\", \"You can log this day from December 29.\"",
+      "nonColorCue": "the empty strip with a dashed edge, its name in the card, and a hollow drop in the card only",
+      "supersedes": "632·D-Calendar-7-expected-day",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 12, 2026; period December 3 to 7, 2026; expected period December 29, 2026 to January 2, 2027; estimated ovulation December 15; fertile window December 10 to 15; other logs on December 3, 4 and 9; spotting possible on December 28 and 29",
+        "action": "tap December 29"
+      },
+      "knownDifferences": [
+        "the month, card and sheets are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "694·C-Calendar-11-no-estimate",
+      "sha256": "not applicable",
+      "shows": "A month with no estimate, today selected: no trace of ovulation, a fertile window or an expected period; Bloom, \"Nothing logged today\", **Log today**",
+      "nonColorCue": "recorded days have a fill and a solid edge",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "today is December 12, 2026; period December 3 to 7; other logs on December 3, 4 and 9; no estimate",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the month, card and sheets are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "694·C-Key-1-busy",
+      "sha256": "not applicable",
+      "shows": "The sheet \"Marks in December\" over Calendar-1-busy. Recorded: Period, Spotting, Logged, Intimacy, Incomplete. Estimated: Expected period, Ovulation, Fertile window. **Done**",
+      "nonColorCue": "each mark is drawn beside its name",
+      "supersedes": "632·D-Key-1-busy",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "the data of 694·C-Calendar-1-busy",
+        "action": "tap What do the marks mean?"
+      },
+      "knownDifferences": [
+        "the month, card and sheets are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    },
+    {
+      "id": "694·C-Key-2-late",
+      "sha256": "not applicable",
+      "shows": "The sheet \"Marks in December\" over Calendar-4-late. Recorded: Period, Logged. Estimated: Late period. **Done**",
+      "nonColorCue": "each mark is drawn beside its name",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/calendar",
+        "data": "the data of 694·C-Calendar-4-late",
+        "action": "tap What do the marks mean?"
+      },
+      "knownDifferences": [
+        "the month, card and sheets are drafts of production screens; the month does not turn, and a save fails because the lab stores nothing"
+      ]
+    }
+  ],
+  "sharedInEveryFrame": "The month title with the previous and next month buttons, the weekday letters, the month card, **What do the marks mean?** and the tab bar with Calendar selected",
+  "tokenDecisions": "none",
+  "decisions": [
+    {
+      "decision": "Calendar shows the fertile window as one pale purple dashed band that ends on the ovulation day, for each of the next 3 cycles. The product owner asked for it because other trackers show it. It goes once ovulation has passed",
+      "copy": "Estimated fertile window",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar); DESIGN.md, Records and estimates"
+    },
+    {
+      "decision": "Calendar shows the estimated ovulation day as a tilted egg behind its number, one for each of the next 3 cycles",
+      "copy": "Estimated ovulation",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar); DESIGN.md, Records and estimates"
+    },
+    {
+      "decision": "Period days are light strips. Recorded: accent-pressed fill and a solid 1 px primary edge. Days ahead: card fill and the same solid edge, joined to the recorded days. Expected: the same strip, empty, with a dashed 1 px primary edge. Nothing in Calendar is hatched",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Records and estimates; docs/spec/presentation.md, Presentation contracts (Calendar)"
+    },
+    {
+      "decision": "A strip stays open where the period goes on in the next week or month, on both sides of the break",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Records and estimates"
+    },
+    {
+      "decision": "A late expected start is an empty strip of one day with a dashed past-estimate edge and its number struck through, without hatching",
+      "copy": "Late period",
+      "rule": "DESIGN.md, Records and estimates"
+    },
+    {
+      "decision": "Spotting possible leaves the month and the marks sheet and shows only in the day's card. The day's accessible name keeps it. On an expected day the card leaves out the reason, because the expected dates stand above it",
+      "copy": "Spotting possible",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Spotting heads-up in Calendar); DESIGN.md, Records and estimates"
+    },
+    {
+      "decision": "A day with spotting and other logs shows only the drop. The heart for intimacy stays, in gray like the dot, so purple means only fertility",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar); DESIGN.md, Records and estimates"
+    },
+    {
+      "decision": "Incomplete history keeps its dotted outline and loses the question mark",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar); DESIGN.md, Records and estimates"
+    },
+    {
+      "decision": "When ovulation falls on a recorded period day, the strip stays, the fertile band leaves the recorded days, and a small egg stands below the number",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar); DESIGN.md, Records and estimates"
+    },
+    {
+      "decision": "The card shows entries first, then estimates. An expected day names the dates of its period",
+      "copy": "\"Expected period\" with \"Dec 29 to Jan 2\"; \"Late period\" with \"Expected Dec 29\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Selected day in Calendar)"
+    },
+    {
+      "decision": "The marks sheet has two groups, and names each mark in the shown month",
+      "copy": "\"Recorded\": Period, Days ahead, Spotting, Logged, Intimacy, Incomplete. \"Estimated\": Expected period, Late period, Ovulation, Fertile window",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Calendar's marks in words)"
+    },
+    {
+      "decision": "The new marks also replace the old ones in the approved 632 Calendar frames that stay in force, which still draw solid bands, hatching, the question mark and hollow drops. 632·D-Calendar-8-expected-range is superseded by 694·C-Calendar-10-expected-day too, which the supersedes field has no room for",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Records and estimates"
+    },
+    {
+      "decision": "Today's week strip and the period date sheets get the same period look in a follow-up ticket, which this design does not wait for. The product owner chose this. The ticket is not created yet",
+      "copy": "not applicable",
+      "rule": "none"
+    },
+    {
+      "decision": "Entry 10 of the taste list, approved with the design",
+      "copy": "Calendar marks are soft. No: solid rose circles or strips for period days. Yes: a light pink strip with a solid edge, empty and dashed when expected. (#694)",
+      "rule": "DESIGN.md, Taste"
+    }
+  ],
+  "dataNeeds": [
+    {
+      "need": "The dates of each of the next 3 expected periods, from the expected start and the period length in use",
+      "frames": [
+        "694·C-Calendar-1-busy",
+        "694·C-Calendar-2-ordinary",
+        "694·C-Calendar-3-next-month",
+        "694·C-Calendar-10-expected-day"
+      ]
+    },
+    {
+      "need": "The ovulation date and the fertile window of each of the next 3 cycles",
+      "frames": [
+        "694·C-Calendar-1-busy",
+        "694·C-Calendar-2-ordinary",
+        "694·C-Calendar-3-next-month",
+        "694·C-Calendar-5-fertile-day",
+        "694·C-Calendar-6-ovulation-day",
+        "694·C-Calendar-7-ovulation-today",
+        "694·C-Calendar-9-ovulation-on-period"
+      ]
+    },
+    {
+      "need": "The expected start of a late period",
+      "frames": ["694·C-Calendar-4-late", "694·C-Key-2-late"]
+    },
+    {
+      "need": "Whether a period or estimate goes on before the first or after the last day of the shown month",
+      "frames": ["694·C-Calendar-1-busy", "694·C-Calendar-3-next-month"]
+    }
+  ],
+  "buildTickets": [
+    {
+      "ticket": "614",
+      "frames": ["694·C-Calendar-10-expected-day"]
+    },
+    {
+      "ticket": "645",
+      "frames": ["694·C-Calendar-4-late", "694·C-Key-2-late"]
+    },
+    {
+      "ticket": "711",
+      "frames": ["694·C-Calendar-3-next-month"]
+    },
+    {
+      "ticket": "48",
+      "frames": "none"
+    }
+  ],
+  "openQuestions": [
+    "No open ticket covers the new look of recorded days, or ovulation and the fertile window in Calendar: #48 leaves Calendar out. The frames for #614 and #711 show those marks too, so the order of the tickets matters. Owner: the design-handoff session",
+    "No approved frame shows a selected day inside the filled part of a recorded strip. The draft uses the small dark disc there, as on days ahead, in place of the white disc of 632·D-Calendar-14-period-day. The product owner was not asked. Owner: product owner",
+    "The month does not say in words that a period is late. Today does, and so do the marks sheet and the card of the expected day. The second audit raised it and it was left as it is. Owner: the build ticket for the late period, only if it proves unclear",
+    "Does the follow-up for Today and the date sheets need its own Design ticket, since no approved frame shows strips there? Owner: the design-handoff session"
+  ]
+}
