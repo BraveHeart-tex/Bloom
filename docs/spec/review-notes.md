@@ -5,7 +5,7 @@
 ### Interpretations (approved in specification review; no material contradiction found)
 
 - "Do not infer a past period is complete merely because a later one exists" is read as: a later period never establishes an earlier period's end date. Interval completeness for cycle length rests on the absence of an incomplete-gap marker, as the glossary and architecture define; P1 may add robustness rules for prediction input.
-- "Ongoing hormonal contraception" not set is treated as not pausing; only an explicit "Using" pauses. P1 decides per output whether fertility/phase eligibility requires the context to be explicitly answered. Discovery forbids sexual questions in onboarding; contraception context stays in Settings unless a future product decision changes onboarding.
+- "Ongoing hormonal contraception" not set is treated as not pausing; only an explicit "Using" pauses. No output requires an explicit answer **(product-owner decision, #707, 2027-01-01)**. Discovery forbids sexual questions in onboarding; contraception context stays in Settings unless a future product decision changes onboarding.
 - Phase-reminder events are defined by the [P1 phase policy](prediction-policies.md#estimated-cycle-phase-policy-p1) rather than by a fixed four-phase model, because research shows the four-part model is an educational simplification.
 - "Delete tracking data removes server reminder records" and "preserves approved access" are satisfied by deleting route, instructions and control metadata while keeping account eligibility.
 

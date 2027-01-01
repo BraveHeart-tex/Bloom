@@ -2,13 +2,13 @@
 
 ## Problem Statement
 
-An adult who tracks their own period, including variable cycle timing, wants to be prepared for their next period and remember their personal patterns with very little effort. Mainstream trackers store reproductive health history in the cloud, collect analytics, present estimates with false precision (fixed 28-day cycles, a single "ovulation day", implied safe days), blur what the user reported with what the app guessed, and assume daily engagement. The user needs a private, trustworthy companion on their iPhone that keeps health history on the device, works offline, is honest about uncertainty and missing information, sends discreet optional reminders, and can be recovered on a replacement phone only by its owner, without the operator being able to inspect anyone's history.
+An adult who tracks their own period, including variable cycle timing, wants to be prepared for their next period and remember their personal patterns with very little effort. Mainstream trackers store reproductive health history in the cloud, collect analytics, imply safe days, blur what the user reported with what the app guessed, and assume daily engagement. The user needs a private, trustworthy companion on their iPhone that keeps health history on the device, works offline, gives clear predictions and explains them, is honest about missing information, sends discreet optional reminders, and can be recovered on a replacement phone only by its owner, without the operator being able to inspect anyone's history.
 
 ## Solution
 
-Bloom is an installed iPhone Home Screen PWA, in English, for a small email allowlist of approved users. After one online sign-in, the user can view, log and correct history offline. Period start dates alone provide core value: Today shows where the user is with their period and, when evidence supports it, a possible-start window such as "Your period may start December 24 to 28." Optional daily observations (flow, spotting, symptoms, mood, energy, discharge) and an opt-in sexual-activity section are descriptive and never change forecast dates. Calendar holds dated entries and corrections; Insights summarizes recorded history with incomplete data visible.
+Bloom is an installed iPhone Home Screen PWA, in English, for a small email allowlist of approved users. After one online sign-in, the user can view, log and correct history offline. Period start dates alone provide core value: Today shows where the user is with their period and, when evidence supports it, when the next period is expected, such as "Period in 5 days." Optional daily observations (flow, spotting, symptoms, mood, energy, discharge) and an opt-in sexual-activity section are descriptive and never change forecast dates. Calendar holds dated entries and corrections; Insights summarizes recorded history with incomplete data visible.
 
-Estimates (possible-start window, estimated ovulation date, fertile-window estimate, estimated cycle phase) are always visibly distinct from recorded observations, each follows its own documented, cited policy, and each is unavailable rather than invented when its policy cannot support the data, when the user has paused predictions, or when ongoing hormonal contraception is set. Reminders are off by default, generic by default, occasional for phases, and routed to one active device. Full history stays in account-local browser storage; the server holds only identity, session and minimal upcoming reminder metadata under bounded retention. Recovery is a user-saved, password-encrypted backup file, encrypted and decrypted on-device and restorable only by the same approved email.
+Estimates (expected period, estimated ovulation date, fertile-window estimate, estimated cycle phase) are always visibly distinct from recorded observations, each follows its own documented, cited policy, and each is unavailable rather than invented when its policy cannot support the data, when the user has paused predictions, or when ongoing hormonal contraception is set. Reminders are off by default, generic by default, occasional for phases, and routed to one active device. Full history stays in account-local browser storage; the server holds only identity, session and minimal upcoming reminder metadata under bounded retention. Recovery is a user-saved, password-encrypted backup file, encrypted and decrypted on-device and restorable only by the same approved email.
 
 ## User Stories
 
@@ -33,9 +33,10 @@ Estimates (possible-start window, estimated ovulation date, fertile-window estim
 14. As a user with too little history, I want no personalized forecast shown, so that I am not misled by invented dates.
 15. As a user, I want Today to answer "Where am I with my period?" with one clear logging action, so that the most common task is one tap away.
 16. As a user whose period has started and whose last day is not yet recorded, I want Today to show when it started and offer to add the last day, without implying I am still bleeding, so that unknown stays unknown.
-17. As a user with an eligible estimate, I want a headline like "Your period may start December 24 to 28", so that I can prepare with honest uncertainty.
-17a. As a user whose cycle length doesn't change, I want to set it myself and see one expected day, such as "Your period may start around July 22", so that the estimate follows what I know about my cycle.
-18. As a user whose possible-start window passed without a new entry, I want the past estimate kept and an optional "Has your period started?" check-in with Log period and Not yet, so that the estimate is not silently rolled forward.
+17. As a user with an eligible estimate, I want a headline like "Period in 5 days", so that I know at a glance when to prepare.
+17a. As a user who knows their cycle length, I want to set it myself, so that every estimate follows what I know about my cycle.
+17b. As a user, I want Calendar to show the days of my next 3 expected periods, so that I can plan ahead.
+18. As a user whose period is late, I want to see how many days late it is and an optional "Has your period started?" check-in with Log period and Not yet, so that the expected date is not silently moved.
 19. As a user who answers Not yet, I want that answer to change nothing in my records or forecasts, so that a passing check-in does not become a fake observation.
 20. As a user, I want fertility and phase information available as secondary detail on Today, so that it does not compete with period status.
 21. As a user with predictions paused or contraception context set, I want Today to say estimates are paused while logging stays available, so that I understand why no forecast appears.
@@ -101,10 +102,10 @@ Estimates (possible-start window, estimated ovulation date, fertile-window estim
 ### Estimates
 
 65. As a user, I want estimates to look different from recorded entries by more than color, so that I can always tell reports from guesses.
-66. As a user with variable cycles, I want to keep full logging and history, and see wider or withheld estimates according to evidence rather than a blanket rejection, so that I am not excluded or misled.
-67. As a user, I want an estimated ovulation date and fertile-window estimate shown only when their own evidence rules are met, labeled as estimates, so that I never read them as confirmed ovulation.
+66. As a user with variable cycles, I want to keep full logging and history and still see estimates whenever my usual cycle length supports them, so that one unusual cycle does not take them away.
+67. As a user, I want one estimated ovulation date and a 6-day fertile window, explained as estimates, so that they are useful and I never read them as confirmed ovulation.
 68. As a user, I want no fertile-window presentation to imply safe days, contraceptive effectiveness or pregnancy likelihood, so that the feature is never used as contraception.
-69. As a user, I want an estimated cycle phase that acknowledges estimated timing without predicting my mood, energy or productivity, so that the app does not tell me how I feel.
+69. As a user, I want an estimated cycle phase without predictions of my mood, energy or productivity, so that the app does not tell me how I feel.
 70. As a user, I want corrections to my history, incomplete-gap markers, context changes, pause/resume and restore to update or invalidate affected estimates and reminders, so that stale estimates never linger.
 71. As a user, I want a recorded new period start to close the previous estimate, so that the past estimate does not stay active.
 
@@ -192,6 +193,5 @@ Estimates (possible-start window, estimated ovulation date, fertile-window estim
 - Admin/support read interfaces or any operator health-history access path.
 - Email reminder fallback, daily phase nudges, background sync, local timer alarms, exactly-once delivery.
 - Personal-pattern statements derived from observations (for example "You've logged lower energy around this time before"); research recommended them but they were not approved.
-- A predicted bleeding run (estimated period duration) as a displayed output. If later wanted, it is a separate output with its own P1 gate.
 - New tracking dimensions, alternative export formats or data sharing.
 - Ticket creation, scaffolding and tool configuration (follow-on work).

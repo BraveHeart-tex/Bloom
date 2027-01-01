@@ -58,7 +58,7 @@ One rose accent on blush and white. Pastels support it and never compete with it
 | `border`                                    | Lines between rows of one card                                                                               | 85·A-Settings                                                                                   |
 | `destructive`                               | A failed save, and an action that erases data                                                                | 85·A-Day-failed, 85·A-Dialog-delete                                                             |
 | `butter` with `notice-foreground`           | A note the user must read before acting                                                                      | 85·A-Dialog-restore-preview                                                                     |
-| `past-estimate`                             | Days of an estimate that has passed                                                                          | 85·A-Calendar                                                                                   |
+| `past-estimate`                             | The expected start of a late period                                                                          | 85·A-Calendar                                                                                   |
 | `switch-off`                                | The track of a switch that is off                                                                            | 85·A-Settings                                                                                   |
 | `inverse-accent`                            | The action on the undo toast                                                                                 | 513·G-Day-8-undo                                                                                |
 | `mood-face`                                 | The face of a mood icon, and nothing else                                                                    | 513·G-Day-2-logged, 513·G-Today-tiles                                                           |
@@ -428,8 +428,8 @@ hatching. Its words mark it as an estimate. (85·A-Today-3-window, 85·A-Today-7
 | ------------------------------ | ------------------------------------------------------------------------------------------- | ---------------------------------------- |
 | Recorded period                | Solid `primary` band                                                                        | 85·A-Calendar                            |
 | Recorded period, days ahead    | `accent` band, solid 2 px `primary` outline, one run with the solid days before it          | 602·A-Calendar-ahead                     |
-| Period may start               | Hatched `secondary` band, dashed `primary` outline                                          | 85·A-Calendar, 85·A-Today-3-window       |
-| Past estimate                  | Hatched, dashed `past-estimate` outline, numbers struck through                             | 85·A-Calendar                            |
+| Expected period                | Hatched `secondary` band, dashed `primary` outline                                          | 85·A-Calendar, 85·A-Today-3-window       |
+| Late expected start            | Hatched, dashed `past-estimate` outline, numbers struck through                             | 85·A-Calendar                            |
 | History gap                    | Dotted `muted-foreground` outline along each week, one "?" under its first day in the month | 516·S-Calendar-1-whole-month             |
 | Spotting, other logs, intimacy | A drop, a dot or a heart tucked under its own number                                        | 85·A-Calendar, 632·D-Calendar-1-recorded |
 | Spotting possible              | A hollow drop with a `primary` outline                                                      | 632·D-Calendar-12-heads-up-after         |
@@ -443,8 +443,10 @@ hatching. Its words mark it as an estimate. (85·A-Today-3-window, 85·A-Today-7
 - The disc behind the selected day is `card` on a recorded period and `foreground` elsewhere, and
   smaller inside an outlined or hatched band. (632·D-Calendar-14-period-day,
   632·D-Calendar-15-day-ahead)
-- The words are "may start", "Your estimate was" and "More estimates". There is no Estimate badge.
-  (U1, 85·A-Today-7-secondary)
+- The words are direct: "Period in 5 days", "Period 2 days late", "Around December 18". The full rules are
+  in [predictions](docs/agents/predictions.md). "More estimates" names the section, and there is no
+  Estimate badge. Frames approved before 2027-01-01 that show a range or "may start" are out of date.
+  (#707, 85·A-Today-7-secondary)
 - An average of recorded cycles is a record. Show it solid. (85·A-Insights, spec)
 
 ## Taste

@@ -39,10 +39,12 @@ Each criterion is observable through the named seam. Stories map in parentheses.
 - A5.1 With every output's policy not enabled, all outputs return `unavailable: output not enabled` and no estimate or estimate-based reminder appears anywhere.
 - A5.2 Manual pause or contraception "Using" returns `paused` for all four outputs; logging remains available; reminder instructions for them are removed on next reconciliation. (21, 62, 63)
 - A5.3 Resuming re-evaluates from current data; the previous snapshot is never shown again. (64)
-- A5.4 A passed window stays displayed as past with the check-in; advancing the reference date by any number of days does not move it; Not yet changes no records or results. (18, 19)
+- A5.4 From the day after the expected start, Today counts the days the period is late and offers the check-in; advancing the reference date by any number of days does not move the expected start; Not yet changes no records or results. (18, 19)
 - A5.5 Any period/gap correction, context change, pause change, restore or policy version change discards the snapshot and marks reminders pending. (70)
-- A5.6 For each output, once P1 defines criteria: supported inputs produce `available` with provenance and uncertainty; each documented unsupported condition produces the documented `unavailable` reason. (14, 22, 66, 67)
-- A5.8 A set cycle length gives one expected day, the latest start plus that length, whatever the recorded cycles are; clearing it returns the range; ovulation, fertile-window and phase results are the same with and without it. (17a)
+- A5.6 For each output, once P1 defines criteria: supported inputs produce `available` with basis and provenance; each documented unsupported condition produces the documented `unavailable` reason. (14, 22, 66, 67)
+- A5.8 Every output uses the same cycle length: the set cycle length, then the recorded average, then 28 days. Setting, changing or clearing it changes every output together. (17a)
+- A5.9 The next period, ovulation and the phase change are each one date, and no screen, sheet, mark or reminder shows a range of possible dates. (17, 67, 69)
+- A5.10 Calendar marks the next 3 expected periods, and none after the late one while a period is late. (17b)
 - A5.7 No rendered text in Today, Calendar, Insights, reminders or derived output contains safe-day, effectiveness, probability, confirmed-ovulation or phase-to-feeling language (wording regression list maintained with the copy). (68, 69)
 
 **Access (2, 4, E2E; gated by A1)**
@@ -68,7 +70,7 @@ Each criterion is observable through the named seam. Stories map in parentheses.
 - A9.2 Generated instructions contain only the approved fields; generic template carries no category or dates; detailed parameters appear only with opt-in. (80)
 - A9.3 Paused, unavailable, passed or signed-out states produce zero instructions after reconciliation. (82)
 - A9.4 Schedule respects ≤ 16 instructions, ≤ 60 days, current episode; DST nonexistent/repeated times resolve per policy and send once. (83)
-- A9.9 The period reminder is due 2 days before the expected day, or before the first day of the range, unless the user chose 0, 1 or 3 days. (79a)
+- A9.9 The period reminder is due 2 days before the expected start, unless the user chose 0, 1 or 3 days. (79a)
 - A9.5 Concurrent replacements, duplicate request IDs, out-of-order revisions and overlapping Cron claims leave exactly one consistent schedule; a stale device cannot reclaim routing after handover. (85)
 - A9.6 Transient errors retry with backoff within the deadline and ≤ 5 attempts; Retry-After respected; expired work dropped; invalid destination disables routing. (89)
 - A9.7 Offline changes show pending updates until acknowledged. (84, 87)
@@ -81,7 +83,7 @@ Each criterion is observable through the named seam. Stories map in parentheses.
 
 **Accessibility (E2E, automated; gated by U1)**
 - A11.1 At the primary visual viewport, automated accessibility checks pass on every listed state of Today, Calendar (including day reading/selection), Insights, logging, dialogs and Settings: axe reports no violations; keyboard order, visible focus and dialog focus return; accessible names, form labels, validation errors and save-result announcements; primary touch-target size; reduced-motion rendering. (108–110, 112)
-- A11.2 Recorded, estimated, passed, uncertain, selected and error states are distinguishable in grayscale screenshots at the primary visual viewport.
+- A11.2 Recorded, estimated, late, selected and error states are distinguishable in grayscale screenshots at the primary visual viewport.
 
 **Privacy and operations (E2E, Worker, CI; gated by T1, O1, R1)**
 - A12.1 With synthetic sensitive markers in every store, triggered storage, prediction, backup and network failures produce no marker in Worker logs, metrics, provider reporting or any outbound request beyond approved reminder fields. (115)

@@ -9,6 +9,8 @@ Commit messages and PR titles follow `type(#n): subject`; see `docs/agents/commi
 - **Add or change a test:** `docs/agents/testing.md`, for the cheapest proof, tiers, bans and time budgets. For a component or browser test, also `docs/agents/testing-ui.md`.
 - **Add code at a boundary** (validation, storage, network, clock, randomness, diagnostics, Worker requests): `docs/adr/0011-one-way-at-each-boundary.md`.
 - **Name a domain concept or change behavior:** `docs/agents/domain.md`, for `GLOSSARY.md` and the ADRs.
+- **Change, show or write about a prediction** (next period, ovulation, fertile window, cycle phase, a
+  late period): `docs/agents/predictions.md`. One clear answer, never a range of possible dates.
 - **Verify, push or open a PR:** `docs/agents/verification.md`, by section. Finished work that
   changed files goes to a draft PR without asking (Handoff).
 - **Handle a failure after a merge:** `docs/agents/after-merge.md`.

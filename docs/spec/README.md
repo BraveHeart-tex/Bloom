@@ -50,7 +50,7 @@ Read the files your ticket's `## Read` section names. To find a rule by its sect
 | [records.md](records.md) | Calendar-date contract; domain records and invariants, including Insights eligibility | Reading, validating or summarizing a date, period, observation, encounter, gap or setting |
 | [local-data.md](local-data.md) | Local commands, autosave and undo; local persistence | Writing local data, or changing a store, schema or migration |
 | [prediction.md](prediction.md) | Prediction interface, results, rules and check-in | Evaluating or consuming any estimate |
-| [prediction-policies.md](prediction-policies.md) | Possible-start, ovulation, fertile-window and phase policies, with sources and copy | Implementing or showing a specific estimate |
+| [prediction-policies.md](prediction-policies.md) | Expected-period, ovulation, fertile-window and phase policies, with sources and copy | Implementing or showing a specific estimate |
 | [presentation.md](presentation.md) | Navigation, Today states, Calendar, Insights, copy, primary visual viewport, accessibility | Designing or building any screen |
 | [access.md](access.md) | Access and session; Delete tracking data | Working on sign-in, sign-out, account switch or deletion |
 | [backup.md](backup.md) | Backup file, export and restore | Working on export, import or restore |

@@ -15,7 +15,7 @@ Gate record issues:
 | Gate | Record issue |
 | --- | --- |
 | T1 | #65 |
-| P1 | #29 possible-start window; #30 estimated ovulation date and fertile-window estimate; #31 estimated cycle phase |
+| P1 | #29 expected period; #30 estimated ovulation date and fertile-window estimate; #31 estimated cycle phase |
 | L1 | #58 |
 | B1 | #55 |
 | A1 | #57 |
