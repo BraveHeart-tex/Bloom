@@ -138,7 +138,7 @@ to the new one in the same rescope.
 
 ## Data needs
 
-Every frame rule shows something the app must know or do: "Today 3: the possible-start window
+Every frame rule shows something the app must know or do: "Today 3: the expected period
 dates from P1". Before writing build tickets, match each to the domain function, local
 command or query, or spec rule that supplies it, or to the criterion of the ticket that will.
 A need nothing supplies becomes a criterion on its owning ticket, a ticket of its own, or a

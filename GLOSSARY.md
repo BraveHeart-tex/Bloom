@@ -78,21 +78,26 @@ The calendar date the user identifies as the beginning of a period. A separate s
 The number of calendar days from one period start to the next consecutive period start, when the intervening history is established as complete. A gap known to contain missing period information is not a confirmed cycle length.
 
 **Set cycle length**:
-The number of days the user states as their cycle length. It is their statement, not a recorded cycle length or an average, and it replaces recorded cycles when estimating the next period start.
+The number of days the user states as their cycle length. It is their statement, not a recorded cycle length or an average, and it replaces recorded cycles in every estimate.
 _Avoid_: Average cycle, cycle length (without "set")
 
 **Usual period length**:
-The number of days the user states their periods usually last. It only suggests a period end date when a period is recorded and never establishes one.
+The number of days the user states their periods usually last. It suggests a period end date when a period is recorded, never establishes one, and decides how many days an expected period covers.
 _Avoid_: Period duration, average period
 
-**Possible-start window**:
-An estimated interval of dates when the next period may begin. It expresses onset uncertainty rather than a predicted span of bleeding days. With a set cycle length it is a single day.
+**Expected period**:
+The days Bloom predicts for an upcoming period, from one expected start. It is an estimate, and a recorded period replaces it.
+_Avoid_: Possible-start window, possible start, confirmed period
+
+**Late period**:
+An expected period whose expected start has passed with no new period recorded. It says nothing about the cause.
+_Avoid_: Passed window, missed period
 
 **Estimated ovulation date**:
-An inferred date for ovulation, distinct from a directly reported observation or confirmation that ovulation occurred. It does not establish pregnancy chances or contraceptive safety.
+One inferred date for ovulation in a cycle, distinct from a directly reported observation or confirmation that ovulation occurred. It does not establish pregnancy chances or contraceptive safety.
 
 **Fertile-window estimate**:
-An inferred interval related to ovulation during which pregnancy may be possible. It does not establish that dates outside the interval are safe for contraception.
+The 5 days before the estimated ovulation date and the day itself, when pregnancy is possible. It does not establish that dates outside the interval are safe for contraception.
 
 **Ongoing contraception context**:
 The user-reported current hormonal-contraception status, separate from methods reported for individual sexual encounters. An encounter report does not automatically change this context.

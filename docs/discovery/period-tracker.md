@@ -578,6 +578,21 @@ On 2026-12-21 the product owner set how estimates are produced. Bloom offers est
 - Kept: every estimate is labelled as an estimate and links a short explanation of how it is calculated, including when the 28-day assumption is in use; fertile-window estimates never imply safe days, contraceptive effectiveness or pregnancy likelihood; ovulation estimates never become confirmation; contraception "Using" and manual pause still pause every output; irregular recorded cycles widen the possible-start window, and ovulation, fertile-window and phase estimates are withheld past a cited variability limit.
 - Bloom remains not a contraceptive method, conception-support workflow, pregnancy-risk calculator or diagnostic product.
 
+## Specific predictions
+
+On 2027-01-01 the product owner found the estimates too vague and confusing ([#707](https://github.com/BraveHeart-tex/Bloom/issues/707)) and chose to follow mainstream trackers. This supersedes every earlier record here that shows a range of possible dates, "may start" wording, widening for irregular cycles, or a withheld estimate for an unanswered contraception setting, Q41 and the prediction approach above included.
+
+- The next period, ovulation and the phase change are each one date. The fertile window is 6 days.
+- Today counts down to the next period and counts the days it is late. Calendar marks the days of the next 3 expected periods.
+- One cycle length drives every estimate: set by the user, then recorded, then 28 days.
+- Doubt and method are in the info sheet. Bloom still never claims safe days, pregnancy chances, confirmed ovulation or accuracy.
+
+The lasting rules are in [predictions](../agents/predictions.md). Product documentation read on 2027-01-01, not hands-on checks:
+
+- [Apple Support](https://support.apple.com/en-us/120356): a six-day fertile window, counted back 13 days from the estimated next cycle start, and marked days for the predicted period.
+- [Flo Help](https://help.flo.health/hc/en-us/articles/360015313531-Why-is-my-fertile-window-so-short-long): a fertile window of at least seven days, up to 14 with few or variable cycles.
+- Clue, from search summaries of its help pages: [ovulation 13 days before the next period](https://support.helloclue.com/hc/en-us/articles/214434406-How-are-my-predictions-and-averages-calculated), [a 7-day fertile window](https://support.helloclue.com/hc/en-us/articles/26992386736925-Why-is-my-fertile-window-overlapping-my-period-or-starting-right-after-it) and ["Your period is X days late"](https://support.helloclue.com/hc/en-us/articles/7955531533844-What-happens-if-I-forget-to-track-my-period).
+
 ## Evidence gathered
 
 Reviewed 2026-12-20. Product documentation describes advertised/documented behavior; it is not hands-on verification of the current app. Competitor claims do not establish clinical validity.
