@@ -1,4 +1,9 @@
-import { gapId, parseCalendarDate, summarizeSymptoms } from "@bloom/domain";
+import {
+  addDays,
+  gapId,
+  parseCalendarDate,
+  summarizeSymptoms,
+} from "@bloom/domain";
 import type {
   CalendarDate,
   DailyObservation,
@@ -40,12 +45,22 @@ interface SyntheticAccount {
   readonly estimates?: {
     readonly lutealStart: CalendarDate;
     readonly ovulation: CalendarDate;
-    readonly fertileFrom: CalendarDate;
+    readonly cycleLength: number;
   };
   readonly expectedPeriod?: ExpectedPeriod["estimate"] & {
     readonly basis: ExpectedPeriod["basis"];
   };
 }
+
+const nextCycles = <Value>(
+  { ovulation, cycleLength }: NonNullable<SyntheticAccount["estimates"]>,
+  of: (ovulation: CalendarDate) => Value,
+) =>
+  [
+    of(ovulation),
+    of(addDays(ovulation, cycleLength)),
+    of(addDays(ovulation, cycleLength * 2)),
+  ] as const;
 
 const accountId = "synthetic-lab-account";
 const dataRevision = 1;
@@ -184,13 +199,20 @@ export function accountWith({
             : unavailable,
           ...(estimates
             ? {
-                estimatedOvulationDate: estimated(estimates.ovulation),
-                fertileWindowEstimate: estimated({
-                  first: estimates.fertileFrom,
-                  last: estimates.ovulation,
-                }),
+                estimatedOvulationDate: estimated(
+                  nextCycles(estimates, (ovulation) => ovulation),
+                ),
+                fertileWindowEstimate: estimated(
+                  nextCycles(estimates, (ovulation) => ({
+                    first: addDays(ovulation, -5),
+                    last: ovulation,
+                  })),
+                ),
                 estimatedCyclePhase: estimated({
-                  phase: "follicular" as const,
+                  phase:
+                    today < estimates.lutealStart
+                      ? ("follicular" as const)
+                      : ("luteal" as const),
                   start: today,
                   lutealStart: estimates.lutealStart,
                 }),

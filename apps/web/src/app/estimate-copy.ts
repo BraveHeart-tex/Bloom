@@ -1,4 +1,5 @@
-import type { UnavailableReason } from "@bloom/domain";
+import { compareCalendarDates } from "@bloom/domain";
+import type { CalendarDate, UnavailableReason } from "@bloom/domain";
 import type { Forecast } from "../local";
 import { dateRange, daysText, monthDay } from "./dates.ts";
 import type { RecordedPeriod } from "./period-date-form.tsx";
@@ -24,6 +25,20 @@ export interface MoreEstimate {
 const isUnsupported = (result: SecondaryForecast[keyof SecondaryForecast]) =>
   result.kind === "unavailable" && result.reason === "unsupported-cycle-length";
 
+function shownCycleOf<Value>(
+  values: readonly Value[],
+  lastDayOf: (value: Value) => CalendarDate,
+  today: CalendarDate,
+) {
+  const index = values.findIndex(
+    (value) => compareCalendarDates(lastDayOf(value), today) >= 0,
+  );
+  const value = values[index];
+  return value === undefined
+    ? undefined
+    : { value, inNextCycle: index > 0 ? "This is in your next cycle. " : "" };
+}
+
 export function moreEstimatesOf(
   {
     estimatedCyclePhase: phase,
@@ -31,6 +46,7 @@ export function moreEstimatesOf(
     fertileWindowEstimate: fertile,
   }: SecondaryForecast,
   cycleLength: number,
+  today: CalendarDate,
 ): readonly MoreEstimate[] {
   const noEstimate = (name: MoreEstimate["name"]): MoreEstimate => ({
     name,
@@ -59,29 +75,39 @@ export function moreEstimatesOf(
     rows.push(noEstimate("Cycle phase"));
   }
   if (ovulation.kind === "available") {
-    rows.push({
-      name: "Ovulation",
-      value: `Around ${monthDay(ovulation.estimate, "short")}`,
-      result: `Around ${monthDay(ovulation.estimate)}`,
-      text: [
-        "Bloom counts back 14 days from your next expected period.",
-        "Cycles vary, so ovulation can come earlier or later.",
-      ],
-    });
+    const shown = shownCycleOf(ovulation.estimate, (date) => date, today);
+    if (shown) {
+      rows.push({
+        name: "Ovulation",
+        value: `Around ${monthDay(shown.value, "short")}`,
+        result: `Around ${monthDay(shown.value)}`,
+        text: [
+          `${shown.inNextCycle}Bloom counts back 14 days from ${
+            shown.inNextCycle
+              ? "the expected period at its end"
+              : "your next expected period"
+          }.`,
+          "Cycles vary, so ovulation can come earlier or later.",
+        ],
+      });
+    }
   } else if (isUnsupported(ovulation)) {
     rows.push(noEstimate("Ovulation"));
   }
   if (fertile.kind === "available") {
-    const { first, last } = fertile.estimate;
-    rows.push({
-      name: "Fertile window",
-      value: dateRange(first, last, "short"),
-      result: dateRange(first, last),
-      text: [
-        "The fertile window is the 5 days before ovulation and the day itself.",
-        "Cycles vary, so it can come earlier or later. Don’t use it to prevent pregnancy.",
-      ],
-    });
+    const shown = shownCycleOf(fertile.estimate, ({ last }) => last, today);
+    if (shown) {
+      const { first, last } = shown.value;
+      rows.push({
+        name: "Fertile window",
+        value: dateRange(first, last, "short"),
+        result: dateRange(first, last),
+        text: [
+          `${shown.inNextCycle}The fertile window is the 5 days before ovulation and the day itself.`,
+          "Cycles vary, so it can come earlier or later. Don’t use it to prevent pregnancy.",
+        ],
+      });
+    }
   } else if (isUnsupported(fertile)) {
     rows.push(noEstimate("Fertile window"));
   }

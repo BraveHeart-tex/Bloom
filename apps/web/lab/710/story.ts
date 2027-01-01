@@ -168,6 +168,18 @@ export const veryLateAccount = accountWith({
   expectedPeriod: twoDaysLate.expectedPeriod,
 });
 
+export const shippedAccount = ({ today, start, end, expectedPeriod }: Scene) =>
+  accountWith({
+    today,
+    periods: [end ? { start, end } : { start }],
+    expectedPeriod,
+    estimates: {
+      lutealStart: date("2026-12-19"),
+      ovulation: date("2026-12-18"),
+      cycleLength: 29,
+    },
+  });
+
 export const longCycleAccount = accountWith({
   today: early,
   periods: [{ start, end }],
@@ -186,6 +198,6 @@ export const farAwayAccount = accountWith({
   estimates: {
     lutealStart: date("2026-12-19"),
     ovulation: date("2026-12-18"),
-    fertileFrom: date("2026-12-13"),
+    cycleLength: 29,
   },
 });

@@ -43,7 +43,7 @@ const estimates = (phase: "follicular" | "luteal"): PredictionPolicies => ({
     ...availablePolicies.estimatedOvulationDate,
     evaluate: () => ({
       kind: "available",
-      estimate: day("2026-12-18"),
+      estimate: [day("2026-12-18"), day("2027-01-16"), day("2027-02-14")],
       basis,
     }),
   },
@@ -51,7 +51,11 @@ const estimates = (phase: "follicular" | "luteal"): PredictionPolicies => ({
     ...availablePolicies.fertileWindowEstimate,
     evaluate: () => ({
       kind: "available",
-      estimate: { first: day("2026-12-13"), last: day("2026-12-18") },
+      estimate: [
+        { first: day("2026-12-13"), last: day("2026-12-18") },
+        { first: day("2027-01-11"), last: day("2027-01-16") },
+        { first: day("2027-02-09"), last: day("2027-02-14") },
+      ],
       basis,
     }),
   },
@@ -75,11 +79,11 @@ function TodayTab({ account }: { readonly account: AccountSession }) {
 
 async function renderToday(
   policies: PredictionPolicies,
-  { hasPeriod = true } = {},
+  { hasPeriod = true, today = "2026-12-12" } = {},
 ) {
   const { account, close } = await openTestAccount({
     policies,
-    clock: localClock("2026-12-12", "12:00", "UTC"),
+    clock: localClock(today, "12:00", "UTC"),
   });
   onTestFinished(close);
   await commitForTest(account.closeOnboarding());
@@ -178,6 +182,60 @@ test.each([
 
     await user.click(within(sheet).getByRole("button", { name: "Done" }));
     expect(document.activeElement).toBe(opener);
+  },
+);
+
+test.each([
+  {
+    today: "2026-12-18",
+    expected: ["Ovulation Around Dec 18", "Fertile window Dec 13 to 18"],
+  },
+  {
+    today: "2026-12-19",
+    expected: ["Ovulation Around Jan 16", "Fertile window Jan 11 to 16"],
+  },
+])(
+  "on $today each row shows the first value that has not passed",
+  async ({ today, expected }) => {
+    await renderToday(estimates("follicular"), { today });
+
+    expect(rows().slice(1)).toEqual(expected);
+  },
+);
+
+test.each([
+  {
+    row: "Ovulation",
+    text: [
+      "Around January 16",
+      "This is in your next cycle. Bloom counts back 14 days from the expected period at its end.",
+      "Cycles vary, so ovulation can come earlier or later.",
+    ],
+  },
+  {
+    row: "Fertile window",
+    text: [
+      "January 11 to 16",
+      "This is in your next cycle. The fertile window is the 5 days before ovulation and the day itself.",
+      "Cycles vary, so it can come earlier or later. Don’t use it to prevent pregnancy.",
+    ],
+  },
+])(
+  "the $row sheet of a next-cycle value says it is in the next cycle",
+  async ({ row, text }) => {
+    const { user } = await renderToday(estimates("luteal"), {
+      today: "2026-12-27",
+    });
+
+    await user.click(
+      screen.getByRole("button", { name: new RegExp(`^${row}`) }),
+    );
+    const sheet = await screen.findByRole("dialog", { name: row });
+
+    expect(
+      [...sheet.querySelectorAll("p")].map(({ textContent }) => textContent),
+    ).toEqual(text);
+    expect(forbiddenWording(renderedTexts(document.body))).toEqual([]);
   },
 );
 

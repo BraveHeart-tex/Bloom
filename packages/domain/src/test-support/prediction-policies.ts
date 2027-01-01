@@ -13,6 +13,16 @@ const around = (date: CalendarDate) => ({
   last: addDays(date, 1),
 });
 
+const nextCycles = <Value>(
+  of: (date: CalendarDate) => Value,
+  from: CalendarDate,
+) =>
+  [
+    of(from),
+    of(addDays(from, basis.cycleLength)),
+    of(addDays(from, basis.cycleLength * 2)),
+  ] as const;
+
 export const availablePolicies: PredictionPolicies = {
   expectedPeriod: {
     id: "test-policy-expected-period",
@@ -31,7 +41,7 @@ export const availablePolicies: PredictionPolicies = {
     version: 1,
     evaluate: ({ referenceDate }) => ({
       kind: "available",
-      estimate: referenceDate,
+      estimate: nextCycles((date) => date, referenceDate),
       basis,
     }),
   },
@@ -40,7 +50,7 @@ export const availablePolicies: PredictionPolicies = {
     version: 1,
     evaluate: ({ referenceDate }) => ({
       kind: "available",
-      estimate: around(referenceDate),
+      estimate: nextCycles(around, referenceDate),
       basis,
     }),
   },

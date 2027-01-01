@@ -1,3 +1,4 @@
+import type { CalendarDate } from "@bloom/domain";
 import { cn } from "cn";
 import { type ReactNode, useRef, useState } from "react";
 import { Button } from "#ui/button";
@@ -35,14 +36,16 @@ const rowIcons: Record<
 export function MoreEstimates({
   forecast,
   cycleLength,
+  today,
 }: {
   readonly forecast: SecondaryForecast;
   readonly cycleLength: number;
+  readonly today: CalendarDate;
 }) {
   const opener = useRef<HTMLButtonElement>(null);
   const [asked, setAsked] = useState<MoreEstimate["name"]>();
   const [isOpen, setIsOpen] = useState(false);
-  const rows = moreEstimatesOf(forecast, cycleLength);
+  const rows = moreEstimatesOf(forecast, cycleLength, today);
   const answer = rows.find(({ name }) => name === asked);
   if (rows.length === 0) return null;
   return (
