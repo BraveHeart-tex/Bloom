@@ -1,5 +1,5 @@
 import type { UnavailableReason } from "@bloom/domain";
-import { day } from "@bloom/domain/test-support/calendar-dates";
+import { day, localClock } from "@bloom/domain/test-support/calendar-dates";
 import {
   availablePolicies,
   expectedPeriodPolicies,
@@ -21,6 +21,7 @@ import {
 } from "../test-support/forbidden-wording.ts";
 import { readPeriods, readSymptoms } from "../test-support/insights-history.ts";
 import { renderComponent } from "../test-support/render-component.ts";
+import { Calendar } from "./calendar.tsx";
 import { noEstimateReason } from "./estimate-copy.ts";
 import { useHistory } from "./history.ts";
 import { Insights } from "./insights.tsx";
@@ -55,6 +56,10 @@ const openAccount = async (
 
 function TodayTab({ account }: { readonly account: AccountSession }) {
   return <Today account={account} history={useHistory(account)} />;
+}
+
+function CalendarTab({ account }: { readonly account: AccountSession }) {
+  return <Calendar account={account} history={useHistory(account)} />;
 }
 
 const renderToday = (account: AccountSession) =>
@@ -160,6 +165,35 @@ test("Insights has no forbidden wording", () => {
   );
   const texts = renderedTexts(document.body);
   expect(texts).toContain("Cycle length");
+  expect(forbiddenWording(texts)).toEqual([]);
+});
+
+test("Calendar's expected period, its heads-up and its marks sheet have no forbidden wording", async () => {
+  const { account, close } = await openTestAccount({
+    clock: localClock("2026-12-22", "12:00", "UTC"),
+    policies: expectedPeriodPolicies(
+      { start: day("2026-12-24"), end: day("2026-12-28") },
+      shortCycle,
+    ),
+  });
+  onTestFinished(close);
+  await recordPeriodForTest(account, ["2026-11-26", "2026-11-30"]);
+  const { user } = renderComponent(<CalendarTab account={account} />);
+  const texts: string[] = [];
+  const tap = async (name: string) => {
+    await user.click(await screen.findByRole("button", { name }));
+    texts.push(...renderedTexts(document.body));
+  };
+  await tap("Wednesday, December 23, spotting possible");
+  await tap("Thursday, December 24, expected period, spotting possible");
+  await tap("What do the marks mean?");
+  expect(texts).toEqual(
+    expect.arrayContaining([
+      "Your period is expected Dec 24.",
+      "Dec 24 to 28",
+      "Estimated",
+    ]),
+  );
   expect(forbiddenWording(texts)).toEqual([]);
 });
 

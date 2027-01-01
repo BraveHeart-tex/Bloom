@@ -1,5 +1,6 @@
 import type { CalendarDate, DailyObservation, Period } from "@bloom/domain";
-import type { MouseEvent } from "react";
+import { cn } from "cn";
+import type { MouseEvent, ReactNode } from "react";
 import { Button } from "#ui/button";
 import { Companion } from "#ui/companion";
 import { HistoryPlaceholder } from "#ui/history-placeholder";
@@ -8,6 +9,7 @@ import { dateRange, monthDay, weekdayDate } from "./dates.ts";
 import type { Choice } from "./day-choices.tsx";
 import { flows, spottings, symptomTiles } from "./day-logging.tsx";
 import { discharges, energies, moods } from "./day-rows.tsx";
+import { expectedStrip } from "./marks-link.tsx";
 
 interface DayEntries {
   readonly period: Period | undefined;
@@ -16,10 +18,15 @@ interface DayEntries {
   readonly hasEncounter: boolean;
 }
 
+export interface HeadsUp {
+  readonly reason: string | undefined;
+}
+
 interface DayCardProps extends DayEntries {
   readonly day: CalendarDate;
   readonly today: CalendarDate;
-  readonly endBeforeSpotting: CalendarDate | undefined;
+  readonly expected: Required<Period> | undefined;
+  readonly headsUp: HeadsUp | undefined;
   readonly onOpen: (opener: HTMLButtonElement) => void;
 }
 
@@ -77,7 +84,8 @@ const rowsOf = ({
 export function DayCard({
   day,
   today,
-  endBeforeSpotting,
+  expected,
+  headsUp,
   onOpen,
   ...entries
 }: DayCardProps) {
@@ -86,8 +94,25 @@ export function DayCard({
   const open = ({ currentTarget }: MouseEvent<HTMLButtonElement>) => {
     onOpen(currentTarget);
   };
-  const headsUp = endBeforeSpotting && (
-    <SpottingHeadsUp periodEnd={endBeforeSpotting} />
+  const estimates = (expected ?? headsUp) && (
+    <ul className="flex flex-col gap-2">
+      {expected && (
+        <Estimate
+          name="Expected period"
+          detail={dateRange(expected.start, expected.end, "short")}
+          drawing={
+            <span className={cn("h-3 w-4.5 rounded-full", expectedStrip)} />
+          }
+        />
+      )}
+      {headsUp && (
+        <Estimate
+          name="Spotting possible"
+          detail={headsUp.reason}
+          drawing={<PossibleSpottingIcon />}
+        />
+      )}
+    </ul>
   );
   if (isEmpty && day <= today) {
     const isToday = day === today;
@@ -101,7 +126,7 @@ export function DayCard({
           <h2 id="selected-day" className="text-xl leading-[1.3] font-black">
             {isToday ? "Nothing logged today" : "Nothing logged"}
           </h2>
-          {headsUp}
+          {estimates}
           <Button size="compact" className="px-5 font-black" onClick={open}>
             {isToday ? "Log today" : `Log ${monthDay(day)}`}
           </Button>
@@ -112,7 +137,7 @@ export function DayCard({
   return (
     <section
       aria-labelledby="selected-day"
-      className="-mx-2.5 flex flex-col gap-1.5 self-stretch rounded-2xl bg-card px-4.5 pt-1.5 pb-3.5 text-card-foreground shadow-card"
+      className="-mx-2.5 flex flex-col gap-2 self-stretch rounded-2xl bg-card px-4.5 pt-1.5 pb-3.5 text-card-foreground shadow-card"
     >
       <div className="flex min-h-11 items-center justify-between gap-3">
         <h2 id="selected-day" className="text-xl font-black">
@@ -139,7 +164,7 @@ export function DayCard({
           ))}
         </dl>
       )}
-      {headsUp}
+      {estimates}
       {day > today && (
         <p className="text-sm leading-[1.45] text-muted-foreground">
           You can log this day from {monthDay(day)}.
@@ -149,15 +174,28 @@ export function DayCard({
   );
 }
 
-function SpottingHeadsUp({ periodEnd }: { readonly periodEnd: CalendarDate }) {
+function Estimate({
+  name,
+  detail,
+  drawing,
+}: {
+  readonly name: string;
+  readonly detail: string | undefined;
+  readonly drawing: ReactNode;
+}) {
   return (
-    <div className="flex items-center gap-2.5 text-sm leading-[1.45] text-muted-foreground">
-      <PossibleSpottingIcon />
+    <li className="flex gap-2.5 text-md leading-[1.45]">
+      <span
+        aria-hidden="true"
+        className="flex h-5.5 w-4.5 shrink-0 items-center justify-center"
+      >
+        {drawing}
+      </span>
       <div>
-        <p className="font-extrabold">Spotting possible</p>
-        <p>Your period ended {monthDay(periodEnd, "short")}.</p>
+        <p className="font-bold">{name}</p>
+        {detail && <p className="text-sm text-muted-foreground">{detail}</p>}
       </div>
-    </div>
+    </li>
   );
 }
 
