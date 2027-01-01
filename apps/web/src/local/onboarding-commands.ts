@@ -29,7 +29,7 @@ export function onboardingCommands(
         const isClosed = (await meta.get("onboarding")) !== undefined;
         if (!isClosed) await meta.put({ key: "onboarding" });
         return {
-          kind: isClosed ? "unchanged" : "write",
+          kind: isClosed ? "same-revision" : "write",
           value: { closed: true },
         };
       }),

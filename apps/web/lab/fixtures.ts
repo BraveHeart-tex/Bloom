@@ -184,6 +184,7 @@ export function accountWith({
     setCycleLength: notStored,
     clearCycleLength: notStored,
     closeOnboarding: notStored,
+    answerNotYet: notStored,
     setSexualActivityVisibility: notStored,
     addEncounter: notStored,
     editEncounter: notStored,

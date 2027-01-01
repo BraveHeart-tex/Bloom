@@ -1,3 +1,4 @@
+import { compareCalendarDates, inclusiveSpan } from "./calendar-date";
 import type { CalendarDate } from "./calendar-date";
 import type { IncompleteHistoryGap, PeriodId } from "./incomplete-history-gap";
 import type { Period } from "./period";
@@ -22,6 +23,10 @@ interface DateRange {
 interface ExpectedPeriod {
   readonly start: CalendarDate;
   readonly end: CalendarDate;
+}
+
+interface TrackedPeriod extends ExpectedPeriod {
+  readonly daysLate?: number;
 }
 
 interface EstimatedCyclePhase {
@@ -108,7 +113,7 @@ export interface PredictionPolicies {
 }
 
 export interface PredictionResults<From = Provenance> {
-  readonly expectedPeriod: PredictionResult<ExpectedPeriod, From>;
+  readonly expectedPeriod: PredictionResult<TrackedPeriod, From>;
   readonly estimatedOvulationDate: PredictionResult<CalendarDate, From>;
   readonly fertileWindowEstimate: PredictionResult<DateRange, From>;
   readonly estimatedCyclePhase: PredictionResult<EstimatedCyclePhase, From>;
@@ -168,6 +173,20 @@ function apply<Estimate, Input extends PolicyInput>(
       };
 }
 
+function markLate(
+  result: PredictionResult<ExpectedPeriod>,
+  referenceDate: CalendarDate,
+): PredictionResult<TrackedPeriod> {
+  if (
+    result.kind !== "available" ||
+    compareCalendarDates(referenceDate, result.estimate.start) <= 0
+  ) {
+    return result;
+  }
+  const daysLate = inclusiveSpan(result.estimate.start, referenceDate) - 1;
+  return { ...result, estimate: { ...result.estimate, daysLate } };
+}
+
 export function evaluate(
   periodHistory: readonly PeriodRecord[],
   gaps: readonly IncompleteHistoryGap[],
@@ -193,10 +212,10 @@ export function evaluate(
     setCycleLength,
   };
   return {
-    expectedPeriod: apply(policy.expectedPeriod, {
-      ...input,
-      usualPeriodLength,
-    }),
+    expectedPeriod: markLate(
+      apply(policy.expectedPeriod, { ...input, usualPeriodLength }),
+      referenceDate,
+    ),
     estimatedOvulationDate: apply(policy.estimatedOvulationDate, input),
     fertileWindowEstimate: apply(policy.fertileWindowEstimate, input),
     estimatedCyclePhase: apply(policy.estimatedCyclePhase, input),

@@ -109,7 +109,7 @@ Use one Dexie database per opaque account ID plus a small origin-level control d
 | encounters | ID, revision, data revision that added it; date index, no daily aggregate replacing individual encounters |
 | historyGaps | Gap ID, surrounding period references/open segment |
 | settings | Explicit context, pause and local preferences |
-| forecastState | Current versioned planning snapshot and input revision |
+| forecastState | Current versioned planning snapshot, its input revision and the latest Not yet answer |
 | reminderIntent | Latest desired revision, pending replacement/cancellation state; no event history |
 | meta | Owner, schema/data revision, local dataset generation, backup metadata, the account's copy of the signed-out fence and its access version |
 | control database | Access state and version per account (granted, signed out or revoked), one-use sign-in attempt, minimal pending remote cleanup; no erased health records |

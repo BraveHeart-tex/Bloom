@@ -11,6 +11,7 @@ import type {
   AccountDatabase,
   AccountMeta,
   Forecast,
+  ForecastResults,
   StoredForecast,
 } from "./databases";
 import type { CommandResult, QueryResult } from "./results";
@@ -22,7 +23,7 @@ const outputs = [
   "estimatedOvulationDate",
   "fertileWindowEstimate",
   "estimatedCyclePhase",
-] as const satisfies readonly (keyof Forecast)[];
+] as const satisfies readonly (keyof ForecastResults)[];
 
 async function invalidateForecast(
   db: AccountDatabase,
@@ -71,7 +72,7 @@ async function readContext(db: AccountDatabase): Promise<PredictionContext> {
 function withRevision(
   results: PredictionResults,
   inputDataRevision: number,
-): Forecast {
+): ForecastResults {
   const add = <Estimate>(
     result: PredictionResult<Estimate>,
   ): PredictionResult<
@@ -111,6 +112,9 @@ export function forecastQuery({
   probes,
 }: ForecastQuery): () => Promise<QueryResult<Forecast>> {
   const madeByOtherPolicy = (stored: StoredForecast) => {
+    if ("answer" in stored) {
+      return false;
+    }
     const output = outputs.find((name) => name === stored.output);
     return (
       output === undefined ||
@@ -119,10 +123,10 @@ export function forecastQuery({
     );
   };
 
-  const publish = (forecast: Forecast, inputDataRevision: number) =>
-    whileOpen("rw", async ({ dataRevision }) => {
+  const publish = (results: ForecastResults, inputDataRevision: number) =>
+    whileOpen("rw", async ({ dataRevision }): Promise<Forecast | undefined> => {
       if (dataRevision !== inputDataRevision) {
-        return false;
+        return undefined;
       }
       if ((await db.forecastState.toArray()).some(madeByOtherPolicy)) {
         await invalidateForecast(db, dataRevision);
@@ -133,11 +137,14 @@ export function forecastQuery({
           policyId: policies[output].id,
           policyVersion: policies[output].version,
           inputDataRevision,
-          result: forecast[output],
+          result: results[output],
         })),
       );
+      const checkIn = await db.forecastState.get("check-in");
       probes.afterPublishWrites?.();
-      return true;
+      return checkIn !== undefined && "answer" in checkIn
+        ? { ...results, notYetOn: checkIn.date }
+        : results;
     });
 
   return async function readForecast(): Promise<QueryResult<Forecast>> {
@@ -151,15 +158,17 @@ export function forecastQuery({
       return state;
     }
     const { dataRevision, periods, gaps, context } = state.value;
-    const forecast = withRevision(
+    const results = withRevision(
       evaluate(periods, gaps, context, referenceDate(), policies),
       dataRevision,
     );
     await probes.beforePublish?.();
-    const published = await publish(forecast, dataRevision);
+    const published = await publish(results, dataRevision);
     if (published.kind !== "read") {
       return published;
     }
-    return published.value ? { kind: "read", value: forecast } : readForecast();
+    return published.value === undefined
+      ? readForecast()
+      : { kind: "read", value: published.value };
   };
 }

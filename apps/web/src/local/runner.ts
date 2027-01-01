@@ -37,8 +37,8 @@ export function isOpenFor(
 export type Outcome<T> =
   { readonly kind: "write"; readonly value: T } | Refusal;
 
-interface Unchanged<T> {
-  readonly kind: "unchanged";
+interface SameRevision<T> {
+  readonly kind: "same-revision";
   readonly value: T;
 }
 
@@ -60,7 +60,7 @@ export async function markRemindersPending(
 
 export async function runCommand<T>(
   context: CommandContext,
-  write: (dataRevision: number) => Promise<Outcome<T> | Unchanged<T>>,
+  write: (dataRevision: number) => Promise<Outcome<T> | SameRevision<T>>,
 ): Promise<CommandResult<T>> {
   const { db, probes } = context;
   await probes.afterValidation?.();
@@ -70,27 +70,23 @@ export async function runCommand<T>(
       if (!context.isActive() || !isOpenFor(meta, context)) {
         throw new Refused({ kind: "fenced" });
       }
-      const dataRevision = meta.dataRevision + 1;
-      const outcome = await write(dataRevision);
-      if (outcome.kind === "unchanged") {
-        return {
-          kind: "committed" as const,
-          dataRevision: meta.dataRevision,
-          value: outcome.value,
-        };
-      }
-      if (outcome.kind !== "write") {
+      const nextRevision = meta.dataRevision + 1;
+      const outcome = await write(nextRevision);
+      if (outcome.kind !== "write" && outcome.kind !== "same-revision") {
         throw new Refused(outcome);
       }
-      await db.meta.put({ ...meta, dataRevision });
-      await markRemindersPending(db, dataRevision);
+      if (outcome.kind === "write") {
+        await db.meta.put({ ...meta, dataRevision: nextRevision });
+        await markRemindersPending(db, nextRevision);
+      }
       if (!context.isActive()) {
         throw new Refused({ kind: "fenced" });
       }
       probes.beforeCommit?.();
       return {
         kind: "committed" as const,
-        dataRevision,
+        dataRevision:
+          outcome.kind === "write" ? nextRevision : meta.dataRevision,
         value: outcome.value,
       };
     });

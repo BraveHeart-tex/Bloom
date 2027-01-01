@@ -24,6 +24,7 @@ import {
 import { gappedHistories } from "./test-support/periods";
 import {
   availablePolicies,
+  latestStartPolicies,
   unavailablePolicies,
 } from "./test-support/prediction-policies";
 
@@ -230,7 +231,49 @@ describe("prediction evaluation", () => {
       .toEqualTypeOf<{
         readonly start: CalendarDate;
         readonly end: CalendarDate;
+        readonly daysLate?: number;
       }>();
+  });
+
+  test.each([
+    ["the day before the expected start", "2024-03-28", undefined],
+    ["the expected start", "2024-03-29", undefined],
+    ["the day after", "2024-03-30", 1],
+    ["a whole cycle after", "2024-04-26", 28],
+  ])("on %s the period is late by the days since", (_, date, daysLate) => {
+    const { expectedPeriod } = evaluate(
+      [{ id: "period-1", start: day("2024-03-01") }],
+      [],
+      unpaused,
+      day(date),
+      latestStartPolicies,
+    );
+
+    expect(expectedPeriod).toHaveProperty("estimate", {
+      start: "2024-03-29",
+      end: "2024-04-02",
+      ...(daysLate === undefined ? {} : { daysLate }),
+    });
+  });
+
+  test("a passing day never moves the expected start (A5.4)", async () => {
+    await fc.assert(
+      fc.property(
+        gappedHistories().filter(({ periods }) => periods.length > 0),
+        fc.integer({ min: 0, max: 2000 }),
+        ({ ordered, periods, gaps }, days) => {
+          const latest = ordered.at(-1)?.start ?? referenceDate;
+          const expectedOn = (date: CalendarDate) =>
+            evaluate(periods, gaps, unpaused, date, latestStartPolicies)
+              .expectedPeriod;
+
+          expect(expectedOn(addDays(latest, days))).toMatchObject({
+            kind: "available",
+            estimate: { start: addDays(latest, 28), end: addDays(latest, 32) },
+          });
+        },
+      ),
+    );
   });
 
   test("estimates ovulation and the luteal start as one date each", () => {
