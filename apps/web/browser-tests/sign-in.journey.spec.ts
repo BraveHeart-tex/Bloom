@@ -6,6 +6,7 @@ test("a sign-in interrupted at Google reopens on Sign in, and a finished one rea
   checkPage,
   focusByKeyboard,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   let google = "<title>Google</title><h1>Choose an account</h1>";
   await page.route("**/api/auth/start", (route) =>
     route.fulfill({ contentType: "text/html", body: google }),
