@@ -28,7 +28,7 @@ export const availablePolicies: PredictionPolicies = {
     version: 1,
     evaluate: ({ referenceDate }) => ({
       kind: "available",
-      estimate: { date: referenceDate, range: around(referenceDate) },
+      estimate: referenceDate,
       basis,
     }),
   },
@@ -49,7 +49,7 @@ export const availablePolicies: PredictionPolicies = {
       estimate: {
         phase: "luteal",
         start: referenceDate,
-        lutealStart: { date: referenceDate, range: around(referenceDate) },
+        lutealStart: referenceDate,
       },
       basis,
     }),

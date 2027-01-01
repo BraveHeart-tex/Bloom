@@ -25,14 +25,14 @@ import { useHistory } from "./history.ts";
 import { Insights } from "./insights.tsx";
 import { Today } from "./today.tsx";
 
-const reasons = [
-  "output-not-enabled",
-  "insufficient-history",
-  "incomplete-history",
-  "awaiting-period-after-contraception",
-  "unsupported-context",
-  "unsupported-variability",
-] as const satisfies readonly UnavailableReason[];
+const reasons = Object.keys({
+  "output-not-enabled": true,
+  "insufficient-history": true,
+  "incomplete-history": true,
+  "awaiting-period-after-contraception": true,
+  "unsupported-cycle-length": true,
+  "period-late": true,
+} satisfies Record<UnavailableReason, true>) as UnavailableReason[];
 
 const templates = import.meta.glob<string>(
   ["./**/*.{ts,tsx}", "../ui/**/*.{ts,tsx}", "!./**/*.test.{ts,tsx}"],

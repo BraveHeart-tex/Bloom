@@ -51,8 +51,8 @@ export function noEstimateReason(
       return "Estimates return once you record a period after stopping hormonal contraception.";
     case "output-not-enabled":
     case "insufficient-history":
-    case "unsupported-context":
-    case "unsupported-variability":
+    case "unsupported-cycle-length":
+    case "period-late":
       return undefined;
   }
 }
