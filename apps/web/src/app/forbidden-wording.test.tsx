@@ -40,7 +40,7 @@ const templates = import.meta.glob<string>(
   { query: "?raw", import: "default", eager: true },
 );
 
-const startingCycle = { kind: "starting-cycle", cycleLength: 28 } as const;
+const shortCycle = { kind: "set-cycle-length", cycleLength: 21 } as const;
 
 const openAccount = async (
   policies = availablePolicies,
@@ -122,11 +122,11 @@ test.each<Parameters<typeof expectedPeriodPolicies>[1]>([
   },
 );
 
-test("a late Today, its check-in and its failed-save alert have no forbidden wording", async () => {
-  const dates = { start: day("2026-08-29"), end: day("2026-09-02") };
+test("a very late Today, its check-in, its Calendar link and its failed-save alert have no forbidden wording", async () => {
+  const dates = { start: day("2026-08-08"), end: day("2026-08-12") };
   const device = { failing: false };
   const { user } = renderToday(
-    await openAccount(expectedPeriodPolicies(dates, startingCycle), {
+    await openAccount(expectedPeriodPolicies(dates, shortCycle), {
       beforeCommit: () => {
         if (device.failing) quotaExceeded();
       },
@@ -137,7 +137,8 @@ test("a late Today, its check-in and its failed-save alert have no forbidden wor
   await user.click(notYet);
   await screen.findByRole("alert");
   const texts = renderedTexts(document.body);
-  expect(texts).toContain("Period 2 days late");
+  expect(texts).toContain("Period 23 days late");
+  expect(texts).toContain("Forgot to log one? Add it in Calendar");
   expect(texts).toContain("Has your period started?");
   expect(texts).toContain("Your answer wasn’t saved");
   expect(forbiddenWording(texts)).toEqual([]);

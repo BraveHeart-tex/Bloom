@@ -960,6 +960,44 @@ test("the next day asks again without the alert of a failed Not yet", async () =
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
+const calendarLink = () =>
+  screen.queryByRole("link", {
+    name: "Forgot to log one? Add it in Calendar",
+  });
+
+test("once the period is late by a whole cycle, Today links to Calendar, also after Not yet", async () => {
+  const { device, tap, expectAccessible } = await renderToday({
+    today: "2027-01-20",
+    periods: [latest],
+    policies: expectedFrom("2026-12-24"),
+  });
+  await headline("Period 27 days late");
+  expect(calendarLink()).toBeNull();
+
+  moveTo(device, "2027-01-21");
+  await headline("Period 28 days late");
+  expect(calendarLink()?.getAttribute("href")).toBe("/calendar");
+  await expectAccessible();
+
+  const removed = checkInRemoved();
+  await tap("Not yet");
+  await removed;
+  expect(calendarLink()).not.toBeNull();
+});
+
+test("a whole cycle late with no last day, Add last day comes before the link", async () => {
+  await renderToday({
+    today: "2027-01-21",
+    periods: [["2026-11-26"]],
+    policies: expectedFrom("2026-12-24"),
+  });
+
+  await headline("Period 28 days late");
+  expect(mainText()).toContain(
+    "Add last dayForgot to log one? Add it in CalendarLog today",
+  );
+});
+
 test("Log period on a late day opens the Record period sheet", async () => {
   const { tap } = await renderLate();
   await tap("Log period");
