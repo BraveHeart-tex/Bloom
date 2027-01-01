@@ -8,9 +8,10 @@ import { dateRange, monthDay, weekdayDate } from "../../src/app/dates.ts";
 import { summaryOf } from "../632/scenes.ts";
 import {
   EggMark,
-  expectedOutline,
+  type Look,
   fertileBand,
   lateOutline,
+  periodLooks,
 } from "./marks.tsx";
 import { type CycleScene, isFertileOn, isIn } from "./scenes.ts";
 
@@ -23,6 +24,7 @@ interface Estimate {
 function estimatesOf(
   scene: CycleScene,
   day: CalendarDate,
+  look: Look,
 ): readonly Estimate[] {
   const { today, ovulation, estimate, laterEstimate, lateSince } = scene;
   const expected = [estimate, laterEstimate].find((span) => isIn(day, span));
@@ -42,7 +44,15 @@ function estimatesOf(
         expected.end ?? expected.start,
         "short",
       ),
-      drawing: <span className={cn("size-4 rounded-full", expectedOutline)} />,
+      drawing: (
+        <span
+          className={cn(
+            "rounded-full",
+            look === "circles" ? "size-4" : "h-3 w-4.5",
+            periodLooks[look].expected,
+          )}
+        />
+      ),
     });
   if (day === lateSince)
     estimates.push({
@@ -65,15 +75,17 @@ function estimatesOf(
 export function DayCard({
   scene,
   day,
+  look,
   onOpen,
 }: {
   readonly scene: CycleScene;
   readonly day: CalendarDate;
+  readonly look: Look;
   readonly onOpen: (opener: HTMLButtonElement) => void;
 }) {
   const { today } = scene;
   const rows = summaryOf(scene, day);
-  const estimates = estimatesOf(scene, day);
+  const estimates = estimatesOf(scene, day, look);
   const isEmpty = rows.length === 0;
   const isToday = day === today;
   const open = (

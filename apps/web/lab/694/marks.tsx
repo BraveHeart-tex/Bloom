@@ -9,7 +9,26 @@ import {
 } from "../../src/app/marks-link.tsx";
 import type { MonthMarks } from "./scenes.ts";
 
-export const expectedOutline = "border-2 border-dashed border-primary";
+export type Look = "circles" | "strip" | "soft";
+
+export const periodLooks = {
+  circles: {
+    recorded: "bg-primary",
+    ahead: daysAhead,
+    expected: "border-2 border-dashed border-primary",
+  },
+  strip: {
+    recorded: "bg-primary",
+    ahead: daysAhead,
+    expected: "border border-dashed border-primary bg-accent/50",
+  },
+  soft: {
+    recorded: "border border-primary bg-accent-pressed",
+    ahead: "border border-primary bg-card",
+    expected: "border border-dashed border-primary",
+  },
+} satisfies Record<Look, Record<"recorded" | "ahead" | "expected", string>>;
+
 export const fertileBand =
   "border border-dashed border-lilac-foreground bg-lilac/50";
 export const lateOutline = "border-2 border-dashed border-past-estimate";
@@ -78,15 +97,25 @@ const circle = (className: string) => (
   <span className={cn("size-5.5 rounded-full", className)} />
 );
 
-export function groupsOf(marks: MonthMarks): readonly MarkGroup[] {
+export function groupsOf(marks: MonthMarks, look: Look): readonly MarkGroup[] {
+  const { recorded, ahead, expected } = periodLooks[look];
+  const period = (className: string) => (
+    <span
+      className={cn(
+        "rounded-full",
+        look === "circles" ? "size-5.5" : "h-4 w-6",
+        className,
+      )}
+    />
+  );
   const shown = (days: readonly boolean[], name: string, drawing: ReactNode) =>
     days.includes(true) && { name, drawing };
   return [
     {
       title: "Recorded",
       marks: [
-        shown(marks.passed, "Period", circle("bg-primary")),
-        shown(marks.ahead, "Days ahead", circle(daysAhead)),
+        shown(marks.passed, "Period", period(recorded)),
+        shown(marks.ahead, "Days ahead", period(ahead)),
         shown(marks.spotting, "Spotting", <SpottingIcon />),
         shown(
           marks.logs.map((isLogged, i) => isLogged && !marks.spotting[i]),
@@ -104,7 +133,7 @@ export function groupsOf(marks: MonthMarks): readonly MarkGroup[] {
     {
       title: "Estimated",
       marks: [
-        shown(marks.expected, "Expected period", circle(expectedOutline)),
+        shown(marks.expected, "Expected period", period(expected)),
         shown(marks.late, "Late period", circle(lateOutline)),
         shown(
           marks.ovulation,

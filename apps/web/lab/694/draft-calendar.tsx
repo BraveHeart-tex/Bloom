@@ -4,7 +4,6 @@ import { cn } from "cn";
 import { useRef, useState } from "react";
 import { DayDetailDrawer } from "../../src/app/day-detail.tsx";
 import { gapOutline } from "../../src/app/gap-swatch.tsx";
-import { daysAhead } from "../../src/app/marks-link.tsx";
 import {
   dayText,
   MonthName,
@@ -19,8 +18,9 @@ import { MarksSheet } from "./marks-sheet.tsx";
 import {
   DayMarks,
   EggOutline,
-  expectedOutline,
   lateOutline,
+  type Look,
+  periodLooks,
   fertileBand,
   groupsOf,
 } from "./marks.tsx";
@@ -31,9 +31,11 @@ const openMarks = ["What do the marks mean?"];
 
 export function DraftCalendar({
   scene,
+  look = "circles",
   isSheetOpen = false,
 }: {
   readonly scene: CycleScene;
+  readonly look?: Look;
   readonly isSheetOpen?: boolean;
 }) {
   const { today, shown = today } = scene;
@@ -49,7 +51,9 @@ export function DraftCalendar({
     setOpening(opening + 1);
     setIsOpen(true);
   };
-  const card = <DayCard scene={scene} day={selected} onOpen={open} />;
+  const card = (
+    <DayCard scene={scene} day={selected} look={look} onOpen={open} />
+  );
   return (
     <ShellFrame account={account} path={webRoutes.calendar}>
       <div className="-mr-2 -mb-1 flex min-h-14 flex-wrap items-center gap-2.5 self-stretch">
@@ -68,6 +72,7 @@ export function DraftCalendar({
         <WeekdayLetters />
         <Days
           marks={marks}
+          look={look}
 
           today={today}
           selected={selected}
@@ -78,7 +83,7 @@ export function DraftCalendar({
         />
       </div>
       {!scene.shown && card}
-      <MarksSheet shown={shown} groups={groupsOf(marks)} />
+      <MarksSheet shown={shown} groups={groupsOf(marks, look)} />
       <DayDetailDrawer
         isOpen={isOpen}
         opening={opening}
@@ -97,17 +102,21 @@ export function DraftCalendar({
 
 function Days({
   marks,
+  look,
   today,
   selected,
   onPress,
 }: {
   readonly marks: MonthMarks;
+  readonly look: Look;
   readonly today: CalendarDate;
   readonly selected: CalendarDate;
   readonly onPress: (day: CalendarDate, opener: HTMLButtonElement) => void;
 }) {
   const { days, blanks, passed, ahead, expected, fertile, incomplete, late } =
     marks;
+  const period = periodLooks[look];
+  const Shape = look === "circles" ? Circle : Run;
   return (
     <ol
       className="grid grid-cols-7 gap-y-3.5 pb-2"
@@ -118,6 +127,7 @@ function Days({
         const isSelected = day === selected;
         const isPassed = passed[index] === true;
         const isAhead = ahead[index] === true;
+        const isOnSolid = isPassed && look !== "soft";
         const isOvulation =
           marks.ovulation[index] === true && !isPassed && !isAhead;
         const isOutlined =
@@ -139,10 +149,28 @@ function Days({
           >
             <Run {...run} days={incomplete} className={gapOutline} />
             <Run {...run} days={fertile} isJoined className={fertileBand} />
-            {isPassed && <Circle className="bg-primary" />}
-            {isAhead && <Circle className={daysAhead} />}
-            {expected[index] && <Circle className={expectedOutline} />}
-            {late[index] && <Circle className={lateOutline} />}
+            <Shape
+              {...run}
+              days={passed}
+              after={ahead}
+              isJoined
+              className={period.recorded}
+            />
+            <Shape
+              {...run}
+              days={ahead}
+              before={passed}
+              isJoined
+              className={period.ahead}
+            />
+            <Shape
+              {...run}
+              days={expected}
+              isJoined
+              isOpenEnded={marks.expectedContinues}
+              className={period.expected}
+            />
+            <Circle {...run} days={late} className={lateOutline} />
             {isOvulation && (
               <EggOutline className="pointer-events-none absolute top-0.75 left-1/2 h-6.5 w-9.5 -translate-x-1/2" />
             )}
@@ -159,8 +187,8 @@ function Days({
                 isOvulation && "font-extrabold text-lilac-foreground",
                 late[index] && "text-past-estimate line-through",
                 (isPassed || isToday || isSelected) && "font-black",
-                (isPassed || isSelected) && "text-primary-foreground",
-                isPassed && isSelected && "text-primary",
+                (isOnSolid || isSelected) && "text-primary-foreground",
+                isOnSolid && isSelected && "text-primary",
               )}
             >
               {isSelected && (
@@ -170,7 +198,7 @@ function Days({
                     isOutlined || isPassed
                       ? "top-0.75 size-6.5"
                       : "top-0 size-8",
-                    isPassed ? "bg-card" : "bg-foreground",
+                    isOnSolid ? "bg-card" : "bg-foreground",
                   )}
                 />
               )}
@@ -178,7 +206,7 @@ function Days({
                 <span
                   className={cn(
                     "absolute top-6.25 left-1/2 h-0.75 w-4 -translate-x-1/2 rounded-full",
-                    isPassed ? "bg-card" : "bg-foreground",
+                    isOnSolid ? "bg-card" : "bg-foreground",
                   )}
                 />
               )}
@@ -215,41 +243,56 @@ function Days({
   );
 }
 
-const Circle = ({ className }: { readonly className: string }) => (
-  <span
-    aria-hidden="true"
-    className={cn(
-      "absolute top-0 left-1/2 size-8 -translate-x-1/2 rounded-full",
-      className,
-    )}
-  />
-);
-
-function Run({
-  days,
-  index,
-  column,
-  className,
-  isJoined = false,
-}: {
+interface ShapeProps {
   readonly days: readonly boolean[];
+  readonly before?: readonly boolean[];
+  readonly after?: readonly boolean[];
   readonly index: number;
   readonly column: number;
   readonly className: string;
   readonly isJoined?: boolean;
-}) {
+  readonly isOpenEnded?: boolean;
+}
+
+const Circle = ({ days, index, className }: ShapeProps) =>
+  days[index] && (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "absolute top-0 left-1/2 size-8 -translate-x-1/2 rounded-full",
+        className,
+      )}
+    />
+  );
+
+function Run({
+  days,
+  before = [],
+  after = [],
+  index,
+  column,
+  className,
+  isJoined = false,
+  isOpenEnded = false,
+}: ShapeProps) {
   if (!days[index] || (column > 0 && days[index - 1])) return null;
   const week = days.slice(index, index + 7 - column);
   const end = week.indexOf(false);
   const length = end === -1 ? week.length : end;
+  const next = index + length;
+  const isFromBefore = days[index - 1] === true || before[index - 1] === true;
+  const goesOn =
+    next === days.length
+      ? isOpenEnded
+      : days[next] === true || after[next] === true;
   return (
     <span
       aria-hidden="true"
       className={cn(
         "pointer-events-none absolute top-0 left-0 h-8 rounded-full",
         className,
-        isJoined && days[index - 1] && "rounded-l-none border-l-0",
-        isJoined && days[index + length] && "rounded-r-none border-r-0",
+        isJoined && isFromBefore && "rounded-l-none border-l-0",
+        isJoined && goesOn && "rounded-r-none border-r-0",
       )}
       style={{ width: `${String(length * 100)}%` }}
     />

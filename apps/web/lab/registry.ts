@@ -91,6 +91,10 @@ import { CirclesExpectedDay } from "./694/A-Calendar-10-expected-day.tsx";
 import { CirclesNoEstimate } from "./694/A-Calendar-11-no-estimate.tsx";
 import { CirclesKeyBusy } from "./694/A-Key-1-busy.tsx";
 import { CirclesKeyLate } from "./694/A-Key-2-late.tsx";
+import { StripBusy } from "./694/B-Calendar-1-busy.tsx";
+import { StripAhead } from "./694/B-Calendar-2-ahead.tsx";
+import { SoftBusy } from "./694/C-Calendar-1-busy.tsx";
+import { SoftAhead } from "./694/C-Calendar-2-ahead.tsx";
 import { NowBusy } from "./694/S-Calendar-1-now-busy.tsx";
 import { NowOrdinary } from "./694/S-Calendar-2-now-ordinary.tsx";
 import { SentenceCountdown } from "./710/A-Today-1-countdown.tsx";
@@ -140,6 +144,30 @@ export const tickets: LabTickets = {
           "694·A-Calendar-11-no-estimate": CirclesNoEstimate,
           "694·A-Key-1-busy": CirclesKeyBusy,
           "694·A-Key-2-late": CirclesKeyLate,
+        },
+      },
+      {
+        letter: "B",
+        name: "Solid and pale strips",
+        pitch:
+          "The same month with the period as one strip, as in Clue. Recorded days are a solid rose strip. Expected days are a pale pink strip with a dashed edge, drawn like the fertile window.",
+        tradeOffs:
+          "The strips are heavier than circles, but Today and the date sheets already join period days.",
+        frames: {
+          "694·B-Calendar-1-busy": StripBusy,
+          "694·B-Calendar-2-ahead": StripAhead,
+        },
+      },
+      {
+        letter: "C",
+        name: "Light strips",
+        pitch:
+          "Recorded days are a light pink strip with a solid edge, as in Flo’s store images. Expected days are the same strip, empty and dashed.",
+        tradeOffs:
+          "The softest month, but recorded and expected days look more alike, and the recorded period stands out less.",
+        frames: {
+          "694·C-Calendar-1-busy": SoftBusy,
+          "694·C-Calendar-2-ahead": SoftAhead,
         },
       },
       {
