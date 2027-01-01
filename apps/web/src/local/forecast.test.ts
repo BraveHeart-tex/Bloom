@@ -181,7 +181,14 @@ test("the query publishes its results with their data revision and changes nothi
     value: {
       expectedPeriod: {
         kind: "available",
-        estimate: { start: "2026-09-09", end: "2026-09-13" },
+        estimate: {
+          start: "2026-09-09",
+          end: "2026-09-13",
+          later: [
+            { start: "2026-10-07", end: "2026-10-11" },
+            { start: "2026-11-04", end: "2026-11-08" },
+          ],
+        },
         provenance: {
           policyId: "test-policy-expected-period",
           policyVersion: 1,

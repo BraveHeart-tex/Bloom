@@ -143,12 +143,16 @@ describe("prediction evaluation", () => {
       first: dateFrom(input),
       last: dateFrom(input),
     });
+    const periodFrom = (input: { referenceDate: CalendarDate }) => ({
+      start: dateFrom(input),
+      end: dateFrom(input),
+    });
     const inputReadingPolicies: PredictionPolicies = {
       expectedPeriod: {
         ...availablePolicies.expectedPeriod,
         evaluate: (input) => ({
           kind: "available",
-          estimate: { start: dateFrom(input), end: dateFrom(input) },
+          estimate: [periodFrom(input), periodFrom(input), periodFrom(input)],
           basis,
         }),
       },
@@ -212,7 +216,7 @@ describe("prediction evaluation", () => {
     );
   });
 
-  test("expects one period, with its start, its last day and the cycle length in use", () => {
+  test("expects the next 3 periods, each with its start and last day, and the cycle length in use", () => {
     const { expectedPeriod } = evaluate(
       [],
       [],
@@ -222,7 +226,14 @@ describe("prediction evaluation", () => {
     );
 
     expect(expectedPeriod).toMatchObject({
-      estimate: { start: "2024-03-19", end: "2024-03-23" },
+      estimate: {
+        start: "2024-03-19",
+        end: "2024-03-23",
+        later: [
+          { start: "2024-04-16", end: "2024-04-20" },
+          { start: "2024-05-14", end: "2024-05-18" },
+        ],
+      },
       basis: { cycleLength: 28 },
     });
     expectTypeOf(expectedPeriod)
@@ -231,6 +242,10 @@ describe("prediction evaluation", () => {
       .toEqualTypeOf<{
         readonly start: CalendarDate;
         readonly end: CalendarDate;
+        readonly later: readonly {
+          readonly start: CalendarDate;
+          readonly end: CalendarDate;
+        }[];
         readonly daysLate?: number;
       }>();
   });
@@ -240,21 +255,31 @@ describe("prediction evaluation", () => {
     ["the expected start", "2024-03-29", undefined],
     ["the day after", "2024-03-30", 1],
     ["a whole cycle after", "2024-04-26", 28],
-  ])("on %s the period is late by the days since", (_, date, daysLate) => {
-    const { expectedPeriod } = evaluate(
-      [{ id: "period-1", start: day("2024-03-01") }],
-      [],
-      unpaused,
-      day(date),
-      latestStartPolicies,
-    );
+  ])(
+    "on %s the period is late by the days since, and later periods wait for a new start",
+    (_, date, daysLate) => {
+      const { expectedPeriod } = evaluate(
+        [{ id: "period-1", start: day("2024-03-01") }],
+        [],
+        unpaused,
+        day(date),
+        latestStartPolicies,
+      );
 
-    expect(expectedPeriod).toHaveProperty("estimate", {
-      start: "2024-03-29",
-      end: "2024-04-02",
-      ...(daysLate === undefined ? {} : { daysLate }),
-    });
-  });
+      expect(expectedPeriod).toHaveProperty("estimate", {
+        start: "2024-03-29",
+        end: "2024-04-02",
+        ...(daysLate === undefined
+          ? {
+              later: [
+                { start: "2024-04-26", end: "2024-04-30" },
+                { start: "2024-05-24", end: "2024-05-28" },
+              ],
+            }
+          : { later: [], daysLate }),
+      });
+    },
+  );
 
   test("a passing day never moves the expected start (A5.4)", async () => {
     await fc.assert(

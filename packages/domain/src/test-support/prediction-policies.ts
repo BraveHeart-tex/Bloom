@@ -4,7 +4,7 @@ import type {
   PredictionResults,
   UnavailableReason,
 } from "../index";
-import { addDays } from "../index";
+import { addDays, inclusiveSpan } from "../index";
 
 const basis = { kind: "starting-cycle", cycleLength: 28 } as const;
 
@@ -13,14 +13,17 @@ const around = (date: CalendarDate) => ({
   last: addDays(date, 1),
 });
 
+const fiveDays = (start: CalendarDate) => ({ start, end: addDays(start, 4) });
+
 const nextCycles = <Value>(
   of: (date: CalendarDate) => Value,
   from: CalendarDate,
+  cycleLength: number = basis.cycleLength,
 ) =>
   [
     of(from),
-    of(addDays(from, basis.cycleLength)),
-    of(addDays(from, basis.cycleLength * 2)),
+    of(addDays(from, cycleLength)),
+    of(addDays(from, cycleLength * 2)),
   ] as const;
 
 export const availablePolicies: PredictionPolicies = {
@@ -29,10 +32,7 @@ export const availablePolicies: PredictionPolicies = {
     version: 1,
     evaluate: ({ referenceDate }) => ({
       kind: "available",
-      estimate: {
-        start: addDays(referenceDate, 9),
-        end: addDays(referenceDate, 13),
-      },
+      estimate: nextCycles(fiveDays, addDays(referenceDate, 9)),
       basis,
     }),
   },
@@ -75,13 +75,24 @@ type ExpectedPeriod = Extract<
 >;
 
 export const expectedPeriodPolicies = (
-  estimate: ExpectedPeriod["estimate"],
+  { start, end }: Pick<ExpectedPeriod["estimate"], "start" | "end">,
   basis: ExpectedPeriod["basis"],
 ): PredictionPolicies => ({
   ...availablePolicies,
   expectedPeriod: {
     ...availablePolicies.expectedPeriod,
-    evaluate: () => ({ kind: "available", estimate, basis }),
+    evaluate: () => ({
+      kind: "available",
+      estimate: nextCycles(
+        (from) => ({
+          start: from,
+          end: addDays(from, inclusiveSpan(start, end) - 1),
+        }),
+        start,
+        basis.cycleLength,
+      ),
+      basis,
+    }),
   },
 });
 
@@ -98,10 +109,7 @@ export const latestStartPolicies: PredictionPolicies = {
         ? { kind: "unavailable", reason: "insufficient-history" }
         : {
             kind: "available",
-            estimate: {
-              start: addDays(latest, basis.cycleLength),
-              end: addDays(latest, basis.cycleLength + 4),
-            },
+            estimate: nextCycles(fiveDays, addDays(latest, basis.cycleLength)),
             basis,
           };
     },

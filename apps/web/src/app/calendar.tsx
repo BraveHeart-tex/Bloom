@@ -3,7 +3,7 @@ import {
   calendarMonth,
   endBeforePossibleSpotting,
 } from "@bloom/domain";
-import type { CalendarDate } from "@bloom/domain";
+import type { CalendarDate, Period } from "@bloom/domain";
 import { cn } from "cn";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { HistoryPlaceholder } from "#ui/history-placeholder";
@@ -130,8 +130,11 @@ function PeriodCalendar({
       : undefined;
   const isRecordedDay = (date: CalendarDate) =>
     periods.some((period) => isInPeriod(date, period));
-  const isExpected = (date: CalendarDate) =>
-    next !== undefined && isInPeriod(date, next) && !isRecordedDay(date);
+  const expectedPeriods = next ? [next, ...next.later] : [];
+  const expectedOn = (date: CalendarDate) =>
+    isRecordedDay(date)
+      ? undefined
+      : expectedPeriods.find((period) => isInPeriod(date, period));
   const headsUpOn = (date: CalendarDate): HeadsUp | undefined => {
     if (
       date < today ||
@@ -144,14 +147,14 @@ function PeriodCalendar({
       return undefined;
     if (next && (date === next.start || date === addDays(next.start, -1)))
       return {
-        reason: isExpected(date)
+        reason: expectedOn(date)
           ? undefined
           : `Your period is expected ${monthDay(next.start, "short")}.`,
       };
     const end = endBeforePossibleSpotting(date, periods);
     return (
       end && {
-        reason: isExpected(date)
+        reason: expectedOn(date)
           ? undefined
           : `Your period ended ${monthDay(end, "short")}.`,
       }
@@ -164,7 +167,8 @@ function PeriodCalendar({
     gaps,
     logged: logged.kind === "read" ? logged.value.days : [],
     encounterDates: encounters.kind === "read" ? encounters.value.dates : [],
-    isExpected,
+    expectedPeriods,
+    expectedOn,
     headsUpOn,
   };
   const isDayRead =
@@ -202,7 +206,7 @@ function PeriodCalendar({
                       : undefined
                   }
                   hasEncounter={recorded.encounterDates.includes(selected)}
-                  expected={isExpected(selected) ? next : undefined}
+                  expected={expectedOn(selected)}
                   headsUp={headsUpOn(selected)}
                   onOpen={(opener) => {
                     open(selected, opener);
@@ -326,7 +330,8 @@ interface RecordedMonth extends PeriodCalendarProps {
   readonly shown: CalendarDate;
   readonly logged: readonly LoggedDay[];
   readonly encounterDates: readonly CalendarDate[];
-  readonly isExpected: (date: CalendarDate) => boolean;
+  readonly expectedPeriods: readonly Required<Period>[];
+  readonly expectedOn: (date: CalendarDate) => Required<Period> | undefined;
   readonly headsUpOn: (date: CalendarDate) => HeadsUp | undefined;
 }
 
@@ -340,7 +345,7 @@ const incompleteDays = (
   );
 
 function marksIn(month: RecordedMonth) {
-  const { today, shown, periods, logged, encounterDates, isExpected } = month;
+  const { today, shown, periods, logged, encounterDates, expectedOn } = month;
   const { days } = calendarMonth(shown);
   const recorded = recordedDays(days, periods);
   const marks = calendarMarks;
@@ -361,7 +366,7 @@ function marksIn(month: RecordedMonth) {
     },
     {
       title: "Estimated",
-      marks: days.some(isExpected) ? [marks.expected] : [],
+      marks: days.some(expectedOn) ? [marks.expected] : [],
     },
   ];
 }
@@ -395,7 +400,8 @@ function MonthDays({
   gaps,
   logged,
   encounterDates,
-  isExpected,
+  expectedPeriods,
+  expectedOn,
   headsUpOn,
   onPress,
 }: RecordedMonth & {
@@ -414,12 +420,19 @@ function MonthDays({
   );
   const joined = withNeighbours(days, recorded, periods);
   const incomplete = incompleteDays(days, { today, periods, gaps });
-  const expected = days.map(isExpected);
-  const expectedJoined = [
-    days[0] !== undefined && isExpected(addDays(days[0], -1)),
-    ...expected,
-    isExpected(addDays(days.at(-1) ?? shown, 1)),
-  ];
+  const expectedStrips = expectedPeriods.map((period) => {
+    const isOn = (date: CalendarDate) => expectedOn(date) === period;
+    const marked = days.map(isOn);
+    return {
+      start: period.start,
+      marked,
+      joined: [
+        isOn(addDays(days[0] ?? shown, -1)),
+        ...marked,
+        isOn(addDays(days.at(-1) ?? shown, 1)),
+      ],
+    };
+  });
   return (
     <ol
       className="grid grid-cols-7 gap-y-3.5 pb-2"
@@ -436,7 +449,7 @@ function MonthDays({
         const { hasSpotting = false, hasOther = false } =
           logged.find((day) => day.date === date) ?? {};
         const isSpottingPossible = headsUpOn(date) !== undefined;
-        const isExpectedDay = expected[index] === true;
+        const isExpectedDay = expectedOn(date) !== undefined;
         const hasEncounter = encounterDates.includes(date);
         return (
           <li
@@ -466,14 +479,17 @@ function MonthDays({
               strip="ahead"
               className={aheadStrip}
             />
-            <WeekRun
-              days={expected}
-              joined={expectedJoined}
-              index={index}
-              column={column}
-              strip="expected"
-              className={expectedStrip}
-            />
+            {expectedStrips.map(({ start, marked, joined }) => (
+              <WeekRun
+                key={start}
+                days={marked}
+                joined={joined}
+                index={index}
+                column={column}
+                strip="expected"
+                className={expectedStrip}
+              />
+            ))}
             <button
               ref={(button) => {
                 if (index === 0) firstDay.current = button;

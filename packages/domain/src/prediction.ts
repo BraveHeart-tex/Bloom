@@ -28,6 +28,7 @@ interface ExpectedPeriod {
 }
 
 interface TrackedPeriod extends ExpectedPeriod {
+  readonly later: readonly ExpectedPeriod[];
   readonly daysLate?: number;
 }
 
@@ -108,7 +109,10 @@ interface Policy<Estimate, Input = PolicyInput> {
 }
 
 export interface PredictionPolicies {
-  readonly expectedPeriod: Policy<ExpectedPeriod, ExpectedPeriodInput>;
+  readonly expectedPeriod: Policy<
+    NextCycles<ExpectedPeriod>,
+    ExpectedPeriodInput
+  >;
   readonly estimatedOvulationDate: Policy<NextCycles<CalendarDate>>;
   readonly fertileWindowEstimate: Policy<NextCycles<DateRange>>;
   readonly estimatedCyclePhase: Policy<EstimatedCyclePhase>;
@@ -178,18 +182,17 @@ function apply<Estimate, Input extends PolicyInput>(
       };
 }
 
-function markLate(
-  result: PredictionResult<ExpectedPeriod>,
+function trackNext(
+  result: PredictionResult<NextCycles<ExpectedPeriod>>,
   referenceDate: CalendarDate,
 ): PredictionResult<TrackedPeriod> {
-  if (
-    result.kind !== "available" ||
-    compareCalendarDates(referenceDate, result.estimate.start) <= 0
-  ) {
-    return result;
+  if (result.kind !== "available") return result;
+  const [next, ...later] = result.estimate;
+  if (compareCalendarDates(referenceDate, next.start) <= 0) {
+    return { ...result, estimate: { ...next, later } };
   }
-  const daysLate = inclusiveSpan(result.estimate.start, referenceDate) - 1;
-  return { ...result, estimate: { ...result.estimate, daysLate } };
+  const daysLate = inclusiveSpan(next.start, referenceDate) - 1;
+  return { ...result, estimate: { ...next, later: [], daysLate } };
 }
 
 export function evaluate(
@@ -217,7 +220,7 @@ export function evaluate(
     setCycleLength,
   };
   return {
-    expectedPeriod: markLate(
+    expectedPeriod: trackNext(
       apply(policy.expectedPeriod, { ...input, usualPeriodLength }),
       referenceDate,
     ),
