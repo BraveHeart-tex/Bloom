@@ -78,6 +78,10 @@ import { PlainMoreLuteal } from "./685/A-More-10-luteal.tsx";
 import { PlainMoreStarting } from "./685/A-More-11-starting.tsx";
 import { PlainMoreNotAnswered } from "./685/A-More-12-not-answered.tsx";
 import { PlainMorePassedFertileWindow } from "./685/A-More-13-passed-fertile-window.tsx";
+import { CirclesBusy } from "./694/A-Calendar-1-busy.tsx";
+import { BandsBusy } from "./694/B-Calendar-1-busy.tsx";
+import { WindowBusy } from "./694/C-Calendar-1-busy.tsx";
+import { NowBusy } from "./694/S-Calendar-1-now-busy.tsx";
 import { SentenceCountdown } from "./710/A-Today-1-countdown.tsx";
 import { SentenceFarAway } from "./710/A-Today-2-far-away.tsx";
 import { SentenceExpectedToday } from "./710/A-Today-3-expected-today.tsx";
@@ -101,6 +105,46 @@ import { MoreNextOvulation } from "./710/A-More-8-next-ovulation.tsx";
 import { MoreNextFertileWindow } from "./710/A-More-9-next-fertile-window.tsx";
 
 export const tickets: LabTickets = {
+  694: {
+    title: "Expected periods and ovulation in a calmer Calendar",
+    directions: [
+      {
+        letter: "A",
+        name: "Two places",
+        pitch:
+          "Each day has two places, as in Apple Health and Flo. The shape around the number is the cycle: a filled circle is recorded, a dashed circle is expected and a dashed egg is ovulation. Below it is at most one mark: a drop for spotting, or a dot for anything else logged.",
+        tradeOffs:
+          "Intimacy shares the dot, and Spotting possible shows only in the day card. Both are spec changes.",
+        frames: { "694·A-Calendar-1-busy": CirclesBusy },
+      },
+      {
+        letter: "B",
+        name: "Quiet bands",
+        pitch:
+          "Consecutive days stay joined, as in Bloom now. The expected period is an empty dashed band and ovulation is a small egg under its number. Every log keeps its own mark, drawn quieter.",
+        tradeOffs:
+          "No kind of mark leaves the month, so busy days still hold two or three small marks.",
+        frames: { "694·B-Calendar-1-busy": BandsBusy },
+      },
+      {
+        letter: "C",
+        name: "Fertile window",
+        pitch:
+          "Redesign: the month and the selected day share one card, and the day starts with its estimate. The fertile window is a soft band that ends on the ovulation day, as in Clue. One small mark shows a day with logs. It would supersede 632·D-Calendar-1-recorded and 632·D-Calendar-3-busy.",
+        tradeOffs:
+          "Shows the most about the cycle, but it adds a second colored band and brings back the fertile window that was left out in #685.",
+        frames: { "694·C-Calendar-1-busy": WindowBusy },
+      },
+      {
+        letter: "S",
+        name: "Now",
+        pitch:
+          "The approved look with the same data, to compare with. It has no ovulation mark.",
+        tradeOffs: "For comparison only.",
+        frames: { "694·S-Calendar-1-now-busy": NowBusy },
+      },
+    ],
+  },
   710: {
     title: "Clear predictions on Today",
     directions: [
