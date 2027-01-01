@@ -11,6 +11,7 @@ export interface PredictionContext {
   readonly contraception: OngoingContraceptionContext;
   readonly manualPause: boolean;
   readonly setCycleLength?: number;
+  readonly usualPeriodLength?: number;
 }
 
 interface DateRange {
@@ -18,15 +19,10 @@ interface DateRange {
   readonly last: CalendarDate;
 }
 
-interface EstimatedDate {
-  readonly date: CalendarDate;
-  readonly range: DateRange;
-}
-
 interface EstimatedCyclePhase {
   readonly phase: "follicular" | "luteal";
   readonly start: CalendarDate;
-  readonly lutealStart: EstimatedDate;
+  readonly lutealStart: CalendarDate;
 }
 
 type UncertaintyBasis =
@@ -45,8 +41,8 @@ export type UnavailableReason =
   | "insufficient-history"
   | "incomplete-history"
   | "awaiting-period-after-contraception"
-  | "unsupported-context"
-  | "unsupported-variability";
+  | "unsupported-cycle-length"
+  | "period-late";
 
 interface Unavailable {
   readonly kind: "unavailable";
@@ -85,10 +81,11 @@ interface PolicyInput {
   readonly gaps: readonly IncompleteHistoryGap[];
   readonly contraception: OngoingContraceptionContext;
   readonly referenceDate: CalendarDate;
+  readonly setCycleLength: number | undefined;
 }
 
 interface PossibleStartInput extends PolicyInput {
-  readonly setCycleLength: number | undefined;
+  readonly usualPeriodLength: number | undefined;
 }
 
 interface Policy<Estimate, Input = PolicyInput> {
@@ -99,14 +96,14 @@ interface Policy<Estimate, Input = PolicyInput> {
 
 export interface PredictionPolicies {
   readonly possibleStartWindow: Policy<DateRange, PossibleStartInput>;
-  readonly estimatedOvulationDate: Policy<EstimatedDate>;
+  readonly estimatedOvulationDate: Policy<CalendarDate>;
   readonly fertileWindowEstimate: Policy<DateRange>;
   readonly estimatedCyclePhase: Policy<EstimatedCyclePhase>;
 }
 
 export interface PredictionResults<From = Provenance> {
   readonly possibleStartWindow: PredictionResult<DateRange, From>;
-  readonly estimatedOvulationDate: PredictionResult<EstimatedDate, From>;
+  readonly estimatedOvulationDate: PredictionResult<CalendarDate, From>;
   readonly fertileWindowEstimate: PredictionResult<DateRange, From>;
   readonly estimatedCyclePhase: PredictionResult<EstimatedCyclePhase, From>;
 }
@@ -181,12 +178,18 @@ export function evaluate(
       estimatedCyclePhase: paused,
     };
   }
-  const { contraception, setCycleLength } = context;
-  const input = { periodHistory, gaps, contraception, referenceDate };
+  const { contraception, setCycleLength, usualPeriodLength } = context;
+  const input = {
+    periodHistory,
+    gaps,
+    contraception,
+    referenceDate,
+    setCycleLength,
+  };
   return {
     possibleStartWindow: apply(policy.possibleStartWindow, {
       ...input,
-      setCycleLength,
+      usualPeriodLength,
     }),
     estimatedOvulationDate: apply(policy.estimatedOvulationDate, input),
     fertileWindowEstimate: apply(policy.fertileWindowEstimate, input),

@@ -155,7 +155,7 @@ describe("prediction evaluation", () => {
         ...availablePolicies.estimatedOvulationDate,
         evaluate: (input) => ({
           kind: "available",
-          estimate: { date: dateFrom(input), range: rangeFrom(input) },
+          estimate: dateFrom(input),
           basis,
         }),
       },
@@ -174,7 +174,7 @@ describe("prediction evaluation", () => {
           estimate: {
             phase: "luteal",
             start: dateFrom(input),
-            lutealStart: { date: dateFrom(input), range: rangeFrom(input) },
+            lutealStart: dateFrom(input),
           },
           basis,
         }),
@@ -211,15 +211,39 @@ describe("prediction evaluation", () => {
     );
   });
 
-  test("gives the set cycle length to the possible-start policy only", () => {
-    const seen: Record<string, boolean> = {};
+  test("estimates ovulation and the luteal start as one date each", () => {
+    const { estimatedOvulationDate, estimatedCyclePhase } = evaluate(
+      [],
+      [],
+      unpaused,
+      referenceDate,
+      availablePolicies,
+    );
+
+    expect(estimatedOvulationDate).toMatchObject({ estimate: referenceDate });
+    expect(estimatedCyclePhase).toMatchObject({
+      estimate: { lutealStart: referenceDate },
+    });
+    expectTypeOf(estimatedOvulationDate)
+      .extract<{ kind: "available" }>()
+      .toHaveProperty("estimate")
+      .toEqualTypeOf<CalendarDate>();
+    expectTypeOf(estimatedCyclePhase)
+      .extract<{ kind: "available" }>()
+      .toHaveProperty("estimate")
+      .toHaveProperty("lutealStart")
+      .toEqualTypeOf<CalendarDate>();
+  });
+
+  test("gives every policy the set cycle length and only the expected period's the usual period length", () => {
+    const seen: Record<string, object> = {};
     const recording = Object.fromEntries(
       outputs.map((output) => [
         output,
         {
           ...availablePolicies[output],
           evaluate: (input: object) => {
-            seen[output] = "setCycleLength" in input;
+            seen[output] = input;
             return { kind: "unavailable", reason: "insufficient-history" };
           },
         },
@@ -229,17 +253,18 @@ describe("prediction evaluation", () => {
     evaluate(
       [],
       [],
-      { ...unpaused, setCycleLength: 30 },
+      { ...unpaused, setCycleLength: 30, usualPeriodLength: 6 },
       referenceDate,
       recording,
     );
 
-    expect(seen).toEqual({
-      possibleStartWindow: true,
-      estimatedOvulationDate: false,
-      fertileWindowEstimate: false,
-      estimatedCyclePhase: false,
-    });
+    for (const output of outputs) {
+      expect(seen[output]).toHaveProperty("setCycleLength", 30);
+    }
+    expect(seen.possibleStartWindow).toHaveProperty("usualPeriodLength", 6);
+    for (const output of outputs.slice(1)) {
+      expect(seen[output]).not.toHaveProperty("usualPeriodLength");
+    }
   });
 
   test("admits only the Prediction contract's inputs", () => {
@@ -255,6 +280,7 @@ describe("prediction evaluation", () => {
           readonly contraception: OngoingContraceptionContext;
           readonly manualPause: boolean;
           readonly setCycleLength?: number;
+          readonly usualPeriodLength?: number;
         },
         referenceDate: CalendarDate,
         policy: PredictionPolicies,
@@ -264,6 +290,5 @@ describe("prediction evaluation", () => {
     expectTypeOf<readonly DailyObservation[]>().not.toExtend<History>();
     expectTypeOf<readonly SexualEncounter[]>().not.toExtend<History>();
     expectTypeOf<ReturnType<typeof summarizeCycles>>().not.toExtend<History>();
-    expectTypeOf<"usualPeriodLength">().not.toExtend<keyof PredictionContext>();
   });
 });

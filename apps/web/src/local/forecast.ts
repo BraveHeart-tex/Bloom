@@ -46,11 +46,13 @@ export function runForecastInputCommand<T>(
 }
 
 async function readContext(db: AccountDatabase): Promise<PredictionContext> {
-  const [contraception, pause, cycleLength] = await db.settings.bulkGet([
-    "contraception-context",
-    "manual-prediction-pause",
-    "cycle-length",
-  ]);
+  const [contraception, pause, cycleLength, periodLength] =
+    await db.settings.bulkGet([
+      "contraception-context",
+      "manual-prediction-pause",
+      "cycle-length",
+      "usual-period-length",
+    ]);
   return {
     contraception:
       contraception?.key === "contraception-context"
@@ -59,6 +61,9 @@ async function readContext(db: AccountDatabase): Promise<PredictionContext> {
     manualPause: pause?.key === "manual-prediction-pause" && pause.paused,
     ...(cycleLength?.key === "cycle-length"
       ? { setCycleLength: cycleLength.days }
+      : {}),
+    ...(periodLength?.key === "usual-period-length"
+      ? { usualPeriodLength: periodLength.days }
       : {}),
   };
 }

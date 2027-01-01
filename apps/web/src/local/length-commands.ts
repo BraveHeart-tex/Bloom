@@ -5,7 +5,6 @@ import {
 import type { AccountDatabase, LengthSetting } from "./databases";
 import { runForecastInputCommand } from "./forecast";
 import type { CommandResult } from "./results";
-import { runCommand } from "./runner";
 import type { CommandContext } from "./runner";
 
 interface SetLength {
@@ -30,11 +29,6 @@ export async function readLength(
   return setting && "days" in setting ? setting.days : undefined;
 }
 
-const runners = {
-  "usual-period-length": runCommand,
-  "cycle-length": runForecastInputCommand,
-};
-
 export function lengthCommands(context: CommandContext): LengthCommands {
   const { settings } = context.db;
   const set =
@@ -47,7 +41,7 @@ export function lengthCommands(context: CommandContext): LengthCommands {
       if (entered.kind === "invalid") {
         return Promise.resolve(entered);
       }
-      return runners[key](context, async () => {
+      return runForecastInputCommand(context, async () => {
         const days = entered.value;
         await settings.put({ key, days });
         return { kind: "write", value: { days } };
@@ -56,7 +50,7 @@ export function lengthCommands(context: CommandContext): LengthCommands {
   const clear =
     (key: LengthSetting["key"]): ClearCommand =>
     () =>
-      runners[key](context, async () => {
+      runForecastInputCommand(context, async () => {
         await settings.delete(key);
         return { kind: "write", value: { days: undefined } };
       });

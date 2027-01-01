@@ -39,6 +39,7 @@ async function accountWithSnapshot(
     account.recordPeriodStart({ start: "2026-08-01", end: "2026-08-05" }),
   );
   await commitForTest(account.setCycleLength({ days: 28 }));
+  await commitForTest(account.setUsualPeriodLength({ days: 5 }));
   await commitForTest(account.markHistoryGap({ anchor: between }));
   await clearReminderIntent(opened);
   await account.readForecast();
@@ -83,6 +84,8 @@ test.each<[string, Command]>([
   ["remove gap", (a) => a.removeHistoryGap({ id: gapId(between) })],
   ["change cycle length", (a) => a.setCycleLength({ days: 30 })],
   ["clear cycle length", (a) => a.clearCycleLength()],
+  ["change usual period length", (a) => a.setUsualPeriodLength({ days: 6 })],
+  ["clear usual period length", (a) => a.clearUsualPeriodLength()],
 ])(
   "A5.5 %s discards the snapshot and marks reminders pending",
   async (_, run) => {
@@ -91,18 +94,26 @@ test.each<[string, Command]>([
     const { forecastState, reminderIntent } = await dump(opened);
     expect(forecastState).toEqual([]);
     expect(reminderIntent).toEqual([
-      { key: "reminders", dirty: true, dataRevision: 5 },
+      { key: "reminders", dirty: true, dataRevision: 6 },
     ]);
   },
 );
 
-test("A5.5 setting the first cycle length discards the snapshot", async () => {
-  const opened = await testAccount();
-  await opened.account.readForecast();
-  expect((await dump(opened)).forecastState).toHaveLength(4);
-  await commitForTest(opened.account.setCycleLength({ days: 28 }));
-  expect((await dump(opened)).forecastState).toEqual([]);
-});
+test.each<[string, Command]>([
+  ["cycle length", (a) => a.setCycleLength({ days: 28 })],
+  ["usual period length", (a) => a.setUsualPeriodLength({ days: 5 })],
+])(
+  "A5.5 setting the first %s discards the snapshot and marks reminders pending",
+  async (_, run) => {
+    const opened = await testAccount();
+    await opened.account.readForecast();
+    expect((await dump(opened)).forecastState).toHaveLength(4);
+    await commitForTest(run(opened.account));
+    const { forecastState, reminderIntent } = await dump(opened);
+    expect(forecastState).toEqual([]);
+    expect(reminderIntent).toMatchObject([{ dirty: true }]);
+  },
+);
 
 test.each<[string, Command]>([
   ["an overlapping start", (a) => a.recordPeriodStart({ start: "2026-08-03" })],
@@ -138,7 +149,7 @@ test("a command that fails before it commits keeps the snapshot", async () => {
   expect(await dump(opened)).toEqual(before);
 });
 
-test("saving an observation, an encounter or the usual period length keeps the snapshot", async () => {
+test("saving an observation or an encounter keeps the snapshot", async () => {
   const opened = await accountWithSnapshot();
   const { account } = opened;
   const { forecastState } = await dump(opened);
@@ -148,8 +159,6 @@ test("saving an observation, an encounter or the usual period length keeps the s
   );
   await commitForTest(account.setSexualActivityVisibility({ enabled: true }));
   await commitForTest(account.addEncounter({ date }));
-  await commitForTest(account.setUsualPeriodLength({ days: 6 }));
-  await commitForTest(account.clearUsualPeriodLength());
   expect((await dump(opened)).forecastState).toEqual(forecastState);
 });
 
@@ -189,7 +198,7 @@ test("the query publishes its results with their data revision and changes nothi
   ).toEqual(forecast.value);
 });
 
-test("the query evaluates the recorded periods, gaps and set cycle length", async () => {
+test("the query evaluates the recorded periods, gaps and set lengths", async () => {
   const seen: unknown[] = [];
   const { possibleStartWindow } = availablePolicies;
   const { account } = await accountWithSnapshot({
@@ -209,6 +218,7 @@ test("the query evaluates the recorded periods, gaps and set cycle length", asyn
     periodHistory: [{ id: "period-1" }, { id: "period-2" }],
     gaps: [{ anchor: { kind: "between" } }],
     setCycleLength: 28,
+    usualPeriodLength: 5,
     referenceDate: "2026-08-31",
   });
 });
@@ -235,13 +245,13 @@ test("a snapshot from another policy version is discarded, marks reminders pendi
     output: "possibleStartWindow",
     policyId: "test-policy-possible-start",
     policyVersion: 2,
-    inputDataRevision: 4,
+    inputDataRevision: 5,
     result: unavailable,
   });
   expect(reminderIntent).toEqual([
-    { key: "reminders", dirty: true, dataRevision: 4 },
+    { key: "reminders", dirty: true, dataRevision: 5 },
   ]);
-  expect(meta).toMatchObject([{ dataRevision: 4 }]);
+  expect(meta).toMatchObject([{ dataRevision: 5 }]);
 });
 
 test("A5.3 after a pause ends the query evaluates current data, not the snapshot from before the pause", async () => {
@@ -273,7 +283,7 @@ test("A5.3 after a pause ends the query evaluates current data, not the snapshot
     value: {
       possibleStartWindow: {
         estimate: { first: day("2026-09-28"), last: day("2026-09-30") },
-        provenance: { referenceDate: "2026-09-20", inputDataRevision: 5 },
+        provenance: { referenceDate: "2026-09-20", inputDataRevision: 6 },
       },
     },
   });
