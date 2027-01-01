@@ -43,16 +43,13 @@ export function DraftToday({
   });
   return (
     <ShellFrame account={account} path={webRoutes.today}>
-      {end && !isLate ? (
+      {!end || !isLate ? (
         <TodayTab account={account} />
       ) : (
         <>
           <section className="relative -mx-6 -mt-[calc(var(--header-gap)+3.25rem)] flex flex-col items-center self-stretch overflow-hidden rounded-b-5xl bg-blush px-6 pt-[calc(var(--header-gap)+3.25rem)] pb-6 text-center">
             <div className="absolute -top-22.5 -left-15 size-65 rounded-full bg-card/40" />
-            <Companion
-              pose={isLate ? "hugging" : "waving"}
-              className="size-37.5"
-            />
+            <Companion pose="hugging" className="size-37.5" />
             <div className="relative self-stretch">
               <ExpectedPeriod
                 today={today}
@@ -71,34 +68,22 @@ export function DraftToday({
             </div>
           </section>
           <section
-            aria-labelledby={isLate ? "check-in" : undefined}
+            aria-labelledby="check-in"
             className="flex flex-col gap-2.5 self-stretch"
           >
-            {isLate && (
-              <h2 id="check-in" className="mb-0.5 text-2xl font-black">
-                Has your period started?
-              </h2>
-            )}
+            <h2 id="check-in" className="mb-0.5 text-2xl font-black">
+              Has your period started?
+            </h2>
             <Button className="w-full">
               <PlusIcon />
               Log period
             </Button>
-            {isLate && (
-              <>
-                <Button variant="secondary" className="w-full">
-                  Not yet
-                </Button>
-                <p className="text-center text-sm font-bold text-muted-foreground">
-                  Not yet keeps your history as it is.
-                </p>
-              </>
-            )}
-            {!end && (
-              <Button variant="ghost" className="min-h-12 w-full">
-                <PlusIcon />
-                Add last day
-              </Button>
-            )}
+            <Button variant="secondary" className="w-full">
+              Not yet
+            </Button>
+            <p className="text-center text-sm font-bold text-muted-foreground">
+              Not yet keeps your history as it is.
+            </p>
             {scene.isVeryLate && (
               <Link
                 className={`${linkClassName} self-center underline`}
