@@ -1,0 +1,615 @@
+{
+  "designTicket": "710",
+  "baseCommit": "7a7e4c597dfca6b22464cfbe9100cd7ce95675b6",
+  "u1Item": "none",
+  "direction": {
+    "letter": "A",
+    "name": "One sentence",
+    "compared": [
+      "A \"One sentence\"",
+      "B \"Beside Bloom\" (redesign: the answer on the left, the companion beside it)",
+      "C \"Path to the next one\" (redesign: an arch of one dot per day in place of the week strip)"
+    ],
+    "reviewRounds": "2"
+  },
+  "approval": {
+    "statement": "Round 1, asked which direction to complete, the product owner picked \"A. One sentence (Recommended)\", and for a very late period \"Keep counting, add a way in (Recommended)\", described as: \"Period 33 days late\", and once a whole extra cycle has passed a link to Calendar also appears. Round 2, asked \"Do you approve the 21 Today frames for ticket 710 (direction A, commit 3bfa989)? This includes the corrected next-cycle explanations, Bloom hugging a heart when a period is late, \"How this is estimated\" on the expected day and while late, no pregnancy note when every row says \"No estimate\", and the new taste list line about late periods looking calm.\", with the note that every color, shadow and corner uses an existing token, they picked \"Approve\". Its description said that if they also changed the link words, that frame would be updated first and the new commit named. In the same answer they picked \"Forgot to log one? Add it in Calendar (Recommended)\" as the link words. The approval commit is 3bfa989 with only those words changed.",
+    "date": "2027-01-01",
+    "source": {
+      "kind": "commit",
+      "version": "d4e3ae09971d9ebf53636a6c401f889406f436b4",
+      "url": "https://github.com/BraveHeart-tex/Bloom/commit/d4e3ae09971d9ebf53636a6c401f889406f436b4",
+      "approvedPage": "https://github.com/BraveHeart-tex/Bloom/tree/d4e3ae09971d9ebf53636a6c401f889406f436b4/apps/web/lab/710"
+    }
+  },
+  "checks": {
+    "render": "pnpm lab:check 710 covered all 21 frames in WebKit at 402x874 with the installed safe areas, on the files of the approval commit; exit code 0. It reported no value without a token. It could not compute the contrast of some text, such as the numbers on hatching and text near the tab bar, so those pairs were computed separately.",
+    "screenshots": "Opened: one half-size sheet each for A, B and C in round 1 and the changed B and C after the first audit; for the complete direction, each new frame once in combined sheets, then the crops that changed in A-Today-3, A-Today-4 and A-Today-6, and the two next-cycle sheets. They showed the frames as described. The crops of A-Today-5 and A-Today-8 with the new companion pose were not opened; they use the same component as A-Today-4. Two fresh auditors read the frames, one in each round, and their findings were fixed or left open with a reason.",
+    "contrast": [
+      "#2e1a22 on #ffe3eb, headline, 13.55:1, 4.5:1 required",
+      "#6d5560 on #ffe3eb, date line, 5.59:1, 4.5:1 required",
+      "#a11e4c on #ffe3eb, How this is estimated as text, 6.22:1, 4.5:1 required",
+      "#a11e4c on #fff7f8, Add last day and the Calendar link, 7.10:1, 4.5:1 required",
+      "#6d5560 on #fff7f8, notes on the ground, 6.38:1, 4.5:1 required",
+      "#2e1a22 on #fff5f7, result in its panel, 15.27:1, 4.5:1 required",
+      "#6d5560 on #fff5f7, second line in that panel, 6.30:1, 4.5:1 required",
+      "#6d5560 on #ffffff, value of a row, 6.73:1, 4.5:1 required",
+      "#2e1a22 on #ffdce7, number on an expected day, 12.93:1, 4.5:1 required",
+      "#ffffff on #2e1a22, today in the strip, 16.32:1, 4.5:1 required",
+      "#c92f60 on #ffdce7, outline of the expected days, 4.10:1, 3:1 required"
+    ],
+    "notVerified": [
+      "Safari's shorter window and the 360x800 size: neither was viewed, and lab:check has no Safari mode",
+      "A real device: the phone address was offered, but no device result was reported",
+      "VoiceOver, and focus returning to the button or row that opened a sheet",
+      "Landscape",
+      "Rendering in the app: every frame is a lab draft",
+      "The singular \"Period in 1 day\" and \"Period 1 day late\", and the explanation with one usable cycle, have no frame; their words are in the policy"
+    ]
+  },
+  "frames": [
+    {
+      "id": "710·A-Today-1-countdown",
+      "sha256": "not applicable",
+      "shows": "Today five days before the expected start: \"Period in 5 days\", \"Around January 1\" with the **How this is estimated** button, the week strip with January 1 and 2 hatched, **Log period**, Log today, then \"More estimates\" with \"Luteal phase\", \"Around Jan 16\" and \"Jan 11 to 16\" and \"Don’t use these to prevent pregnancy.\"",
+      "nonColorCue": "The headline counts the days in words, and the expected days in the strip are hatched with a dashed outline",
+      "supersedes": "414·A-Today-3-window, 85·A-Today-3-window-safari and 606·A-Today-1-expected",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 27, 2026; latest period December 3 to 7, 2026; 5 recorded cycles in the past 6 months averaging 29 days, so the expected start is January 1, 2027; period length 5 days",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons",
+        "the hatching is a drawn pattern of 2 px primary stripes at 34%, not a token, as in the production week strip",
+        "the frame also shows More estimates, which #687, #692 and #693 build; this ticket's screen has no such section until then"
+      ]
+    },
+    {
+      "id": "710·A-Today-2-far-away",
+      "sha256": "not applicable",
+      "shows": "Today 20 days before the expected start: \"Period in 20 days\", \"Around January 1\", no week strip, **Log period**, Log today, then \"More estimates\" with \"Follicular phase\", \"Around Dec 18\" and \"Dec 13 to 18\" and \"Don’t use these to prevent pregnancy.\"",
+      "nonColorCue": "Every estimate is in words, and each row has its own icon and name",
+      "supersedes": "685·A-More-1-list",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 12, 2026; latest period December 3 to 7, 2026; 5 recorded cycles in the past 6 months averaging 29 days, so the expected start is January 1, 2027; period length 5 days",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "710·A-Today-3-expected-today",
+      "sha256": "not applicable",
+      "shows": "Today on the expected day: \"Period expected today\", **How this is estimated** as an underlined text button in place of the date line, the week strip with January 1 to 5 hatched and today on a disc, **Log period**, Log today, then \"More estimates\"",
+      "nonColorCue": "The headline says it in words; today is a disc inside the hatched, dashed days",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is January 1, 2027; latest period December 3 to 7, 2026; 5 recorded cycles in the past 6 months averaging 29 days, so the expected start is January 1, 2027; period length 5 days",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons",
+        "the hatching is a drawn pattern of 2 px primary stripes at 34%, not a token, as in the production week strip",
+        "the frame also shows More estimates, which #687, #692 and #693 build; this ticket's screen has no such section until then"
+      ]
+    },
+    {
+      "id": "710·A-Today-4-late",
+      "sha256": "not applicable",
+      "shows": "Today two days after the expected start: the companion hugs a heart, \"Period 2 days late\", \"Expected January 1\" with the **How this is estimated** button, \"Has your period started?\", **Log period**, **Not yet**, \"Not yet keeps your history as it is.\", then Log today. No week strip and no \"More estimates\"",
+      "nonColorCue": "The headline counts the late days in words, followed by the question",
+      "supersedes": "85·A-Today-4-passed, 606·S-Today-3-passed and 685·A-More-7-passed",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is January 3, 2027; latest period December 3 to 7, 2026; 5 recorded cycles in the past 6 months averaging 29 days, so the expected start is January 1, 2027; period length 5 days; no later period recorded",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "710·A-Today-5-not-yet",
+      "sha256": "not applicable",
+      "shows": "The same day after **Not yet**: \"Period 2 days late\", \"Expected January 1\", then only **Log period** and Log today. The question, **Not yet** and its note are gone until the next day",
+      "nonColorCue": "The headline keeps the late days in words, and the question is absent",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is January 3, 2027; latest period December 3 to 7, 2026; 5 recorded cycles in the past 6 months averaging 29 days, so the expected start is January 1, 2027; period length 5 days; no later period recorded",
+        "action": "tap \"Not yet\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "710·A-Today-6-very-late",
+      "sha256": "not applicable",
+      "shows": "Today more than one whole cycle after the expected start: \"Period 33 days late\", \"Expected January 1\", \"Has your period started?\", **Log period**, **Not yet**, \"Not yet keeps your history as it is.\", then the link **Forgot to log one? Add it in Calendar**, then Log today",
+      "nonColorCue": "The headline counts the late days in words, and the extra way in is an underlined link",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is February 3, 2027; latest period December 3 to 7, 2026; 5 recorded cycles in the past 6 months averaging 29 days, so the expected start is January 1, 2027; period length 5 days; no later period recorded",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "710·A-Today-7-no-last-day",
+      "sha256": "not applicable",
+      "shows": "The countdown while the latest period has no last day: \"Period in 5 days\", \"Around January 1\", the week strip, **Log period**, then **Add last day** as a quiet ghost button, then Log today and \"More estimates\"",
+      "nonColorCue": "Add last day is a labelled button with a plus sign",
+      "supersedes": "685·A-Today-1-no-last-day",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 27, 2026; the latest period started December 3, 2026 and has no last day; 5 recorded cycles in the past 6 months averaging 29 days, so the expected start is January 1, 2027; period length 5 days",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons",
+        "the hatching is a drawn pattern of 2 px primary stripes at 34%, not a token, as in the production week strip",
+        "the frame also shows More estimates, which #687, #692 and #693 build; this ticket's screen has no such section until then"
+      ]
+    },
+    {
+      "id": "710·A-Today-8-no-last-day-late",
+      "sha256": "not applicable",
+      "shows": "A late period while the latest period has no last day: \"Period 2 days late\", \"Expected January 1\", \"Has your period started?\", **Log period**, **Not yet**, \"Not yet keeps your history as it is.\", then **Add last day** as a quiet ghost button, then Log today",
+      "nonColorCue": "The headline counts the late days in words; Add last day is a labelled button with a plus sign",
+      "supersedes": "685·A-Today-2-no-last-day-passed",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is January 3, 2027; the latest period started December 3, 2026 and has no last day; 5 recorded cycles in the past 6 months averaging 29 days, so the expected start is January 1, 2027; period length 5 days",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "710·A-Explain-1-set-length",
+      "sha256": "not applicable",
+      "shows": "The sheet **How this is estimated** with **Done**, for a set cycle length: \"Bloom counts the 29 days you set in Settings from the start of your last period.\", \"Cycles vary, so your period may come earlier or later.\"",
+      "nonColorCue": "The words name the length set in Settings",
+      "supersedes": "685·A-Explain-2-set-length",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 12, 2026; latest period December 3 to 7, 2026; set cycle length 29 days, so the expected start is January 1, 2027",
+        "action": "tap \"How this is estimated\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons",
+        "the frame also shows More estimates, which #687, #692 and #693 build; this ticket's screen has no such section until then"
+      ]
+    },
+    {
+      "id": "710·A-Explain-2-recorded",
+      "sha256": "not applicable",
+      "shows": "The same sheet for recorded cycles: \"Your 5 cycles from the past 6 months averaged 29 days, so Bloom counts 29 days from the start of your last period.\", \"Cycles vary, so your period may come earlier or later.\"",
+      "nonColorCue": "The words name the number of cycles and their average",
+      "supersedes": "685·A-Explain-3-recorded",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 12, 2026; latest period December 3 to 7, 2026; 5 recorded cycles in the past 6 months averaging 29 days, so the expected start is January 1, 2027; period length 5 days",
+        "action": "tap \"How this is estimated\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons",
+        "the frame also shows More estimates, which #687, #692 and #693 build; this ticket's screen has no such section until then"
+      ]
+    },
+    {
+      "id": "710·A-Explain-3-varying",
+      "sha256": "not applicable",
+      "shows": "The same sheet when recorded cycles differ by more than 9 days: \"Your 5 cycles from the past 6 months averaged 29 days, so Bloom counts 29 days from the start of your last period.\", \"Your cycles vary a lot, so this may shift.\"",
+      "nonColorCue": "The words say that the cycles vary a lot",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 12, 2026; latest period December 3 to 7, 2026; 5 recorded cycles in the past 6 months averaging 29 days, so the expected start is January 1, 2027; period length 5 days; the longest and shortest cycle differ by more than 9 days",
+        "action": "tap \"How this is estimated\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons",
+        "the frame also shows More estimates, which #687, #692 and #693 build; this ticket's screen has no such section until then"
+      ]
+    },
+    {
+      "id": "710·A-Explain-4-starting",
+      "sha256": "not applicable",
+      "shows": "The same sheet for the 28-day starting cycle: \"Bloom has no recent full cycle to use, so it counts 28 days from the start of your last period.\", \"Once you record your next period, Bloom uses your own cycles.\", \"Cycles vary, so your period may come earlier or later.\"",
+      "nonColorCue": "The words name the 28 days and when Bloom uses own cycles",
+      "supersedes": "685·A-Explain-1-starting",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 12, 2026; latest period December 3 to 7, 2026; no usable cycle and no set cycle length, so the expected start is December 31, 2026",
+        "action": "tap \"How this is estimated\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons",
+        "the frame also shows More estimates, which #687, #692 and #693 build; this ticket's screen has no such section until then"
+      ]
+    },
+    {
+      "id": "710·A-More-1-ovulation",
+      "sha256": "not applicable",
+      "shows": "The Ovulation row open: \"Around December 18\", then \"Bloom counts back 14 days from your next expected period.\", \"Cycles vary, so ovulation can come earlier or later.\"",
+      "nonColorCue": "The sheet's title names the estimate and the result is in words",
+      "supersedes": "685·A-More-2-ovulation and 685·A-More-11-starting",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 12, 2026; latest period December 3 to 7, 2026; 5 recorded cycles in the past 6 months averaging 29 days, so the expected start is January 1, 2027; period length 5 days; contraception set to not using",
+        "action": "tap \"Ovulation\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "710·A-More-2-fertile-window",
+      "sha256": "not applicable",
+      "shows": "The Fertile window row open: \"December 13 to 18\", then \"The fertile window is the 5 days before ovulation and the day itself.\", \"Cycles vary, so it can come earlier or later. Don’t use it to prevent pregnancy.\"",
+      "nonColorCue": "The sheet's title names the estimate and the result is in words",
+      "supersedes": "685·A-More-3-fertile-window",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 12, 2026; latest period December 3 to 7, 2026; 5 recorded cycles in the past 6 months averaging 29 days, so the expected start is January 1, 2027; period length 5 days; contraception set to not using",
+        "action": "tap \"Fertile window\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "710·A-More-3-follicular",
+      "sha256": "not applicable",
+      "shows": "The Cycle phase row open in the follicular phase: \"Follicular phase\", \"Luteal phase starts around December 19\", then \"Your follicular phase runs from the start of your period through ovulation. Your luteal phase follows, until your next period.\", \"Cycles vary, so the change can come earlier or later.\"",
+      "nonColorCue": "The phase is named in words",
+      "supersedes": "685·A-More-4-phase",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 12, 2026; latest period December 3 to 7, 2026; 5 recorded cycles in the past 6 months averaging 29 days, so the expected start is January 1, 2027; period length 5 days; contraception set to not using",
+        "action": "tap \"Cycle phase\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "710·A-More-4-luteal",
+      "sha256": "not applicable",
+      "shows": "The Cycle phase row open in the luteal phase: \"Luteal phase\", \"Since around December 19\", then the same explanation",
+      "nonColorCue": "The phase is named in words",
+      "supersedes": "685·A-More-10-luteal and 685·A-More-9-passed-phase",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 27, 2026; latest period December 3 to 7, 2026; 5 recorded cycles in the past 6 months averaging 29 days, so the expected start is January 1, 2027; period length 5 days; contraception set to not using",
+        "action": "tap \"Cycle phase\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "710·A-More-5-not-set",
+      "sha256": "not applicable",
+      "shows": "The Ovulation row open while contraception is not set: the same sheet, ending with \"Using hormonal contraception? Turn it on in Settings.\"",
+      "nonColorCue": "The words point to the setting",
+      "supersedes": "685·A-More-12-not-answered",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 12, 2026; latest period December 3 to 7, 2026; 5 recorded cycles in the past 6 months averaging 29 days, so the expected start is January 1, 2027; period length 5 days; contraception not set",
+        "action": "tap \"Ovulation\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "710·A-More-6-no-estimate",
+      "sha256": "not applicable",
+      "shows": "Today with a 42-day cycle: \"Period in 33 days\", \"Around January 14\", and all three rows of \"More estimates\" reading \"No estimate\", without the line \"Don’t use these to prevent pregnancy.\"",
+      "nonColorCue": "The words \"No estimate\" in each row",
+      "supersedes": "685·A-More-5-no-estimate",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 12, 2026; latest period December 3 to 7, 2026; cycle length in use 42 days, so the expected start is January 14, 2027; contraception set to not using",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "710·A-More-7-reason",
+      "sha256": "not applicable",
+      "shows": "The Ovulation row open without an estimate: \"This estimate works for cycles of 24 to 38 days. Yours is 42.\" There is no result panel",
+      "nonColorCue": "The reason is in words, and there is no result panel",
+      "supersedes": "685·A-More-6-reason",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 12, 2026; latest period December 3 to 7, 2026; cycle length in use 42 days, so the expected start is January 14, 2027; contraception set to not using",
+        "action": "tap \"Ovulation\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "710·A-More-8-next-ovulation",
+      "sha256": "not applicable",
+      "shows": "The Ovulation row open once this cycle's date has passed: \"Around January 16\", then \"This is in your next cycle. Bloom counts back 14 days from the expected period at its end.\", \"Cycles vary, so ovulation can come earlier or later.\"",
+      "nonColorCue": "The words say that the date is in the next cycle",
+      "supersedes": "685·A-More-8-passed-ovulation",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 27, 2026; latest period December 3 to 7, 2026; 5 recorded cycles in the past 6 months averaging 29 days, so the expected start is January 1, 2027; period length 5 days; contraception set to not using",
+        "action": "tap \"Ovulation\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    },
+    {
+      "id": "710·A-More-9-next-fertile-window",
+      "sha256": "not applicable",
+      "shows": "The Fertile window row open once this cycle's has passed: \"January 11 to 16\", then \"This is in your next cycle. The fertile window is the 5 days before ovulation and the day itself.\", \"Cycles vary, so it can come earlier or later. Don’t use it to prevent pregnancy.\"",
+      "nonColorCue": "The words say that the dates are in the next cycle",
+      "supersedes": "685·A-More-13-passed-fertile-window",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 27, 2026; latest period December 3 to 7, 2026; 5 recorded cycles in the past 6 months averaging 29 days, so the expected start is January 1, 2027; period length 5 days; contraception set to not using",
+        "action": "tap \"Fertile window\""
+      },
+      "knownDifferences": [
+        "the screen is a lab draft of the production Today screen: no button saves anything, and the row icons are drawn inline, where the app adds them to #ui/icons"
+      ]
+    }
+  ],
+  "sharedInEveryFrame": "Today in the production shell, with its date, Settings button and tab bar. An open explanation is a sheet as tall as its content over the dimmed screen, with a grabber, its title and Done.",
+  "tokenDecisions": "none",
+  "decisions": [
+    {
+      "decision": "The whole answer is one headline under the companion, with the date line below it and the How this is estimated button beside that date. Before, a small line stood above the date. The line above the headline goes, so DESIGN.md's text-lg row and its Today headline row need the new words",
+      "copy": "\"Period in 5 days\" with \"Around January 1\"; \"Period 2 days late\" with \"Expected January 1\"",
+      "rule": "DESIGN.md, Text; docs/spec/presentation.md, Presentation contracts (Today states 3 and 4)"
+    },
+    {
+      "decision": "On the expected day there is no date line, so How this is estimated shows its name as an underlined text button without the icon",
+      "copy": "\"Period expected today\", \"How this is estimated\"",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Today state 3)"
+    },
+    {
+      "decision": "How this is estimated stays available while a period is late, beside the expected date",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Today state 4)"
+    },
+    {
+      "decision": "A very late period: the count never stops. From one whole cycle length in use after the expected start, a link to Calendar appears below the other actions, because the period was probably not recorded",
+      "copy": "\"Period 33 days late\", \"Expected January 1\", link \"Forgot to log one? Add it in Calendar\"",
+      "rule": "docs/spec/prediction-policies.md, Expected period policy (Late, and Copy); docs/spec/presentation.md, Presentation contracts (Today state 4)"
+    },
+    {
+      "decision": "Once an ovulation date has passed, the row shows the next cycle's, and the sentence \"from your next expected period\" would name the wrong period. The sheet gets its own sentence for the next cycle",
+      "copy": "\"This is in your next cycle. Bloom counts back 14 days from the expected period at its end. Cycles vary, so ovulation can come earlier or later.\"",
+      "rule": "docs/spec/prediction-policies.md, Ovulation and fertile-window policies (Copy, Ovulation explanation)"
+    },
+    {
+      "decision": "The fertile window's sheet for the next cycle starts by saying so",
+      "copy": "\"This is in your next cycle. The fertile window is the 5 days before ovulation and the day itself. Cycles vary, so it can come earlier or later. Don’t use it to prevent pregnancy.\"",
+      "rule": "docs/spec/prediction-policies.md, Ovulation and fertile-window policies (Copy, Fertile-window explanation)"
+    },
+    {
+      "decision": "The companion hugs a heart while a period is late. The thinking pose of 85·A-Today-4-passed looks worried",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Companion"
+    },
+    {
+      "decision": "The note under More estimates is left out when no row has an estimate, because there is nothing to use",
+      "copy": "\"Don’t use these to prevent pregnancy.\" stays whenever at least one row has an estimate",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Today state 7)"
+    },
+    {
+      "decision": "After Not yet, the question, Not yet and its note are hidden for the rest of the day, and Log period stays as the primary action",
+      "copy": "not applicable",
+      "rule": "docs/spec/presentation.md, Presentation contracts (Today state 4)"
+    },
+    {
+      "decision": "A new entry 9 in the taste list",
+      "copy": "\"**A late period looks calm.** No: a worried Bloom. Yes: Bloom hugging a heart. (#710)\"",
+      "rule": "DESIGN.md, Taste"
+    },
+    {
+      "decision": "Audit findings left open and shown to the product owner before approval, because they follow approved wording or looks: Add last day does not name its period, Turn it on in Settings is not a link, and Luteal phase is a medical term. In round 1 also: the week strip partly repeats the date, and the sun and half-circle icons of #685 do not clearly mean ovulation and cycle phase",
+      "copy": "not applicable",
+      "rule": "none"
+    }
+  ],
+  "dataNeeds": [
+    {
+      "need": "The expected start, and the whole days from today to it or since it",
+      "frames": [
+        "710·A-Today-1-countdown",
+        "710·A-Today-2-far-away",
+        "710·A-Today-3-expected-today",
+        "710·A-Today-4-late",
+        "710·A-Today-6-very-late"
+      ]
+    },
+    {
+      "need": "The expected period days, from the period length in use, for the week strip",
+      "frames": [
+        "710·A-Today-1-countdown",
+        "710·A-Today-3-expected-today",
+        "710·A-Today-7-no-last-day"
+      ]
+    },
+    {
+      "need": "The cycle length in use, to know when a period is one whole cycle late",
+      "frames": ["710·A-Today-6-very-late"]
+    },
+    {
+      "need": "That Not yet was answered today, from the forecast snapshot",
+      "frames": ["710·A-Today-5-not-yet"]
+    },
+    {
+      "need": "The basis of the estimate: set cycle length, recorded count and mean, whether the longest and shortest differ by more than 9 days, or the starting cycle",
+      "frames": [
+        "710·A-Explain-1-set-length",
+        "710·A-Explain-2-recorded",
+        "710·A-Explain-3-varying",
+        "710·A-Explain-4-starting"
+      ]
+    },
+    {
+      "need": "The day of the latest period today is, so the estimate shows from the 15th day while the last day is unknown",
+      "frames": ["710·A-Today-7-no-last-day", "710·A-Today-8-no-last-day-late"]
+    },
+    {
+      "need": "The next ovulation date and fertile window whose last day is on or after today, and whether they belong to the next cycle",
+      "frames": [
+        "710·A-Today-1-countdown",
+        "710·A-Today-2-far-away",
+        "710·A-More-1-ovulation",
+        "710·A-More-2-fertile-window",
+        "710·A-More-8-next-ovulation",
+        "710·A-More-9-next-fertile-window"
+      ]
+    },
+    {
+      "need": "The phase today and the date the luteal phase starts",
+      "frames": ["710·A-More-3-follicular", "710·A-More-4-luteal"]
+    },
+    {
+      "need": "Whether contraception is not set",
+      "frames": ["710·A-More-5-not-set"]
+    },
+    {
+      "need": "The unavailable reason unsupported cycle length, with the cycle length in use",
+      "frames": ["710·A-More-6-no-estimate", "710·A-More-7-reason"]
+    }
+  ],
+  "buildTickets": [
+    {
+      "ticket": "712",
+      "frames": [
+        "710·A-Today-1-countdown",
+        "710·A-Today-3-expected-today",
+        "710·A-Explain-1-set-length",
+        "710·A-Explain-2-recorded",
+        "710·A-Explain-3-varying",
+        "710·A-Explain-4-starting"
+      ]
+    },
+    {
+      "ticket": "613",
+      "frames": ["710·A-Today-4-late", "710·A-Today-5-not-yet"]
+    },
+    {
+      "ticket": "691",
+      "frames": ["710·A-Today-7-no-last-day", "710·A-Today-8-no-last-day-late"]
+    },
+    {
+      "ticket": "713",
+      "frames": ["710·A-Today-6-very-late"]
+    },
+    {
+      "ticket": "687",
+      "frames": [
+        "710·A-Today-2-far-away",
+        "710·A-More-1-ovulation",
+        "710·A-More-2-fertile-window",
+        "710·A-More-3-follicular",
+        "710·A-More-5-not-set"
+      ]
+    },
+    {
+      "ticket": "692",
+      "frames": ["710·A-More-6-no-estimate", "710·A-More-7-reason"]
+    },
+    {
+      "ticket": "693",
+      "frames": [
+        "710·A-More-4-luteal",
+        "710·A-More-8-next-ovulation",
+        "710·A-More-9-next-fertile-window"
+      ]
+    }
+  ],
+  "openQuestions": [
+    "For #613: does the Calendar link of a very late period stay after Not yet? No approved frame shows it and the product owner was not asked. The draft keeps it. Owner: product owner",
+    "For #691: a period that is very late and has no last day would show both Add last day and the Calendar link. No frame shows the two together. Owner: product owner",
+    "For the handoff: the 710 drafts import LogToday and RowIcon from apps/web/lab/685/parts.tsx, so move those two before deleting the 685 frames. Owner: the session that removes the 685 frames"
+  ]
+}

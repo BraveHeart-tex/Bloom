@@ -76,30 +76,30 @@ spotting is `primary` and the dot for other logs is `sky-foreground`.
 
 Nunito is the only typeface (U1). Size and weight make the hierarchy:
 
-| Token       | Use it for                                                                    | Source                                 |
-| ----------- | ----------------------------------------------------------------------------- | -------------------------------------- |
-| `text-7xl`  | The number of the average cycle on Insights                                   | 414·A-Insights                         |
-| `text-6xl`  | Today's date or question, when it is the focal point                          | 85·A-Today-3-window                    |
-| `text-5xl`  | Screen titles, and Today's message when there is no date to show              | 85·A-Calendar, 85·A-Today-5-paused     |
-| `text-4xl`  | Sheet titles, and the number on a summary card                                | 85·A-Dialog-delete, 85·A-Insights      |
-| `text-3xl`  | Counts in a grid                                                              | 85·A-Dialog-restore-preview            |
-| `text-2xl`  | Section headings                                                              | 85·A-Today-3-window, 85·A-Day-saved    |
-| `text-xl`   | The primary action, and the Settings title                                    | 85·A-Today-3-window, 85·A-Settings     |
-| `text-lg`   | The date in Today's header, the line above its headline, calendar day numbers | 85·A-Today-3-window, 85·A-Calendar     |
-| `text-base` | Body text, row names, text actions                                            | 85·A-Settings, 85·A-Today-1-no-history |
-| `text-md`   | The value at the end of a row, segment labels                                 | 85·A-Settings, 85·A-Encounter          |
-| `text-sm`   | Supporting lines, save status                                                 | 85·A-Insights, 85·A-Day-saved          |
-| `text-xs`   | Tile labels, group headings, notes under a group                              | 85·A-Day-saved, 85·A-Settings          |
-| `text-2xs`  | Weekday letters in Calendar, chart labels                                     | 85·A-Calendar, 85·A-Insights           |
-| `text-3xs`  | Tab labels, weekday letters in the week strip                                 | 85·A-Today-3-window                    |
+| Token       | Use it for                                                                 | Source                                 |
+| ----------- | -------------------------------------------------------------------------- | -------------------------------------- |
+| `text-7xl`  | The number of the average cycle on Insights                                | 414·A-Insights                         |
+| `text-6xl`  | Today's headline or dates, when they are the focal point                   | 710·A-Today-1-countdown                |
+| `text-5xl`  | Screen titles, and Today's message when there is no date to show           | 85·A-Calendar, 85·A-Today-5-paused     |
+| `text-4xl`  | Sheet titles, and the number on a summary card                             | 85·A-Dialog-delete, 85·A-Insights      |
+| `text-3xl`  | Counts in a grid                                                           | 85·A-Dialog-restore-preview            |
+| `text-2xl`  | Section headings                                                           | 85·A-Today-3-window, 85·A-Day-saved    |
+| `text-xl`   | The primary action, and the Settings title                                 | 85·A-Today-3-window, 85·A-Settings     |
+| `text-lg`   | The date in Today's header, the line by its headline, calendar day numbers | 710·A-Today-1-countdown, 85·A-Calendar |
+| `text-base` | Body text, row names, text actions                                         | 85·A-Settings, 85·A-Today-1-no-history |
+| `text-md`   | The value at the end of a row, segment labels                              | 85·A-Settings, 85·A-Encounter          |
+| `text-sm`   | Supporting lines, save status                                              | 85·A-Insights, 85·A-Day-saved          |
+| `text-xs`   | Tile labels, group headings, notes under a group                           | 85·A-Day-saved, 85·A-Settings          |
+| `text-2xs`  | Weekday letters in Calendar, chart labels                                  | 85·A-Calendar, 85·A-Insights           |
+| `text-3xs`  | Tab labels, weekday letters in the week strip                              | 85·A-Today-3-window                    |
 
 - `font-black` marks headings, focal text and the chosen option; `font-extrabold` actions, tabs
   and day numbers; `font-bold` row names, unchosen options and supporting lines; `font-semibold`
   running text. (85·A-Day-saved, 85·A-Today-3-window, 85·A-Settings)
 - **Narrow phones** (the `narrow` variant, under 400 px wide): the titles of Calendar and Insights
-  step down from `text-5xl` to `text-4xl`, and Today's date from `text-6xl` to `text-5xl`. From
+  step down from `text-5xl` to `text-4xl`, and Today's headline from `text-6xl` to `text-5xl`. From
   400 px up they keep their size. (414·A-Calendar-1-december, 414·A-Insights,
-  414·A-Today-3-window)
+  710·A-Today-1-countdown)
 - Calendar's day numbers stay `text-lg` at every width, and the names in its marks sheet are
   `text-md` in two columns. (632·D-Calendar-1-recorded, 632·D-Key-1-busy)
 - Only group headings are in capitals. (85·A-Settings, 85·A-Encounter)
@@ -337,6 +337,7 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
   nothing entered. (85·A-Today-1-no-history, 85·A-Insights-min, 253·C-Sign-in-1-default,
   632·D-Calendar-2-only-today, 632·D-Calendar-10-empty-day)
 - Its pose follows the screen's state and never reacts to logged data. (U1)
+- While a period is late it hugs a heart. (710·A-Today-4-late)
 - Use [Companion](apps/web/src/ui/companion.tsx). Its artwork is one SVG file per pose and keeps
   its own colors, which are not tokens.
   ([#254](https://github.com/BraveHeart-tex/Bloom/issues/254))
@@ -471,6 +472,7 @@ it together with the design; past ten, it replaces one. **No** was rejected, **Y
 7. **Icons clearly mean what they show**, have some personality and stay neatly aligned. No: one heart
    for both Fertile window and Sexual activity. Yes: a sprout for Fertile window. (#685)
 8. **Familiar patterns from popular trackers** beat clever new ones.
+9. **A late period looks calm.** No: a worried Bloom. Yes: Bloom hugging a heart. (#710)
 
 ## Don'ts
 
