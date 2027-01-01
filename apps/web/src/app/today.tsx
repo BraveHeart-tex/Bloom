@@ -160,6 +160,9 @@ function PeriodToday({
   const available = shown?.kind === "available" ? shown : undefined;
   const isLate = available !== undefined && today > available.estimate.start;
   const isAsking = isLate && notYetOn !== today;
+  const isWholeCycleLate =
+    available !== undefined &&
+    today >= addDays(available.estimate.start, available.basis.cycleLength);
   const [answerFailedOn, setAnswerFailedOn] = useState<CalendarDate>();
   const answerNotYet = async () => {
     setAnswerFailedOn(undefined);
@@ -177,7 +180,9 @@ function PeriodToday({
     ? "Add earlier periods in Calendar"
     : noEstimate && unavailable === "incomplete-history"
       ? "Review history in Calendar"
-      : undefined;
+      : isWholeCycleLate
+        ? "Forgot to log one? Add it in Calendar"
+        : undefined;
   const isEndPrimary = isEndUnknown && !available && !noEstimate;
   const addLastDay = isEndUnknown && (
     <Button
@@ -221,7 +226,7 @@ function PeriodToday({
         className={cn(
           "flex flex-col items-center self-stretch",
           !available && "mt-[min(0.5rem,var(--inset-top))]",
-          calendarLink ? "gap-3.5" : available ? "gap-2.5" : "gap-2",
+          available ? "gap-2.5" : calendarLink ? "gap-3.5" : "gap-2",
         )}
       >
         {isAsking && (

@@ -1,13 +1,7 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { useState } from "react";
-import { Link } from "react-router";
 import { Button } from "#ui/button";
-import { Companion } from "#ui/companion";
 import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
-import { PlusIcon } from "#ui/icons";
-import { linkClassName } from "../../src/app/class-names.ts";
-import { ExpectedPeriod } from "../../src/app/expected-period.tsx";
-import { LogToday } from "../685/parts.tsx";
 import { accountWith } from "../fixtures.ts";
 import { ShellFrame } from "../shell-frame.tsx";
 import { TodayTab } from "../tabs.tsx";
@@ -30,7 +24,7 @@ export function DraftToday({
   useTaps(taps);
   const [asked, setAsked] = useState<string>();
   const [isOpen, setIsOpen] = useState(false);
-  const { today, start, end, expectedPeriod, isLate, rows } = scene;
+  const { today, start, end, expectedPeriod, rows } = scene;
   const press = (name: string) => {
     setAsked(name);
     setIsOpen(true);
@@ -43,59 +37,7 @@ export function DraftToday({
   });
   return (
     <ShellFrame account={account} path={webRoutes.today}>
-      {!end || !isLate ? (
-        <TodayTab account={account} />
-      ) : (
-        <>
-          <section className="relative -mx-6 -mt-[calc(var(--header-gap)+3.25rem)] flex flex-col items-center self-stretch overflow-hidden rounded-b-5xl bg-blush px-6 pt-[calc(var(--header-gap)+3.25rem)] pb-6 text-center">
-            <div className="absolute -top-22.5 -left-15 size-65 rounded-full bg-card/40" />
-            <Companion pose="hugging" className="size-37.5" />
-            <div className="relative self-stretch">
-              <ExpectedPeriod
-                today={today}
-                expectedPeriod={{
-                  kind: "available",
-                  estimate: expectedPeriod,
-                  basis: expectedPeriod.basis,
-                  provenance: {
-                    policyId: "test-policy-expected-period",
-                    policyVersion: 1,
-                    referenceDate: today,
-                    inputDataRevision: 1,
-                  },
-                }}
-              />
-            </div>
-          </section>
-          <section
-            aria-labelledby="check-in"
-            className="flex flex-col gap-2.5 self-stretch"
-          >
-            <h2 id="check-in" className="mb-0.5 text-2xl font-black">
-              Has your period started?
-            </h2>
-            <Button className="w-full">
-              <PlusIcon />
-              Log period
-            </Button>
-            <Button variant="secondary" className="w-full">
-              Not yet
-            </Button>
-            <p className="text-center text-sm font-bold text-muted-foreground">
-              Not yet keeps your history as it is.
-            </p>
-            {scene.isVeryLate && (
-              <Link
-                className={`${linkClassName} self-center underline`}
-                to={webRoutes.calendar}
-              >
-                Forgot to log one? Add it in Calendar
-              </Link>
-            )}
-          </section>
-          <LogToday />
-        </>
-      )}
+      <TodayTab account={account} />
       {rows && <MoreEstimates rows={rows} onOpen={press} />}
       <Drawer open={isOpen} onOpenChange={setIsOpen}>
         <DrawerContent className="gap-4 px-6 pt-5 pb-[max(1.25rem,var(--inset-bottom))]">

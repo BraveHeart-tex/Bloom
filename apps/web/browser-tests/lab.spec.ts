@@ -251,6 +251,20 @@ test("the expected day and its named explanation button have no accessibility pr
   expect(await checkPage(page)).toEqual([]);
 });
 
+test("a very late period and its link to Calendar have no accessibility problems", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const { checkPage } = await watchJourney(context, baseURL);
+  await page.setViewportSize({ width: 402, height: 874 });
+  await openLab(page, { frame: "710·A-Today-6-very-late" });
+  await expect(
+    page.getByRole("link", { name: "Forgot to log one? Add it in Calendar" }),
+  ).toBeVisible();
+  expect(await checkPage(page)).toEqual([]);
+});
+
 test("a late period, its failed Not yet and its answered check-in have no accessibility problems", async ({
   page,
   context,
