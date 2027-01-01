@@ -176,3 +176,14 @@ export const lateAccount = (notYetOn?: CalendarDate) =>
     expectedPeriod: twoDaysLate.expectedPeriod,
     ...(notYetOn && { notYetOn }),
   });
+
+export const farAwayAccount = accountWith({
+  today: early,
+  periods: [{ start, end }],
+  expectedPeriod: farAway.expectedPeriod,
+  estimates: {
+    lutealStart: date("2026-12-19"),
+    ovulation: date("2026-12-18"),
+    fertileFrom: date("2026-12-13"),
+  },
+});

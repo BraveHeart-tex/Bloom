@@ -1,8 +1,7 @@
-import { DraftToday } from "./draft-today.tsx";
-import { farAway } from "./story.ts";
+import { FarAwayToday } from "./far-away-today.tsx";
 
 const taps = ["Cycle phase"];
 
 export function MoreFollicular() {
-  return <DraftToday scene={farAway} taps={taps} />;
+  return <FarAwayToday taps={taps} />;
 }

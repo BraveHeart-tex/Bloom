@@ -824,7 +824,7 @@ test("Today counts down through the expected day, and from the next day counts t
 
   moveTo("2026-12-24");
   await headline("Period expected today");
-  expect(screen.queryByText(/^Around/)).toBeNull();
+  expect(screen.queryByText(/^Around December/)).toBeNull();
   expect(screen.getByText("How this is estimated")).toBeDefined();
   expect(weekDays()[0]).toBe("Thursday, December 24, today, period expected");
   await expectAccessible();

@@ -37,6 +37,11 @@ interface SyntheticAccount {
   readonly isOnboardingDue?: boolean;
   readonly noEstimate?: UnavailableReason;
   readonly notYetOn?: CalendarDate;
+  readonly estimates?: {
+    readonly lutealStart: CalendarDate;
+    readonly ovulation: CalendarDate;
+    readonly fertileFrom: CalendarDate;
+  };
   readonly expectedPeriod?: ExpectedPeriod["estimate"] & {
     readonly basis: ExpectedPeriod["basis"];
   };
@@ -77,6 +82,7 @@ export function accountWith({
   isOnboardingDue = false,
   noEstimate = "output-not-enabled",
   notYetOn,
+  estimates,
   expectedPeriod,
 }: SyntheticAccount): AccountSession {
   const stored = periods.map((period, index) => ({
@@ -85,6 +91,17 @@ export function accountWith({
     revision: 1,
   }));
   const unavailable = { kind: "unavailable", reason: noEstimate } as const;
+  const estimated = <Estimate>(estimate: Estimate) => ({
+    kind: "available" as const,
+    estimate,
+    basis: { kind: "starting-cycle" as const, cycleLength: 28 },
+    provenance: {
+      policyId: "test-policy-secondary" as const,
+      policyVersion: 1,
+      referenceDate: today,
+      inputDataRevision: dataRevision,
+    },
+  });
   const observationOf = (day: CalendarDate) => {
     const observation = observations.find(({ date }) => date === day);
     return observation && { ...observation, revision: 1 };
@@ -165,9 +182,24 @@ export function accountWith({
                 },
               }
             : unavailable,
-          estimatedOvulationDate: unavailable,
-          fertileWindowEstimate: unavailable,
-          estimatedCyclePhase: unavailable,
+          ...(estimates
+            ? {
+                estimatedOvulationDate: estimated(estimates.ovulation),
+                fertileWindowEstimate: estimated({
+                  first: estimates.fertileFrom,
+                  last: estimates.ovulation,
+                }),
+                estimatedCyclePhase: estimated({
+                  phase: "follicular" as const,
+                  start: today,
+                  lutealStart: estimates.lutealStart,
+                }),
+              }
+            : {
+                estimatedOvulationDate: unavailable,
+                fertileWindowEstimate: unavailable,
+                estimatedCyclePhase: unavailable,
+              }),
           ...(notYetOn && { notYetOn }),
         },
       }),

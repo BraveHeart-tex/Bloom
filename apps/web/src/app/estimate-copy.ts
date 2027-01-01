@@ -1,12 +1,73 @@
 import type { UnavailableReason } from "@bloom/domain";
 import type { Forecast } from "../local";
-import { daysText, monthDay } from "./dates.ts";
+import { dateRange, daysText, monthDay } from "./dates.ts";
 import type { RecordedPeriod } from "./period-date-form.tsx";
 
 export type ExpectedPeriodEstimate = Extract<
   Forecast["expectedPeriod"],
   { kind: "available" }
 >;
+
+export type SecondaryForecast = Pick<
+  Forecast,
+  "estimatedCyclePhase" | "estimatedOvulationDate" | "fertileWindowEstimate"
+>;
+
+export interface MoreEstimate {
+  readonly name: "Cycle phase" | "Ovulation" | "Fertile window";
+  readonly value: string;
+  readonly result: string;
+  readonly detail?: string;
+  readonly text: readonly string[];
+}
+
+export function moreEstimatesOf({
+  estimatedCyclePhase: phase,
+  estimatedOvulationDate: ovulation,
+  fertileWindowEstimate: fertile,
+}: SecondaryForecast): readonly MoreEstimate[] {
+  const rows: MoreEstimate[] = [];
+  if (phase.kind === "available") {
+    const { phase: now, lutealStart } = phase.estimate;
+    const name = now === "follicular" ? "Follicular phase" : "Luteal phase";
+    rows.push({
+      name: "Cycle phase",
+      value: name,
+      result: name,
+      detail: `${
+        now === "follicular" ? "Luteal phase starts" : "Since"
+      } around ${monthDay(lutealStart)}`,
+      text: [
+        "Your follicular phase runs from the start of your period through ovulation. Your luteal phase follows, until your next period.",
+        "Cycles vary, so the change can come earlier or later.",
+      ],
+    });
+  }
+  if (ovulation.kind === "available") {
+    rows.push({
+      name: "Ovulation",
+      value: `Around ${monthDay(ovulation.estimate, "short")}`,
+      result: `Around ${monthDay(ovulation.estimate)}`,
+      text: [
+        "Bloom counts back 14 days from your next expected period.",
+        "Cycles vary, so ovulation can come earlier or later.",
+      ],
+    });
+  }
+  if (fertile.kind === "available") {
+    const { first, last } = fertile.estimate;
+    rows.push({
+      name: "Fertile window",
+      value: dateRange(first, last, "short"),
+      result: dateRange(first, last),
+      text: [
+        "The fertile window is the 5 days before ovulation and the day itself.",
+        "Cycles vary, so it can come earlier or later. Don’t use it to prevent pregnancy.",
+      ],
+    });
+  }
+  return rows;
+}
 
 const widestRegularVariation = 9;
 
