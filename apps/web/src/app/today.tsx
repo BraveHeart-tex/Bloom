@@ -1,6 +1,6 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { periodDuration } from "@bloom/domain";
-import type { Period } from "@bloom/domain";
+import type { CalendarDate, Period } from "@bloom/domain";
 import { cn } from "cn";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -153,12 +153,12 @@ function PeriodToday({
   const available = shown?.kind === "available" ? shown : undefined;
   const isLate = available !== undefined && today > available.estimate.start;
   const isAsking = isLate && notYetOn !== today;
-  const [hasAnswerFailed, setHasAnswerFailed] = useState(false);
+  const [answerFailedOn, setAnswerFailedOn] = useState<CalendarDate>();
   const answerNotYet = async () => {
-    setHasAnswerFailed(false);
+    setAnswerFailedOn(undefined);
     const { kind } = await account.answerNotYet();
     if (kind !== "committed") {
-      setHasAnswerFailed(true);
+      setAnswerFailedOn(today);
       return;
     }
     primary.current?.focus();
@@ -272,7 +272,7 @@ function PeriodToday({
       <p role="status" aria-live="polite" className="sr-only">
         {isSaved && "Saved"}
       </p>
-      {isAsking && hasAnswerFailed && (
+      {isAsking && answerFailedOn === today && (
         <FloatingAlert className="bottom-[calc(var(--tab-bar-gap)+4.75rem)] -mx-2 mt-auto -mb-3 self-stretch">
           <div className="min-w-0 flex-1 leading-[1.3]">
             <p className="font-extrabold">Your answer wasn’t saved</p>

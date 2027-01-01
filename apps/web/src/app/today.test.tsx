@@ -944,6 +944,21 @@ test("when Not yet fails to save, the question stays with an alert, and Retry sa
   );
 });
 
+test("the next day asks again without the alert of a failed Not yet", async () => {
+  const { device, tap } = await renderLate();
+  device.failing = true;
+  await tap("Not yet");
+  await screen.findByRole("alert");
+
+  device.clock = localClock("2026-12-27", "12:00", "UTC");
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await headline("Period 3 days late");
+  expect(checkIn()).not.toBeNull();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
 test("Log period on a late day opens the Record period sheet", async () => {
   const { tap } = await renderLate();
   await tap("Log period");
