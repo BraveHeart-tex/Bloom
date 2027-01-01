@@ -6,13 +6,7 @@ import { Companion } from "#ui/companion";
 import { PossibleSpottingIcon } from "#ui/icons";
 import { dateRange, monthDay, weekdayDate } from "../../src/app/dates.ts";
 import { summaryOf } from "../632/scenes.ts";
-import {
-  EggMark,
-  type Look,
-  fertileBand,
-  lateOutline,
-  periodLooks,
-} from "./marks.tsx";
+import { EggMark, expectedStrip, fertileBand, lateStrip } from "./marks.tsx";
 import { type CycleScene, isFertileOn, isIn } from "./scenes.ts";
 
 interface Estimate {
@@ -24,7 +18,6 @@ interface Estimate {
 function estimatesOf(
   scene: CycleScene,
   day: CalendarDate,
-  look: Look,
 ): readonly Estimate[] {
   const { today, ovulation, estimate, laterEstimate, lateSince } = scene;
   const expected = [estimate, laterEstimate].find((span) => isIn(day, span));
@@ -44,21 +37,13 @@ function estimatesOf(
         expected.end ?? expected.start,
         "short",
       ),
-      drawing: (
-        <span
-          className={cn(
-            "rounded-full",
-            look === "circles" ? "size-4" : "h-3 w-4.5",
-            periodLooks[look].expected,
-          )}
-        />
-      ),
+      drawing: <span className={cn("h-3 w-4.5 rounded-full", expectedStrip)} />,
     });
   if (day === lateSince)
     estimates.push({
       name: "Late period",
       detail: `Expected ${monthDay(day, "short")}`,
-      drawing: <span className={cn("size-4 rounded-full", lateOutline)} />,
+      drawing: <span className={cn("h-3 w-4.5 rounded-full", lateStrip)} />,
     });
   if (scene.headsUp?.includes(day) && !scene.spotting?.includes(day))
     estimates.push({
@@ -75,17 +60,15 @@ function estimatesOf(
 export function DayCard({
   scene,
   day,
-  look,
   onOpen,
 }: {
   readonly scene: CycleScene;
   readonly day: CalendarDate;
-  readonly look: Look;
   readonly onOpen: (opener: HTMLButtonElement) => void;
 }) {
   const { today } = scene;
   const rows = summaryOf(scene, day);
-  const estimates = estimatesOf(scene, day, look);
+  const estimates = estimatesOf(scene, day);
   const isEmpty = rows.length === 0;
   const isToday = day === today;
   const open = (

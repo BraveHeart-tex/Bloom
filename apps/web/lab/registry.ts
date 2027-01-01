@@ -78,23 +78,19 @@ import { PlainMoreLuteal } from "./685/A-More-10-luteal.tsx";
 import { PlainMoreStarting } from "./685/A-More-11-starting.tsx";
 import { PlainMoreNotAnswered } from "./685/A-More-12-not-answered.tsx";
 import { PlainMorePassedFertileWindow } from "./685/A-More-13-passed-fertile-window.tsx";
-import { CirclesBusy } from "./694/A-Calendar-1-busy.tsx";
-import { CirclesOrdinary } from "./694/A-Calendar-2-ordinary.tsx";
-import { CirclesNextMonth } from "./694/A-Calendar-3-next-month.tsx";
-import { CirclesLate } from "./694/A-Calendar-4-late.tsx";
-import { CirclesFertileDay } from "./694/A-Calendar-5-fertile-day.tsx";
-import { CirclesOvulationDay } from "./694/A-Calendar-6-ovulation-day.tsx";
-import { CirclesOvulationToday } from "./694/A-Calendar-7-ovulation-today.tsx";
-import { CirclesOvulationPassed } from "./694/A-Calendar-8-ovulation-passed.tsx";
-import { CirclesOvulationOnPeriod } from "./694/A-Calendar-9-ovulation-on-period.tsx";
-import { CirclesExpectedDay } from "./694/A-Calendar-10-expected-day.tsx";
-import { CirclesNoEstimate } from "./694/A-Calendar-11-no-estimate.tsx";
-import { CirclesKeyBusy } from "./694/A-Key-1-busy.tsx";
-import { CirclesKeyLate } from "./694/A-Key-2-late.tsx";
-import { StripBusy } from "./694/B-Calendar-1-busy.tsx";
-import { StripAhead } from "./694/B-Calendar-2-ahead.tsx";
-import { SoftBusy } from "./694/C-Calendar-1-busy.tsx";
-import { SoftAhead } from "./694/C-Calendar-2-ahead.tsx";
+import { StripsBusy } from "./694/C-Calendar-1-busy.tsx";
+import { StripsOrdinary } from "./694/C-Calendar-2-ordinary.tsx";
+import { StripsNextMonth } from "./694/C-Calendar-3-next-month.tsx";
+import { StripsLate } from "./694/C-Calendar-4-late.tsx";
+import { StripsFertileDay } from "./694/C-Calendar-5-fertile-day.tsx";
+import { StripsOvulationDay } from "./694/C-Calendar-6-ovulation-day.tsx";
+import { StripsOvulationToday } from "./694/C-Calendar-7-ovulation-today.tsx";
+import { StripsOvulationPassed } from "./694/C-Calendar-8-ovulation-passed.tsx";
+import { StripsOvulationOnPeriod } from "./694/C-Calendar-9-ovulation-on-period.tsx";
+import { StripsExpectedDay } from "./694/C-Calendar-10-expected-day.tsx";
+import { StripsNoEstimate } from "./694/C-Calendar-11-no-estimate.tsx";
+import { StripsKeyBusy } from "./694/C-Key-1-busy.tsx";
+import { StripsKeyLate } from "./694/C-Key-2-late.tsx";
 import { NowBusy } from "./694/S-Calendar-1-now-busy.tsx";
 import { NowOrdinary } from "./694/S-Calendar-2-now-ordinary.tsx";
 import { SentenceCountdown } from "./710/A-Today-1-countdown.tsx";
@@ -124,50 +120,26 @@ export const tickets: LabTickets = {
     title: "Expected periods and ovulation in a calmer Calendar",
     directions: [
       {
-        letter: "A",
-        name: "Two places",
-        pitch:
-          "Each day has two places. The shape around the number is the cycle: a filled circle is recorded, a dashed circle is expected, and a soft band of fertile days leads to the ovulation egg. Below it are small marks for what was logged.",
-        tradeOffs:
-          "Spotting possible shows only in the day card, and a day with spotting and other logs shows only the drop.",
-        frames: {
-          "694·A-Calendar-1-busy": CirclesBusy,
-          "694·A-Calendar-2-ordinary": CirclesOrdinary,
-          "694·A-Calendar-3-next-month": CirclesNextMonth,
-          "694·A-Calendar-4-late": CirclesLate,
-          "694·A-Calendar-5-fertile-day": CirclesFertileDay,
-          "694·A-Calendar-6-ovulation-day": CirclesOvulationDay,
-          "694·A-Calendar-7-ovulation-today": CirclesOvulationToday,
-          "694·A-Calendar-8-ovulation-passed": CirclesOvulationPassed,
-          "694·A-Calendar-9-ovulation-on-period": CirclesOvulationOnPeriod,
-          "694·A-Calendar-10-expected-day": CirclesExpectedDay,
-          "694·A-Calendar-11-no-estimate": CirclesNoEstimate,
-          "694·A-Key-1-busy": CirclesKeyBusy,
-          "694·A-Key-2-late": CirclesKeyLate,
-        },
-      },
-      {
-        letter: "B",
-        name: "Solid and pale strips",
-        pitch:
-          "The same month with the period as one strip, as in Clue. Recorded days are a solid rose strip. Expected days are a pale pink strip with a dashed edge, drawn like the fertile window.",
-        tradeOffs:
-          "The strips are heavier than circles, but Today and the date sheets already join period days.",
-        frames: {
-          "694·B-Calendar-1-busy": StripBusy,
-          "694·B-Calendar-2-ahead": StripAhead,
-        },
-      },
-      {
         letter: "C",
         name: "Light strips",
         pitch:
-          "Recorded days are a light pink strip with a solid edge, as in Flo’s store images. Expected days are the same strip, empty and dashed.",
+          "One strip for each span. Recorded period days are a light pink strip with a solid edge, and expected days are the same strip, empty and dashed. A pale purple band of fertile days leads to the ovulation egg. Small gray marks below show what was logged.",
         tradeOffs:
-          "The softest month, but recorded and expected days look more alike, and the recorded period stands out less.",
+          "Spotting possible shows only in the day card, and a day with spotting and other logs shows only the drop.",
         frames: {
-          "694·C-Calendar-1-busy": SoftBusy,
-          "694·C-Calendar-2-ahead": SoftAhead,
+          "694·C-Calendar-1-busy": StripsBusy,
+          "694·C-Calendar-2-ordinary": StripsOrdinary,
+          "694·C-Calendar-3-next-month": StripsNextMonth,
+          "694·C-Calendar-4-late": StripsLate,
+          "694·C-Calendar-5-fertile-day": StripsFertileDay,
+          "694·C-Calendar-6-ovulation-day": StripsOvulationDay,
+          "694·C-Calendar-7-ovulation-today": StripsOvulationToday,
+          "694·C-Calendar-8-ovulation-passed": StripsOvulationPassed,
+          "694·C-Calendar-9-ovulation-on-period": StripsOvulationOnPeriod,
+          "694·C-Calendar-10-expected-day": StripsExpectedDay,
+          "694·C-Calendar-11-no-estimate": StripsNoEstimate,
+          "694·C-Key-1-busy": StripsKeyBusy,
+          "694·C-Key-2-late": StripsKeyLate,
         },
       },
       {

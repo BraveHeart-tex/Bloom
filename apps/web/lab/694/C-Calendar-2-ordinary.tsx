@@ -1,6 +1,6 @@
 import { DraftCalendar } from "./draft-calendar.tsx";
 import { ordinaryMonth } from "./scenes.ts";
 
-export function CirclesOrdinary() {
+export function StripsOrdinary() {
   return <DraftCalendar scene={ordinaryMonth} />;
 }

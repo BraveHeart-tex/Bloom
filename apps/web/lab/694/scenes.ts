@@ -128,6 +128,9 @@ export function daysOf(scene: CycleScene) {
     passed: days.map((day) => isRecorded(day) && day <= today),
     ahead: days.map((day) => isRecorded(day) && day > today),
     expected: days.map((day) => isExpectedOn(scene, day)),
+    expectedStarted:
+      scene.estimate?.start !== undefined &&
+      days.every((day) => day > (scene.estimate?.start ?? day)),
     expectedContinues:
       scene.estimate?.end !== undefined &&
       days.every((day) => day < (scene.estimate?.end ?? day)),
