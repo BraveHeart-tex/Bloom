@@ -41,6 +41,12 @@ export const LogDot = () => (
   <span className="size-1.5 shrink-0 rounded-full bg-muted-foreground" />
 );
 
+const IntimacyMark = () => (
+  <span className="[&>svg]:fill-muted-foreground">
+    <IntimacyIcon />
+  </span>
+);
+
 export function DayMarks({
   marks,
   index,
@@ -58,7 +64,7 @@ export function DayMarks({
       ) : (
         marks.logs[index] && <LogDot />
       )}
-      {marks.intimacy[index] && <IntimacyIcon />}
+      {marks.intimacy[index] && <IntimacyMark />}
     </>
   );
 }
@@ -87,7 +93,7 @@ export function groupsOf(marks: MonthMarks): readonly MarkGroup[] {
           "Logged",
           <LogDot />,
         ),
-        shown(marks.intimacy, "Intimacy", <IntimacyIcon />),
+        shown(marks.intimacy, "Intimacy", <IntimacyMark />),
         shown(
           marks.incomplete,
           calendarMarks.incomplete.name,

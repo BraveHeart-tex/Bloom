@@ -138,7 +138,7 @@ function Days({
             style={index === 0 ? { gridColumnStart: blanks + 1 } : undefined}
           >
             <Run {...run} days={incomplete} className={gapOutline} />
-            <Run {...run} days={fertile} className={fertileBand} />
+            <Run {...run} days={fertile} isJoined className={fertileBand} />
             {isPassed && <Circle className="bg-primary" />}
             {isAhead && <Circle className={daysAhead} />}
             {expected[index] && <Circle className={expectedOutline} />}
@@ -230,11 +230,13 @@ function Run({
   index,
   column,
   className,
+  isJoined = false,
 }: {
   readonly days: readonly boolean[];
   readonly index: number;
   readonly column: number;
   readonly className: string;
+  readonly isJoined?: boolean;
 }) {
   if (!days[index] || (column > 0 && days[index - 1])) return null;
   const week = days.slice(index, index + 7 - column);
@@ -246,6 +248,8 @@ function Run({
       className={cn(
         "pointer-events-none absolute top-0 left-0 h-8 rounded-full",
         className,
+        isJoined && days[index - 1] && "rounded-l-none border-l-0",
+        isJoined && days[index + length] && "rounded-r-none border-r-0",
       )}
       style={{ width: `${String(length * 100)}%` }}
     />
