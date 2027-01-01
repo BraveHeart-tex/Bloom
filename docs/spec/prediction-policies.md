@@ -34,7 +34,7 @@ Evaluation, in order:
 
 Every other policy uses the same A and C, so no two estimates disagree. Irregular cycles do not withhold this output. Contraception "not set" is eligible.
 
-Late: when the reference date R is after E1 and no start after A is recorded, the period is late by R − E1 days. The result keeps only E1, marked late; E2 and E3 return when a new period start is recorded and becomes the anchor. E1 never moves because a day passed. The check-in is offered while the period is late.
+Late: when the reference date R is after E1 and no start after A is recorded, the period is late by R − E1 days. The result keeps only E1, marked late; E2 and E3 return when a new period start is recorded and becomes the anchor. E1 never moves because a day passed, and the count of late days has no limit. The check-in is offered while the period is late. From R − E1 ≥ C, one whole cycle, a period was probably not recorded, so Today also links to Calendar, where it can be added **(product-owner decision, #710, 2027-01-01)**.
 
 Corrections and invalidation: any period or gap create, edit or delete, contraception, pause, set cycle length or usual period length change, restore, or policy version change re-evaluates from current data under the Prediction contract rules. Earlier results are not kept or compared.
 
@@ -53,6 +53,7 @@ Copy (illustrative values: E1 January 1). The explanation is in the sheet that *
 - Before E1: "Period in 5 days", with "Around January 1".
 - On E1: "Period expected today".
 - Late: "Period 2 days late", with "Expected January 1", then "Has your period started?" with Log period and Not yet.
+- Late by at least one whole cycle: "Period 33 days late", with "Expected January 1", and below the other actions the link "Forgot to log one? Add it in Calendar" **(product-owner decision, #710, 2027-01-01)**.
 - One day reads "1 day".
 - Explanation, set cycle length: "Bloom counts the 28 days you set in Settings from the start of your last period. Cycles vary, so your period may come earlier or later."
 - Explanation, recorded cycles: "Your 5 cycles from the past 6 months averaged 29 days, so Bloom counts 29 days from the start of your last period. Cycles vary, so your period may come earlier or later." With one usable cycle, "Your one cycle from the past 6 months was 29 days".
@@ -106,8 +107,10 @@ Copy (illustrative values: E1 January 1). The row's name is the title, so the re
 - Ovulation: "Around December 18".
 - Fertile window: "December 13 to 18".
 - Ovulation explanation: "Bloom counts back 14 days from your next expected period. Cycles vary, so ovulation can come earlier or later."
+- Ovulation explanation, when the date shown is in the next cycle: "This is in your next cycle. Bloom counts back 14 days from the expected period at its end. Cycles vary, so ovulation can come earlier or later." **(product-owner decision, #710, 2027-01-01)**
 - Fertile-window explanation: "The fertile window is the 5 days before ovulation and the day itself. Cycles vary, so it can come earlier or later. Don’t use it to prevent pregnancy."
-- While contraception is not set, both explanations end with "Using hormonal contraception? Turn it on in Settings."
+- Fertile-window explanation, when the window shown is in the next cycle: "This is in your next cycle. The fertile window is the 5 days before ovulation and the day itself. Cycles vary, so it can come earlier or later. Don’t use it to prevent pregnancy." **(product-owner decision, #710, 2027-01-01)**
+- While contraception is not set, all these explanations end with "Using hormonal contraception? Turn it on in Settings."
 - When the expected period's explanation says "Your cycles vary a lot, so this may shift.", these explanations say it in place of the sentence that starts "Cycles vary".
 
 Forbidden in all copy: safe or unsafe days, effectiveness, chance, likelihood, risk or probability of pregnancy, "confirmed" ovulation, accuracy claims, and any day ranking inside the window.
