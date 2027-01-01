@@ -75,6 +75,29 @@ export const expectedPeriodPolicies = (
   },
 });
 
+export const latestStartPolicies: PredictionPolicies = {
+  ...availablePolicies,
+  expectedPeriod: {
+    ...availablePolicies.expectedPeriod,
+    evaluate: ({ periodHistory }) => {
+      const latest = periodHistory
+        .map(({ start }) => start)
+        .toSorted()
+        .at(-1);
+      return latest === undefined
+        ? { kind: "unavailable", reason: "insufficient-history" }
+        : {
+            kind: "available",
+            estimate: {
+              start: addDays(latest, basis.cycleLength),
+              end: addDays(latest, basis.cycleLength + 4),
+            },
+            basis,
+          };
+    },
+  },
+};
+
 export function unavailablePolicies(
   reason: UnavailableReason,
 ): PredictionPolicies {

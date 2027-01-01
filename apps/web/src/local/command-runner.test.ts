@@ -96,6 +96,7 @@ const commands: readonly (readonly [
   ["set cycle length", (a) => a.setCycleLength({ days: 28 })],
   ["clear cycle length", (a) => a.clearCycleLength()],
   ["close onboarding", (a) => a.closeOnboarding()],
+  ["answer Not yet", (a) => a.answerNotYet()],
 ];
 
 interface Probed {
@@ -154,6 +155,7 @@ describe("fence", () => {
       expect(after.dailyObservations).toEqual(before.dailyObservations);
       expect(after.encounters).toEqual(before.encounters);
       expect(after.settings).toEqual(before.settings);
+      expect(after.forecastState).toEqual(before.forecastState);
       expect(after.reminderIntent).toEqual(before.reminderIntent);
       expect(after.meta).toEqual(
         (before.meta ?? []).map((meta) => ({

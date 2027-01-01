@@ -83,17 +83,29 @@ interface PauseSetting {
 type StoredSetting =
   SexualActivitySetting | LengthSetting | ContraceptionSetting | PauseSetting;
 
-export type Forecast = PredictionResults<
+export type ForecastResults = PredictionResults<
   Provenance & { readonly inputDataRevision: number }
 >;
 
-export interface StoredForecast {
+export interface Forecast extends ForecastResults {
+  readonly notYetOn?: CalendarDate;
+}
+
+interface StoredResult {
   readonly output: string;
-  readonly policyId: PredictionPolicies[keyof Forecast]["id"];
+  readonly policyId: PredictionPolicies[keyof ForecastResults]["id"];
   readonly policyVersion: number;
   readonly inputDataRevision: number;
-  readonly result: Forecast[keyof Forecast];
+  readonly result: ForecastResults[keyof ForecastResults];
 }
+
+interface StoredCheckIn {
+  readonly output: "check-in";
+  readonly answer: "not-yet";
+  readonly date: CalendarDate;
+}
+
+export type StoredForecast = StoredResult | StoredCheckIn;
 
 export type AccountDatabase = Dexie & {
   readonly periods: EntityTable<StoredPeriod, "id">;
@@ -101,7 +113,7 @@ export type AccountDatabase = Dexie & {
   readonly encounters: EntityTable<StoredEncounter, "id">;
   readonly historyGaps: EntityTable<StoredGap, "id">;
   readonly settings: Table<StoredSetting, StoredSetting["key"]>;
-  readonly forecastState: EntityTable<StoredForecast, "output">;
+  readonly forecastState: Table<StoredForecast, StoredForecast["output"]>;
   readonly meta: Table<StoredMeta, StoredMeta["key"]>;
   readonly reminderIntent: EntityTable<ReminderIntent, "key">;
 };

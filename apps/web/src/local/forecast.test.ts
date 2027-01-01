@@ -1,7 +1,10 @@
 import { gapId } from "@bloom/domain";
 import type { PredictionPolicies } from "@bloom/domain";
 import { day, localClock } from "@bloom/domain/test-support/calendar-dates";
-import { availablePolicies } from "@bloom/domain/test-support/prediction-policies";
+import {
+  availablePolicies,
+  latestStartPolicies,
+} from "@bloom/domain/test-support/prediction-policies";
 import { expect, onTestFinished, test } from "vitest";
 import { openAccountDatabase } from "./databases";
 import type { AccountSession, CommandResult } from "./index";
@@ -90,6 +93,7 @@ test.each<[string, Command]>([
   "A5.5 %s discards the snapshot and marks reminders pending",
   async (_, run) => {
     const opened = await accountWithSnapshot();
+    await commitForTest(opened.account.answerNotYet());
     await commitForTest(run(opened.account));
     const { forecastState, reminderIntent } = await dump(opened);
     expect(forecastState).toEqual([]);
@@ -225,6 +229,7 @@ test("the query evaluates the recorded periods, gaps and set lengths", async () 
 
 test("a snapshot from another policy version is discarded, marks reminders pending and is never returned", async () => {
   const old = await accountWithSnapshot();
+  await commitForTest(old.account.answerNotYet());
   expect((await dump(old)).reminderIntent).toEqual([]);
   const policies: PredictionPolicies = {
     ...availablePolicies,
@@ -237,9 +242,9 @@ test("a snapshot from another policy version is discarded, marks reminders pendi
   const updated = await testAccount({ storage: old.storage, policies });
   const unavailable = { kind: "unavailable", reason: "incomplete-history" };
 
-  expect(await updated.account.readForecast()).toMatchObject({
-    value: { expectedPeriod: unavailable },
-  });
+  const forecast = await updated.account.readForecast();
+  expect(forecast).toMatchObject({ value: { expectedPeriod: unavailable } });
+  expect(forecast).not.toHaveProperty("value.notYetOn");
   const { forecastState, reminderIntent, meta } = await dump(updated);
   expect(forecastState).toContainEqual({
     output: "expectedPeriod",
@@ -367,4 +372,77 @@ test("a session that ends while the query publishes returns fenced and publishes
 
   expect(await opened.account.readForecast()).toEqual({ kind: "fenced" });
   expect(await dump(opened)).toEqual(before);
+});
+
+async function latePeriod(options?: Parameters<typeof openTestAccount>[0]) {
+  const opened = await testAccount({
+    policies: latestStartPolicies,
+    ...options,
+  });
+  await commitForTest(
+    opened.account.recordPeriodStart({
+      start: "2026-08-01",
+      end: "2026-08-05",
+    }),
+  );
+  await clearReminderIntent(opened);
+  return opened;
+}
+
+test("A5.4 Not yet stores the answer and its local date, and changes nothing else", async () => {
+  const opened = await latePeriod({
+    clock: localClock("2026-08-31", "23:30", "America/New_York"),
+  });
+  const { account } = opened;
+  const unanswered = await account.readForecast();
+  expect(unanswered).toMatchObject({
+    value: { expectedPeriod: { estimate: { daysLate: 2 } } },
+  });
+  expect(unanswered).not.toHaveProperty("value.notYetOn");
+  const before = await dump(opened);
+
+  expect(await account.answerNotYet()).toEqual({
+    kind: "committed",
+    dataRevision: 1,
+    value: { date: "2026-08-31" },
+  });
+
+  const { forecastState = [], ...rest } = await dump(opened);
+  const isAnswer = (row: unknown) =>
+    (row as { output: string }).output === "check-in";
+  expect(forecastState.filter(isAnswer)).toEqual([
+    { output: "check-in", answer: "not-yet", date: "2026-08-31" },
+  ]);
+  expect({
+    ...rest,
+    forecastState: forecastState.filter((row) => !isAnswer(row)),
+  }).toEqual(before);
+});
+
+test("the Not yet answer is returned on every later read, also after the account is reopened, until a newer answer", async () => {
+  const opened = await latePeriod();
+  await opened.account.readForecast();
+  await commitForTest(opened.account.answerNotYet());
+  const answered = { value: { notYetOn: "2026-08-31" } };
+  expect(await opened.account.readForecast()).toMatchObject(answered);
+  expect(await opened.account.readForecast()).toMatchObject(answered);
+  opened.close();
+
+  const reopened = await testAccount({
+    storage: opened.storage,
+    policies: latestStartPolicies,
+    clock: localClock("2026-09-01", "12:00", "UTC"),
+  });
+  expect(await reopened.account.readForecast()).toMatchObject({
+    value: {
+      ...answered.value,
+      expectedPeriod: { estimate: { start: "2026-08-29", daysLate: 3 } },
+    },
+  });
+  expect((await dump(reopened)).reminderIntent).toEqual([]);
+
+  await commitForTest(reopened.account.answerNotYet());
+  expect(await reopened.account.readForecast()).toMatchObject({
+    value: { notYetOn: "2026-09-01" },
+  });
 });

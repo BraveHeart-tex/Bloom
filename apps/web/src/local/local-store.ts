@@ -12,6 +12,8 @@ import type {
 import { Dexie } from "dexie";
 import { accessCommands, syncAccountAccess } from "./access-commands";
 import type { AccessCommands } from "./access-commands";
+import { checkInCommands } from "./check-in-commands";
+import type { CheckInCommands } from "./check-in-commands";
 import {
   accountTables,
   openAccountDatabase,
@@ -139,7 +141,8 @@ export interface AccountSession
     ObservationCommands,
     EncounterCommands,
     LengthCommands,
-    OnboardingCommands {
+    OnboardingCommands,
+    CheckInCommands {
   readonly accountId: string;
   readonly today: () => CalendarDate;
   readonly readOnboarding: () => Promise<
@@ -331,6 +334,7 @@ export function openLocalStore(options: LocalStoreOptions = {}): LocalStore {
       ...encounterCommands(context, clock, newId),
       ...lengthCommands(context),
       ...onboardingCommands(context),
+      ...checkInCommands(context, clock),
       readOnboarding: () =>
         read(async () => ({ isDue: await isOnboardingDue(db) })),
       readObservation: (date) => read(() => db.dailyObservations.get(date)),
