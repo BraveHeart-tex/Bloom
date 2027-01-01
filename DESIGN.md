@@ -69,8 +69,8 @@ One rose accent on blush and white. Pastels support it and never compete with it
 ([Icons](#icons)). On logging tiles the color stays with the subject: `secondary` for flow,
 `butter` for symptoms, `mint` for mood, `lilac` for energy, `sky` for discharge.
 (85·A-Today-3-window, 513·G-Day-10-full-end) In Calendar the drop for
-spotting is `primary` and the dot for other logs is `sky-foreground`.
-(632·D-Calendar-1-recorded)
+spotting is `primary`, and the dot for other logs and the heart for intimacy are `muted-foreground`.
+`accent-pressed` fills recorded period days there, and `primary` edges them. (694·C-Calendar-1-busy)
 
 ### Text
 
@@ -416,34 +416,42 @@ Every state carries a cue besides color: a shape, an icon or words. (spec)
 
 ### Records and estimates
 
-In Calendar and the week strip, recorded days are solid and estimated days are hatched inside a
-dashed outline. Nothing else in Bloom is hatched or dashed. (85·A-Calendar, 85·A-Today-3-window, U1)
+In Calendar, period days are light strips with a 1 px edge. Recorded days have a solid edge and estimated
+days a dashed one, and nothing in Calendar is hatched. (694·C-Calendar-1-busy,
+694·C-Calendar-2-ordinary)
 
-In Calendar, a recorded period is solid through today. Its days after today have a solid outline and
-a light fill, never hatching or dashes, because they are recorded. (602·A-Calendar-ahead)
+The approved #632 Calendar frames still draw solid bands, hatching, the "?" and hollow drops in the
+month. The marks below replace those. (#694)
+
+The week strip on Today hatches an expected period inside a dashed outline, and the date sheets draw
+recorded days as solid bands, until #728 gives them the strips. Nothing else in Bloom is hatched.
+(710·A-Today-1-countdown, 325·B-Record-period-1-default)
 
 An estimate written as text, such as Today's headline or a row under "More estimates", has no
 hatching. Its words mark it as an estimate. (85·A-Today-3-window, 85·A-Today-7-secondary, U1)
 
-| Days                           | Look                                                                                        | Source                                   |
-| ------------------------------ | ------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| Recorded period                | Solid `primary` band                                                                        | 85·A-Calendar                            |
-| Recorded period, days ahead    | `accent` band, solid 2 px `primary` outline, one run with the solid days before it          | 602·A-Calendar-ahead                     |
-| Expected period                | Hatched `secondary` band, dashed `primary` outline                                          | 85·A-Calendar, 85·A-Today-3-window       |
-| Late expected start            | Hatched, dashed `past-estimate` outline, numbers struck through                             | 85·A-Calendar                            |
-| History gap                    | Dotted `muted-foreground` outline along each week, one "?" under its first day in the month | 516·S-Calendar-1-whole-month             |
-| Spotting, other logs, intimacy | A drop, a dot or a heart tucked under its own number                                        | 85·A-Calendar, 632·D-Calendar-1-recorded |
-| Spotting possible              | A hollow drop with a `primary` outline                                                      | 632·D-Calendar-12-heads-up-after         |
+| Days in Calendar               | Look                                                                                                                                 | Source                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| Recorded period                | Strip with an `accent-pressed` fill and a solid `primary` edge                                                                       | 694·C-Calendar-2-ordinary                                            |
+| Recorded period, days ahead    | The same strip with a `card` fill, joined to the recorded days before it                                                             | 694·C-Calendar-9-ovulation-on-period                                 |
+| Expected period                | Empty strip, dashed `primary` edge, numbers in `accent-foreground`                                                                   | 694·C-Calendar-10-expected-day                                       |
+| Late expected start            | Empty strip of one day, dashed `past-estimate` edge, number struck through                                                           | 694·C-Calendar-4-late                                                |
+| Estimated ovulation            | Tilted `lilac` egg with a `lilac-foreground` edge behind the number; on a recorded period day, a small egg below the number          | 694·C-Calendar-6-ovulation-day, 694·C-Calendar-9-ovulation-on-period |
+| Estimated fertile window       | One band, `lilac` at 50%, dashed `lilac-foreground` edge, ending on the ovulation day; never on recorded period days                 | 694·C-Calendar-5-fertile-day                                         |
+| History gap                    | Dotted `muted-foreground` outline along each week                                                                                    | 694·C-Calendar-1-busy                                                |
+| Spotting, other logs, intimacy | A `primary` drop, or else a `muted-foreground` dot, and a `muted-foreground` heart, under the number. A day with spotting has no dot | 694·C-Calendar-1-busy                                                |
+| Spotting possible              | Nothing in the month. A hollow drop with a `primary` outline in the card                                                             | 694·C-Calendar-10-expected-day                                       |
 
 - In a sheet with a first and a last day, the day that is not being chosen is a solid `primary`
   disc and a plain `secondary` band joins it to the chosen day. (325·B-Add-last-day-1-default,
   343·A-Period-3-edit, 343·A-Period-4-edit-first-day)
-- Consecutive days join into one band, rounded only where it starts and ends. (85·A-Calendar)
+- Consecutive days join into one strip, rounded only where it starts and ends. It stays open where the
+  period goes on in the next week or month, on both sides of the break. (694·C-Calendar-1-busy,
+  694·C-Calendar-3-next-month)
 - Calendar has no key under the month. A link opens a sheet that names the marks of the shown month in
-  words. (632·D-Key-1-busy, 632·S-Calendar-past-none)
-- The disc behind the selected day is `card` on a recorded period and `foreground` elsewhere, and
-  smaller inside an outlined or hatched band. (632·D-Calendar-14-period-day,
-  632·D-Calendar-15-day-ahead)
+  words, in the groups "Recorded" and "Estimated". (694·C-Key-1-busy, 632·S-Calendar-past-none)
+- The disc behind the selected day is `foreground`, and smaller inside a strip, a band, an egg or an
+  outline. (694·C-Calendar-7-ovulation-today, 694·C-Calendar-9-ovulation-on-period, #694)
 - The words are direct: "Period in 5 days", "Period 2 days late", "Around December 18". The full rules are
   in [predictions](docs/agents/predictions.md). "More estimates" names the section, and there is no
   Estimate badge. Frames approved before 2027-01-01 that show a range or "may start" are out of date.
@@ -473,6 +481,8 @@ it together with the design; past ten, it replaces one. **No** was rejected, **Y
    for both Fertile window and Sexual activity. Yes: a sprout for Fertile window. (#685)
 8. **Familiar patterns from popular trackers** beat clever new ones.
 9. **A late period looks calm.** No: a worried Bloom. Yes: Bloom hugging a heart. (#710)
+10. **Calendar marks are soft.** No: solid rose circles or strips for period days. Yes: a light pink
+    strip with a solid edge, empty and dashed when expected. (#694)
 
 ## Don'ts
 
