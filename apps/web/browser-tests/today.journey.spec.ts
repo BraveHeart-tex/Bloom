@@ -12,6 +12,7 @@ test("recording an earlier start, and then today's with a last day 4 days ahead,
   seed,
   storage,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.setFixedTime("2026-12-19T12:00:00");
   await seed();
   await page.goto("/");
@@ -47,6 +48,7 @@ test("a period recorded on Today appears in Calendar, also after a reload", asyn
   page,
   seed,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.setFixedTime("2026-12-22T12:00:00");
   await seed();
   await page.goto("/");
@@ -200,6 +202,7 @@ test("tapping the dimmed area discards the chosen day and returns focus to its b
   seed,
   storage,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.setFixedTime("2026-12-23T12:00:00");
   await seed(async (account) => [
     await account.recordPeriodStart({ start: "2026-12-10" }),

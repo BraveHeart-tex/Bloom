@@ -84,6 +84,11 @@ test("Calendar opens by keyboard", async ({ page, seed, focusByKeyboard }) => {
   a different label or day number already makes two states differ. It keeps the CSP enforced. A
   direct `page.screenshot()` or `locator.screenshot()` fails the journey, because Playwright adds
   an inline style that the CSP refuses.
+- **Motion:** journeys run with real motion by default. A sheet takes 450 ms to slide in and Playwright
+  waits for it before each tap, so a journey that opens a sheet without testing its motion starts with
+  `await page.emulateMedia({ reducedMotion: "reduce" })`, before the first `page.goto`. Keep real
+  motion in a test that proves motion: the sheet slide test in `today.journey.spec.ts`, and the
+  Calendar and Today swipe tests that run without that call.
 - **Installed app:** Playwright WebKit emulates neither safe-area insets nor standalone display, so
   a journey only imitates the installed app: once the page is open, set `--inset-top` to `62px` and
   `--inset-bottom` to `34px` on the root element with `style.setProperty`. The layout reads insets
