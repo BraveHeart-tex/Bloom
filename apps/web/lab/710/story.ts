@@ -25,7 +25,6 @@ interface Story {
   readonly end?: CalendarDate;
   readonly cycle?: number;
   readonly basis?: Basis;
-  readonly isContraceptionSet?: boolean;
 }
 
 export type Scene = ReturnType<typeof sceneOf>;
@@ -44,14 +43,7 @@ const recorded = (cycleLength: number, shortest: number, longest: number) =>
     longest,
   }) as const;
 
-function rowsOf(
-  today: CalendarDate,
-  cycle: number,
-  isContraceptionSet: boolean,
-): readonly Row[] {
-  const pointer = isContraceptionSet
-    ? []
-    : ["Using hormonal contraception? Turn it on in Settings."];
+function rowsOf(today: CalendarDate, cycle: number): readonly Row[] {
   const ownOvulation = addDays(start, cycle - 14);
   const isLuteal = today > ownOvulation;
   const ovulation = isLuteal ? addDays(ownOvulation, cycle) : ownOvulation;
@@ -70,7 +62,6 @@ function rowsOf(
         text: [
           "Your follicular phase runs from the start of your period through ovulation. Your luteal phase follows, until your next period.",
           "Cycles vary, so the change can come earlier or later.",
-          ...pointer,
         ],
       },
     },
@@ -84,7 +75,6 @@ function rowsOf(
             ? "This is in your next cycle. Bloom counts back 14 days from the expected period at its end."
             : "Bloom counts back 14 days from your next expected period.",
           "Cycles vary, so ovulation can come earlier or later.",
-          ...pointer,
         ],
       },
     },
@@ -96,7 +86,6 @@ function rowsOf(
         text: [
           `${isLuteal ? "This is in your next cycle. " : ""}The fertile window is the 5 days before ovulation and the day itself.`,
           "Cycles vary, so it can come earlier or later. Don’t use it to prevent pregnancy.",
-          ...pointer,
         ],
       },
     },
@@ -107,7 +96,6 @@ function sceneOf({
   today,
   cycle = 29,
   basis = recorded(cycle, cycle - 2, cycle + 4),
-  isContraceptionSet = true,
   ...last
 }: Story) {
   const from = addDays(start, cycle);
@@ -118,7 +106,7 @@ function sceneOf({
     start,
     end: last.end,
     expectedPeriod: { start: from, end: to, basis },
-    rows: isLate ? undefined : rowsOf(today, cycle, isContraceptionSet),
+    rows: isLate ? undefined : rowsOf(today, cycle),
   };
 }
 
@@ -132,11 +120,6 @@ export const expectedToday = sceneOf({ today: date("2027-01-01"), end });
 export const twoDaysLate = sceneOf({ today: late, end });
 export const noLastDay = sceneOf({ today: near });
 export const noLastDayLate = sceneOf({ today: late });
-export const contraceptionNotSet = sceneOf({
-  today: early,
-  end,
-  isContraceptionSet: false,
-});
 export const setLength = sceneOf({
   today: early,
   end,
@@ -191,7 +174,7 @@ export const longCycleAccount = accountWith({
   noEstimate: "unsupported-cycle-length",
 });
 
-export const farAwayAccount = accountWith({
+const farAwayData: Parameters<typeof accountWith>[0] = {
   today: early,
   periods: [{ start, end }],
   expectedPeriod: farAway.expectedPeriod,
@@ -200,4 +183,11 @@ export const farAwayAccount = accountWith({
     ovulation: date("2026-12-18"),
     cycleLength: 29,
   },
+};
+
+export const farAwayAccount = accountWith(farAwayData);
+
+export const notSetAccount = accountWith({
+  ...farAwayData,
+  isContraceptionSet: false,
 });

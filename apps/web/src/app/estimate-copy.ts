@@ -11,7 +11,10 @@ export type ExpectedPeriodEstimate = Extract<
 
 export type SecondaryForecast = Pick<
   Forecast,
-  "estimatedCyclePhase" | "estimatedOvulationDate" | "fertileWindowEstimate"
+  | "estimatedCyclePhase"
+  | "estimatedOvulationDate"
+  | "fertileWindowEstimate"
+  | "isContraceptionSet"
 >;
 
 export interface MoreEstimate {
@@ -22,8 +25,21 @@ export interface MoreEstimate {
   readonly text: readonly string[];
 }
 
-const isUnsupported = (result: SecondaryForecast[keyof SecondaryForecast]) =>
+const isUnsupported = (
+  result: Forecast[
+    "estimatedCyclePhase" | "estimatedOvulationDate" | "fertileWindowEstimate"],
+) =>
   result.kind === "unavailable" && result.reason === "unsupported-cycle-length";
+
+const widestRegularVariation = 9;
+const variesALot = "Your cycles vary a lot, so this may shift.";
+
+const isVaryingALot = (basis: ExpectedPeriodEstimate["basis"]) =>
+  basis.kind === "recorded-cycles" &&
+  basis.longest - basis.shortest > widestRegularVariation;
+
+const variationOf = (basis: ExpectedPeriodEstimate["basis"], usual: string) =>
+  isVaryingALot(basis) ? variesALot : usual;
 
 function shownCycleOf<Value>(
   values: readonly Value[],
@@ -44,6 +60,7 @@ export function moreEstimatesOf(
     estimatedCyclePhase: phase,
     estimatedOvulationDate: ovulation,
     fertileWindowEstimate: fertile,
+    isContraceptionSet,
   }: SecondaryForecast,
   cycleLength: number,
   today: CalendarDate,
@@ -55,6 +72,9 @@ export function moreEstimatesOf(
       `This estimate works for cycles of 24 to 38 days. Yours is ${String(cycleLength)}.`,
     ],
   });
+  const pointer = isContraceptionSet
+    ? []
+    : ["Using hormonal contraception? Turn it on in Settings."];
   const rows: MoreEstimate[] = [];
   if (phase.kind === "available") {
     const { phase: now, lutealStart } = phase.estimate;
@@ -68,7 +88,11 @@ export function moreEstimatesOf(
       } around ${monthDay(lutealStart)}`,
       text: [
         "Your follicular phase runs from the start of your period through ovulation. Your luteal phase follows, until your next period.",
-        "Cycles vary, so the change can come earlier or later.",
+        variationOf(
+          phase.basis,
+          "Cycles vary, so the change can come earlier or later.",
+        ),
+        ...pointer,
       ],
     });
   } else if (isUnsupported(phase)) {
@@ -87,7 +111,11 @@ export function moreEstimatesOf(
               ? "the expected period at its end"
               : "your next expected period"
           }.`,
-          "Cycles vary, so ovulation can come earlier or later.",
+          variationOf(
+            ovulation.basis,
+            "Cycles vary, so ovulation can come earlier or later.",
+          ),
+          ...pointer,
         ],
       });
     }
@@ -104,7 +132,11 @@ export function moreEstimatesOf(
         result: dateRange(first, last),
         text: [
           `${shown.inNextCycle}The fertile window is the 5 days before ovulation and the day itself.`,
-          "Cycles vary, so it can come earlier or later. Don’t use it to prevent pregnancy.",
+          `${variationOf(
+            fertile.basis,
+            "Cycles vary, so it can come earlier or later.",
+          )} Don’t use it to prevent pregnancy.`,
+          ...pointer,
         ],
       });
     }
@@ -113,8 +145,6 @@ export function moreEstimatesOf(
   }
   return rows;
 }
-
-const widestRegularVariation = 9;
 
 export function explanationOf(
   basis: ExpectedPeriodEstimate["basis"],
@@ -140,9 +170,7 @@ export function explanationOf(
             ? "Your one cycle from the past 6 months was"
             : `Your ${String(basis.count)} cycles from the past 6 months averaged`
         } ${length}, so Bloom counts ${length} from the start of your last period.`,
-        basis.longest - basis.shortest > widestRegularVariation
-          ? "Your cycles vary a lot, so this may shift."
-          : cyclesVary,
+        variationOf(basis, cyclesVary),
       ];
   }
 }
