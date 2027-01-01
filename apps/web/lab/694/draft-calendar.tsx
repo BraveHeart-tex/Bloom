@@ -1,7 +1,7 @@
 import type { CalendarDate } from "@bloom/domain";
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { cn } from "cn";
-import { type ReactNode, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { DayDetailDrawer } from "../../src/app/day-detail.tsx";
 import { gapOutline } from "../../src/app/gap-swatch.tsx";
 import { daysAhead } from "../../src/app/marks-link.tsx";
@@ -20,9 +20,9 @@ import {
   DayMarks,
   EggOutline,
   expectedOutline,
-  fertileFill,
+  lateOutline,
+  fertileBand,
   groupsOf,
-  type Look,
 } from "./marks.tsx";
 import { type CycleScene, daysOf, type MonthMarks } from "./scenes.ts";
 
@@ -31,14 +31,12 @@ const openMarks = ["What do the marks mean?"];
 
 export function DraftCalendar({
   scene,
-  look,
   isSheetOpen = false,
 }: {
   readonly scene: CycleScene;
-  readonly look: Look;
   readonly isSheetOpen?: boolean;
 }) {
-  const { today } = scene;
+  const { today, shown = today } = scene;
   useTaps(isSheetOpen ? openMarks : none);
   const [account] = useState(() => accountOf(scene));
   const [selected, setSelected] = useState(scene.selected ?? today);
@@ -51,19 +49,16 @@ export function DraftCalendar({
     setOpening(opening + 1);
     setIsOpen(true);
   };
-  const card = (
-    <DayCard scene={scene} day={selected} look={look} onOpen={open} />
-  );
-  const isInMonth = look === "window";
+  const card = <DayCard scene={scene} day={selected} onOpen={open} />;
   return (
     <ShellFrame account={account} path={webRoutes.calendar}>
       <div className="-mr-2 -mb-1 flex min-h-14 flex-wrap items-center gap-2.5 self-stretch">
         <h1 id="draft-month" className="flex-auto narrow:text-4xl">
-          <MonthName shown={today} yearClassName="font-extrabold" />
+          <MonthName shown={shown} yearClassName="font-extrabold" />
         </h1>
         <div className="ml-auto flex gap-2.5">
           <MonthTurns
-            shown={today}
+            shown={shown}
             onTurn={() => undefined}
             className="bg-card text-card-foreground shadow-control"
           />
@@ -73,7 +68,7 @@ export function DraftCalendar({
         <WeekdayLetters />
         <Days
           marks={marks}
-          look={look}
+
           today={today}
           selected={selected}
           onPress={(day, opener) => {
@@ -81,10 +76,9 @@ export function DraftCalendar({
             else setSelected(day);
           }}
         />
-        {isInMonth && card}
       </div>
-      {!isInMonth && card}
-      <MarksSheet shown={today} groups={groupsOf(marks, look)} />
+      {!scene.shown && card}
+      <MarksSheet shown={shown} groups={groupsOf(marks)} />
       <DayDetailDrawer
         isOpen={isOpen}
         opening={opening}
@@ -103,19 +97,17 @@ export function DraftCalendar({
 
 function Days({
   marks,
-  look,
   today,
   selected,
   onPress,
 }: {
   readonly marks: MonthMarks;
-  readonly look: Look;
   readonly today: CalendarDate;
   readonly selected: CalendarDate;
   readonly onPress: (day: CalendarDate, opener: HTMLButtonElement) => void;
 }) {
-  const { days, blanks, passed, ahead, expected, incomplete } = marks;
-  const fertile = look === "window" ? marks.fertile : days.map(() => false);
+  const { days, blanks, passed, ahead, expected, fertile, incomplete, late } =
+    marks;
   return (
     <ol
       className="grid grid-cols-7 gap-y-3.5 pb-2"
@@ -126,17 +118,18 @@ function Days({
         const isSelected = day === selected;
         const isPassed = passed[index] === true;
         const isAhead = ahead[index] === true;
-        const isOvulation = marks.ovulation[index] === true;
+        const isOvulation =
+          marks.ovulation[index] === true && !isPassed && !isAhead;
         const isOutlined =
           isAhead ||
           expected[index] === true ||
           incomplete[index] === true ||
           fertile[index] === true ||
-          (isOvulation && look === "circles");
+          isOvulation ||
+          late[index] === true;
         const run = {
           index,
           column: (blanks + index) % 7,
-          isSplit: look === "circles",
         };
         return (
           <li
@@ -144,23 +137,14 @@ function Days({
             className="relative"
             style={index === 0 ? { gridColumnStart: blanks + 1 } : undefined}
           >
-            <Run
-              {...run}
-              days={incomplete}
-              className={gapOutline}
-              isSplit={false}
-            />
-            <Run
-              {...run}
-              days={expected}
-              isOpenEnded={marks.expectedContinues}
-              className={expectedOutline}
-            />
-            <Run {...run} days={fertile} className={fertileFill} />
-            <Run {...run} days={passed} next={ahead} className="bg-primary" />
-            <Run {...run} days={ahead} before={passed} className={daysAhead} />
-            {isOvulation && look !== "bands" && (
-              <EggOutline className="pointer-events-none absolute top-0.5 left-1/2 h-7 w-10 -translate-x-1/2" />
+            <Run {...run} days={incomplete} className={gapOutline} />
+            <Run {...run} days={fertile} className={fertileBand} />
+            {isPassed && <Circle className="bg-primary" />}
+            {isAhead && <Circle className={daysAhead} />}
+            {expected[index] && <Circle className={expectedOutline} />}
+            {late[index] && <Circle className={lateOutline} />}
+            {isOvulation && (
+              <EggOutline className="pointer-events-none absolute top-0.75 left-1/2 h-6.5 w-9.5 -translate-x-1/2" />
             )}
             <button
               type="button"
@@ -173,6 +157,7 @@ function Days({
                 day > today && "font-semibold",
                 expected[index] && "font-extrabold text-accent-foreground",
                 isOvulation && "font-extrabold text-lilac-foreground",
+                late[index] && "text-past-estimate line-through",
                 (isPassed || isToday || isSelected) && "font-black",
                 (isPassed || isSelected) && "text-primary-foreground",
                 isPassed && isSelected && "text-primary",
@@ -206,8 +191,9 @@ function Days({
               <span className="sr-only">
                 {dayText(day, isToday, isPassed || isAhead)}
                 {isAhead && ", ahead"}
-                {expected[index] && ", period expected"}
-                {isOvulation && ", estimated ovulation"}
+                {expected[index] && ", expected period"}
+                {marks.ovulation[index] && ", estimated ovulation"}
+                {late[index] && ", late period, expected this day"}
                 {fertile[index] && ", estimated fertile window"}
                 {incomplete[index] && ", incomplete history"}
                 {marks.spotting[index] && ", spotting"}
@@ -219,7 +205,7 @@ function Days({
                 aria-hidden="true"
                 className="relative mt-0.5 flex h-3.5 items-center justify-center gap-0.75"
               >
-                <DayMarks marks={marks} index={index} look={look} />
+                <DayMarks marks={marks} index={index} />
               </span>
             </button>
           </li>
@@ -229,37 +215,28 @@ function Days({
   );
 }
 
+const Circle = ({ className }: { readonly className: string }) => (
+  <span
+    aria-hidden="true"
+    className={cn(
+      "absolute top-0 left-1/2 size-8 -translate-x-1/2 rounded-full",
+      className,
+    )}
+  />
+);
+
 function Run({
   days,
-  before = [],
-  next = [],
   index,
   column,
   className,
-  isSplit,
-  isOpenEnded = false,
 }: {
   readonly days: readonly boolean[];
-  readonly before?: readonly boolean[];
-  readonly next?: readonly boolean[];
   readonly index: number;
   readonly column: number;
   readonly className: string;
-  readonly isSplit: boolean;
-  readonly isOpenEnded?: boolean;
-}): ReactNode {
-  if (!days[index]) return null;
-  if (isSplit)
-    return (
-      <span
-        aria-hidden="true"
-        className={cn(
-          "absolute top-0 left-1/2 size-8 -translate-x-1/2 rounded-full",
-          className,
-        )}
-      />
-    );
-  if (column > 0 && days[index - 1]) return null;
+}) {
+  if (!days[index] || (column > 0 && days[index - 1])) return null;
   const week = days.slice(index, index + 7 - column);
   const end = week.indexOf(false);
   const length = end === -1 ? week.length : end;
@@ -269,11 +246,6 @@ function Run({
       className={cn(
         "pointer-events-none absolute top-0 left-0 h-8 rounded-full",
         className,
-        column > 0 && before[index - 1] && "rounded-l-none border-l-0",
-        (index + length === days.length
-          ? isOpenEnded
-          : column + length < 7 && next[index + length]) &&
-          "rounded-r-none border-r-0",
       )}
       style={{ width: `${String(length * 100)}%` }}
     />

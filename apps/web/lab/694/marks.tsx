@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
-import { IntimacyIcon, PossibleSpottingIcon, SpottingIcon } from "#ui/icons";
+import { IntimacyIcon, SpottingIcon } from "#ui/icons";
+import { gapOutline } from "../../src/app/gap-swatch.tsx";
 import {
   calendarMarks,
   daysAhead,
@@ -8,16 +9,16 @@ import {
 } from "../../src/app/marks-link.tsx";
 import type { MonthMarks } from "./scenes.ts";
 
-export type Look = "circles" | "bands" | "window";
-
 export const expectedOutline = "border-2 border-dashed border-primary";
-export const fertileFill = "border-2 border-dashed border-lilac-foreground";
+export const fertileBand =
+  "border border-dashed border-lilac-foreground bg-lilac/50";
+export const lateOutline = "border-2 border-dashed border-past-estimate";
 
 export const EggOutline = ({ className }: { readonly className: string }) => (
   <span
     aria-hidden="true"
     className={cn(
-      "-rotate-35 rounded-[50%] border-2 border-dashed border-lilac-foreground bg-lilac",
+      "-rotate-35 rounded-[50%] border-2 border-lilac-foreground bg-lilac",
       className,
     )}
   />
@@ -43,35 +44,21 @@ export const LogDot = () => (
 export function DayMarks({
   marks,
   index,
-  look,
 }: {
   readonly marks: MonthMarks;
   readonly index: number;
-  readonly look: Look;
 }) {
-  const hasSpotting = marks.spotting[index] === true;
-  const hasLog = marks.logs[index] === true;
-  const hasIntimacy = marks.intimacy[index] === true;
-  const egg = look === "bands" && marks.ovulation[index] && <EggMark />;
-  if (look !== "bands")
-    return (
-      <>
-        {egg}
-        {hasSpotting ? <SpottingIcon /> : (hasLog || hasIntimacy) && <LogDot />}
-      </>
-    );
+  const isOnPeriod =
+    marks.passed[index] === true || marks.ahead[index] === true;
   return (
     <>
-      {marks.incomplete[index] && !marks.incomplete[index - 1] && (
-        <span className="text-xs leading-none font-black text-muted-foreground">
-          ?
-        </span>
+      {marks.ovulation[index] && isOnPeriod && <EggMark />}
+      {marks.spotting[index] ? (
+        <SpottingIcon />
+      ) : (
+        marks.logs[index] && <LogDot />
       )}
-      {egg}
-      {hasSpotting && <SpottingIcon />}
-      {marks.headsUp[index] && <PossibleSpottingIcon />}
-      {hasLog && <LogDot />}
-      {hasIntimacy && <IntimacyIcon />}
+      {marks.intimacy[index] && <IntimacyIcon />}
     </>
   );
 }
@@ -81,52 +68,49 @@ export interface MarkGroup {
   readonly marks: readonly NamedMark[];
 }
 
-export function groupsOf(marks: MonthMarks, look: Look): readonly MarkGroup[] {
-  const swatch = look === "circles" ? "size-5.5" : "h-4 w-6";
-  const pill = (className: string): ReactNode => (
-    <span className={cn("rounded-full", swatch, className)} />
-  );
-  const isMerged = look !== "bands";
+const circle = (className: string) => (
+  <span className={cn("size-5.5 rounded-full", className)} />
+);
+
+export function groupsOf(marks: MonthMarks): readonly MarkGroup[] {
   const shown = (days: readonly boolean[], name: string, drawing: ReactNode) =>
     days.includes(true) && { name, drawing };
-  const groups = [
+  return [
     {
       title: "Recorded",
       marks: [
-        shown(marks.passed, "Period", pill("bg-primary")),
-        shown(marks.ahead, "Days ahead", pill(daysAhead)),
+        shown(marks.passed, "Period", circle("bg-primary")),
+        shown(marks.ahead, "Days ahead", circle(daysAhead)),
         shown(marks.spotting, "Spotting", <SpottingIcon />),
         shown(
-          isMerged
-            ? marks.logs.map((isLogged, i) => isLogged || !!marks.intimacy[i])
-            : marks.logs,
+          marks.logs.map((isLogged, i) => isLogged && !marks.spotting[i]),
           "Logged",
           <LogDot />,
         ),
-        !isMerged && shown(marks.intimacy, "Intimacy", <IntimacyIcon />),
-        marks.incomplete.includes(true) && calendarMarks.incomplete,
-      ],
+        shown(marks.intimacy, "Intimacy", <IntimacyIcon />),
+        shown(
+          marks.incomplete,
+          calendarMarks.incomplete.name,
+          <span className={cn("h-4 w-6 rounded-full", gapOutline)} />,
+        ),
+      ].filter((mark) => mark !== false),
     },
     {
       title: "Estimated",
       marks: [
-        shown(marks.expected, "Expected period", pill(expectedOutline)),
+        shown(marks.expected, "Expected period", circle(expectedOutline)),
+        shown(marks.late, "Late period", circle(lateOutline)),
         shown(
           marks.ovulation,
           "Ovulation",
-          look !== "bands" ? <EggOutline className="h-4.5 w-6" /> : <EggMark />,
+          <EggOutline className="h-4.5 w-6" />,
         ),
-        look === "window" &&
-          shown(marks.fertile, "Fertile window", pill(fertileFill)),
-        !isMerged &&
-          shown(marks.headsUp, "Spotting possible", <PossibleSpottingIcon />),
-      ],
+        shown(
+          marks.fertile,
+          "Fertile window",
+          <span className={cn("h-4 w-6 rounded-full", fertileBand)} />,
+        ),
+      ].filter((mark) => mark !== false),
     },
-  ];
-  return groups
-    .map(({ title, marks }) => ({
-      title,
-      marks: marks.filter((mark) => mark !== false),
-    }))
-    .filter(({ marks }) => marks.length > 0);
+  ].filter(({ marks }) => marks.length > 0);
 }

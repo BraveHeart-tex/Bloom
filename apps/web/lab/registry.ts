@@ -79,9 +79,20 @@ import { PlainMoreStarting } from "./685/A-More-11-starting.tsx";
 import { PlainMoreNotAnswered } from "./685/A-More-12-not-answered.tsx";
 import { PlainMorePassedFertileWindow } from "./685/A-More-13-passed-fertile-window.tsx";
 import { CirclesBusy } from "./694/A-Calendar-1-busy.tsx";
-import { BandsBusy } from "./694/B-Calendar-1-busy.tsx";
-import { WindowBusy } from "./694/C-Calendar-1-busy.tsx";
+import { CirclesOrdinary } from "./694/A-Calendar-2-ordinary.tsx";
+import { CirclesNextMonth } from "./694/A-Calendar-3-next-month.tsx";
+import { CirclesLate } from "./694/A-Calendar-4-late.tsx";
+import { CirclesFertileDay } from "./694/A-Calendar-5-fertile-day.tsx";
+import { CirclesOvulationDay } from "./694/A-Calendar-6-ovulation-day.tsx";
+import { CirclesOvulationToday } from "./694/A-Calendar-7-ovulation-today.tsx";
+import { CirclesOvulationPassed } from "./694/A-Calendar-8-ovulation-passed.tsx";
+import { CirclesOvulationOnPeriod } from "./694/A-Calendar-9-ovulation-on-period.tsx";
+import { CirclesExpectedDay } from "./694/A-Calendar-10-expected-day.tsx";
+import { CirclesNoEstimate } from "./694/A-Calendar-11-no-estimate.tsx";
+import { CirclesKeyBusy } from "./694/A-Key-1-busy.tsx";
+import { CirclesKeyLate } from "./694/A-Key-2-late.tsx";
 import { NowBusy } from "./694/S-Calendar-1-now-busy.tsx";
+import { NowOrdinary } from "./694/S-Calendar-2-now-ordinary.tsx";
 import { SentenceCountdown } from "./710/A-Today-1-countdown.tsx";
 import { SentenceFarAway } from "./710/A-Today-2-far-away.tsx";
 import { SentenceExpectedToday } from "./710/A-Today-3-expected-today.tsx";
@@ -112,28 +123,24 @@ export const tickets: LabTickets = {
         letter: "A",
         name: "Two places",
         pitch:
-          "Each day has two places, as in Apple Health and Flo. The shape around the number is the cycle: a filled circle is recorded, a dashed circle is expected and a dashed egg is ovulation. Below it is at most one mark: a drop for spotting, or a dot for anything else logged.",
+          "Each day has two places. The shape around the number is the cycle: a filled circle is recorded, a dashed circle is expected, and a soft band of fertile days leads to the ovulation egg. Below it are small marks for what was logged.",
         tradeOffs:
-          "Intimacy shares the dot, and Spotting possible shows only in the day card. Both are spec changes.",
-        frames: { "694·A-Calendar-1-busy": CirclesBusy },
-      },
-      {
-        letter: "B",
-        name: "Quiet bands",
-        pitch:
-          "Consecutive days stay joined, as in Bloom now. The expected period is an empty dashed band and ovulation is a small egg under its number. Every log keeps its own mark, drawn quieter.",
-        tradeOffs:
-          "No kind of mark leaves the month, so busy days still hold two or three small marks.",
-        frames: { "694·B-Calendar-1-busy": BandsBusy },
-      },
-      {
-        letter: "C",
-        name: "Fertile window",
-        pitch:
-          "Redesign: the month and the selected day share one card. The fertile window is a dashed band that ends on the ovulation day, as in Clue. One small mark shows a day with logs. It would supersede 632·D-Calendar-1-recorded and 632·D-Calendar-3-busy.",
-        tradeOffs:
-          "Shows the most about the cycle, but it adds a second colored band and brings back the fertile window that was left out in #685.",
-        frames: { "694·C-Calendar-1-busy": WindowBusy },
+          "Spotting possible shows only in the day card, and a day with spotting and other logs shows only the drop.",
+        frames: {
+          "694·A-Calendar-1-busy": CirclesBusy,
+          "694·A-Calendar-2-ordinary": CirclesOrdinary,
+          "694·A-Calendar-3-next-month": CirclesNextMonth,
+          "694·A-Calendar-4-late": CirclesLate,
+          "694·A-Calendar-5-fertile-day": CirclesFertileDay,
+          "694·A-Calendar-6-ovulation-day": CirclesOvulationDay,
+          "694·A-Calendar-7-ovulation-today": CirclesOvulationToday,
+          "694·A-Calendar-8-ovulation-passed": CirclesOvulationPassed,
+          "694·A-Calendar-9-ovulation-on-period": CirclesOvulationOnPeriod,
+          "694·A-Calendar-10-expected-day": CirclesExpectedDay,
+          "694·A-Calendar-11-no-estimate": CirclesNoEstimate,
+          "694·A-Key-1-busy": CirclesKeyBusy,
+          "694·A-Key-2-late": CirclesKeyLate,
+        },
       },
       {
         letter: "S",
@@ -141,7 +148,10 @@ export const tickets: LabTickets = {
         pitch:
           "The approved look with the same data, to compare with. It has no ovulation mark.",
         tradeOffs: "For comparison only.",
-        frames: { "694·S-Calendar-1-now-busy": NowBusy },
+        frames: {
+          "694·S-Calendar-1-now-busy": NowBusy,
+          "694·S-Calendar-2-now-ordinary": NowOrdinary,
+        },
       },
     ],
   },

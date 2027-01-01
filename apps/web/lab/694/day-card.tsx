@@ -5,9 +5,14 @@ import { Button } from "#ui/button";
 import { Companion } from "#ui/companion";
 import { PossibleSpottingIcon } from "#ui/icons";
 import { dateRange, monthDay, weekdayDate } from "../../src/app/dates.ts";
-import { headsUpReason, summaryOf } from "../632/scenes.ts";
-import { EggMark, expectedOutline, fertileFill, type Look } from "./marks.tsx";
-import { type CycleScene, isIn } from "./scenes.ts";
+import { summaryOf } from "../632/scenes.ts";
+import {
+  EggMark,
+  expectedOutline,
+  fertileBand,
+  lateOutline,
+} from "./marks.tsx";
+import { type CycleScene, isFertileOn, isIn } from "./scenes.ts";
 
 interface Estimate {
   readonly name: string;
@@ -18,41 +23,38 @@ interface Estimate {
 function estimatesOf(
   scene: CycleScene,
   day: CalendarDate,
-  look: Look,
 ): readonly Estimate[] {
-  const { today, ovulation, fertile, estimate } = scene;
-  const isExpected = isIn(day, estimate);
+  const { today, ovulation, estimate, laterEstimate, lateSince } = scene;
+  const expected = [estimate, laterEstimate].find((span) => isIn(day, span));
   const estimates: Estimate[] = [];
   if (day === ovulation && day >= today)
-    estimates.push({ name: "Estimated ovulation day", drawing: <EggMark /> });
-  if (look === "window" && isIn(day, fertile))
+    estimates.push({ name: "Estimated ovulation", drawing: <EggMark /> });
+  else if (isFertileOn(scene, day))
     estimates.push({
       name: "Estimated fertile window",
-      drawing: <span className={cn("h-3 w-4.5 rounded-full", fertileFill)} />,
+      drawing: <span className={cn("h-3 w-4.5 rounded-full", fertileBand)} />,
     });
-  if (isExpected && estimate)
+  if (expected)
     estimates.push({
-      name: "Period expected",
+      name: "Expected period",
       detail: dateRange(
-        estimate.start,
-        estimate.end ?? estimate.start,
+        expected.start,
+        expected.end ?? expected.start,
         "short",
       ),
-      drawing: (
-        <span
-          className={cn(
-            "rounded-full",
-            look === "circles" ? "size-4" : "h-3 w-4.5",
-            expectedOutline,
-          )}
-        />
-      ),
+      drawing: <span className={cn("size-4 rounded-full", expectedOutline)} />,
     });
-  if (headsUpReason(scene, day))
+  if (day === lateSince)
+    estimates.push({
+      name: "Late period",
+      detail: `Expected ${monthDay(day, "short")}`,
+      drawing: <span className={cn("size-4 rounded-full", lateOutline)} />,
+    });
+  if (scene.headsUp?.includes(day) && !scene.spotting?.includes(day))
     estimates.push({
       name: "Spotting possible",
       detail:
-        estimate && !isExpected
+        estimate && !expected
           ? `Your period is expected ${monthDay(estimate.start, "short")}.`
           : undefined,
       drawing: <PossibleSpottingIcon />,
@@ -63,20 +65,17 @@ function estimatesOf(
 export function DayCard({
   scene,
   day,
-  look,
   onOpen,
 }: {
   readonly scene: CycleScene;
   readonly day: CalendarDate;
-  readonly look: Look;
   readonly onOpen: (opener: HTMLButtonElement) => void;
 }) {
   const { today } = scene;
   const rows = summaryOf(scene, day);
-  const estimates = estimatesOf(scene, day, look);
+  const estimates = estimatesOf(scene, day);
   const isEmpty = rows.length === 0;
   const isToday = day === today;
-  const isInMonth = look === "window";
   const open = (
     <Button
       variant={isEmpty ? "default" : "link"}
@@ -122,12 +121,7 @@ export function DayCard({
   return (
     <section
       aria-labelledby="selected-day"
-      className={cn(
-        "flex flex-col gap-2 px-4.5 pt-1.5 pb-3.5",
-        isInMonth
-          ? "mx-2 border-t border-border px-2"
-          : "-mx-2.5 self-stretch rounded-2xl bg-card text-card-foreground shadow-card",
-      )}
+      className="-mx-2.5 flex flex-col gap-2 self-stretch rounded-2xl bg-card px-4.5 pt-1.5 pb-3.5 text-card-foreground shadow-card"
     >
       {isEmpty && day <= today ? (
         <div className="-ml-1.5 flex items-center gap-3 pt-1.5">

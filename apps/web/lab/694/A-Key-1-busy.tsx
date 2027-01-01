@@ -1,6 +1,6 @@
 import { DraftCalendar } from "./draft-calendar.tsx";
 import { busyMonth } from "./scenes.ts";
 
-export function BandsBusy() {
-  return <DraftCalendar scene={busyMonth} look="bands" />;
+export function CirclesKeyBusy() {
+  return <DraftCalendar scene={busyMonth} isSheetOpen />;
 }
