@@ -1,6 +1,6 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { periodDuration } from "@bloom/domain";
-import type { Period } from "@bloom/domain";
+import type { CalendarDate, Period } from "@bloom/domain";
 import { cn } from "cn";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -18,6 +18,7 @@ import { DayDetailDrawer } from "./day-detail.tsx";
 import type { LoggingField } from "./day-logging.tsx";
 import { noEstimateReason } from "./estimate-copy.ts";
 import { ExpectedPeriod } from "./expected-period.tsx";
+import { FloatingAlert } from "./floating-alert.tsx";
 import type { History } from "./history.ts";
 import { Onboarding } from "./onboarding.tsx";
 import { PeriodDateForm, type RecordedPeriod } from "./period-date-form.tsx";
@@ -31,7 +32,7 @@ export function Today({
   history,
 }: {
   readonly account: AccountSession;
-  readonly history: Pick<History, "periodsWithEstimate">;
+  readonly history: Pick<History, "periodsWithEstimate" | "readForecastAgain">;
 }) {
   switch (history.periodsWithEstimate.kind) {
     case "loading":
@@ -47,6 +48,8 @@ export function Today({
           periods={history.periodsWithEstimate.value.periods}
           gaps={history.periodsWithEstimate.value.gaps}
           expectedPeriod={history.periodsWithEstimate.value.expectedPeriod}
+          notYetOn={history.periodsWithEstimate.value.notYetOn}
+          onAnswered={history.readForecastAgain}
         />
       );
   }
@@ -98,11 +101,15 @@ function PeriodToday({
   periods,
   gaps,
   expectedPeriod,
+  notYetOn,
+  onAnswered,
 }: {
   readonly account: AccountSession;
   readonly periods: PeriodHistory["periods"];
   readonly gaps: PeriodHistory["gaps"];
   readonly expectedPeriod: Forecast["expectedPeriod"] | undefined;
+  readonly notYetOn: Forecast["notYetOn"];
+  readonly onAnswered: () => void;
 }) {
   const today = useToday(account);
   const primary = useRef<HTMLButtonElement>(null);
@@ -143,10 +150,20 @@ function PeriodToday({
   const shown =
     latest?.end !== undefined && !isAhead ? expectedPeriod : undefined;
   const unavailable = shown?.kind === "unavailable" ? shown.reason : undefined;
-  const available =
-    shown?.kind === "available" && today <= shown.estimate.start
-      ? shown
-      : undefined;
+  const available = shown?.kind === "available" ? shown : undefined;
+  const isLate = available !== undefined && today > available.estimate.start;
+  const isAsking = isLate && notYetOn !== today;
+  const [answerFailedOn, setAnswerFailedOn] = useState<CalendarDate>();
+  const answerNotYet = async () => {
+    setAnswerFailedOn(undefined);
+    const { kind } = await account.answerNotYet();
+    if (kind !== "committed") {
+      setAnswerFailedOn(today);
+      return;
+    }
+    primary.current?.focus();
+    onAnswered();
+  };
   const noEstimate =
     latest && unavailable && noEstimateReason(unavailable, latest);
   const calendarLink = !latest
@@ -170,7 +187,7 @@ function PeriodToday({
         />
       ) : available ? (
         <FocalArea
-          pose="waving"
+          pose={isLate ? "hugging" : "waving"}
           className="pb-6"
           companionClassName="size-37.5"
         >
@@ -179,13 +196,19 @@ function PeriodToday({
       ) : (
         <LatestPeriod period={latest} isAhead={isAhead} />
       )}
-      <div
+      <section
+        aria-labelledby={isAsking ? "check-in" : undefined}
         className={cn(
           "flex flex-col items-center self-stretch",
           !available && "mt-[min(0.5rem,var(--inset-top))]",
-          calendarLink ? "gap-3.5" : "gap-2",
+          calendarLink ? "gap-3.5" : isLate ? "gap-2.5" : "gap-2",
         )}
       >
+        {isAsking && (
+          <h2 id="check-in" className="mb-0.5 self-start text-2xl font-black">
+            Has your period started?
+          </h2>
+        )}
         {isEndUnknown && (
           <Button
             className="w-full"
@@ -214,6 +237,22 @@ function PeriodToday({
                 ? "Log period"
                 : "Record period"}
         </Button>
+        {isAsking && (
+          <>
+            <Button
+              variant="secondary"
+              className="w-full"
+              onClick={() => {
+                void answerNotYet();
+              }}
+            >
+              Not yet
+            </Button>
+            <p className="text-center text-sm font-bold text-muted-foreground">
+              Not yet keeps your history as it is.
+            </p>
+          </>
+        )}
         {calendarLink && (
           <Link
             className={`${linkClassName} underline`}
@@ -222,7 +261,7 @@ function PeriodToday({
             {calendarLink}
           </Link>
         )}
-      </div>
+      </section>
       <TodayLogging
         account={account}
         periods={periods}
@@ -233,6 +272,26 @@ function PeriodToday({
       <p role="status" aria-live="polite" className="sr-only">
         {isSaved && "Saved"}
       </p>
+      {isAsking && answerFailedOn === today && (
+        <FloatingAlert className="bottom-[calc(var(--tab-bar-gap)+4.75rem)] -mx-2 mt-auto -mb-3 self-stretch">
+          <div className="min-w-0 flex-1 leading-[1.3]">
+            <p className="font-extrabold">Your answer wasn’t saved</p>
+            <p className="text-sm font-semibold text-muted-foreground">
+              Try again to hide the question for today.
+            </p>
+          </div>
+          <Button
+            size="compact"
+            className="px-5 font-black shadow-none"
+            onClick={() => {
+              primary.current?.focus();
+              void answerNotYet();
+            }}
+          >
+            Retry
+          </Button>
+        </FloatingAlert>
+      )}
       <Onboarding account={account} finalFocus={primary} />
       <Drawer
         open={isOpen}

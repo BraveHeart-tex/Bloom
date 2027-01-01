@@ -9,6 +9,7 @@ import { screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { expect, onTestFinished, test } from "vitest";
 import type { AccountSession } from "../local";
+import { quotaExceeded } from "../local/test-support/account-stores";
 import {
   commitForTest,
   openTestAccount,
@@ -39,8 +40,13 @@ const templates = import.meta.glob<string>(
   { query: "?raw", import: "default", eager: true },
 );
 
-const openAccount = async (policies = availablePolicies) => {
-  const { account, close } = await openTestAccount({ policies });
+const startingCycle = { kind: "starting-cycle", cycleLength: 28 } as const;
+
+const openAccount = async (
+  policies = availablePolicies,
+  probes: NonNullable<Parameters<typeof openTestAccount>[0]>["probes"] = {},
+) => {
+  const { account, close } = await openTestAccount({ policies, probes });
   onTestFinished(close);
   await commitForTest(account.closeOnboarding());
   await recordPeriodForTest(account, ["2026-08-03", "2026-08-07"]);
@@ -115,6 +121,27 @@ test.each<Parameters<typeof expectedPeriodPolicies>[1]>([
     expect(forbiddenWording(texts)).toEqual([]);
   },
 );
+
+test("a late Today, its check-in and its failed-save alert have no forbidden wording", async () => {
+  const dates = { start: day("2026-08-29"), end: day("2026-09-02") };
+  const device = { failing: false };
+  const { user } = renderToday(
+    await openAccount(expectedPeriodPolicies(dates, startingCycle), {
+      beforeCommit: () => {
+        if (device.failing) quotaExceeded();
+      },
+    }),
+  );
+  const notYet = await screen.findByRole("button", { name: "Not yet" });
+  device.failing = true;
+  await user.click(notYet);
+  await screen.findByRole("alert");
+  const texts = renderedTexts(document.body);
+  expect(texts).toContain("Period 2 days late");
+  expect(texts).toContain("Has your period started?");
+  expect(texts).toContain("Your answer wasn’t saved");
+  expect(forbiddenWording(texts)).toEqual([]);
+});
 
 test("Insights has no forbidden wording", () => {
   renderComponent(

@@ -21,19 +21,24 @@ export function ExpectedPeriod({
 }) {
   const info = useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const daysLeft = inclusiveSpan(today, estimate.start) - 1;
+  const isLate = today > estimate.start;
+  const days = isLate
+    ? inclusiveSpan(estimate.start, today) - 1
+    : inclusiveSpan(today, estimate.start) - 1;
   const explain = () => {
     setIsOpen(true);
   };
   return (
     <div className="flex flex-col items-center self-stretch">
       <h1 className="mb-2 text-6xl text-balance narrow:text-5xl">
-        {daysLeft === 0
-          ? "Period expected today"
-          : `Period in ${daysText(daysLeft)}`}
+        {isLate
+          ? `Period ${daysText(days)} late`
+          : days === 0
+            ? "Period expected today"
+            : `Period in ${daysText(days)}`}
       </h1>
       <div className="flex items-center text-lg font-extrabold text-muted-foreground">
-        {daysLeft === 0 ? (
+        {days === 0 ? (
           <button
             ref={info}
             type="button"
@@ -44,7 +49,9 @@ export function ExpectedPeriod({
           </button>
         ) : (
           <>
-            <p>Around {monthDay(estimate.start)}</p>
+            <p>
+              {isLate ? "Expected" : "Around"} {monthDay(estimate.start)}
+            </p>
             <button
               ref={info}
               type="button"
@@ -59,7 +66,7 @@ export function ExpectedPeriod({
           </>
         )}
       </div>
-      <WeekStrip today={today} {...estimate} />
+      {!isLate && <WeekStrip today={today} {...estimate} />}
       <Drawer open={isOpen} onOpenChange={setIsOpen}>
         <DrawerContent
           finalFocus={info}

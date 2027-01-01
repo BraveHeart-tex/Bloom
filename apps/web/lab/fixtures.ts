@@ -36,6 +36,7 @@ interface SyntheticAccount {
   readonly cycleLength?: number | undefined;
   readonly isOnboardingDue?: boolean;
   readonly noEstimate?: UnavailableReason;
+  readonly notYetOn?: CalendarDate;
   readonly expectedPeriod?: ExpectedPeriod["estimate"] & {
     readonly basis: ExpectedPeriod["basis"];
   };
@@ -75,6 +76,7 @@ export function accountWith({
   cycleLength,
   isOnboardingDue = false,
   noEstimate = "output-not-enabled",
+  notYetOn,
   expectedPeriod,
 }: SyntheticAccount): AccountSession {
   const stored = periods.map((period, index) => ({
@@ -166,6 +168,7 @@ export function accountWith({
           estimatedOvulationDate: unavailable,
           fertileWindowEstimate: unavailable,
           estimatedCyclePhase: unavailable,
+          ...(notYetOn && { notYetOn }),
         },
       }),
     readStatus: notStored,

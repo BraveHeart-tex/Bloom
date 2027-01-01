@@ -23,7 +23,11 @@ export function useHistory(account: AccountSession) {
   const { observePeriods, observeSymptoms } = account;
   const observe = useMemo(() => untilFailed(observePeriods), [observePeriods]);
   const periods = useProjection(observe);
-  const periodsWithEstimate = usePeriodsWithEstimate(account, periods, today);
+  const { periodsWithEstimate, readForecastAgain } = usePeriodsWithEstimate(
+    account,
+    periods,
+    today,
+  );
   const observeRecorded = useMemo(
     () => untilFailed(observeSymptoms),
     [observeSymptoms],
@@ -62,6 +66,7 @@ export function useHistory(account: AccountSession) {
   return {
     periods,
     periodsWithEstimate,
+    readForecastAgain,
     symptoms,
     isCalendarLoading: !hasReadCalendar,
     logged: isThisMonth ? loggedThisMonth : loggedOther,
@@ -78,13 +83,15 @@ export function useHistory(account: AccountSession) {
 
 interface PeriodsWithEstimate extends PeriodHistory {
   readonly expectedPeriod: Forecast["expectedPeriod"] | undefined;
+  readonly notYetOn: Forecast["notYetOn"];
 }
 
 function usePeriodsWithEstimate(
   { readForecast }: Pick<AccountSession, "readForecast">,
   periods: ReturnType<typeof useProjection<PeriodHistory>>,
   today: CalendarDate,
-): ReturnType<typeof useProjection<PeriodsWithEstimate>> {
+) {
+  const [reads, setReads] = useState(0);
   const [seen, setSeen] = useState<{
     readonly readForecast: AccountSession["readForecast"];
     readonly value: PeriodsWithEstimate;
@@ -95,18 +102,31 @@ function usePeriodsWithEstimate(
     let isCurrent = true;
     void readForecast().then((forecast) => {
       if (!isCurrent) return;
-      const expectedPeriod =
-        forecast.kind === "read" ? forecast.value.expectedPeriod : undefined;
-      setSeen({ readForecast, value: { ...history, expectedPeriod } });
+      const { expectedPeriod, notYetOn } =
+        forecast.kind === "read" ? forecast.value : {};
+      setSeen({
+        readForecast,
+        value: { ...history, expectedPeriod, notYetOn },
+      });
     });
     return () => {
       isCurrent = false;
     };
-  }, [readForecast, history, today]);
-  if (periods.kind !== "read") return periods;
-  return seen?.readForecast === readForecast
-    ? { kind: "read", value: seen.value }
-    : { kind: "loading" };
+  }, [readForecast, history, today, reads]);
+  const periodsWithEstimate: ReturnType<
+    typeof useProjection<PeriodsWithEstimate>
+  > =
+    periods.kind !== "read"
+      ? periods
+      : seen?.readForecast === readForecast
+        ? { kind: "read", value: seen.value }
+        : { kind: "loading" };
+  return {
+    periodsWithEstimate,
+    readForecastAgain: () => {
+      setReads((count) => count + 1);
+    },
+  };
 }
 
 function useMonth<T>(
