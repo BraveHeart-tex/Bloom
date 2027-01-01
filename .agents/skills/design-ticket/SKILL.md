@@ -25,12 +25,14 @@ Work **lean**, by the rules this prints; leave the rest of that file unopened:
 
 1. **Load the issue.** Handed off from implement-issue: reuse its `issue.json` and `base`. Otherwise
    follow what this prints: `awk '/^## |^[0-9]+\. /{p=/^1\. /} p' .agents/skills/implement-issue/SKILL.md`
-   Then state the size and why; the product owner can overrule it.
-   - **Full**: a new screen, section or flow. Three directions, or as many as the ticket names.
-   - **Light**: a change to something that exists, such as an icon, a marker or spacing. No references or
-     first audit, and only as many directions as the choice needs. With one, skip step 5.
+   Every ticket runs **Full**, however small the change: three directions, or as many as the ticket names,
+   with references and both audits. Only the product owner's own words reduce it:
+   - **Light**, when they ask for it: no references or first audit, and only as many directions as the
+     choice needs. With one, skip step 5.
+   - **No audit**, when they say so: skip the audits they name, or both, and keep the rest.
 
-   _Done when_ `base` is saved and the size is stated. A refusal stops the run: report it and ask.
+   _Done when_ `base` is saved and you have stated the size, quoting the request that reduced it. A
+   refusal stops the run: report it and ask.
 
 2. **Map states.** Read the spec's
    [presentation contracts](../../../docs/spec/presentation.md#presentation-contracts), the rules the ticket
@@ -59,8 +61,9 @@ Work **lean**, by the rules this prints; leave the rest of that file unopened:
    - `pnpm design:contrast` passes for all new color pairs, in one command.
    - A page longer than 874 px is captured whole with `--zoom <frame> main`.
 
-   For Full, before the first review, run the [auditor](checklist.md#auditor) and settle its findings.
-   _Done when_ the checks pass, the audit is settled and you recommend one direction with reasons.
+   For Full, unless the product owner skipped this audit, run the [auditor](checklist.md#auditor) before
+   the first review and settle its findings.
+   _Done when_ the checks pass, any audit is settled and you recommend one direction with reasons.
 
 5. **Get the pick.** Commit the round. Run `pnpm lab:phone` in the background and send its network address
    with `/?ticket=<n>`, the brief and the open findings. Ask for a direction, recommended first
@@ -74,10 +77,10 @@ Work **lean**, by the rules this prints; leave the rest of that file unopened:
 
 6. **Complete the direction.** Draw every other listed state, copy first, and delete the rejected
    directions with their registry entries. Check as in step 4, and the Safari preset where it differs.
-   Give every value without a token a [decision](../../../docs/agents/design.md#approval). Run a new
-   auditor on all the frames and settle its findings. Check again after changes. Commit, push and send
-   the address as in step 5. Ask for approval of the frames, the token decisions and each open spec choice;
-   repeat on requested changes.
+   Give every value without a token a [decision](../../../docs/agents/design.md#approval). Unless the
+   product owner skipped this audit, run a new auditor on all the frames and settle its findings. Check
+   again after changes. Commit, push and send the address as in step 5. Ask for approval of the frames,
+   the token decisions and each open spec choice; repeat on requested changes.
    _Done when_ the product owner has approved them, the frames match the step 2 list, and the pushed commit
    they approved is the approval commit.
 
