@@ -49,16 +49,6 @@ function rowsOf(
   cycle: number,
   isContraceptionSet: boolean,
 ): readonly Row[] {
-  if (cycle < 24 || cycle > 38) {
-    const answer = {
-      text: [
-        `This estimate works for cycles of 24 to 38 days. Yours is ${String(cycle)}.`,
-      ],
-    };
-    return (["Cycle phase", "Ovulation", "Fertile window"] as const).map(
-      (name) => ({ name, value: "No estimate", answer }),
-    );
-  }
   const pointer = isContraceptionSet
     ? []
     : ["Using hormonal contraception? Turn it on in Settings."];
@@ -151,7 +141,6 @@ export const contraceptionNotSet = sceneOf({
   end,
   isContraceptionSet: false,
 });
-export const longCycle = sceneOf({ today: early, end, cycle: 42 });
 export const setLength = sceneOf({
   today: early,
   end,
@@ -176,6 +165,17 @@ export const lateAccount = (notYetOn?: CalendarDate) =>
     expectedPeriod: twoDaysLate.expectedPeriod,
     ...(notYetOn && { notYetOn }),
   });
+
+export const longCycleAccount = accountWith({
+  today: early,
+  periods: [{ start, end }],
+  expectedPeriod: {
+    start: addDays(start, 42),
+    end: addDays(start, 42 + periodDays - 1),
+    basis: recorded(42, 40, 46),
+  },
+  noEstimate: "unsupported-cycle-length",
+});
 
 export const farAwayAccount = accountWith({
   today: early,

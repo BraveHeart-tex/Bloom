@@ -16,16 +16,29 @@ export type SecondaryForecast = Pick<
 export interface MoreEstimate {
   readonly name: "Cycle phase" | "Ovulation" | "Fertile window";
   readonly value: string;
-  readonly result: string;
+  readonly result?: string;
   readonly detail?: string;
   readonly text: readonly string[];
 }
 
-export function moreEstimatesOf({
-  estimatedCyclePhase: phase,
-  estimatedOvulationDate: ovulation,
-  fertileWindowEstimate: fertile,
-}: SecondaryForecast): readonly MoreEstimate[] {
+const isUnsupported = (result: SecondaryForecast[keyof SecondaryForecast]) =>
+  result.kind === "unavailable" && result.reason === "unsupported-cycle-length";
+
+export function moreEstimatesOf(
+  {
+    estimatedCyclePhase: phase,
+    estimatedOvulationDate: ovulation,
+    fertileWindowEstimate: fertile,
+  }: SecondaryForecast,
+  cycleLength: number,
+): readonly MoreEstimate[] {
+  const noEstimate = (name: MoreEstimate["name"]): MoreEstimate => ({
+    name,
+    value: "No estimate",
+    text: [
+      `This estimate works for cycles of 24 to 38 days. Yours is ${String(cycleLength)}.`,
+    ],
+  });
   const rows: MoreEstimate[] = [];
   if (phase.kind === "available") {
     const { phase: now, lutealStart } = phase.estimate;
@@ -42,6 +55,8 @@ export function moreEstimatesOf({
         "Cycles vary, so the change can come earlier or later.",
       ],
     });
+  } else if (isUnsupported(phase)) {
+    rows.push(noEstimate("Cycle phase"));
   }
   if (ovulation.kind === "available") {
     rows.push({
@@ -53,6 +68,8 @@ export function moreEstimatesOf({
         "Cycles vary, so ovulation can come earlier or later.",
       ],
     });
+  } else if (isUnsupported(ovulation)) {
+    rows.push(noEstimate("Ovulation"));
   }
   if (fertile.kind === "available") {
     const { first, last } = fertile.estimate;
@@ -65,6 +82,8 @@ export function moreEstimatesOf({
         "Cycles vary, so it can come earlier or later. Don’t use it to prevent pregnancy.",
       ],
     });
+  } else if (isUnsupported(fertile)) {
+    rows.push(noEstimate("Fertile window"));
   }
   return rows;
 }

@@ -298,6 +298,7 @@ test("More estimates and each of its sheets have no accessibility problems", asy
     ["1-ovulation", "Ovulation"],
     ["2-fertile-window", "Fertile window"],
     ["3-follicular", "Cycle phase"],
+    ["7-reason", "Ovulation"],
   ] as const) {
     await openLab(page, { frame: `710·A-More-${stem}` });
     await expect(page.getByRole("dialog", { name })).toBeVisible();
