@@ -130,7 +130,7 @@ export const tickets: LabTickets = {
         letter: "C",
         name: "Fertile window",
         pitch:
-          "Redesign: the month and the selected day share one card, and the day starts with its estimate. The fertile window is a soft band that ends on the ovulation day, as in Clue. One small mark shows a day with logs. It would supersede 632·D-Calendar-1-recorded and 632·D-Calendar-3-busy.",
+          "Redesign: the month and the selected day share one card. The fertile window is a dashed band that ends on the ovulation day, as in Clue. One small mark shows a day with logs. It would supersede 632·D-Calendar-1-recorded and 632·D-Calendar-3-busy.",
         tradeOffs:
           "Shows the most about the cycle, but it adds a second colored band and brings back the fertile window that was left out in #685.",
         frames: { "694·C-Calendar-1-busy": WindowBusy },

@@ -11,14 +11,13 @@ import type { MonthMarks } from "./scenes.ts";
 export type Look = "circles" | "bands" | "window";
 
 export const expectedOutline = "border-2 border-dashed border-primary";
-export const fertileFill =
-  "border-2 border-dashed border-lilac-foreground bg-lilac";
+export const fertileFill = "border-2 border-dashed border-lilac-foreground";
 
 export const EggOutline = ({ className }: { readonly className: string }) => (
   <span
     aria-hidden="true"
     className={cn(
-      "-rotate-35 rounded-[50%] border-2 border-dashed border-lilac-foreground",
+      "-rotate-35 rounded-[50%] border-2 border-dashed border-lilac-foreground bg-lilac",
       className,
     )}
   />
@@ -53,7 +52,7 @@ export function DayMarks({
   const hasSpotting = marks.spotting[index] === true;
   const hasLog = marks.logs[index] === true;
   const hasIntimacy = marks.intimacy[index] === true;
-  const egg = look !== "circles" && marks.ovulation[index] && <EggMark />;
+  const egg = look === "bands" && marks.ovulation[index] && <EggMark />;
   if (look !== "bands")
     return (
       <>
@@ -115,11 +114,7 @@ export function groupsOf(marks: MonthMarks, look: Look): readonly MarkGroup[] {
         shown(
           marks.ovulation,
           "Ovulation",
-          look === "circles" ? (
-            <EggOutline className="h-4.5 w-6" />
-          ) : (
-            <EggMark />
-          ),
+          look !== "bands" ? <EggOutline className="h-4.5 w-6" /> : <EggMark />,
         ),
         look === "window" &&
           shown(marks.fertile, "Fertile window", pill(fertileFill)),

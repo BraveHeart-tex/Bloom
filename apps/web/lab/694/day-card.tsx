@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Button } from "#ui/button";
 import { Companion } from "#ui/companion";
 import { PossibleSpottingIcon } from "#ui/icons";
-import { monthDay, weekdayDate } from "../../src/app/dates.ts";
+import { dateRange, monthDay, weekdayDate } from "../../src/app/dates.ts";
 import { headsUpReason, summaryOf } from "../632/scenes.ts";
 import { EggMark, expectedOutline, fertileFill, type Look } from "./marks.tsx";
 import { type CycleScene, isIn } from "./scenes.ts";
@@ -30,9 +30,14 @@ function estimatesOf(
       name: "Estimated fertile window",
       drawing: <span className={cn("h-3 w-4.5 rounded-full", fertileFill)} />,
     });
-  if (isExpected)
+  if (isExpected && estimate)
     estimates.push({
       name: "Period expected",
+      detail: dateRange(
+        estimate.start,
+        estimate.end ?? estimate.start,
+        "short",
+      ),
       drawing: (
         <span
           className={cn(
@@ -142,9 +147,8 @@ export function DayCard({
           {!isEmpty && open}
         </div>
       )}
-      {isInMonth && ahead}
       {entries}
-      {!isInMonth && ahead}
+      {ahead}
       {day > today && (
         <p className="text-sm leading-[1.45] text-muted-foreground">
           You can log this day from {monthDay(day)}.

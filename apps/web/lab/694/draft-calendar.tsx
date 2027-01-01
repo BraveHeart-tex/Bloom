@@ -150,12 +150,17 @@ function Days({
               className={gapOutline}
               isSplit={false}
             />
-            <Run {...run} days={expected} className={expectedOutline} />
+            <Run
+              {...run}
+              days={expected}
+              isOpenEnded={marks.expectedContinues}
+              className={expectedOutline}
+            />
             <Run {...run} days={fertile} className={fertileFill} />
             <Run {...run} days={passed} next={ahead} className="bg-primary" />
             <Run {...run} days={ahead} before={passed} className={daysAhead} />
-            {isOvulation && look === "circles" && (
-              <EggOutline className="pointer-events-none absolute top-0.25 left-1/2 h-7.5 w-10 -translate-x-1/2" />
+            {isOvulation && look !== "bands" && (
+              <EggOutline className="pointer-events-none absolute top-0.5 left-1/2 h-7 w-10 -translate-x-1/2" />
             )}
             <button
               type="button"
@@ -232,6 +237,7 @@ function Run({
   column,
   className,
   isSplit,
+  isOpenEnded = false,
 }: {
   readonly days: readonly boolean[];
   readonly before?: readonly boolean[];
@@ -240,6 +246,7 @@ function Run({
   readonly column: number;
   readonly className: string;
   readonly isSplit: boolean;
+  readonly isOpenEnded?: boolean;
 }): ReactNode {
   if (!days[index]) return null;
   if (isSplit)
@@ -263,8 +270,9 @@ function Run({
         "pointer-events-none absolute top-0 left-0 h-8 rounded-full",
         className,
         column > 0 && before[index - 1] && "rounded-l-none border-l-0",
-        column + length < 7 &&
-          next[index + length] &&
+        (index + length === days.length
+          ? isOpenEnded
+          : column + length < 7 && next[index + length]) &&
           "rounded-r-none border-r-0",
       )}
       style={{ width: `${String(length * 100)}%` }}

@@ -46,6 +46,7 @@ export function daysOf(scene: CycleScene) {
     passed: days.map((day) => isRecorded(day) && day <= today),
     ahead: days.map((day) => isRecorded(day) && day > today),
     expected: days.map((day) => isIn(day, scene.estimate)),
+    expectedContinues: days.every((day) => day < (scene.estimate?.end ?? day)),
     fertile: days.map((day) => isIn(day, scene.fertile)),
     ovulation: days.map((day) => day === scene.ovulation && day >= today),
     incomplete: days.map((day) => isIn(day, scene.gap)),
