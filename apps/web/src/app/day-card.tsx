@@ -94,7 +94,7 @@ export function DayCard({
     return (
       <section
         aria-labelledby="selected-day"
-        className="-mx-2.5 flex items-center gap-3 self-stretch rounded-2xl bg-card py-3 pr-4.5 pl-3 text-card-foreground shadow-card"
+        className="-mx-2.5 flex items-center gap-3 self-stretch rounded-2xl bg-card pt-3 pr-4.5 pb-3.5 pl-3 text-card-foreground shadow-card"
       >
         <Companion pose="waving" className="size-28 shrink-0" />
         <div className="flex flex-1 flex-col items-start gap-2.5">

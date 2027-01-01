@@ -1,8 +1,6 @@
-import { BuiltCalendar } from "../602/built-tab.tsx";
-import { accountOf, lastDay } from "./scenes.ts";
-
-const account = accountOf(lastDay);
+import { DraftCalendar } from "./draft-calendar.tsx";
+import { lastDay } from "./scenes.ts";
 
 export function MarksLastDay() {
-  return <BuiltCalendar account={account} />;
+  return <DraftCalendar scene={lastDay} />;
 }

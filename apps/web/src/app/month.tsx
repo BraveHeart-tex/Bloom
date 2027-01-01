@@ -173,7 +173,7 @@ export function WeekdayLetters() {
   );
 }
 
-export function Band({
+function Band({
   days,
   index,
   column,

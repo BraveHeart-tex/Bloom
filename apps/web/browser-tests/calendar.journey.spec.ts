@@ -422,7 +422,7 @@ test("a logged day is still there after day detail closes and after a reload", a
   await expect(opened).toHaveAccessibleName(/, spotting, logged$/);
   for (const width of [402, 360]) {
     await page.setViewportSize({ width, height: 874 });
-    await expectMarkersInside(opened);
+    await expectMarkersInside(opened, 1);
   }
   const reopened = ["Medium", "Noticed", "Cramps or pain Moderate"];
   await opened.tap();
@@ -497,7 +497,7 @@ test("turning sexual activity on again in Settings brings the hearts back, also 
   });
 });
 
-test("a gap's first day with spotting, another log and a heart keeps every marker inside the day", async ({
+test("a gap's first day with spotting, another log and a heart keeps its drop and heart inside the day", async ({
   page,
   seed,
 }) => {
@@ -547,8 +547,7 @@ test("a gap's first day with spotting, another log and a heart keeps every marke
   });
   for (const width of [402, 375, 360]) {
     await page.setViewportSize({ width, height: 874 });
-    await expectMarkersInside(crowded, 3);
-    await expect(crowded.getByText("?", { exact: true })).toBeVisible();
+    await expectMarkersInside(crowded);
   }
 });
 

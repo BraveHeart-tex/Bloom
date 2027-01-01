@@ -3,12 +3,7 @@ import type { CalendarDate } from "@bloom/domain";
 import { cn } from "cn";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { HistoryPlaceholder } from "#ui/history-placeholder";
-import {
-  IntimacyIcon,
-  LoggedIcon,
-  PossibleSpottingIcon,
-  SpottingIcon,
-} from "#ui/icons";
+import { IntimacyIcon, LoggedIcon, SpottingIcon } from "#ui/icons";
 import type { AccountSession, LoggedDay, PeriodHistory } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { useToday } from "./dates.ts";
@@ -18,9 +13,13 @@ import { EmptyMonth } from "./empty-month.tsx";
 import { gapOutline } from "./gap-swatch.tsx";
 import { historyTimeOf, isMarkedIncomplete } from "./history-time.ts";
 import type { History } from "./history.ts";
-import { calendarMarks, daysAhead, MarksLink } from "./marks-link.tsx";
 import {
-  Band,
+  aheadStrip,
+  calendarMarks,
+  MarksLink,
+  recordedStrip,
+} from "./marks-link.tsx";
+import {
   dayText,
   Disc,
   isInPeriod,
@@ -174,7 +173,7 @@ function PeriodCalendar({
               gaps={gaps}
               firstDay={firstDay}
             />
-            <MarksLink shown={shown} marks={marksIn(recorded)} />
+            <MarksLink shown={shown} groups={marksIn(recorded)} />
           </>
         }
       >
@@ -298,16 +297,41 @@ function marksIn(month: RecordedMonth) {
   const recorded = recordedDays(days, periods);
   const marks = calendarMarks;
   return [
-    days.some((date, index) => recorded[index] && date <= today) &&
-      marks.period,
-    days.some((date, index) => recorded[index] && date > today) && marks.ahead,
-    incompleteDays(days, month).includes(true) && marks.incomplete,
-    logged.some(({ hasSpotting }) => hasSpotting) && marks.spotting,
-    days.some(month.endBeforeSpotting) && marks.possibleSpotting,
-    logged.some(({ hasOther }) => hasOther) && marks.logged,
-    encounterDates.length > 0 && marks.intimacy,
-  ].filter((mark) => mark !== false);
+    {
+      title: "Recorded",
+      marks: [
+        days.some((date, index) => recorded[index] && date <= today) &&
+          marks.period,
+        days.some((date, index) => recorded[index] && date > today) &&
+          marks.ahead,
+        logged.some(({ hasSpotting }) => hasSpotting) && marks.spotting,
+        logged.some(({ hasSpotting, hasOther }) => hasOther && !hasSpotting) &&
+          marks.logged,
+        encounterDates.length > 0 && marks.intimacy,
+        incompleteDays(days, month).includes(true) && marks.incomplete,
+      ].filter((mark) => mark !== false),
+    },
+  ];
 }
+
+const withNeighbours = (
+  days: readonly CalendarDate[],
+  recorded: readonly boolean[],
+  periods: PeriodHistory["periods"],
+) => {
+  const first = days[0];
+  const last = days.at(-1);
+  return [
+    periods.some(
+      (period) => first && period.start < first && isInPeriod(first, period),
+    ),
+    ...recorded,
+    periods.some(
+      (period) =>
+        last && (period.end ?? period.start) > last && isInPeriod(last, period),
+    ),
+  ];
+};
 
 function MonthDays({
   firstDay,
@@ -329,6 +353,13 @@ function MonthDays({
 }) {
   const { days, blanks } = calendarMonth(shown);
   const recorded = recordedDays(days, periods);
+  const passed = days.map(
+    (date, index) => recorded[index] === true && date <= today,
+  );
+  const ahead = days.map(
+    (date, index) => recorded[index] === true && date > today,
+  );
+  const joined = withNeighbours(days, recorded, periods);
   const incomplete = incompleteDays(days, { today, periods, gaps });
   return (
     <ol
@@ -340,8 +371,8 @@ function MonthDays({
         const isToday = date === today;
         const isSelected = date === selected;
         const isRecorded = recorded[index] === true;
-        const isAhead = isRecorded && date > today;
-        const isOnPeriod = isRecorded && !isAhead;
+        const isAhead = ahead[index] === true;
+        const isOnPeriod = passed[index] === true;
         const isIncomplete = incomplete[index] === true;
         const { hasSpotting = false, hasOther = false } =
           logged.find((day) => day.date === date) ?? {};
@@ -353,7 +384,28 @@ function MonthDays({
             className="relative"
             style={index === 0 ? { gridColumnStart: blanks + 1 } : undefined}
           >
-            <GapOutline days={incomplete} index={index} column={column} />
+            <WeekRun
+              days={incomplete}
+              index={index}
+              column={column}
+              className={gapOutline}
+            />
+            <WeekRun
+              days={passed}
+              joined={joined}
+              index={index}
+              column={column}
+              strip="recorded"
+              className={recordedStrip}
+            />
+            <WeekRun
+              days={ahead}
+              joined={joined}
+              index={index}
+              column={column}
+              strip="ahead"
+              className={aheadStrip}
+            />
             <button
               ref={(button) => {
                 if (index === 0) firstDay.current = button;
@@ -363,43 +415,26 @@ function MonthDays({
               aria-pressed={isSelected}
               className={cn(
                 "relative flex h-12 w-full flex-col items-center text-lg font-extrabold focus-visible:z-10",
+                date > today && "font-semibold",
                 (isOnPeriod || isToday || isSelected) && "font-black",
-                (isOnPeriod || isSelected) && "text-primary-foreground",
-                isOnPeriod && isSelected && "text-primary",
+                isSelected && "text-primary-foreground",
               )}
               onClick={({ currentTarget }) => {
                 onPress(date, currentTarget);
               }}
             >
-              <Band
-                days={recorded}
-                index={index}
-                column={column}
-                className={cn(
-                  "inset-y-auto top-0 h-8",
-                  isAhead ? daysAhead : "bg-primary",
-                  isAhead && [
-                    "border-x-0",
-                    (column === 0 || !recorded[index - 1]) && "border-l-2",
-                    (column === 6 || !recorded[index + 1]) && "border-r-2",
-                  ],
-                )}
-              />
               {isSelected && (
                 <Disc
                   className={cn(
-                    isRecorded || isIncomplete ? "size-7" : "top-0 size-8",
-                    isOnPeriod ? "bg-card" : "bg-foreground",
+                    "bg-foreground",
+                    isRecorded || isIncomplete
+                      ? "top-0.75 size-6.5"
+                      : "top-0 size-8",
                   )}
                 />
               )}
               {isToday && !isSelected && (
-                <span
-                  className={cn(
-                    "absolute top-6.25 left-1/2 h-0.75 w-4 -translate-x-1/2 rounded-full",
-                    isOnPeriod ? "bg-card" : "bg-foreground",
-                  )}
-                />
+                <span className="absolute top-6.25 left-1/2 h-0.75 w-4 -translate-x-1/2 rounded-full bg-foreground" />
               )}
               <span
                 aria-hidden="true"
@@ -418,16 +453,9 @@ function MonthDays({
               </span>
               <span
                 aria-hidden="true"
-                className="relative mt-0.5 flex h-3.5 items-center justify-center gap-0.75 has-[>:nth-child(4)]:gap-px"
+                className="relative mt-0.5 flex h-3.5 items-center justify-center gap-0.75"
               >
-                {isIncomplete && !incomplete[index - 1] && (
-                  <span className="text-xs leading-none font-black text-muted-foreground">
-                    ?
-                  </span>
-                )}
-                {hasSpotting && <SpottingIcon />}
-                {isSpottingPossible && <PossibleSpottingIcon />}
-                {hasOther && <LoggedIcon />}
+                {hasSpotting ? <SpottingIcon /> : hasOther && <LoggedIcon />}
                 {hasEncounter && <IntimacyIcon />}
               </span>
             </button>
@@ -438,14 +466,20 @@ function MonthDays({
   );
 }
 
-function GapOutline({
+function WeekRun({
   days,
+  joined,
   index,
   column,
+  strip,
+  className,
 }: {
   readonly days: readonly boolean[];
+  readonly joined?: readonly boolean[];
   readonly index: number;
   readonly column: number;
+  readonly strip?: "recorded" | "ahead";
+  readonly className: string;
 }) {
   if (!days[index] || (column > 0 && days[index - 1])) return null;
   const week = days.slice(index, index + 7 - column);
@@ -454,9 +488,12 @@ function GapOutline({
   return (
     <span
       aria-hidden="true"
+      data-strip={strip}
       className={cn(
         "pointer-events-none absolute top-0 left-0 h-8 rounded-full",
-        gapOutline,
+        className,
+        joined?.[index] && "rounded-l-none border-l-0",
+        joined?.[index + length + 1] && "rounded-r-none border-r-0",
       )}
       style={{ width: `${String(length * 100)}%` }}
     />
