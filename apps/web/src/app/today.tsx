@@ -16,10 +16,11 @@ import { linkClassName } from "./class-names.ts";
 import { dateRange, daysText, monthDay, useToday } from "./dates.ts";
 import { DayDetailDrawer } from "./day-detail.tsx";
 import type { LoggingField } from "./day-logging.tsx";
-import { noEstimateReason } from "./estimate-copy.ts";
+import { noEstimateReason, type SecondaryForecast } from "./estimate-copy.ts";
 import { ExpectedPeriod } from "./expected-period.tsx";
 import { FloatingAlert } from "./floating-alert.tsx";
 import type { History } from "./history.ts";
+import { MoreEstimates } from "./more-estimates.tsx";
 import { Onboarding } from "./onboarding.tsx";
 import { PeriodDateForm, type RecordedPeriod } from "./period-date-form.tsx";
 import type { Split } from "./period-saving.tsx";
@@ -49,6 +50,7 @@ export function Today({
           gaps={history.periodsWithEstimate.value.gaps}
           expectedPeriod={history.periodsWithEstimate.value.expectedPeriod}
           notYetOn={history.periodsWithEstimate.value.notYetOn}
+          secondary={history.periodsWithEstimate.value.secondary}
           onAnswered={history.readForecastAgain}
         />
       );
@@ -102,6 +104,7 @@ function PeriodToday({
   gaps,
   expectedPeriod,
   notYetOn,
+  secondary,
   onAnswered,
 }: {
   readonly account: AccountSession;
@@ -109,6 +112,7 @@ function PeriodToday({
   readonly gaps: PeriodHistory["gaps"];
   readonly expectedPeriod: Forecast["expectedPeriod"] | undefined;
   readonly notYetOn: Forecast["notYetOn"];
+  readonly secondary: SecondaryForecast | undefined;
   readonly onAnswered: () => void;
 }) {
   const today = useToday(account);
@@ -269,6 +273,9 @@ function PeriodToday({
         fallbackFocus={primary}
         className={available ? undefined : "mt-4"}
       />
+      {available && !isLate && secondary && (
+        <MoreEstimates forecast={secondary} />
+      )}
       <p role="status" aria-live="polite" className="sr-only">
         {isSaved && "Saved"}
       </p>

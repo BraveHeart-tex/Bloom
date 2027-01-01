@@ -8,6 +8,7 @@ import type {
   QueryResult,
 } from "../local";
 import { useToday } from "./dates.ts";
+import type { SecondaryForecast } from "./estimate-copy.ts";
 import { useProjection } from "./use-projection.ts";
 import type { Observe } from "./use-projection.ts";
 
@@ -84,6 +85,7 @@ export function useHistory(account: AccountSession) {
 interface PeriodsWithEstimate extends PeriodHistory {
   readonly expectedPeriod: Forecast["expectedPeriod"] | undefined;
   readonly notYetOn: Forecast["notYetOn"];
+  readonly secondary: SecondaryForecast | undefined;
 }
 
 function usePeriodsWithEstimate(
@@ -102,11 +104,15 @@ function usePeriodsWithEstimate(
     let isCurrent = true;
     void readForecast().then((forecast) => {
       if (!isCurrent) return;
-      const { expectedPeriod, notYetOn } =
-        forecast.kind === "read" ? forecast.value : {};
+      const secondary = forecast.kind === "read" ? forecast.value : undefined;
       setSeen({
         readForecast,
-        value: { ...history, expectedPeriod, notYetOn },
+        value: {
+          ...history,
+          expectedPeriod: secondary?.expectedPeriod,
+          notYetOn: secondary?.notYetOn,
+          secondary,
+        },
       });
     });
     return () => {

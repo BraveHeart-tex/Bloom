@@ -280,3 +280,27 @@ test("a late period, its failed Not yet and its answered check-in have no access
   await expect(question).toBeHidden();
   expect(await checkPage(page)).toEqual([]);
 });
+
+test("More estimates and each of its sheets have no accessibility problems", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const { checkPage } = await watchJourney(context, baseURL);
+  await page.setViewportSize({ width: 402, height: 874 });
+  await openLab(page, { frame: "710·A-Today-2-far-away" });
+  await expect(
+    page.getByRole("heading", { name: "More estimates" }),
+  ).toBeVisible();
+  expect(await checkPage(page)).toEqual([]);
+
+  for (const [stem, name] of [
+    ["1-ovulation", "Ovulation"],
+    ["2-fertile-window", "Fertile window"],
+    ["3-follicular", "Cycle phase"],
+  ] as const) {
+    await openLab(page, { frame: `710·A-More-${stem}` });
+    await expect(page.getByRole("dialog", { name })).toBeVisible();
+    expect(await checkPage(page)).toEqual([]);
+  }
+});

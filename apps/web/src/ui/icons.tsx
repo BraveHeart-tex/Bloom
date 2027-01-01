@@ -110,6 +110,32 @@ export function InfoIcon() {
   );
 }
 
+export function CyclePhaseIcon() {
+  return (
+    <Icon className="size-5.5" strokeWidth="1.9">
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none" />
+    </Icon>
+  );
+}
+
+export function OvulationIcon() {
+  return (
+    <Icon className="size-5.5" strokeWidth="1.9">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" />
+    </Icon>
+  );
+}
+
+export function FertileWindowIcon() {
+  return (
+    <Icon className="size-5.5" strokeWidth="1.9">
+      <path d="M12 20.5v-9M12 14c-4.5 0-7-2.5-7-7 4.5 0 7 2.5 7 7ZM12 11.5c0-4 2.5-6.5 7-6.5 0 4.5-2.5 6.5-7 6.5Z" />
+    </Icon>
+  );
+}
+
 export function ClockIcon() {
   return (
     <Icon className="size-5" strokeWidth="2.2">
