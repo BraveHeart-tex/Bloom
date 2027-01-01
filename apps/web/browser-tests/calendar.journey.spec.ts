@@ -808,6 +808,7 @@ test("a chosen discharge photo differs from the same photo when not chosen in gr
   seed,
   expectDistinctInGrayscale,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.setFixedTime("2026-12-22T12:00:00");
   await seed();
   await page.goto("/calendar");
