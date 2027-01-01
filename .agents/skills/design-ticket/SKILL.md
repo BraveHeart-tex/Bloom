@@ -25,12 +25,14 @@ Work **lean**, by the rules this prints; leave the rest of that file unopened:
 
 1. **Load the issue.** Handed off from implement-issue: reuse its `issue.json` and `base`. Otherwise
    follow what this prints: `awk '/^## |^[0-9]+\. /{p=/^1\. /} p' .agents/skills/implement-issue/SKILL.md`
-   Then state the size and why; the product owner can overrule it.
-   - **Full**: a new screen, section or flow. Three directions, or as many as the ticket names.
-   - **Light**: a change to something that exists, such as an icon, a marker or spacing. No references or
-     first audit, and only as many directions as the choice needs. With one, skip step 5.
+   Every ticket runs **Full**, however small the change: three directions, or as many as the ticket names,
+   with references and both audits. Only the product owner's own words reduce it:
+   - **Light**, when they ask for it: no references or first audit, and only as many directions as the
+     choice needs. With one, skip step 5.
+   - **No audit**, when they say so: skip the audits they name, or both, and keep the rest.
 
-   _Done when_ `base` is saved and the size is stated. A refusal stops the run: report it and ask.
+   _Done when_ `base` is saved and you have stated the size, quoting the request that reduced it. A
+   refusal stops the run: report it and ask.
 
 2. **Map states.** Read the spec's
    [presentation contracts](../../../docs/spec/presentation.md#presentation-contracts), the rules the ticket
