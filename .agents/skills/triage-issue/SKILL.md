@@ -78,7 +78,9 @@ Put the biggest impact first. Claims that checked out share one "Confirmed" line
    with no writes. Otherwise show the body changes and any new issues, each with title, body, state
    and category labels, Priority, parent and blockers. Link approved rules rather than copying them.
    Include any comment, and any doc diff with its commit message. For a split, show the parent
-   rewrite and the slice and dependency table. Mark any unresolved blocker
+   rewrite and the slice and dependency table. Say for each `ready-for-agent` ticket whether it gets
+   the [`sonnet` label](../../../docs/agents/triage-labels.md#model-label); adding or removing it is
+   a write, also on a ticket that is ready as-is. Mark any unresolved blocker
    **not ready for implementation**.
    _Done when_ the user approves the exact writes. On requested changes, revise and ask again.
 
@@ -99,6 +101,7 @@ recipe.
 - New issue: `pnpm issue:create --title <t> --body-file <f> --priority <Urgent|High|Medium|Low> [--state <label>] [--category <bug|enhancement>] [--parent <n>] [--blocked-by <n,n>] [--parent-ticket]`
 - [Rescope](../../../docs/agents/tickets.md#changing-scope), comment: `pnpm issue:edit <n> [--body-file <f>] [--parent-ticket] [--title <t>] [--parent <n>] [--state <label>] [--comment-file <f>]`
 - State only: `pnpm issue:status <n> <label>`
+- Model label: `scripts/gh.sh issue edit <n> --add-label sonnet`, or `--remove-label sonnet`
 - [Split](../../../docs/agents/tickets.md#splitting): `pnpm issue:split <manifest.json>`
 - Any other write, such as closing: [conventions](../../../docs/agents/issue-tracker.md#conventions)
 

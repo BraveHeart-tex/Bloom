@@ -39,6 +39,20 @@ Throughout the run:
   `--jq`.
 - One review, done by you. Spawn reviewers or subagents only when the user asks.
 
+## When Sonnet stops
+
+This applies only when you run on Sonnet. Stop after two failed attempts at the same problem, or as
+soon as the work turns out to need something on the
+[exception list](../../../docs/agents/triage-labels.md#model-label). Then hand the ticket to Opus:
+
+1. Commit the work in progress on the issue branch, without pushing it.
+2. Write what you tried, what you found, the branch and what is left to a file, with synthetic data
+   only, and post it with `pnpm issue:edit <n> --comment-file <f>`.
+3. Run `scripts/gh.sh issue edit <n> --remove-label sonnet`.
+4. End the run: say why you stopped and that `bloom <n>` continues on Opus.
+
+On a resume, read the ticket's comments for such a note first.
+
 ## Steps
 
 1. **Load the issue.** `mkdir -p /tmp/bloom-issue-<n>`, then run
