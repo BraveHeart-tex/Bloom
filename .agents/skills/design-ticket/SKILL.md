@@ -61,8 +61,9 @@ Work **lean**, by the rules this prints; leave the rest of that file unopened:
    - `pnpm design:contrast` passes for all new color pairs, in one command.
    - A page longer than 874 px is captured whole with `--zoom <frame> main`.
 
-   For Full, before the first review, run the [auditor](checklist.md#auditor) and settle its findings.
-   _Done when_ the checks pass, the audit is settled and you recommend one direction with reasons.
+   For Full, unless the product owner skipped this audit, run the [auditor](checklist.md#auditor) before
+   the first review and settle its findings.
+   _Done when_ the checks pass, any audit is settled and you recommend one direction with reasons.
 
 5. **Get the pick.** Commit the round. Run `pnpm lab:phone` in the background and send its network address
    with `/?ticket=<n>`, the brief and the open findings. Ask for a direction, recommended first
@@ -76,10 +77,10 @@ Work **lean**, by the rules this prints; leave the rest of that file unopened:
 
 6. **Complete the direction.** Draw every other listed state, copy first, and delete the rejected
    directions with their registry entries. Check as in step 4, and the Safari preset where it differs.
-   Give every value without a token a [decision](../../../docs/agents/design.md#approval). Run a new
-   auditor on all the frames and settle its findings. Check again after changes. Commit, push and send
-   the address as in step 5. Ask for approval of the frames, the token decisions and each open spec choice;
-   repeat on requested changes.
+   Give every value without a token a [decision](../../../docs/agents/design.md#approval). Unless the
+   product owner skipped this audit, run a new auditor on all the frames and settle its findings. Check
+   again after changes. Commit, push and send the address as in step 5. Ask for approval of the frames,
+   the token decisions and each open spec choice; repeat on requested changes.
    _Done when_ the product owner has approved them, the frames match the step 2 list, and the pushed commit
    they approved is the approval commit.
 
