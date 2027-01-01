@@ -74,7 +74,10 @@ const strips = () =>
       ),
     );
 const cardText = () =>
-  screen.getByRole("heading", { level: 2 }).closest("section")?.textContent;
+  screen
+    .getByRole("heading", { level: 2 })
+    .closest("section")
+    ?.textContent.trim();
 
 test("each expected day is marked and named, with its strip open across a week break", async () => {
   const { expectAccessible } = await renderCalendar(
@@ -154,6 +157,24 @@ test("the day before the expected start and the start have the one heads-up, in 
   await tap("Thursday, December 24, expected period, spotting possible");
   expect(cardText()).toBe(
     "Thursday, Dec 24Expected periodDec 24 to 28Spotting possibleYou can log this day from December 24.",
+  );
+});
+
+test("an expected start today is marked and named, with its dates and heads-up in the card of today", async () => {
+  await renderCalendar(
+    ["2026-12-22", "2026-12-26"],
+    ["2026-11-24", "2026-11-28"],
+  );
+
+  expect(named("expected period")).toEqual([
+    "Tuesday, December 22, today, expected period, spotting possible",
+    "Wednesday, December 23, expected period",
+    "Thursday, December 24, expected period",
+    "Friday, December 25, expected period",
+    "Saturday, December 26, expected period",
+  ]);
+  expect(cardText()).toBe(
+    "Nothing logged todayExpected periodDec 22 to 26Spotting possibleLog today",
   );
 });
 
