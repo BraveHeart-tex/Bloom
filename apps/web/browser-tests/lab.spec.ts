@@ -304,3 +304,23 @@ test("More estimates and each of its sheets have no accessibility problems", asy
     expect(await checkPage(page)).toEqual([]);
   }
 });
+
+test("Today with no last day has no accessibility problems before and after the period is late", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const { checkPage } = await watchJourney(context, baseURL);
+  await page.setViewportSize({ width: 402, height: 874 });
+  for (const [frame, headline] of [
+    ["710·A-Today-7-no-last-day", "Period in 5 days"],
+    ["710·A-Today-8-no-last-day-late", "Period 2 days late"],
+  ] as const) {
+    await openLab(page, { frame });
+    await expect(page.getByRole("heading", { name: headline })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Add last day" }),
+    ).toBeVisible();
+    expect(await checkPage(page)).toEqual([]);
+  }
+});

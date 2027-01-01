@@ -75,6 +75,13 @@ async function renderToday({
   return { ...rendered, account, device, starts, tap };
 }
 
+function moveTo(device: { clock: ReturnType<typeof localClock> }, to: string) {
+  device.clock = localClock(to, "12:00", "UTC");
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+}
+
 const headline = (name: string) =>
   screen.findByRole("heading", { level: 1, name });
 const sheet = () => screen.queryByRole("dialog");
@@ -814,15 +821,9 @@ test("Today counts down through the expected day, and from the next day counts t
     periods: [latest],
     policies: expectedFrom("2026-12-24"),
   });
-  const moveTo = (today: string) => {
-    device.clock = localClock(today, "12:00", "UTC");
-    act(() => {
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-  };
   await headline("Period in 1 day");
 
-  moveTo("2026-12-24");
+  moveTo(device, "2026-12-24");
   await headline("Period expected today");
   expect(screen.queryByText(/^Around December/)).toBeNull();
   expect(screen.getByText("How this is estimated")).toBeDefined();
@@ -836,7 +837,7 @@ test("Today counts down through the expected day, and from the next day counts t
 
   expect(checkIn()).toBeNull();
 
-  moveTo("2026-12-25");
+  moveTo(device, "2026-12-25");
   await headline("Period 1 day late");
   expect(screen.getByText("Expected December 24")).toBeDefined();
   expect(checkIn()).not.toBeNull();
@@ -846,7 +847,7 @@ test("Today counts down through the expected day, and from the next day counts t
   ).toBeDefined();
   await expectAccessible();
 
-  moveTo("2026-12-26");
+  moveTo(device, "2026-12-26");
   await headline("Period 2 days late");
   expect(screen.getByText("Expected December 24")).toBeDefined();
 });
@@ -1052,6 +1053,91 @@ test.each<{ name: string; basis: Basis; text: readonly string[] }>([
     expect(sheet()).toBeNull();
     expect(document.activeElement).toBe(
       screen.getByRole("button", { name: "How this is estimated" }),
+    );
+  },
+);
+
+const noLastDay: PeriodDates = ["2026-12-03"];
+
+test("a period with no last day stays on its start through its 14th day, and counts down from the 15th", async () => {
+  const { device, expectAccessible } = await renderToday({
+    today: "2026-12-16",
+    periods: [noLastDay],
+    policies: expectedFrom("2027-01-01"),
+  });
+  await headline("Your period started December 3");
+
+  moveTo(device, "2026-12-17");
+
+  await headline("Period in 15 days");
+  expect(mainText()).toContain("Log periodAdd last dayLog today");
+  await expectAccessible();
+});
+
+test.each([
+  {
+    reason: "incomplete-history",
+    text: "Your history after December 3 is marked incomplete.Record periodAdd last dayReview history in CalendarLog today",
+  },
+  {
+    reason: "awaiting-period-after-contraception",
+    text: "Estimates return once you record a period after stopping hormonal contraception.Record periodAdd last dayLog today",
+  },
+] as const)(
+  "on the 15th day with no last day, $reason gives its reason, then Add last day below Record period",
+  async ({ reason, text }) => {
+    const { expectAccessible } = await renderToday({
+      today: "2026-12-17",
+      periods: [noLastDay],
+      policies: unavailablePolicies(reason),
+    });
+
+    await headline("No estimate right now");
+    expect(mainText()).toContain(text);
+    await expectAccessible();
+  },
+);
+
+test("on a late day Add last day follows the note of Not yet, and after Not yet it follows Log period", async () => {
+  const { tap, expectAccessible } = await renderToday({
+    today: "2027-01-03",
+    periods: [noLastDay],
+    policies: expectedFrom("2027-01-01"),
+  });
+  await headline("Period 2 days late");
+  expect(mainText()).toContain(
+    "Log periodNot yetNot yet keeps your history as it is.Add last dayLog today",
+  );
+  await expectAccessible();
+
+  const removed = checkInRemoved();
+  await tap("Not yet");
+  await removed;
+
+  expect(mainText()).toContain("Log periodAdd last dayLog today");
+});
+
+test.each(["2026-12-17", "2027-01-03"])(
+  "on %s Add last day opens the sheet for the latest period, and Cancel returns to it",
+  async (today) => {
+    const { tap } = await renderToday({
+      today,
+      periods: [["2026-11-01", "2026-11-05"], noLastDay],
+      policies: expectedFrom("2027-01-01"),
+    });
+
+    await tap("Add last day");
+    const dialog = screen.getByRole("dialog", {
+      name: "When was the last day?",
+    });
+    expect(
+      within(dialog).getByText("Your period started December 3."),
+    ).toBeDefined();
+    await tap("Cancel");
+
+    expect(sheet()).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Add last day" }),
     );
   },
 );

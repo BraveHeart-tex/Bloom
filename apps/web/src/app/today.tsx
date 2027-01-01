@@ -1,5 +1,5 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
-import { periodDuration } from "@bloom/domain";
+import { addDays, periodDuration } from "@bloom/domain";
 import type { CalendarDate, Period } from "@bloom/domain";
 import { cn } from "cn";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
@@ -98,6 +98,8 @@ function TodayPending() {
   );
 }
 
+const daysShownAsUnfinished = 14;
+
 function PeriodToday({
   account,
   periods,
@@ -151,8 +153,9 @@ function PeriodToday({
   const latest = periods.at(-1);
   const isEndUnknown = latest !== undefined && latest.end === undefined;
   const isAhead = latest?.end !== undefined && latest.end >= today;
-  const shown =
-    latest?.end !== undefined && !isAhead ? expectedPeriod : undefined;
+  const isRecent =
+    isEndUnknown && today < addDays(latest.start, daysShownAsUnfinished);
+  const shown = latest && !isAhead && !isRecent ? expectedPeriod : undefined;
   const unavailable = shown?.kind === "unavailable" ? shown.reason : undefined;
   const available = shown?.kind === "available" ? shown : undefined;
   const isLate = available !== undefined && today > available.estimate.start;
@@ -175,6 +178,19 @@ function PeriodToday({
     : noEstimate && unavailable === "incomplete-history"
       ? "Review history in Calendar"
       : undefined;
+  const isEndPrimary = isEndUnknown && !available && !noEstimate;
+  const addLastDay = isEndUnknown && (
+    <Button
+      variant={isEndPrimary ? "default" : "ghost"}
+      className={cn("w-full", !isEndPrimary && "min-h-12")}
+      onClick={({ currentTarget }) => {
+        ask(currentTarget, latest);
+      }}
+    >
+      <PlusIcon />
+      Add last day
+    </Button>
+  );
   return (
     <>
       {!latest ? (
@@ -205,7 +221,7 @@ function PeriodToday({
         className={cn(
           "flex flex-col items-center self-stretch",
           !available && "mt-[min(0.5rem,var(--inset-top))]",
-          calendarLink ? "gap-3.5" : isLate ? "gap-2.5" : "gap-2",
+          calendarLink ? "gap-3.5" : available ? "gap-2.5" : "gap-2",
         )}
       >
         {isAsking && (
@@ -213,21 +229,11 @@ function PeriodToday({
             Has your period started?
           </h2>
         )}
-        {isEndUnknown && (
-          <Button
-            className="w-full"
-            onClick={({ currentTarget }) => {
-              ask(currentTarget, latest);
-            }}
-          >
-            <PlusIcon />
-            Add last day
-          </Button>
-        )}
+        {isEndPrimary && addLastDay}
         <Button
           ref={primary}
-          variant={isEndUnknown ? "ghost" : "default"}
-          className={cn("w-full", isEndUnknown && "min-h-12")}
+          variant={isEndPrimary ? "ghost" : "default"}
+          className={cn("w-full", isEndPrimary && "min-h-12")}
           onClick={({ currentTarget }) => {
             ask(currentTarget, isAhead ? latest : undefined);
           }}
@@ -235,7 +241,7 @@ function PeriodToday({
           {!isAhead && <PlusIcon />}
           {isAhead
             ? "Change last day"
-            : isEndUnknown
+            : isEndPrimary
               ? "Record a new period"
               : available
                 ? "Log period"
@@ -257,6 +263,7 @@ function PeriodToday({
             </p>
           </>
         )}
+        {!isEndPrimary && addLastDay}
         {calendarLink && (
           <Link
             className={`${linkClassName} underline`}
