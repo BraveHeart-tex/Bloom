@@ -84,8 +84,26 @@ import { PlainMoreStarting } from "./685/A-More-11-starting.tsx";
 import { PlainMoreNotAnswered } from "./685/A-More-12-not-answered.tsx";
 import { PlainMorePassedFertileWindow } from "./685/A-More-13-passed-fertile-window.tsx";
 import { SentenceCountdown } from "./710/A-Today-1-countdown.tsx";
-import { BesideCountdown } from "./710/B-Today-1-countdown.tsx";
-import { ArchCountdown } from "./710/C-Today-1-countdown.tsx";
+import { SentenceFarAway } from "./710/A-Today-2-far-away.tsx";
+import { SentenceExpectedToday } from "./710/A-Today-3-expected-today.tsx";
+import { SentenceLate } from "./710/A-Today-4-late.tsx";
+import { SentenceNotYet } from "./710/A-Today-5-not-yet.tsx";
+import { SentenceVeryLate } from "./710/A-Today-6-very-late.tsx";
+import { SentenceNoLastDay } from "./710/A-Today-7-no-last-day.tsx";
+import { SentenceNoLastDayLate } from "./710/A-Today-8-no-last-day-late.tsx";
+import { ExplainSetLength } from "./710/A-Explain-1-set-length.tsx";
+import { ExplainRecorded } from "./710/A-Explain-2-recorded.tsx";
+import { ExplainVarying } from "./710/A-Explain-3-varying.tsx";
+import { ExplainStarting } from "./710/A-Explain-4-starting.tsx";
+import { MoreOvulation } from "./710/A-More-1-ovulation.tsx";
+import { MoreFertileWindow } from "./710/A-More-2-fertile-window.tsx";
+import { MoreFollicular } from "./710/A-More-3-follicular.tsx";
+import { MoreLuteal } from "./710/A-More-4-luteal.tsx";
+import { MoreContraceptionNotSet } from "./710/A-More-5-not-set.tsx";
+import { MoreNoEstimate } from "./710/A-More-6-no-estimate.tsx";
+import { MoreReason } from "./710/A-More-7-reason.tsx";
+import { MoreNextOvulation } from "./710/A-More-8-next-ovulation.tsx";
+import { MoreNextFertileWindow } from "./710/A-More-9-next-fertile-window.tsx";
 
 export const tickets: LabTickets = {
   710: {
@@ -95,33 +113,31 @@ export const tickets: LabTickets = {
         letter: "A",
         name: "One sentence",
         pitch:
-          "The approved Today with the whole answer as one headline under the companion, the date below it and the week strip in the last week.",
+          "The approved Today with the whole answer as one headline under the companion and the date below it. A late period counts its days and asks if it started. Every estimate opens the same small sheet.",
         tradeOffs:
           "The companion takes the top of the screen, so More estimates starts below the fold.",
         frames: {
           "710·A-Today-1-countdown": SentenceCountdown,
-        },
-      },
-      {
-        letter: "B",
-        name: "Beside Bloom",
-        pitch:
-          "Redesign: the answer comes first, on the left, with the companion beside it. The area is shorter, so more of the screen shows without scrolling. Would supersede 414·A-Today-3-window.",
-        tradeOffs:
-          "The headline takes two or three lines and is no longer centered, so the other Today states need the same change to match.",
-        frames: {
-          "710·B-Today-1-countdown": BesideCountdown,
-        },
-      },
-      {
-        letter: "C",
-        name: "Path to the next one",
-        pitch:
-          "Redesign: an arch over the companion has one dot for each day, from the last period to the next, with today on it. It replaces the week strip. Would supersede 414·A-Today-3-window.",
-        tradeOffs:
-          "A new drawing to build, and its dots get small in long cycles. It has no dates on it.",
-        frames: {
-          "710·C-Today-1-countdown": ArchCountdown,
+          "710·A-Today-2-far-away": SentenceFarAway,
+          "710·A-Today-3-expected-today": SentenceExpectedToday,
+          "710·A-Today-4-late": SentenceLate,
+          "710·A-Today-5-not-yet": SentenceNotYet,
+          "710·A-Today-6-very-late": SentenceVeryLate,
+          "710·A-Today-7-no-last-day": SentenceNoLastDay,
+          "710·A-Today-8-no-last-day-late": SentenceNoLastDayLate,
+          "710·A-Explain-1-set-length": ExplainSetLength,
+          "710·A-Explain-2-recorded": ExplainRecorded,
+          "710·A-Explain-3-varying": ExplainVarying,
+          "710·A-Explain-4-starting": ExplainStarting,
+          "710·A-More-1-ovulation": MoreOvulation,
+          "710·A-More-2-fertile-window": MoreFertileWindow,
+          "710·A-More-3-follicular": MoreFollicular,
+          "710·A-More-4-luteal": MoreLuteal,
+          "710·A-More-5-not-set": MoreContraceptionNotSet,
+          "710·A-More-6-no-estimate": MoreNoEstimate,
+          "710·A-More-7-reason": MoreReason,
+          "710·A-More-8-next-ovulation": MoreNextOvulation,
+          "710·A-More-9-next-fertile-window": MoreNextFertileWindow,
         },
       },
     ],

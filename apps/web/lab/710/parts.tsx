@@ -1,105 +1,94 @@
-import { webRoutes } from "@bloom/contracts/web-routes";
 import { addDays, formatCalendarDate } from "@bloom/domain";
 import { cn } from "cn";
-import type { ReactNode } from "react";
-import { Button } from "#ui/button";
-import { ChevronIcon, InfoIcon, PlusIcon } from "#ui/icons";
+import { ChevronIcon, InfoIcon } from "#ui/icons";
+import { linkClassName } from "../../src/app/class-names.ts";
 import { dayText } from "../../src/app/month.tsx";
-import { LogToday, RowIcon } from "../685/parts.tsx";
-import { accountWith } from "../fixtures.ts";
-import { ShellFrame } from "../shell-frame.tsx";
-import type { Scene } from "./story.ts";
+import { RowIcon } from "../685/parts.tsx";
+import type { Row, Scene } from "./story.ts";
 
-export function TodayScreen({
-  scene,
-  heroClassName,
-  children,
-}: {
-  readonly scene: Scene;
-  readonly heroClassName?: string;
-  readonly children: ReactNode;
-}) {
-  const { today, start, end, rows } = scene;
-  return (
-    <ShellFrame
-      account={accountWith({ today, periods: [{ start, end }] })}
-      path={webRoutes.today}
-    >
-      <section
-        className={cn(
-          "relative -mx-6 -mt-[calc(var(--header-gap)+3.25rem)] flex flex-col self-stretch overflow-hidden rounded-b-5xl bg-blush px-6 pt-[calc(var(--header-gap)+3.25rem)] pb-6",
-          heroClassName,
-        )}
-      >
-        <div className="absolute -top-22.5 -left-15 size-65 rounded-full bg-card/40" />
-        {children}
-      </section>
-      <Button className="w-full">
-        <PlusIcon />
-        Log period
-      </Button>
-      <LogToday />
-      <section
-        aria-labelledby="more-estimates"
-        className="flex flex-col gap-3 self-stretch"
-      >
-        <h2 id="more-estimates" className="text-2xl font-black">
-          More estimates
-        </h2>
-        <ul className="divide-y divide-border rounded-2xl bg-card shadow-card">
-          {rows.map(({ name, value }) => (
-            <li key={name}>
-              <button
-                type="button"
-                className="flex min-h-14.5 w-full items-center gap-3 py-2 pr-3 pl-3.5 text-left"
-              >
-                <RowIcon name={name} />
-                <span className="flex flex-1 flex-wrap items-baseline justify-between gap-x-2">
-                  <span className="font-bold">{name}</span>{" "}
-                  <span className="text-md font-bold text-muted-foreground">
-                    {value}
-                  </span>
-                </span>
-                <span className="text-muted-foreground">
-                  <ChevronIcon />
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="mx-1 text-sm font-bold text-muted-foreground">
-          Don’t use these to prevent pregnancy.
-        </p>
-      </section>
-    </ShellFrame>
-  );
-}
+export const how = "How this is estimated";
 
 export function ExpectedDate({
   date,
-  className,
+  onExplain,
 }: {
-  readonly date: string;
-  readonly className?: string;
+  readonly date: string | undefined;
+  readonly onExplain: () => void;
 }) {
   return (
-    <p
-      className={cn(
-        "relative flex items-center text-lg font-extrabold text-muted-foreground",
-        className,
+    <div className="relative flex items-center text-lg font-extrabold text-muted-foreground">
+      {date ? (
+        <>
+          <p>{date}</p>
+          <button
+            type="button"
+            aria-label={how}
+            onClick={onExplain}
+            className="-my-2.5 -mr-3 flex size-11 shrink-0 items-center justify-center text-accent-foreground"
+          >
+            <span className="flex size-6 items-center justify-center rounded-full bg-card">
+              <InfoIcon />
+            </span>
+          </button>
+        </>
+      ) : (
+        <button
+          type="button"
+          onClick={onExplain}
+          className={`${linkClassName} -my-2.5 text-base underline`}
+        >
+          {how}
+        </button>
       )}
+    </div>
+  );
+}
+
+export function MoreEstimates({
+  rows,
+  onOpen,
+}: {
+  readonly rows: readonly Row[];
+  readonly onOpen: (name: string) => void;
+}) {
+  return (
+    <section
+      aria-labelledby="more-estimates"
+      className="flex flex-col gap-3 self-stretch"
     >
-      {date}
-      <button
-        type="button"
-        aria-label="How this is estimated"
-        className="-my-2.5 -mr-3 flex size-11 shrink-0 items-center justify-center text-accent-foreground"
-      >
-        <span className="flex size-6 items-center justify-center rounded-full bg-card">
-          <InfoIcon />
-        </span>
-      </button>
-    </p>
+      <h2 id="more-estimates" className="text-2xl font-black">
+        More estimates
+      </h2>
+      <ul className="divide-y divide-border rounded-2xl bg-card shadow-card">
+        {rows.map(({ name, value }) => (
+          <li key={name}>
+            <button
+              type="button"
+              onClick={() => {
+                onOpen(name);
+              }}
+              className="flex min-h-14.5 w-full items-center gap-3 py-2 pr-3 pl-3.5 text-left"
+            >
+              <RowIcon name={name} />
+              <span className="flex flex-1 flex-wrap items-baseline justify-between gap-x-2">
+                <span className="font-bold">{name}</span>{" "}
+                <span className="text-md font-bold text-muted-foreground">
+                  {value}
+                </span>
+              </span>
+              <span className="text-muted-foreground">
+                <ChevronIcon />
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {rows.some(({ answer }) => answer.result) && (
+        <p className="mx-1 text-sm font-bold text-muted-foreground">
+          Don’t use these to prevent pregnancy.
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -112,6 +101,7 @@ export function WeekStrip({
   readonly scene: Scene;
 }) {
   const week = [0, 1, 2, 3, 4, 5, 6].map((days) => addDays(today, days));
+  if (!week.some((day) => day >= expected.from)) return null;
   return (
     <ol
       aria-label="This week"
