@@ -63,24 +63,6 @@
       ]
     },
     {
-      "id": "606·A-Today-1-expected",
-      "sha256": "not applicable",
-      "shows": "Today with one expected day: \"Your period may start around\", \"July 22\", the info button, the week with July 22 hatched and dashed, **Log period**, log tiles",
-      "nonColorCue": "\"may start around\", and a hatched, dashed day",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is July 18, 2026; latest period June 24 to 28, 2026; set cycle length 28 days, so the expected day is July 22, 2026",
-        "action": "none"
-      },
-      "knownDifferences": [
-        "the frame draws the info icon and the 2 px hatching inline, as 414·A-Today-3-window does"
-      ]
-    },
-    {
       "id": "606·A-Today-2-last-day-ahead",
       "sha256": "not applicable",
       "shows": "Today while the last day is ahead: \"Your period\", \"June 24 to 28\", **Change last day**, log tiles, and no estimate even though one is available",

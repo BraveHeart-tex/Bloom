@@ -88,7 +88,7 @@ export type Forecast = PredictionResults<
 >;
 
 export interface StoredForecast {
-  readonly output: keyof Forecast;
+  readonly output: string;
   readonly policyId: PredictionPolicies[keyof Forecast]["id"];
   readonly policyVersion: number;
   readonly inputDataRevision: number;

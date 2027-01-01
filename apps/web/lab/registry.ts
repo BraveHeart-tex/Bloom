@@ -3,7 +3,6 @@ import { LabIndex } from "./526/A-Lab-index.tsx";
 import { LabOverview } from "./526/A-Lab-overview.tsx";
 import { LabRecovery } from "./526/A-Lab-recovery.tsx";
 import { FitsThePhoneDecember } from "./414/A-Calendar-1-december.tsx";
-import { FitsThePhoneToday } from "./414/A-Today-3-window.tsx";
 import { FitsThePhoneInsights } from "./414/A-Insights.tsx";
 import { CalendarLogged } from "./428/A-Calendar-logged.tsx";
 import { TodayRecorded } from "./428/A-Today-recorded.tsx";
@@ -29,7 +28,6 @@ import { FlowerSizes } from "./520/A-Icon-2-sizes.tsx";
 import { RowReady } from "./520/A-Settings-3-ready.tsx";
 import { SmallPhotosSeveral } from "./616/A-Day-1-several.tsx";
 import { WheelNotSet } from "./606/A-Settings-1-not-set.tsx";
-import { WeekExpected } from "./606/A-Today-1-expected.tsx";
 import { LastDayAhead } from "./606/A-Today-2-last-day-ahead.tsx";
 import { OneDayExpected } from "./606/S-Calendar-1-expected.tsx";
 import { OneDayGone } from "./606/S-Calendar-2-passed.tsx";
@@ -65,9 +63,6 @@ import { PastMonthNoMarks } from "./632/S-Calendar-past-none.tsx";
 import { QuietStart } from "./649/A-Onboarding-1-start.tsx";
 import { QuietLastDay } from "./649/A-Onboarding-3-last-day.tsx";
 import { QuietNotSaved } from "./649/A-Onboarding-5-not-saved.tsx";
-import { PlainExplainStarting } from "./685/A-Explain-1-starting.tsx";
-import { PlainExplainSetLength } from "./685/A-Explain-2-set-length.tsx";
-import { PlainExplainRecorded } from "./685/A-Explain-3-recorded.tsx";
 import { PlainTodayNoLastDay } from "./685/A-Today-1-no-last-day.tsx";
 import { PlainTodayNoLastDayPassed } from "./685/A-Today-2-no-last-day-passed.tsx";
 import { PlainMoreList } from "./685/A-More-1-list.tsx";
@@ -186,7 +181,6 @@ export const tickets: LabTickets = {
           "The week strip shows the expected day only in its last week. The wheel is a custom control to build and make accessible.",
         frames: {
           "606·A-Settings-1-not-set": WheelNotSet,
-          "606·A-Today-1-expected": WeekExpected,
           "606·A-Today-2-last-day-ahead": LastDayAhead,
         },
       },
@@ -234,7 +228,6 @@ export const tickets: LabTickets = {
           "Two sets of title sizes to keep in step, and one new width rule.",
         frames: {
           "414·A-Calendar-1-december": FitsThePhoneDecember,
-          "414·A-Today-3-window": FitsThePhoneToday,
           "414·A-Insights": FitsThePhoneInsights,
         },
       },
@@ -453,9 +446,6 @@ export const tickets: LabTickets = {
         tradeOffs:
           "Explanations are words only, and More estimates starts lower on the screen.",
         frames: {
-          "685·A-Explain-1-starting": PlainExplainStarting,
-          "685·A-Explain-2-set-length": PlainExplainSetLength,
-          "685·A-Explain-3-recorded": PlainExplainRecorded,
           "685·A-Today-1-no-last-day": PlainTodayNoLastDay,
           "685·A-Today-2-no-last-day-passed": PlainTodayNoLastDayPassed,
           "685·A-More-1-list": PlainMoreList,

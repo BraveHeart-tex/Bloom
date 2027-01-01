@@ -3,40 +3,41 @@ import type { Forecast } from "../local";
 import { daysText, monthDay } from "./dates.ts";
 import type { RecordedPeriod } from "./period-date-form.tsx";
 
-export type PossibleStartEstimate = Extract<
-  Forecast["possibleStartWindow"],
+export type ExpectedPeriodEstimate = Extract<
+  Forecast["expectedPeriod"],
   { kind: "available" }
 >;
 
-const mayDiffer = "Your period may still start earlier or later.";
+const widestRegularVariation = 9;
 
 export function explanationOf(
-  basis: PossibleStartEstimate["basis"],
+  basis: ExpectedPeriodEstimate["basis"],
 ): readonly string[] {
+  const length = daysText(basis.cycleLength);
+  const cyclesVary = "Cycles vary, so your period may come earlier or later.";
   switch (basis.kind) {
     case "starting-cycle":
       return [
-        "Bloom has no recent full cycle to use, so this assumes 28 days, a common length. The dates cover 4 days either side.",
+        `Bloom has no recent full cycle to use, so it counts ${length} from the start of your last period.`,
         "Once you record your next period, Bloom uses your own cycles.",
-        mayDiffer,
+        cyclesVary,
       ];
     case "set-cycle-length":
       return [
-        `This uses the ${String(basis.days)}-day cycle you set in Settings, counted from the start of your last period.`,
-        mayDiffer,
+        `Bloom counts the ${length} you set in Settings from the start of your last period.`,
+        cyclesVary,
       ];
     case "recorded-cycles":
-      return basis.count === 1
-        ? [
-            `Your one cycle from the past 6 months was ${daysText(basis.mean)}.`,
-            "The dates cover 4 days either side.",
-            mayDiffer,
-          ]
-        : [
-            `Your ${String(basis.count)} cycles from the past 6 months averaged ${daysText(basis.mean)}. The shortest was ${String(basis.shortest)} and the longest was ${String(basis.longest)}.`,
-            "The dates cover all of these, and at least 4 days either side of the average.",
-            mayDiffer,
-          ];
+      return [
+        `${
+          basis.count === 1
+            ? "Your one cycle from the past 6 months was"
+            : `Your ${String(basis.count)} cycles from the past 6 months averaged`
+        } ${length}, so Bloom counts ${length} from the start of your last period.`,
+        basis.longest - basis.shortest > widestRegularVariation
+          ? "Your cycles vary a lot, so this may shift."
+          : cyclesVary,
+      ];
   }
 }
 

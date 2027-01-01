@@ -1,6 +1,6 @@
 import { addDays, type CalendarDate, inclusiveSpan } from "@bloom/domain";
 import { dateRange, daysText, monthDay } from "../../src/app/dates.ts";
-import { date } from "../fixtures.ts";
+import { type accountWith, date } from "../fixtures.ts";
 
 type RowName = "Cycle phase" | "Ovulation" | "Fertile window";
 
@@ -16,11 +16,15 @@ export interface Row {
   readonly answer: Answer;
 }
 
+type Basis = NonNullable<
+  Parameters<typeof accountWith>[0]["expectedPeriod"]
+>["basis"];
+
 interface Story {
   readonly today: CalendarDate;
   readonly end?: CalendarDate;
   readonly cycle?: number;
-  readonly explanation?: readonly string[];
+  readonly basis?: Basis;
   readonly isAnswered?: boolean;
   readonly isContraceptionSet?: boolean;
 }
@@ -30,12 +34,16 @@ export type Scene = ReturnType<typeof sceneOf>;
 const start = date("2026-12-03");
 const end = date("2026-12-07");
 const periodDays = 5;
-const cyclesVary = "Cycles vary, so your period may come earlier or later.";
 
-const fromRecorded = [
-  "Your 5 cycles from the past 6 months averaged 29 days, so Bloom counts 29 days from the start of your last period.",
-  cyclesVary,
-];
+const recorded = (cycleLength: number, shortest: number, longest: number) =>
+  ({
+    kind: "recorded-cycles",
+    cycleLength,
+    count: 5,
+    mean: cycleLength,
+    shortest,
+    longest,
+  }) as const;
 
 function rowsOf(
   today: CalendarDate,
@@ -109,7 +117,7 @@ function rowsOf(
 function sceneOf({
   today,
   cycle = 29,
-  explanation = fromRecorded,
+  basis = recorded(cycle, cycle - 2, cycle + 4),
   isAnswered = false,
   isContraceptionSet = true,
   ...last
@@ -117,28 +125,20 @@ function sceneOf({
   const from = addDays(start, cycle);
   const to = addDays(from, periodDays - 1);
   const isLate = today > from;
-  const days = isLate
-    ? inclusiveSpan(from, today) - 1
-    : inclusiveSpan(today, from) - 1;
+  const days = isLate ? inclusiveSpan(from, today) - 1 : 0;
   return {
     today,
     start,
     end: last.end,
-    expected: { from, to },
-    headline: isLate
-      ? `Period ${daysText(days)} late`
-      : days === 0
-        ? "Period expected today"
-        : `Period in ${daysText(days)}`,
-    date: isLate
-      ? `Expected ${monthDay(from)}`
-      : days === 0
-        ? undefined
-        : `Around ${monthDay(from)}`,
-    isLate,
+    expectedPeriod: { start: from, end: to, basis },
+    late: isLate
+      ? {
+          headline: `Period ${daysText(days)} late`,
+          date: `Expected ${monthDay(from)}`,
+        }
+      : undefined,
     isVeryLate: isLate && days >= cycle,
     isAnswered,
-    explanation,
     rows: isLate ? undefined : rowsOf(today, cycle, isContraceptionSet),
   };
 }
@@ -164,26 +164,16 @@ export const longCycle = sceneOf({ today: early, end, cycle: 42 });
 export const setLength = sceneOf({
   today: early,
   end,
-  explanation: [
-    "Bloom counts the 29 days you set in Settings from the start of your last period.",
-    cyclesVary,
-  ],
+  basis: { kind: "set-cycle-length", cycleLength: 29 },
 });
 export const varying = sceneOf({
   today: early,
   end,
-  explanation: [
-    "Your 5 cycles from the past 6 months averaged 29 days, so Bloom counts 29 days from the start of your last period.",
-    "Your cycles vary a lot, so this may shift.",
-  ],
+  basis: recorded(29, 24, 35),
 });
 export const starting = sceneOf({
   today: early,
   end,
   cycle: 28,
-  explanation: [
-    "Bloom has no recent full cycle to use, so it counts 28 days from the start of your last period.",
-    "Once you record your next period, Bloom uses your own cycles.",
-    cyclesVary,
-  ],
+  basis: { kind: "starting-cycle", cycleLength: 28 },
 });

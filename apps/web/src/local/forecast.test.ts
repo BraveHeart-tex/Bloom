@@ -174,11 +174,11 @@ test("the query publishes its results with their data revision and changes nothi
   expect(forecast).toMatchObject({
     kind: "read",
     value: {
-      possibleStartWindow: {
+      expectedPeriod: {
         kind: "available",
-        estimate: { first: "2026-09-08", last: "2026-09-10" },
+        estimate: { start: "2026-09-09", end: "2026-09-13" },
         provenance: {
-          policyId: "test-policy-possible-start",
+          policyId: "test-policy-expected-period",
           policyVersion: 1,
           referenceDate: "2026-08-31",
           inputDataRevision: 1,
@@ -200,15 +200,15 @@ test("the query publishes its results with their data revision and changes nothi
 
 test("the query evaluates the recorded periods, gaps and set lengths", async () => {
   const seen: unknown[] = [];
-  const { possibleStartWindow } = availablePolicies;
+  const { expectedPeriod } = availablePolicies;
   const { account } = await accountWithSnapshot({
     policies: {
       ...availablePolicies,
-      possibleStartWindow: {
-        ...possibleStartWindow,
+      expectedPeriod: {
+        ...expectedPeriod,
         evaluate: (input) => {
           seen.push(input);
-          return possibleStartWindow.evaluate(input);
+          return expectedPeriod.evaluate(input);
         },
       },
     },
@@ -228,8 +228,8 @@ test("a snapshot from another policy version is discarded, marks reminders pendi
   expect((await dump(old)).reminderIntent).toEqual([]);
   const policies: PredictionPolicies = {
     ...availablePolicies,
-    possibleStartWindow: {
-      ...availablePolicies.possibleStartWindow,
+    expectedPeriod: {
+      ...availablePolicies.expectedPeriod,
       version: 2,
       evaluate: () => ({ kind: "unavailable", reason: "incomplete-history" }),
     },
@@ -238,12 +238,12 @@ test("a snapshot from another policy version is discarded, marks reminders pendi
   const unavailable = { kind: "unavailable", reason: "incomplete-history" };
 
   expect(await updated.account.readForecast()).toMatchObject({
-    value: { possibleStartWindow: unavailable },
+    value: { expectedPeriod: unavailable },
   });
   const { forecastState, reminderIntent, meta } = await dump(updated);
   expect(forecastState).toContainEqual({
-    output: "possibleStartWindow",
-    policyId: "test-policy-possible-start",
+    output: "expectedPeriod",
+    policyId: "test-policy-expected-period",
     policyVersion: 2,
     inputDataRevision: 5,
     result: unavailable,
@@ -252,6 +252,32 @@ test("a snapshot from another policy version is discarded, marks reminders pendi
     { key: "reminders", dirty: true, dataRevision: 5 },
   ]);
   expect(meta).toMatchObject([{ dataRevision: 5 }]);
+});
+
+test("a snapshot stored under an output's old name is discarded, and the query still returns a result", async () => {
+  const opened = await accountWithSnapshot();
+  const db = openAccountDatabase(opened.storage, testAccountId);
+  await db.forecastState.update("expectedPeriod", {
+    output: "possibleStartWindow",
+  });
+  db.close();
+  expect((await dump(opened)).forecastState).toContainEqual(
+    expect.objectContaining({ output: "possibleStartWindow" }),
+  );
+
+  const forecast = await opened.account.readForecast();
+
+  expect(forecast).toMatchObject({
+    kind: "read",
+    value: { expectedPeriod: { kind: "available" } },
+  });
+  if (forecast.kind !== "read") throw new Error(forecast.kind);
+  const { forecastState = [] } = await dump(opened);
+  expect(
+    (forecastState as readonly { output: string }[])
+      .map(({ output }) => output)
+      .toSorted(),
+  ).toEqual(Object.keys(forecast.value).toSorted());
 });
 
 test("A5.3 after a pause ends the query evaluates current data, not the snapshot from before the pause", async () => {
@@ -269,7 +295,7 @@ test("A5.3 after a pause ends the query evaluates current data, not the snapshot
   expect(await account.readForecast()).toEqual({
     kind: "read",
     value: {
-      possibleStartWindow: paused,
+      expectedPeriod: paused,
       estimatedOvulationDate: paused,
       fertileWindowEstimate: paused,
       estimatedCyclePhase: paused,
@@ -281,8 +307,8 @@ test("A5.3 after a pause ends the query evaluates current data, not the snapshot
   await storePause(opened, false);
   expect(await account.readForecast()).toMatchObject({
     value: {
-      possibleStartWindow: {
-        estimate: { first: day("2026-09-28"), last: day("2026-09-30") },
+      expectedPeriod: {
+        estimate: { start: day("2026-09-29"), end: day("2026-10-03") },
         provenance: { referenceDate: "2026-09-20", inputDataRevision: 6 },
       },
     },
@@ -307,7 +333,7 @@ test("a result overtaken by a command is not published, and the query returns on
     commitForTest(otherTab.account.recordPeriodStart({ start: "2026-08-20" }));
 
   expect(await opened.account.readForecast()).toMatchObject({
-    value: { possibleStartWindow: { provenance: { inputDataRevision: 1 } } },
+    value: { expectedPeriod: { provenance: { inputDataRevision: 1 } } },
   });
   expect(published).toEqual([0, 0]);
   expect((await dump(opened)).forecastState).toMatchObject(

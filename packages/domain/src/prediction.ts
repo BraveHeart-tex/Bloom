@@ -19,14 +19,19 @@ interface DateRange {
   readonly last: CalendarDate;
 }
 
+interface ExpectedPeriod {
+  readonly start: CalendarDate;
+  readonly end: CalendarDate;
+}
+
 interface EstimatedCyclePhase {
   readonly phase: "follicular" | "luteal";
   readonly start: CalendarDate;
   readonly lutealStart: CalendarDate;
 }
 
-type UncertaintyBasis =
-  | { readonly kind: "set-cycle-length"; readonly days: number }
+type UncertaintyBasis = { readonly cycleLength: number } & (
+  | { readonly kind: "set-cycle-length" }
   | { readonly kind: "starting-cycle" }
   | {
       readonly kind: "recorded-cycles";
@@ -34,7 +39,8 @@ type UncertaintyBasis =
       readonly mean: number;
       readonly shortest: number;
       readonly longest: number;
-    };
+    }
+);
 
 export type UnavailableReason =
   | "output-not-enabled"
@@ -84,7 +90,7 @@ interface PolicyInput {
   readonly setCycleLength: number | undefined;
 }
 
-interface PossibleStartInput extends PolicyInput {
+interface ExpectedPeriodInput extends PolicyInput {
   readonly usualPeriodLength: number | undefined;
 }
 
@@ -95,14 +101,14 @@ interface Policy<Estimate, Input = PolicyInput> {
 }
 
 export interface PredictionPolicies {
-  readonly possibleStartWindow: Policy<DateRange, PossibleStartInput>;
+  readonly expectedPeriod: Policy<ExpectedPeriod, ExpectedPeriodInput>;
   readonly estimatedOvulationDate: Policy<CalendarDate>;
   readonly fertileWindowEstimate: Policy<DateRange>;
   readonly estimatedCyclePhase: Policy<EstimatedCyclePhase>;
 }
 
 export interface PredictionResults<From = Provenance> {
-  readonly possibleStartWindow: PredictionResult<DateRange, From>;
+  readonly expectedPeriod: PredictionResult<ExpectedPeriod, From>;
   readonly estimatedOvulationDate: PredictionResult<CalendarDate, From>;
   readonly fertileWindowEstimate: PredictionResult<DateRange, From>;
   readonly estimatedCyclePhase: PredictionResult<EstimatedCyclePhase, From>;
@@ -114,7 +120,7 @@ const notEnabled = (): Unavailable => ({
 });
 
 export const shippedPolicies: PredictionPolicies = {
-  possibleStartWindow: {
+  expectedPeriod: {
     id: "possible-start-calendar",
     version: 2,
     evaluate: notEnabled,
@@ -172,7 +178,7 @@ export function evaluate(
   const paused = pauseOf(context);
   if (paused !== undefined) {
     return {
-      possibleStartWindow: paused,
+      expectedPeriod: paused,
       estimatedOvulationDate: paused,
       fertileWindowEstimate: paused,
       estimatedCyclePhase: paused,
@@ -187,7 +193,7 @@ export function evaluate(
     setCycleLength,
   };
   return {
-    possibleStartWindow: apply(policy.possibleStartWindow, {
+    expectedPeriod: apply(policy.expectedPeriod, {
       ...input,
       usualPeriodLength,
     }),

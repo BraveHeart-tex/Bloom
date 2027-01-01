@@ -211,17 +211,17 @@ test("Today without an estimate has no accessibility problems", async ({
   expect(await checkPage(page)).toEqual([]);
 });
 
-test("the possible start fits a 360 px phone on one line, and it and its explanation have no accessibility problems", async ({
+test("the countdown fits a 360 px phone on one line, and it and its explanation have no accessibility problems", async ({
   page,
   context,
   baseURL,
 }) => {
   const { checkPage } = await watchJourney(context, baseURL);
   await page.setViewportSize({ width: 360, height: 800 });
-  await openLab(page, { frame: "414·A-Today-3-window" });
-  const dates = page.getByText("December 24 to 28", { exact: true });
-  await expect(dates).toHaveCSS("font-size", "32px");
-  const lines = await dates.evaluate((element) => {
+  await openLab(page, { frame: "710·A-Today-1-countdown" });
+  const headline = page.getByRole("heading", { name: "Period in 5 days" });
+  await expect(headline).toHaveCSS("font-size", "32px");
+  const lines = await headline.evaluate((element) => {
     const text = document.createRange();
     text.selectNodeContents(element);
     return text.getClientRects().length;
@@ -233,5 +233,20 @@ test("the possible start fits a 360 px phone on one line, and it and its explana
   await expect(
     page.getByRole("dialog", { name: "How this is estimated" }),
   ).toBeVisible();
+  expect(await checkPage(page)).toEqual([]);
+});
+
+test("the expected day and its named explanation button have no accessibility problems", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const { checkPage } = await watchJourney(context, baseURL);
+  await page.setViewportSize({ width: 402, height: 874 });
+  await openLab(page, { frame: "710·A-Today-3-expected-today" });
+  await expect(
+    page.getByRole("heading", { name: "Period expected today" }),
+  ).toBeVisible();
+  await expect(page.getByText("How this is estimated")).toBeVisible();
   expect(await checkPage(page)).toEqual([]);
 });
