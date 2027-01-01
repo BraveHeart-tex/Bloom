@@ -88,6 +88,7 @@ export type ForecastResults = PredictionResults<
 >;
 
 export interface Forecast extends ForecastResults {
+  readonly isContraceptionSet: boolean;
   readonly notYetOn?: CalendarDate;
 }
 

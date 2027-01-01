@@ -1,4 +1,7 @@
-import type { PredictionPolicies } from "@bloom/domain";
+import type {
+  OngoingContraceptionContext,
+  PredictionPolicies,
+} from "@bloom/domain";
 import { day, localClock } from "@bloom/domain/test-support/calendar-dates";
 import {
   availablePolicies,
@@ -13,12 +16,14 @@ import {
   commitForTest,
   openTestAccount,
   recordPeriodForTest,
+  storeContraceptionForTest,
 } from "../local/test-support/fake-indexeddb";
 import {
   forbiddenWording,
   renderedTexts,
 } from "../test-support/forbidden-wording.ts";
 import { renderComponent } from "../test-support/render-component.ts";
+import type { ExpectedPeriodEstimate } from "./estimate-copy.ts";
 import { useHistory } from "./history.ts";
 import { Today } from "./today.tsx";
 
@@ -37,14 +42,26 @@ const withoutEstimates = (cycleLength: number): PredictionPolicies => ({
   expectedPeriod: expectedFrom("2027-01-01", cycleLength).expectedPeriod,
 });
 
-const estimates = (phase: "follicular" | "luteal"): PredictionPolicies => ({
+const recordedCycles = (shortest: number, longest: number) => ({
+  kind: "recorded-cycles" as const,
+  cycleLength: 29,
+  count: 5,
+  mean: 29,
+  shortest,
+  longest,
+});
+
+const estimates = (
+  phase: "follicular" | "luteal",
+  cycles: ExpectedPeriodEstimate["basis"] = basis,
+): PredictionPolicies => ({
   ...expectedFrom("2027-01-01"),
   estimatedOvulationDate: {
     ...availablePolicies.estimatedOvulationDate,
     evaluate: () => ({
       kind: "available",
       estimate: [day("2026-12-18"), day("2027-01-16"), day("2027-02-14")],
-      basis,
+      basis: cycles,
     }),
   },
   fertileWindowEstimate: {
@@ -56,7 +73,7 @@ const estimates = (phase: "follicular" | "luteal"): PredictionPolicies => ({
         { first: day("2027-01-11"), last: day("2027-01-16") },
         { first: day("2027-02-09"), last: day("2027-02-14") },
       ],
-      basis,
+      basis: cycles,
     }),
   },
   estimatedCyclePhase: {
@@ -68,7 +85,7 @@ const estimates = (phase: "follicular" | "luteal"): PredictionPolicies => ({
         start: day("2026-12-03"),
         lutealStart: day("2026-12-19"),
       },
-      basis,
+      basis: cycles,
     }),
   },
 });
@@ -79,14 +96,23 @@ function TodayTab({ account }: { readonly account: AccountSession }) {
 
 async function renderToday(
   policies: PredictionPolicies,
-  { hasPeriod = true, today = "2026-12-12" } = {},
+  {
+    hasPeriod = true,
+    today = "2026-12-12",
+    contraception = { status: "not-using" },
+  }: {
+    readonly hasPeriod?: boolean;
+    readonly today?: string;
+    readonly contraception?: OngoingContraceptionContext;
+  } = {},
 ) {
-  const { account, close } = await openTestAccount({
+  const { account, storage, close } = await openTestAccount({
     policies,
     clock: localClock(today, "12:00", "UTC"),
   });
   onTestFinished(close);
   await commitForTest(account.closeOnboarding());
+  await storeContraceptionForTest(storage, contraception);
   if (hasPeriod) {
     await recordPeriodForTest(account, ["2026-12-03", "2026-12-07"]);
   }
@@ -339,3 +365,93 @@ test("with no period recorded there is no section", async () => {
 
   expect(section()).toBeNull();
 });
+
+const pointer = "Using hormonal contraception? Turn it on in Settings.";
+const variesALot = "Your cycles vary a lot, so this may shift.";
+
+const explanations = (phaseVaries: string, ovulationVaries: string) => ({
+  "Cycle phase": [
+    "Follicular phase",
+    "Luteal phase starts around December 19",
+    "Your follicular phase runs from the start of your period through ovulation. Your luteal phase follows, until your next period.",
+    phaseVaries,
+  ],
+  Ovulation: [
+    "Around December 18",
+    "Bloom counts back 14 days from your next expected period.",
+    ovulationVaries,
+  ],
+});
+
+const fertileWindow = (varies: string) => [
+  "December 13 to 18",
+  "The fertile window is the 5 days before ovulation and the day itself.",
+  `${varies} Don’t use it to prevent pregnancy.`,
+];
+
+const steady = {
+  ...explanations(
+    "Cycles vary, so the change can come earlier or later.",
+    "Cycles vary, so ovulation can come earlier or later.",
+  ),
+  "Fertile window": fertileWindow(
+    "Cycles vary, so it can come earlier or later.",
+  ),
+};
+
+const varying = {
+  ...explanations(variesALot, variesALot),
+  "Fertile window": fertileWindow(variesALot),
+};
+
+const withPointer = (sheets: typeof steady) => ({
+  "Cycle phase": [...sheets["Cycle phase"], pointer],
+  Ovulation: [...sheets.Ovulation, pointer],
+  "Fertile window": [...sheets["Fertile window"], pointer],
+});
+
+test.each([
+  {
+    name: "contraception not set",
+    contraception: {},
+    cycles: basis,
+    sheets: withPointer(steady),
+  },
+  {
+    name: "recorded cycles 9 days apart",
+    contraception: { status: "not-using" },
+    cycles: recordedCycles(24, 33),
+    sheets: steady,
+  },
+  {
+    name: "recorded cycles 10 days apart",
+    contraception: { status: "not-using" },
+    cycles: recordedCycles(24, 34),
+    sheets: varying,
+  },
+  {
+    name: "recorded cycles 10 days apart and contraception not set",
+    contraception: {},
+    cycles: recordedCycles(24, 34),
+    sheets: withPointer(varying),
+  },
+] as const)(
+  "with $name, each explanation fits it",
+  async ({ contraception, cycles, sheets }) => {
+    const { user } = await renderToday(estimates("follicular", cycles), {
+      contraception,
+    });
+
+    for (const [row, text] of Object.entries(sheets)) {
+      await user.click(
+        screen.getByRole("button", { name: new RegExp(`^${row}`) }),
+      );
+      const sheet = await screen.findByRole("dialog", { name: row });
+      expect(
+        [...sheet.querySelectorAll("p")].map(({ textContent }) => textContent),
+      ).toEqual(text);
+      expect(forbiddenWording(renderedTexts(document.body))).toEqual([]);
+      await user.click(within(sheet).getByRole("button", { name: "Done" }));
+    }
+  },
+);

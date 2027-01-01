@@ -16,6 +16,7 @@ import {
   commitForTest,
   openTestAccount,
   setSignedOutFenceForTest,
+  storeContraceptionForTest,
 } from "./test-support/fake-indexeddb";
 import type { TestAccount } from "./test-support/fake-indexeddb";
 
@@ -193,13 +194,14 @@ test("the query publishes its results with their data revision and changes nothi
   if (forecast.kind !== "read") throw new Error(forecast.kind);
   const { forecastState, ...rest } = await dump(opened);
   expect({ ...rest, forecastState: [] }).toEqual(before);
-  expect(
-    Object.fromEntries(
+  expect({
+    ...Object.fromEntries(
       (forecastState as readonly { output: string; result: unknown }[]).map(
         ({ output, result }) => [output, result],
       ),
     ),
-  ).toEqual(forecast.value);
+    isContraceptionSet: false,
+  }).toEqual(forecast.value);
 });
 
 test("the query evaluates the recorded periods, gaps and set lengths", async () => {
@@ -279,9 +281,12 @@ test("a snapshot stored under an output's old name is discarded, and the query s
   if (forecast.kind !== "read") throw new Error(forecast.kind);
   const { forecastState = [] } = await dump(opened);
   expect(
-    (forecastState as readonly { output: string }[])
-      .map(({ output }) => output)
-      .toSorted(),
+    [
+      ...(forecastState as readonly { output: string }[]).map(
+        ({ output }) => output,
+      ),
+      "isContraceptionSet",
+    ].toSorted(),
   ).toEqual(Object.keys(forecast.value).toSorted());
 });
 
@@ -304,6 +309,7 @@ test("A5.3 after a pause ends the query evaluates current data, not the snapshot
       estimatedOvulationDate: paused,
       fertileWindowEstimate: paused,
       estimatedCyclePhase: paused,
+      isContraceptionSet: false,
     },
   });
 
@@ -446,3 +452,20 @@ test("the Not yet answer is returned on every later read, also after the account
     value: { notYetOn: "2026-09-01" },
   });
 });
+
+test.each([
+  { context: {}, isContraceptionSet: false },
+  { context: { status: "using" }, isContraceptionSet: true },
+  { context: { status: "not-using" }, isContraceptionSet: true },
+] as const)(
+  "the forecast says whether contraception is set: $context.status",
+  async ({ context, isContraceptionSet }) => {
+    const { account, storage } = await testAccount();
+    await storeContraceptionForTest(storage, context);
+
+    expect(await account.readForecast()).toMatchObject({
+      kind: "read",
+      value: { isContraceptionSet },
+    });
+  },
+);

@@ -42,6 +42,7 @@ interface SyntheticAccount {
   readonly isOnboardingDue?: boolean;
   readonly noEstimate?: UnavailableReason;
   readonly notYetOn?: CalendarDate;
+  readonly isContraceptionSet?: boolean;
   readonly estimates?: {
     readonly lutealStart: CalendarDate;
     readonly ovulation: CalendarDate;
@@ -97,6 +98,7 @@ export function accountWith({
   isOnboardingDue = false,
   noEstimate = "output-not-enabled",
   notYetOn,
+  isContraceptionSet = true,
   estimates,
   expectedPeriod,
 }: SyntheticAccount): AccountSession {
@@ -222,6 +224,7 @@ export function accountWith({
                 fertileWindowEstimate: unavailable,
                 estimatedCyclePhase: unavailable,
               }),
+          isContraceptionSet,
           ...(notYetOn && { notYetOn }),
         },
       }),

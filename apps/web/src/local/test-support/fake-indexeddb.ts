@@ -1,5 +1,6 @@
 import { Dexie } from "dexie";
 import { forceCloseDatabase, IDBFactory, IDBKeyRange } from "fake-indexeddb";
+import type { OngoingContraceptionContext } from "@bloom/domain";
 import { localClock } from "@bloom/domain/test-support/calendar-dates";
 import { openAccountDatabase, openControlDatabase } from "../databases";
 import type { IndexedDbAccess } from "../databases";
@@ -261,6 +262,15 @@ export async function upgradeControlDatabaseForTest(
   control.version(2).stores(stores);
   await control.open();
   control.close();
+}
+
+export async function storeContraceptionForTest(
+  storage: IndexedDbAccess,
+  context: OngoingContraceptionContext,
+): Promise<void> {
+  const db = openAccountDatabase(storage, testAccountId);
+  await db.settings.put({ key: "contraception-context", context });
+  db.close();
 }
 
 export async function setSignedOutFenceForTest(

@@ -123,7 +123,10 @@ export function forecastQuery({
     );
   };
 
-  const publish = (results: ForecastResults, inputDataRevision: number) =>
+  const publish = (
+    results: Omit<Forecast, "notYetOn">,
+    inputDataRevision: number,
+  ) =>
     whileOpen("rw", async ({ dataRevision }): Promise<Forecast | undefined> => {
       if (dataRevision !== inputDataRevision) {
         return undefined;
@@ -158,10 +161,13 @@ export function forecastQuery({
       return state;
     }
     const { dataRevision, periods, gaps, context } = state.value;
-    const results = withRevision(
-      evaluate(periods, gaps, context, referenceDate(), policies),
-      dataRevision,
-    );
+    const results = {
+      ...withRevision(
+        evaluate(periods, gaps, context, referenceDate(), policies),
+        dataRevision,
+      ),
+      isContraceptionSet: context.contraception.status !== undefined,
+    };
     await probes.beforePublish?.();
     const published = await publish(results, dataRevision);
     if (published.kind !== "read") {
