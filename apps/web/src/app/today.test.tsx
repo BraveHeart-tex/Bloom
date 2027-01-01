@@ -1117,14 +1117,18 @@ test("on a late day Add last day follows the note of Not yet, and after Not yet 
   expect(mainText()).toContain("Log periodAdd last dayLog today");
 });
 
-test.each(["2026-12-17", "2027-01-03"])(
+test.each([
+  ["2026-12-17", "Period in 15 days"],
+  ["2027-01-03", "Period 2 days late"],
+])(
   "on %s Add last day opens the sheet for the latest period, and Cancel returns to it",
-  async (today) => {
+  async (today, title) => {
     const { tap } = await renderToday({
       today,
       periods: [["2026-11-01", "2026-11-05"], noLastDay],
       policies: expectedFrom("2027-01-01"),
     });
+    await headline(title);
 
     await tap("Add last day");
     const dialog = screen.getByRole("dialog", {
