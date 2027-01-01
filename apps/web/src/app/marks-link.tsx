@@ -14,6 +14,7 @@ export interface NamedMark {
 
 export const recordedStrip = "border border-primary bg-accent-pressed";
 export const aheadStrip = "border border-primary bg-card";
+export const expectedStrip = "border border-dashed border-primary";
 
 const swatch = "h-4 w-6 rounded-full";
 
@@ -29,6 +30,10 @@ export const calendarMarks = {
   incomplete: {
     name: "Incomplete",
     drawing: <span className={cn(swatch, gapOutline)} />,
+  },
+  expected: {
+    name: "Expected period",
+    drawing: <span className={cn(swatch, expectedStrip)} />,
   },
   spotting: { name: "Spotting", drawing: <SpottingIcon /> },
   logged: { name: "Logged", drawing: <LoggedIcon /> },

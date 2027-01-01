@@ -96,7 +96,9 @@ Nunito is the only typeface (U1). Size and weight make the hierarchy:
 - `font-black` marks headings, focal text and the chosen option; `font-extrabold` actions, tabs
   and day numbers; `font-bold` row names, unchosen options and supporting lines; `font-semibold`
   running text. In Calendar, the numbers of days after today are `font-semibold`, unless the day is
-  selected. (85·A-Day-saved, 85·A-Today-3-window, 85·A-Settings, 694·C-Calendar-11-no-estimate)
+  selected. The numbers of expected period days are `font-extrabold` in `accent-foreground`.
+  (85·A-Day-saved, 85·A-Today-3-window, 85·A-Settings, 694·C-Calendar-11-no-estimate,
+  694·C-Calendar-10-expected-day)
 - **Narrow phones** (the `narrow` variant, under 400 px wide): the titles of Calendar and Insights
   step down from `text-5xl` to `text-4xl`, and Today's headline from `text-6xl` to `text-5xl`. From
   400 px up they keep their size. (414·A-Calendar-1-december, 414·A-Insights,
