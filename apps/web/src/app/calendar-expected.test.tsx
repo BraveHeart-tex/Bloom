@@ -1,9 +1,14 @@
+import type { PredictionPolicies } from "@bloom/domain";
 import { day, localClock } from "@bloom/domain/test-support/calendar-dates";
-import { expectedPeriodPolicies } from "@bloom/domain/test-support/prediction-policies";
-import { screen, within } from "@testing-library/react";
+import {
+  expectedPeriodPolicies,
+  latestStartPolicies,
+} from "@bloom/domain/test-support/prediction-policies";
+import { act, screen, within } from "@testing-library/react";
 import { expect, onTestFinished, test } from "vitest";
 import type { AccountSession } from "../local";
 import {
+  commitForTest,
   openTestAccount,
   type PeriodDates,
   recordPeriodForTest,
@@ -16,16 +21,24 @@ function CalendarTab({ account }: { readonly account: AccountSession }) {
   return <Calendar account={account} history={useHistory(account)} />;
 }
 
-async function renderCalendar(
+const expecting = (start: string, end: string, cycleLength = 28) =>
+  expectedPeriodPolicies(
+    { start: day(start), end: day(end) },
+    { kind: "starting-cycle", cycleLength },
+  );
+
+const renderCalendar = (
   [start, end]: readonly [string, string],
+  ...periods: PeriodDates[]
+) => renderWith(expecting(start, end), ...periods);
+
+async function renderWith(
+  policies: PredictionPolicies,
   ...periods: PeriodDates[]
 ) {
   const { account, close } = await openTestAccount({
     clock: localClock("2026-12-22", "12:00", "UTC"),
-    policies: expectedPeriodPolicies(
-      { start: day(start), end: day(end) },
-      { kind: "starting-cycle", cycleLength: 28 },
-    ),
+    policies,
   });
   onTestFinished(close);
   for (const period of periods) await recordPeriodForTest(account, period);
@@ -47,7 +60,7 @@ async function renderCalendar(
     await tap("Done");
     return groups;
   };
-  return { ...rendered, marksSheet, tap };
+  return { ...rendered, account, marksSheet, tap };
 }
 
 const list = () =>
@@ -96,7 +109,7 @@ test("each expected day is marked and named, with its strip open across a week b
   await expectAccessible();
 });
 
-test("the strip stays open across a month break, and only a month that marks one names it", async () => {
+test("the next 3 expected periods are marked across a year change, each with an open strip at a month break, and only a month that marks one names it", async () => {
   const { marksSheet, tap } = await renderCalendar(
     ["2026-12-30", "2027-01-03"],
     ["2026-12-02", "2026-12-06"],
@@ -107,8 +120,10 @@ test("the strip stays open across a month break, and only a month that marks one
   expect(strips()).toEqual(["(30-31 "]);
   expect(await marksSheet()).toEqual([recorded, estimated]);
   await tap("Next month");
-  expect(strips()).toEqual([" 1-3)"]);
+  expect(strips()).toEqual([" 1-3)", "(27-31)"]);
   expect(await marksSheet()).toEqual([estimated]);
+  await tap("Next month");
+  expect(strips()).toEqual(["(24-28)"]);
   await tap("Next month");
   expect(screen.queryByText("What do the marks mean?")).toBeNull();
 });
@@ -186,4 +201,73 @@ test("an expected start before today marks no day", async () => {
 
   expect(named("expected period")).toEqual([]);
   expect(named("spotting possible")).toEqual([]);
+});
+
+test.each([
+  {
+    touch: "inside a month",
+    policies: expecting("2026-12-24", "2026-12-28", 5),
+    december: ["(24-27 ", " 28-28)", "(29-31 "],
+    january: [" 1-2)", "(3-3 ", " 4-7)"],
+  },
+  {
+    touch: "at a month break",
+    policies: expecting("2026-12-27", "2026-12-31", 5),
+    december: ["(27-27 ", " 28-31)"],
+    january: ["(1-3 ", " 4-5)", "(6-10)"],
+  },
+])(
+  "expected periods that touch $touch stay two strips",
+  async ({ policies, december, january }) => {
+    const { tap } = await renderWith(policies, ["2026-11-26", "2026-11-30"]);
+
+    expect(strips()).toEqual(december);
+    await tap("Next month");
+    expect(strips()).toEqual(january);
+  },
+);
+
+test("recorded days win over a later expected period", async () => {
+  await renderWith(expecting("2026-12-22", "2026-12-23", 2), [
+    "2026-12-20",
+    "2026-12-25",
+  ]);
+
+  expect(strips()).toEqual(["(26-27)"]);
+});
+
+test("a later expected period has its own dates in the card and no heads-up", async () => {
+  const { tap } = await renderCalendar(
+    ["2026-12-24", "2026-12-28"],
+    ["2026-11-26", "2026-11-30"],
+  );
+
+  await tap("Next month");
+  expect(named("spotting possible")).toEqual([]);
+  await tap("Thursday, January 21, expected period");
+  await screen.findByRole("heading", { level: 2 });
+  expect(cardText()).toContain("Expected periodJan 21 to 25");
+  expect(cardText()).not.toContain("Spotting possible");
+});
+
+test("a late period marks no later one, and a new start brings them back", async () => {
+  const { account, tap } = await renderWith(latestStartPolicies, [
+    "2026-11-20",
+    "2026-11-24",
+  ]);
+
+  expect(strips()).toEqual([]);
+  await tap("Next month");
+  expect(strips()).toEqual([]);
+  await act(() =>
+    commitForTest(account.recordPeriodStart({ start: day("2026-12-21") })),
+  );
+  expect(
+    await screen.findByRole("button", {
+      name: "Monday, January 18, expected period, spotting possible",
+    }),
+  ).toBeDefined();
+  expect(strips()).toEqual(["(18-22)"]);
+  await tap("Next month");
+  expect(strips()).toEqual(["(15-19)"]);
 });

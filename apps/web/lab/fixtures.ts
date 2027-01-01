@@ -48,7 +48,7 @@ interface SyntheticAccount {
     readonly ovulation: CalendarDate;
     readonly cycleLength: number;
   };
-  readonly expectedPeriod?: ExpectedPeriod["estimate"] & {
+  readonly expectedPeriod?: Omit<ExpectedPeriod["estimate"], "later"> & {
     readonly basis: ExpectedPeriod["basis"];
   };
 }
@@ -189,6 +189,7 @@ export function accountWith({
                 estimate: {
                   start: expectedPeriod.start,
                   end: expectedPeriod.end,
+                  later: [],
                 },
                 basis: expectedPeriod.basis,
                 provenance: {
