@@ -60,24 +60,6 @@
       "knownDifferences": "none"
     },
     {
-      "id": "414·A-Today-3-window",
-      "sha256": "not applicable",
-      "shows": "Today 3, possible-start window: \"Your period may start December 24 to 28\" with **How this is estimated**, the week, **Log period** and the log tiles; the date is 32 px and on one line at 360x800, 36 px at 402x874",
-      "nonColorCue": "Possible days are hatched with a dashed outline and today is a solid disc; the headline says it in words",
-      "supersedes": "85·A-Today-3-window",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is December 22, 2026; possible start December 24 to 28, 2026",
-        "action": "none"
-      },
-      "knownDifferences": [
-        "The app has no info icon component yet; the frame draws the icon from 85·A-Today-3-window inline"
-      ]
-    },
-    {
       "id": "414·A-Insights",
       "sha256": "not applicable",
       "shows": "Insights: \"29 days on average\", \"Average of 5 recorded cycles, from 26 to 33 days\", cycle bars, Period length, Periods logged and \"Not counted\"; the title is 26 px at 360x800 and 32 px at 402x874",

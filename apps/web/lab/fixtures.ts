@@ -18,8 +18,8 @@ import type {
   Readiness,
 } from "../src/pwa/offline-readiness.ts";
 
-type PossibleStart = Extract<
-  Forecast["possibleStartWindow"],
+type ExpectedPeriod = Extract<
+  Forecast["expectedPeriod"],
   { kind: "available" }
 >;
 
@@ -36,8 +36,8 @@ interface SyntheticAccount {
   readonly cycleLength?: number | undefined;
   readonly isOnboardingDue?: boolean;
   readonly noEstimate?: UnavailableReason;
-  readonly possibleStart?: PossibleStart["estimate"] & {
-    readonly basis: PossibleStart["basis"];
+  readonly expectedPeriod?: ExpectedPeriod["estimate"] & {
+    readonly basis: ExpectedPeriod["basis"];
   };
 }
 
@@ -75,7 +75,7 @@ export function accountWith({
   cycleLength,
   isOnboardingDue = false,
   noEstimate = "output-not-enabled",
-  possibleStart,
+  expectedPeriod,
 }: SyntheticAccount): AccountSession {
   const stored = periods.map((period, index) => ({
     ...period,
@@ -147,16 +147,16 @@ export function accountWith({
       Promise.resolve({
         kind: "read",
         value: {
-          possibleStartWindow: possibleStart
+          expectedPeriod: expectedPeriod
             ? {
                 kind: "available",
                 estimate: {
-                  first: possibleStart.first,
-                  last: possibleStart.last,
+                  start: expectedPeriod.start,
+                  end: expectedPeriod.end,
                 },
-                basis: possibleStart.basis,
+                basis: expectedPeriod.basis,
                 provenance: {
-                  policyId: "test-policy-possible-start",
+                  policyId: "test-policy-expected-period",
                   policyVersion: 1,
                   referenceDate: today,
                   inputDataRevision: dataRevision,

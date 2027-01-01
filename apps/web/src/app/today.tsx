@@ -17,11 +17,11 @@ import { dateRange, daysText, monthDay, useToday } from "./dates.ts";
 import { DayDetailDrawer } from "./day-detail.tsx";
 import type { LoggingField } from "./day-logging.tsx";
 import { noEstimateReason } from "./estimate-copy.ts";
+import { ExpectedPeriod } from "./expected-period.tsx";
 import type { History } from "./history.ts";
 import { Onboarding } from "./onboarding.tsx";
 import { PeriodDateForm, type RecordedPeriod } from "./period-date-form.tsx";
 import type { Split } from "./period-saving.tsx";
-import { PossibleStart } from "./possible-start.tsx";
 import { RecordPeriodForm } from "./record-period-form.tsx";
 import { questionSheetClassName, SplitQuestion } from "./split-question.tsx";
 import { useUsualDays } from "./use-projection.ts";
@@ -46,7 +46,7 @@ export function Today({
           account={account}
           periods={history.periodsWithEstimate.value.periods}
           gaps={history.periodsWithEstimate.value.gaps}
-          possibleStart={history.periodsWithEstimate.value.possibleStart}
+          expectedPeriod={history.periodsWithEstimate.value.expectedPeriod}
         />
       );
   }
@@ -97,12 +97,12 @@ function PeriodToday({
   account,
   periods,
   gaps,
-  possibleStart,
+  expectedPeriod,
 }: {
   readonly account: AccountSession;
   readonly periods: PeriodHistory["periods"];
   readonly gaps: PeriodHistory["gaps"];
-  readonly possibleStart: Forecast["possibleStartWindow"] | undefined;
+  readonly expectedPeriod: Forecast["expectedPeriod"] | undefined;
 }) {
   const today = useToday(account);
   const primary = useRef<HTMLButtonElement>(null);
@@ -141,10 +141,10 @@ function PeriodToday({
   const isEndUnknown = latest !== undefined && latest.end === undefined;
   const isAhead = latest?.end !== undefined && latest.end >= today;
   const shown =
-    latest?.end !== undefined && !isAhead ? possibleStart : undefined;
+    latest?.end !== undefined && !isAhead ? expectedPeriod : undefined;
   const unavailable = shown?.kind === "unavailable" ? shown.reason : undefined;
   const available =
-    shown?.kind === "available" && today <= shown.estimate.last
+    shown?.kind === "available" && today <= shown.estimate.start
       ? shown
       : undefined;
   const noEstimate =
@@ -174,7 +174,7 @@ function PeriodToday({
           className="pb-6"
           companionClassName="size-37.5"
         >
-          <PossibleStart today={today} possibleStart={available} />
+          <ExpectedPeriod today={today} expectedPeriod={available} />
         </FocalArea>
       ) : (
         <LatestPeriod period={latest} isAhead={isAhead} />

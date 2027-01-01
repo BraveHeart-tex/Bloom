@@ -6,7 +6,7 @@ import type {
 } from "../index";
 import { addDays } from "../index";
 
-const basis = { kind: "starting-cycle" } as const;
+const basis = { kind: "starting-cycle", cycleLength: 28 } as const;
 
 const around = (date: CalendarDate) => ({
   first: addDays(date, -1),
@@ -14,12 +14,15 @@ const around = (date: CalendarDate) => ({
 });
 
 export const availablePolicies: PredictionPolicies = {
-  possibleStartWindow: {
-    id: "test-policy-possible-start",
+  expectedPeriod: {
+    id: "test-policy-expected-period",
     version: 1,
     evaluate: ({ referenceDate }) => ({
       kind: "available",
-      estimate: around(addDays(referenceDate, 9)),
+      estimate: {
+        start: addDays(referenceDate, 9),
+        end: addDays(referenceDate, 13),
+      },
       basis,
     }),
   },
@@ -56,18 +59,18 @@ export const availablePolicies: PredictionPolicies = {
   },
 };
 
-type PossibleStart = Extract<
-  PredictionResults["possibleStartWindow"],
+type ExpectedPeriod = Extract<
+  PredictionResults["expectedPeriod"],
   { kind: "available" }
 >;
 
-export const possibleStartPolicies = (
-  estimate: PossibleStart["estimate"],
-  basis: PossibleStart["basis"],
+export const expectedPeriodPolicies = (
+  estimate: ExpectedPeriod["estimate"],
+  basis: ExpectedPeriod["basis"],
 ): PredictionPolicies => ({
   ...availablePolicies,
-  possibleStartWindow: {
-    ...availablePolicies.possibleStartWindow,
+  expectedPeriod: {
+    ...availablePolicies.expectedPeriod,
     evaluate: () => ({ kind: "available", estimate, basis }),
   },
 });
@@ -77,8 +80,8 @@ export function unavailablePolicies(
 ): PredictionPolicies {
   const evaluate = () => ({ kind: "unavailable", reason }) as const;
   return {
-    possibleStartWindow: {
-      ...availablePolicies.possibleStartWindow,
+    expectedPeriod: {
+      ...availablePolicies.expectedPeriod,
       evaluate,
     },
     estimatedOvulationDate: {

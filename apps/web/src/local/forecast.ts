@@ -18,7 +18,7 @@ import { markRemindersPending, runCommand } from "./runner";
 import type { CommandContext, CommandProbes, Outcome } from "./runner";
 
 const outputs = [
-  "possibleStartWindow",
+  "expectedPeriod",
   "estimatedOvulationDate",
   "fertileWindowEstimate",
   "estimatedCyclePhase",
@@ -85,7 +85,7 @@ function withRevision(
         }
       : result;
   return {
-    possibleStartWindow: add(results.possibleStartWindow),
+    expectedPeriod: add(results.expectedPeriod),
     estimatedOvulationDate: add(results.estimatedOvulationDate),
     fertileWindowEstimate: add(results.fertileWindowEstimate),
     estimatedCyclePhase: add(results.estimatedCyclePhase),
@@ -110,9 +110,14 @@ export function forecastQuery({
   referenceDate,
   probes,
 }: ForecastQuery): () => Promise<QueryResult<Forecast>> {
-  const madeByOtherPolicy = (stored: StoredForecast) =>
-    stored.policyId !== policies[stored.output].id ||
-    stored.policyVersion !== policies[stored.output].version;
+  const madeByOtherPolicy = (stored: StoredForecast) => {
+    const output = outputs.find((name) => name === stored.output);
+    return (
+      output === undefined ||
+      stored.policyId !== policies[output].id ||
+      stored.policyVersion !== policies[output].version
+    );
+  };
 
   const publish = (forecast: Forecast, inputDataRevision: number) =>
     whileOpen("rw", async ({ dataRevision }) => {

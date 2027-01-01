@@ -33,7 +33,7 @@ const unpaused: PredictionContext = {
   manualPause: false,
 };
 const outputs = [
-  "possibleStartWindow",
+  "expectedPeriod",
   "estimatedOvulationDate",
   "fertileWindowEstimate",
   "estimatedCyclePhase",
@@ -135,7 +135,7 @@ describe("prediction evaluation", () => {
   });
 
   test("changes no result when observations and encounters change", async () => {
-    const basis = { kind: "starting-cycle" } as const;
+    const basis = { kind: "starting-cycle", cycleLength: 28 } as const;
     const dateFrom = (input: { referenceDate: CalendarDate }) =>
       addDays(input.referenceDate, JSON.stringify(input).length);
     const rangeFrom = (input: { referenceDate: CalendarDate }) => ({
@@ -143,11 +143,11 @@ describe("prediction evaluation", () => {
       last: dateFrom(input),
     });
     const inputReadingPolicies: PredictionPolicies = {
-      possibleStartWindow: {
-        ...availablePolicies.possibleStartWindow,
+      expectedPeriod: {
+        ...availablePolicies.expectedPeriod,
         evaluate: (input) => ({
           kind: "available",
-          estimate: rangeFrom(input),
+          estimate: { start: dateFrom(input), end: dateFrom(input) },
           basis,
         }),
       },
@@ -211,6 +211,28 @@ describe("prediction evaluation", () => {
     );
   });
 
+  test("expects one period, with its start, its last day and the cycle length in use", () => {
+    const { expectedPeriod } = evaluate(
+      [],
+      [],
+      unpaused,
+      referenceDate,
+      availablePolicies,
+    );
+
+    expect(expectedPeriod).toMatchObject({
+      estimate: { start: "2024-03-19", end: "2024-03-23" },
+      basis: { cycleLength: 28 },
+    });
+    expectTypeOf(expectedPeriod)
+      .extract<{ kind: "available" }>()
+      .toHaveProperty("estimate")
+      .toEqualTypeOf<{
+        readonly start: CalendarDate;
+        readonly end: CalendarDate;
+      }>();
+  });
+
   test("estimates ovulation and the luteal start as one date each", () => {
     const { estimatedOvulationDate, estimatedCyclePhase } = evaluate(
       [],
@@ -261,7 +283,7 @@ describe("prediction evaluation", () => {
     for (const output of outputs) {
       expect(seen[output]).toHaveProperty("setCycleLength", 30);
     }
-    expect(seen.possibleStartWindow).toHaveProperty("usualPeriodLength", 6);
+    expect(seen.expectedPeriod).toHaveProperty("usualPeriodLength", 6);
     for (const output of outputs.slice(1)) {
       expect(seen[output]).not.toHaveProperty("usualPeriodLength");
     }

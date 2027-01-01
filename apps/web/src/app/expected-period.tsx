@@ -1,55 +1,64 @@
-import { addDays, formatCalendarDate } from "@bloom/domain";
+import { addDays, formatCalendarDate, inclusiveSpan } from "@bloom/domain";
 import type { CalendarDate } from "@bloom/domain";
 import { cn } from "cn";
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "#ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
 import { InfoIcon } from "#ui/icons";
-import { dateRange } from "./dates.ts";
-import { type PossibleStartEstimate, explanationOf } from "./estimate-copy.ts";
+import { linkClassName } from "./class-names.ts";
+import { daysText, monthDay } from "./dates.ts";
+import { type ExpectedPeriodEstimate, explanationOf } from "./estimate-copy.ts";
 import { dayText } from "./month.tsx";
 
 const how = "How this is estimated";
 
-export function PossibleStart({
+export function ExpectedPeriod({
   today,
-  possibleStart: { estimate, basis },
+  expectedPeriod: { estimate, basis },
 }: {
   readonly today: CalendarDate;
-  readonly possibleStart: PossibleStartEstimate;
+  readonly expectedPeriod: ExpectedPeriodEstimate;
 }) {
-  const id = useId();
   const info = useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const daysLeft = inclusiveSpan(today, estimate.start) - 1;
+  const explain = () => {
+    setIsOpen(true);
+  };
   return (
-    <>
-      <h1
-        aria-labelledby={`${id}-words ${id}-dates`}
-        className="self-center leading-[1.05]"
-      >
-        <span className="mb-1.5 flex items-center justify-center text-lg font-extrabold tracking-normal text-muted-foreground">
-          <span id={`${id}-words`}>
-            Your period may start
-            {basis.kind === "set-cycle-length" && " around"}
-          </span>
+    <div className="flex flex-col items-center self-stretch">
+      <h1 className="mb-2 text-6xl text-balance narrow:text-5xl">
+        {daysLeft === 0
+          ? "Period expected today"
+          : `Period in ${daysText(daysLeft)}`}
+      </h1>
+      <div className="flex items-center text-lg font-extrabold text-muted-foreground">
+        {daysLeft === 0 ? (
           <button
             ref={info}
             type="button"
-            aria-label={how}
-            className="-my-2.5 -mr-3 flex size-11 shrink-0 items-center justify-center text-accent-foreground"
-            onClick={() => {
-              setIsOpen(true);
-            }}
+            className={`${linkClassName} -my-2.5 text-base underline`}
+            onClick={explain}
           >
-            <span className="flex size-6 items-center justify-center rounded-full bg-card">
-              <InfoIcon />
-            </span>
+            {how}
           </button>
-        </span>{" "}
-        <span id={`${id}-dates`} className="block text-6xl narrow:text-5xl">
-          {dateRange(estimate.first, estimate.last)}
-        </span>
-      </h1>
+        ) : (
+          <>
+            <p>Around {monthDay(estimate.start)}</p>
+            <button
+              ref={info}
+              type="button"
+              aria-label={how}
+              className="-my-2.5 -mr-3 flex size-11 shrink-0 items-center justify-center text-accent-foreground"
+              onClick={explain}
+            >
+              <span className="flex size-6 items-center justify-center rounded-full bg-card">
+                <InfoIcon />
+              </span>
+            </button>
+          </>
+        )}
+      </div>
       <WeekStrip today={today} {...estimate} />
       <Drawer open={isOpen} onOpenChange={setIsOpen}>
         <DrawerContent
@@ -76,25 +85,25 @@ export function PossibleStart({
           </div>
         </DrawerContent>
       </Drawer>
-    </>
+    </div>
   );
 }
 
 function WeekStrip({
   today,
-  first,
-  last,
-}: PossibleStartEstimate["estimate"] & { readonly today: CalendarDate }) {
-  if (first > addDays(today, 6)) return null;
+  start,
+  end,
+}: ExpectedPeriodEstimate["estimate"] & { readonly today: CalendarDate }) {
+  if (start > addDays(today, 6)) return null;
   const week = [0, 1, 2, 3, 4, 5, 6].map((days) => addDays(today, days));
   return (
     <ol
       aria-label="This week"
-      className="mt-1.5 grid grid-cols-7 self-stretch rounded-2xl bg-card/70 px-2 py-2.5"
+      className="mt-4 grid grid-cols-7 self-stretch rounded-2xl bg-card/70 px-2 py-2.5"
     >
       {week.map((day) => {
         const isToday = day === today;
-        const isPossible = first <= day && day <= last;
+        const isExpected = start <= day && day <= end;
         return (
           <li key={day} className="flex flex-col gap-1.5">
             <span
@@ -106,10 +115,10 @@ function WeekStrip({
             <span
               className={cn(
                 "flex h-10 items-center justify-center font-black",
-                isPossible &&
+                isExpected &&
                   "border-y-2 border-dashed border-primary bg-accent bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--primary)_34%,transparent)_0_2px,transparent_2px_6px)]",
-                day === first && "rounded-l-full border-l-2",
-                day === last && "rounded-r-full border-r-2",
+                day === start && "rounded-l-full border-l-2",
+                day === end && "rounded-r-full border-r-2",
               )}
             >
               <span
@@ -117,14 +126,14 @@ function WeekStrip({
                 className={cn(
                   isToday &&
                     "flex items-center justify-center rounded-full bg-foreground text-card",
-                  isToday && (isPossible ? "size-7" : "size-10"),
+                  isToday && (isExpected ? "size-7" : "size-10"),
                 )}
               >
                 {formatCalendarDate(day, { day: "numeric" })}
               </span>
               <span className="sr-only">
                 {dayText(day, isToday, false)}
-                {isPossible && ", period may start"}
+                {isExpected && ", period expected"}
               </span>
             </span>
           </li>

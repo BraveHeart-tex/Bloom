@@ -24,7 +24,7 @@ the audience: do not design around the habits of particular people.
 
 ## Product Purpose
 
-Bloom records periods and, when the evidence supports it, says when the next one may start.
+Bloom records periods and, when the evidence supports it, says when the next one is expected.
 Success is preparedness and remembered patterns from period dates alone. Daily engagement is not a
 goal. The [user stories](docs/spec/product.md#user-stories) hold the detail.
 
@@ -52,7 +52,7 @@ unlocked phone may be able to open Bloom, and reminder schedules are still sensi
 - Core: period start and last day, history, and corrections.
 - Optional: flow, spotting, symptoms, mood, energy, discharge, and an opt-in section for sexual
   activity. These describe; they never change forecast dates.
-- Estimates: possible-start window, ovulation date, fertile window and cycle phase. Each stays off
+- Estimates: expected period, ovulation date, fertile window and cycle phase. Each stays off
   until its [validation gate](docs/spec/gates.md) passes, and says why when it is unavailable.
 - Never: contraceptive guidance, pregnancy chances, diagnosis or confirmed ovulation. The full list
   is [Out of Scope](docs/spec/product.md#out-of-scope).

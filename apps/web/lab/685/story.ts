@@ -50,7 +50,7 @@ const recordedMay = {
   explanation: fromRecorded,
 };
 
-export const starting: Scene = {
+const starting: Scene = {
   today: date("2026-12-08"),
   ...latest,
   may: { from: date("2026-12-20"), to: date("2026-12-28") },
@@ -64,22 +64,7 @@ export const starting: Scene = {
   },
 };
 
-export const setLength: Scene = {
-  today: date("2026-07-18"),
-  start: date("2026-06-24"),
-  end: date("2026-06-28"),
-  may: { from: date("2026-07-22"), to: date("2026-07-22") },
-  words: "July 22",
-  isOneDay: true,
-  explanation: {
-    text: [
-      "This uses the 28-day cycle you set in Settings, counted from the start of your last period.",
-      mayDiffer,
-    ],
-  },
-};
-
-export const recorded: Scene = {
+const recorded: Scene = {
   today: date("2026-12-08"),
   ...latest,
   ...recordedMay,

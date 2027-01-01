@@ -1,10 +1,6 @@
-import { addDays, formatCalendarDate } from "@bloom/domain";
-import { cn } from "cn";
 import { ChevronIcon, InfoIcon } from "#ui/icons";
-import { linkClassName } from "../../src/app/class-names.ts";
-import { dayText } from "../../src/app/month.tsx";
 import { RowIcon } from "../685/parts.tsx";
-import type { Row, Scene } from "./story.ts";
+import type { Row } from "./story.ts";
 
 export const how = "How this is estimated";
 
@@ -12,34 +8,22 @@ export function ExpectedDate({
   date,
   onExplain,
 }: {
-  readonly date: string | undefined;
+  readonly date: string;
   readonly onExplain: () => void;
 }) {
   return (
     <div className="relative flex items-center text-lg font-extrabold text-muted-foreground">
-      {date ? (
-        <>
-          <p>{date}</p>
-          <button
-            type="button"
-            aria-label={how}
-            onClick={onExplain}
-            className="-my-2.5 -mr-3 flex size-11 shrink-0 items-center justify-center text-accent-foreground"
-          >
-            <span className="flex size-6 items-center justify-center rounded-full bg-card">
-              <InfoIcon />
-            </span>
-          </button>
-        </>
-      ) : (
-        <button
-          type="button"
-          onClick={onExplain}
-          className={`${linkClassName} -my-2.5 text-base underline`}
-        >
-          {how}
-        </button>
-      )}
+      <p>{date}</p>
+      <button
+        type="button"
+        aria-label={how}
+        onClick={onExplain}
+        className="-my-2.5 -mr-3 flex size-11 shrink-0 items-center justify-center text-accent-foreground"
+      >
+        <span className="flex size-6 items-center justify-center rounded-full bg-card">
+          <InfoIcon />
+        </span>
+      </button>
     </div>
   );
 }
@@ -89,61 +73,5 @@ export function MoreEstimates({
         </p>
       )}
     </section>
-  );
-}
-
-const hatching =
-  "border-y-2 border-dashed border-primary bg-accent bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--primary)_34%,transparent)_0_2px,transparent_2px_6px)]";
-
-export function WeekStrip({
-  scene: { today, expected },
-}: {
-  readonly scene: Scene;
-}) {
-  const week = [0, 1, 2, 3, 4, 5, 6].map((days) => addDays(today, days));
-  if (!week.some((day) => day >= expected.from)) return null;
-  return (
-    <ol
-      aria-label="This week"
-      className="relative mt-4 grid grid-cols-7 self-stretch rounded-2xl bg-card/70 px-2 py-2.5"
-    >
-      {week.map((day) => {
-        const isToday = day === today;
-        const isExpected = expected.from <= day && day <= expected.to;
-        return (
-          <li key={day} className="flex flex-col gap-1.5">
-            <span
-              aria-hidden="true"
-              className="text-center text-3xs font-extrabold text-muted-foreground"
-            >
-              {formatCalendarDate(day, { weekday: "narrow" })}
-            </span>
-            <span
-              className={cn(
-                "flex h-10 items-center justify-center font-black",
-                isExpected && hatching,
-                day === expected.from && "rounded-l-full border-l-2",
-                day === expected.to && "rounded-r-full border-r-2",
-              )}
-            >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  isToday &&
-                    "flex items-center justify-center rounded-full bg-foreground text-card",
-                  isToday && (isExpected ? "size-7" : "size-10"),
-                )}
-              >
-                {formatCalendarDate(day, { day: "numeric" })}
-              </span>
-              <span className="sr-only">
-                {dayText(day, isToday, false)}
-                {isExpected && ", period expected"}
-              </span>
-            </span>
-          </li>
-        );
-      })}
-    </ol>
   );
 }

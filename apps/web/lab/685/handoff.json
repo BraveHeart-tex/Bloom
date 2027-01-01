@@ -43,61 +43,6 @@
   },
   "frames": [
     {
-      "id": "685·A-Explain-1-starting",
-      "sha256": "not applicable",
-      "shows": "Today over which **How this is estimated** has opened a sheet with that title and **Done**: \"Bloom doesn’t have a full cycle from you yet, so this assumes 28 days, a common length. The dates cover 4 days either side.\", \"Once you’ve recorded two periods in a row, Bloom uses your own cycles.\", \"Your period may still start earlier or later.\"",
-      "nonColorCue": "The words name the 28-day assumption",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is December 8, 2026; latest period November 26 to 30, 2026; no complete cycle, so the possible start is December 20 to 28, 2026",
-        "action": "tap \"How this is estimated\""
-      },
-      "knownDifferences": [
-        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons"
-      ]
-    },
-    {
-      "id": "685·A-Explain-2-set-length",
-      "sha256": "not applicable",
-      "shows": "The same sheet for a set cycle length: \"This uses the 28-day cycle you set in Settings, counted from the start of your last period.\", \"Your period may still start earlier or later.\" Behind it \"Your period may start around July 22\" with the week strip",
-      "nonColorCue": "The words name the length set in Settings",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is July 18, 2026; latest period June 24 to 28, 2026; set cycle length 28 days, so the expected day is July 22, 2026",
-        "action": "tap \"How this is estimated\""
-      },
-      "knownDifferences": [
-        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons",
-        "the hatching is a drawn pattern of 2 px primary stripes at 34%, not a token, as in 414·A-Today-3-window"
-      ]
-    },
-    {
-      "id": "685·A-Explain-3-recorded",
-      "sha256": "not applicable",
-      "shows": "The same sheet for recorded cycles: \"Your 5 cycles from the past 6 months averaged 29 days. The shortest was 27 and the longest was 33.\", \"The dates cover all of these, and at least 4 days either side of the average.\", \"Your period may still start earlier or later.\"",
-      "nonColorCue": "The words name the recorded cycles",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is December 8, 2026; latest period November 26 to 30, 2026; 5 recorded cycles in the past 6 months, average 29 days, shortest 27, longest 33, so the possible start is December 21 to 29, 2026",
-        "action": "tap \"How this is estimated\""
-      },
-      "knownDifferences": [
-        "the screen is a lab draft of the production Today screen: no button saves anything, and the info, row and sun icons are drawn inline, where the app adds them to #ui/icons"
-      ]
-    },
-    {
       "id": "685·A-Today-1-no-last-day",
       "sha256": "not applicable",
       "shows": "Today with an estimate and no last day: \"Your period may start\", \"December 21 to 29\", the week strip from today, **Log period**, then **Add last day** as a quiet ghost button, then Log today",

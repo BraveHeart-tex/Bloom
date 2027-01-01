@@ -77,7 +77,7 @@ export function useHistory(account: AccountSession) {
 }
 
 interface PeriodsWithEstimate extends PeriodHistory {
-  readonly possibleStart: Forecast["possibleStartWindow"] | undefined;
+  readonly expectedPeriod: Forecast["expectedPeriod"] | undefined;
 }
 
 function usePeriodsWithEstimate(
@@ -95,11 +95,9 @@ function usePeriodsWithEstimate(
     let isCurrent = true;
     void readForecast().then((forecast) => {
       if (!isCurrent) return;
-      const possibleStart =
-        forecast.kind === "read"
-          ? forecast.value.possibleStartWindow
-          : undefined;
-      setSeen({ readForecast, value: { ...history, possibleStart } });
+      const expectedPeriod =
+        forecast.kind === "read" ? forecast.value.expectedPeriod : undefined;
+      setSeen({ readForecast, value: { ...history, expectedPeriod } });
     });
     return () => {
       isCurrent = false;

@@ -1,10 +1,10 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
-import { gapId } from "@bloom/domain";
+import { addDays, gapId } from "@bloom/domain";
 import type { PredictionPolicies } from "@bloom/domain";
 import { day, localClock } from "@bloom/domain/test-support/calendar-dates";
 import {
   availablePolicies,
-  possibleStartPolicies,
+  expectedPeriodPolicies,
   unavailablePolicies,
 } from "@bloom/domain/test-support/prediction-policies";
 import { act, screen, within } from "@testing-library/react";
@@ -643,8 +643,8 @@ test("deleting the only period keeps today's logging open and closes to Record p
 const october: PeriodDates = ["2026-10-03", "2026-10-07"];
 const incompleteAfterLatest: PredictionPolicies = {
   ...availablePolicies,
-  possibleStartWindow: {
-    ...availablePolicies.possibleStartWindow,
+  expectedPeriod: {
+    ...availablePolicies.expectedPeriod,
     evaluate: ({ gaps }) => ({
       kind: "unavailable",
       reason: gaps.some(({ anchor }) => anchor.kind === "after-latest")
@@ -748,37 +748,41 @@ test("when the forecast can't be read, Today still shows the last period", async
   expect(await headline("Your last period August 3 to 7")).toBeDefined();
 });
 
-const mayStart = (
-  first: string,
-  last = first,
-  basis: Parameters<typeof possibleStartPolicies>[1] = {
-    kind: "starting-cycle",
-  },
-) => possibleStartPolicies({ first: day(first), last: day(last) }, basis);
+type Basis = Parameters<typeof expectedPeriodPolicies>[1];
+
+const expectedFrom = (
+  start: string,
+  basis: Basis = { kind: "starting-cycle", cycleLength: 28 },
+) =>
+  expectedPeriodPolicies(
+    { start: day(start), end: addDays(day(start), 4) },
+    basis,
+  );
 const latest: PeriodDates = ["2026-11-26", "2026-11-30"];
 const weekDays = () =>
   within(screen.getByRole("list", { name: "This week" }))
     .getAllByRole("listitem")
     .map((item) => item.querySelector(".sr-only")?.textContent);
 
-test("Today shows the possible start with its week, and Log period opens the Record period sheet", async () => {
+test("Today counts down to the expected period with its week, and Log period opens the Record period sheet", async () => {
   const { tap, expectAccessible } = await renderToday({
     today: "2026-12-22",
     periods: [latest],
-    policies: mayStart("2026-12-24", "2026-12-27"),
+    policies: expectedFrom("2026-12-24"),
   });
 
-  await headline("Your period may start December 24 to 27");
+  await headline("Period in 2 days");
+  expect(screen.getByText("Around December 24")).toBeDefined();
   expect(weekDays()).toEqual([
     "Tuesday, December 22, today",
     "Wednesday, December 23",
-    "Thursday, December 24, period may start",
-    "Friday, December 25, period may start",
-    "Saturday, December 26, period may start",
-    "Sunday, December 27, period may start",
-    "Monday, December 28",
+    "Thursday, December 24, period expected",
+    "Friday, December 25, period expected",
+    "Saturday, December 26, period expected",
+    "Sunday, December 27, period expected",
+    "Monday, December 28, period expected",
   ]);
-  expect(screen.queryByText(/last period|Estimate$/)).toBeNull();
+  expect(screen.queryByText(/last period|may start/)).toBeNull();
   await expectAccessible();
 
   await tap("Log period");
@@ -786,37 +790,51 @@ test("Today shows the possible start with its week, and Log period opens the Rec
 });
 
 test.each([
-  { first: "2027-01-03", isShown: true },
-  { first: "2027-01-04", isShown: false },
+  { start: "2027-01-03", name: "Period in 6 days", isShown: true },
+  { start: "2027-01-04", name: "Period in 7 days", isShown: false },
 ])(
-  "on December 28, the week strip for a possible start from $first is shown: $isShown",
-  async ({ first, isShown }) => {
+  "on December 28, the week strip for a period expected on $start is shown: $isShown",
+  async ({ start, name, isShown }) => {
     await renderToday({
       today: "2026-12-28",
       periods: [latest],
-      policies: mayStart(first, "2027-01-08"),
+      policies: expectedFrom(start),
     });
 
-    await headline(`Your period may start January ${first.slice(-1)} to 8`);
+    await headline(name);
     expect(screen.queryByRole("list", { name: "This week" }) !== null).toBe(
       isShown,
     );
   },
 );
 
-test("Today keeps the estimate through its last day, and the next day shows the latest period", async () => {
-  const { device } = await renderToday({
-    today: "2026-12-28",
+test("Today counts down through the expected day, and the next day shows the latest period", async () => {
+  const { device, tap, expectAccessible } = await renderToday({
+    today: "2026-12-23",
     periods: [latest],
-    policies: mayStart("2026-12-24", "2026-12-28"),
+    policies: expectedFrom("2026-12-24"),
   });
-  await headline("Your period may start December 24 to 28");
-  expect(weekDays()[0]).toBe("Monday, December 28, today, period may start");
+  const moveTo = (today: string) => {
+    device.clock = localClock(today, "12:00", "UTC");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  };
+  await headline("Period in 1 day");
 
-  device.clock = localClock("2026-12-29", "12:00", "UTC");
-  act(() => {
-    document.dispatchEvent(new Event("visibilitychange"));
-  });
+  moveTo("2026-12-24");
+  await headline("Period expected today");
+  expect(screen.queryByText(/^Around/)).toBeNull();
+  expect(screen.getByText("How this is estimated")).toBeDefined();
+  expect(weekDays()[0]).toBe("Thursday, December 24, today, period expected");
+  await expectAccessible();
+  await tap("How this is estimated");
+  expect(
+    screen.getByRole("dialog", { name: "How this is estimated" }),
+  ).toBeDefined();
+  await tap("Done");
+
+  moveTo("2026-12-25");
   await headline("Your last period November 26 to 30");
   expect(screen.getByRole("button", { name: "Record period" })).toBeDefined();
 });
@@ -835,71 +853,63 @@ test.each<{ periods: readonly PeriodDates[]; name: string }>([
   ).toBeNull();
 });
 
-const mayDiffer = "Your period may still start earlier or later.";
-const range = "Your period may start December 24 to 28";
+const cyclesVary = "Cycles vary, so your period may come earlier or later.";
+const recordedCycles = (count: number, shortest: number, longest: number) =>
+  ({
+    kind: "recorded-cycles",
+    cycleLength: 29,
+    count,
+    mean: 29,
+    shortest,
+    longest,
+  }) as const;
+const fiveCycles =
+  "Your 5 cycles from the past 6 months averaged 29 days, so Bloom counts 29 days from the start of your last period.";
 
-test.each<{
-  basis: Parameters<typeof possibleStartPolicies>[1];
-  last?: string;
-  title: string;
-  text: readonly string[];
-}>([
+test.each<{ name: string; basis: Basis; text: readonly string[] }>([
   {
-    basis: { kind: "starting-cycle" },
-    title: range,
+    name: "the starting cycle",
+    basis: { kind: "starting-cycle", cycleLength: 28 },
     text: [
-      "Bloom has no recent full cycle to use, so this assumes 28 days, a common length. The dates cover 4 days either side.",
+      "Bloom has no recent full cycle to use, so it counts 28 days from the start of your last period.",
       "Once you record your next period, Bloom uses your own cycles.",
-      mayDiffer,
+      cyclesVary,
     ],
   },
   {
-    basis: { kind: "set-cycle-length", days: 28 },
-    last: "2026-12-24",
-    title: "Your period may start around December 24",
+    name: "a set cycle length",
+    basis: { kind: "set-cycle-length", cycleLength: 28 },
     text: [
-      "This uses the 28-day cycle you set in Settings, counted from the start of your last period.",
-      mayDiffer,
+      "Bloom counts the 28 days you set in Settings from the start of your last period.",
+      cyclesVary,
     ],
   },
   {
-    basis: {
-      kind: "recorded-cycles",
-      count: 1,
-      mean: 29,
-      shortest: 29,
-      longest: 29,
-    },
-    title: range,
+    name: "one recorded cycle",
+    basis: recordedCycles(1, 29, 29),
     text: [
-      "Your one cycle from the past 6 months was 29 days.",
-      "The dates cover 4 days either side.",
-      mayDiffer,
+      "Your one cycle from the past 6 months was 29 days, so Bloom counts 29 days from the start of your last period.",
+      cyclesVary,
     ],
   },
   {
-    basis: {
-      kind: "recorded-cycles",
-      count: 5,
-      mean: 29,
-      shortest: 27,
-      longest: 33,
-    },
-    title: range,
-    text: [
-      "Your 5 cycles from the past 6 months averaged 29 days. The shortest was 27 and the longest was 33.",
-      "The dates cover all of these, and at least 4 days either side of the average.",
-      mayDiffer,
-    ],
+    name: "recorded cycles 9 days apart",
+    basis: recordedCycles(5, 25, 34),
+    text: [fiveCycles, cyclesVary],
+  },
+  {
+    name: "recorded cycles 10 days apart",
+    basis: recordedCycles(5, 24, 34),
+    text: [fiveCycles, "Your cycles vary a lot, so this may shift."],
   },
 ])(
-  "How this is estimated explains $basis.kind $basis.count, and Done returns to it",
-  async ({ basis, last = "2026-12-28", title, text }) => {
+  "How this is estimated explains $name, and Done returns to it",
+  async ({ basis, text }) => {
     const { tap, expectAccessible } = await renderToday({
       periods: [latest],
-      policies: mayStart("2026-12-24", last, basis),
+      policies: expectedFrom("2026-12-24", basis),
     });
-    await headline(title);
+    await headline("Period in 5 days");
 
     await tap("How this is estimated");
     const explanation = screen.getByRole("dialog", {

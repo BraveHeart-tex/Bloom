@@ -2,7 +2,7 @@ import type { UnavailableReason } from "@bloom/domain";
 import { day } from "@bloom/domain/test-support/calendar-dates";
 import {
   availablePolicies,
-  possibleStartPolicies,
+  expectedPeriodPolicies,
   unavailablePolicies,
 } from "@bloom/domain/test-support/prediction-policies";
 import { screen } from "@testing-library/react";
@@ -84,23 +84,34 @@ test.each(reasons)("Today with %s has no forbidden wording", async (reason) => {
   expect(forbiddenWording(texts)).toEqual([]);
 });
 
-test.each<Parameters<typeof possibleStartPolicies>[1]>([
-  { kind: "starting-cycle" },
-  { kind: "set-cycle-length", days: 28 },
-  { kind: "recorded-cycles", count: 1, mean: 29, shortest: 29, longest: 29 },
-  { kind: "recorded-cycles", count: 5, mean: 29, shortest: 27, longest: 33 },
+const recordedCycles = (
+  cycles: Record<"count" | "shortest" | "longest", number>,
+) => ({
+  kind: "recorded-cycles" as const,
+  cycleLength: 29,
+  mean: 29,
+  ...cycles,
+});
+
+test.each<Parameters<typeof expectedPeriodPolicies>[1]>([
+  { kind: "starting-cycle", cycleLength: 28 },
+  { kind: "set-cycle-length", cycleLength: 28 },
+  recordedCycles({ count: 1, shortest: 29, longest: 29 }),
+  recordedCycles({ count: 5, shortest: 27, longest: 33 }),
+  recordedCycles({ count: 5, shortest: 24, longest: 34 }),
 ])(
-  "Today with an estimate from $kind $count and its explanation have no forbidden wording",
+  "Today with an estimate from $kind $count $longest and its explanation have no forbidden wording",
   async (basis) => {
-    const dates = { first: day("2026-09-01"), last: day("2026-09-08") };
+    const dates = { start: day("2026-09-05"), end: day("2026-09-09") };
     const { user } = renderToday(
-      await openAccount(possibleStartPolicies(dates, basis)),
+      await openAccount(expectedPeriodPolicies(dates, basis)),
     );
     await user.click(
       await screen.findByRole("button", { name: "How this is estimated" }),
     );
     const texts = renderedTexts(document.body);
-    expect(texts).toContain("Your period may still start earlier or later.");
+    expect(texts).toContain("Period in 5 days");
+    expect(texts.join()).toContain("from the start of your last period.");
     expect(forbiddenWording(texts)).toEqual([]);
   },
 );
