@@ -1,6 +1,6 @@
 import { addDays, type CalendarDate, inclusiveSpan } from "@bloom/domain";
-import { dateRange, daysText, monthDay } from "../../src/app/dates.ts";
-import { type accountWith, date } from "../fixtures.ts";
+import { dateRange, monthDay } from "../../src/app/dates.ts";
+import { accountWith, date } from "../fixtures.ts";
 
 type RowName = "Cycle phase" | "Ovulation" | "Fertile window";
 
@@ -25,7 +25,6 @@ interface Story {
   readonly end?: CalendarDate;
   readonly cycle?: number;
   readonly basis?: Basis;
-  readonly isAnswered?: boolean;
   readonly isContraceptionSet?: boolean;
 }
 
@@ -118,7 +117,6 @@ function sceneOf({
   today,
   cycle = 29,
   basis = recorded(cycle, cycle - 2, cycle + 4),
-  isAnswered = false,
   isContraceptionSet = true,
   ...last
 }: Story) {
@@ -131,14 +129,8 @@ function sceneOf({
     start,
     end: last.end,
     expectedPeriod: { start: from, end: to, basis },
-    late: isLate
-      ? {
-          headline: `Period ${daysText(days)} late`,
-          date: `Expected ${monthDay(from)}`,
-        }
-      : undefined,
+    isLate,
     isVeryLate: isLate && days >= cycle,
-    isAnswered,
     rows: isLate ? undefined : rowsOf(today, cycle, isContraceptionSet),
   };
 }
@@ -151,7 +143,6 @@ export const countdown = sceneOf({ today: near, end });
 export const farAway = sceneOf({ today: early, end });
 export const expectedToday = sceneOf({ today: date("2027-01-01"), end });
 export const twoDaysLate = sceneOf({ today: late, end });
-export const answered = sceneOf({ today: late, end, isAnswered: true });
 export const veryLate = sceneOf({ today: date("2027-02-03"), end });
 export const noLastDay = sceneOf({ today: near });
 export const noLastDayLate = sceneOf({ today: late });
@@ -177,3 +168,11 @@ export const starting = sceneOf({
   cycle: 28,
   basis: { kind: "starting-cycle", cycleLength: 28 },
 });
+
+export const lateAccount = (notYetOn?: CalendarDate) =>
+  accountWith({
+    today: late,
+    periods: [{ start, end }],
+    expectedPeriod: twoDaysLate.expectedPeriod,
+    ...(notYetOn && { notYetOn }),
+  });

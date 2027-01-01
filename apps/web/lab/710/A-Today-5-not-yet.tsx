@@ -1,6 +1,14 @@
-import { DraftToday } from "./draft-today.tsx";
-import { answered } from "./story.ts";
+import { webRoutes } from "@bloom/contracts/web-routes";
+import { ShellFrame } from "../shell-frame.tsx";
+import { TodayTab } from "../tabs.tsx";
+import { lateAccount, twoDaysLate } from "./story.ts";
+
+const account = lateAccount(twoDaysLate.today);
 
 export function SentenceNotYet() {
-  return <DraftToday scene={answered} />;
+  return (
+    <ShellFrame account={account} path={webRoutes.today}>
+      <TodayTab account={account} />
+    </ShellFrame>
+  );
 }

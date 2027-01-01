@@ -7,7 +7,7 @@ import {
   expectedPeriodPolicies,
   unavailablePolicies,
 } from "@bloom/domain/test-support/prediction-policies";
-import { act, screen, within } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { expect, onTestFinished, test } from "vitest";
 import type { AccountSession } from "../local";
@@ -808,7 +808,7 @@ test.each([
   },
 );
 
-test("Today counts down through the expected day, and the next day shows the latest period", async () => {
+test("Today counts down through the expected day, and from the next day counts the days late", async () => {
   const { device, tap, expectAccessible } = await renderToday({
     today: "2026-12-23",
     periods: [latest],
@@ -834,9 +834,120 @@ test("Today counts down through the expected day, and the next day shows the lat
   ).toBeDefined();
   await tap("Done");
 
+  expect(checkIn()).toBeNull();
+
   moveTo("2026-12-25");
-  await headline("Your last period November 26 to 30");
-  expect(screen.getByRole("button", { name: "Record period" })).toBeDefined();
+  await headline("Period 1 day late");
+  expect(screen.getByText("Expected December 24")).toBeDefined();
+  expect(checkIn()).not.toBeNull();
+  expect(screen.queryByRole("list", { name: "This week" })).toBeNull();
+  expect(
+    screen.getByRole("button", { name: "How this is estimated" }),
+  ).toBeDefined();
+  await expectAccessible();
+
+  moveTo("2026-12-26");
+  await headline("Period 2 days late");
+  expect(screen.getByText("Expected December 24")).toBeDefined();
+});
+
+const checkIn = () =>
+  screen.queryByRole("heading", { name: "Has your period started?" });
+const notYet = () => screen.queryByRole("button", { name: "Not yet" });
+
+function checkInRemoved() {
+  const removed = Promise.withResolvers<undefined>();
+  const observer = new MutationObserver(() => {
+    if (checkIn() === null) removed.resolve(undefined);
+  });
+  onTestFinished(() => {
+    observer.disconnect();
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  return removed.promise;
+}
+
+const renderLate = () =>
+  renderToday({
+    today: "2026-12-26",
+    periods: [latest],
+    policies: expectedFrom("2026-12-24"),
+  });
+
+test("Not yet hides the check-in for the rest of the day, also when Today opens again, and the next day asks again", async () => {
+  const { account, device, tap, expectAccessible } = await renderLate();
+
+  const removed = checkInRemoved();
+  await tap("Not yet");
+  await removed;
+  expect(notYet()).toBeNull();
+  expect(screen.queryByText("Not yet keeps your history as it is.")).toBeNull();
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "Log period" }),
+  );
+  await expectAccessible();
+
+  cleanup();
+  renderComponent(
+    <MemoryRouter>
+      <TodayTab account={account} />
+    </MemoryRouter>,
+  );
+  await headline("Period 2 days late");
+  expect(checkIn()).toBeNull();
+
+  device.clock = localClock("2026-12-27", "12:00", "UTC");
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await headline("Period 3 days late");
+  expect(checkIn()).not.toBeNull();
+  expect(notYet()).not.toBeNull();
+});
+
+test("a change to a forecast input asks again on the same day", async () => {
+  const { account, tap } = await renderLate();
+  const removed = checkInRemoved();
+  await tap("Not yet");
+  await removed;
+
+  await act(() => commitForTest(account.setCycleLength({ days: 30 })));
+  expect(
+    await screen.findByRole("heading", { name: "Has your period started?" }),
+  ).toBeDefined();
+});
+
+test("when Not yet fails to save, the question stays with an alert, and Retry saves the answer", async () => {
+  const { account, device, tap, expectAccessible } = await renderLate();
+  device.failing = true;
+  await tap("Not yet");
+
+  const alert = await screen.findByRole("alert");
+  expect(within(alert).getByText("Your answer wasn’t saved")).toBeDefined();
+  expect(
+    within(alert).getByText("Try again to hide the question for today."),
+  ).toBeDefined();
+  expect(checkIn()).not.toBeNull();
+  await expectAccessible();
+
+  device.failing = false;
+  const removed = checkInRemoved();
+  await tap("Retry");
+  await removed;
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "Log period" }),
+  );
+  const forecast = await account.readForecast();
+  expect(forecast.kind === "read" && forecast.value.notYetOn).toBe(
+    "2026-12-26",
+  );
+});
+
+test("Log period on a late day opens the Record period sheet", async () => {
+  const { tap } = await renderLate();
+  await tap("Log period");
+  expect(screen.getByRole("dialog", { name: "Record period" })).toBeDefined();
 });
 
 test.each<{ periods: readonly PeriodDates[]; name: string }>([

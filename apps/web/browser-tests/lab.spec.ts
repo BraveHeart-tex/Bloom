@@ -250,3 +250,33 @@ test("the expected day and its named explanation button have no accessibility pr
   await expect(page.getByText("How this is estimated")).toBeVisible();
   expect(await checkPage(page)).toEqual([]);
 });
+
+test("a late period, its failed Not yet and its answered check-in have no accessibility problems", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const { checkPage } = await watchJourney(context, baseURL);
+  await page.setViewportSize({ width: 402, height: 874 });
+  await openLab(page, { frame: "710·A-Today-4-late" });
+  const question = page.getByRole("heading", {
+    name: "Has your period started?",
+  });
+  await expect(question).toBeVisible();
+  expect(await checkPage(page)).toEqual([]);
+
+  await page.getByRole("button", { name: "Not yet" }).click();
+  await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
+  await page.screenshot({
+    path: test.info().outputPath("late-alert.png"),
+    animations: "disabled",
+  });
+  expect(await checkPage(page)).toEqual([]);
+
+  await openLab(page, { frame: "710·A-Today-5-not-yet" });
+  await expect(
+    page.getByRole("heading", { name: "Period 2 days late" }),
+  ).toBeVisible();
+  await expect(question).toBeHidden();
+  expect(await checkPage(page)).toEqual([]);
+});

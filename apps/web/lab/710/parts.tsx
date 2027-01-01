@@ -1,32 +1,6 @@
-import { ChevronIcon, InfoIcon } from "#ui/icons";
+import { ChevronIcon } from "#ui/icons";
 import { RowIcon } from "../685/parts.tsx";
 import type { Row } from "./story.ts";
-
-export const how = "How this is estimated";
-
-export function ExpectedDate({
-  date,
-  onExplain,
-}: {
-  readonly date: string;
-  readonly onExplain: () => void;
-}) {
-  return (
-    <div className="relative flex items-center text-lg font-extrabold text-muted-foreground">
-      <p>{date}</p>
-      <button
-        type="button"
-        aria-label={how}
-        onClick={onExplain}
-        className="-my-2.5 -mr-3 flex size-11 shrink-0 items-center justify-center text-accent-foreground"
-      >
-        <span className="flex size-6 items-center justify-center rounded-full bg-card">
-          <InfoIcon />
-        </span>
-      </button>
-    </div>
-  );
-}
 
 export function MoreEstimates({
   rows,
