@@ -35,7 +35,7 @@ export function EggMark() {
   );
 }
 
-export const LogDot = () => (
+const LogDot = () => (
   <span className="size-1.5 shrink-0 rounded-full bg-muted-foreground" />
 );
 

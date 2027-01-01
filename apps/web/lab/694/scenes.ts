@@ -106,7 +106,7 @@ export const noEstimate: CycleScene = {
 export const isIn = (day: CalendarDate, span: Period | undefined) =>
   span !== undefined && span.start <= day && day <= (span.end ?? span.start);
 
-export const isExpectedOn = (scene: CycleScene, day: CalendarDate) =>
+const isExpectedOn = (scene: CycleScene, day: CalendarDate) =>
   isIn(day, scene.estimate) || isIn(day, scene.laterEstimate);
 
 export const isFertileOn = (

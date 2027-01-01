@@ -91,8 +91,6 @@ import { StripsExpectedDay } from "./694/C-Calendar-10-expected-day.tsx";
 import { StripsNoEstimate } from "./694/C-Calendar-11-no-estimate.tsx";
 import { StripsKeyBusy } from "./694/C-Key-1-busy.tsx";
 import { StripsKeyLate } from "./694/C-Key-2-late.tsx";
-import { NowBusy } from "./694/S-Calendar-1-now-busy.tsx";
-import { NowOrdinary } from "./694/S-Calendar-2-now-ordinary.tsx";
 import { SentenceCountdown } from "./710/A-Today-1-countdown.tsx";
 import { SentenceFarAway } from "./710/A-Today-2-far-away.tsx";
 import { SentenceExpectedToday } from "./710/A-Today-3-expected-today.tsx";
@@ -140,17 +138,6 @@ export const tickets: LabTickets = {
           "694·C-Calendar-11-no-estimate": StripsNoEstimate,
           "694·C-Key-1-busy": StripsKeyBusy,
           "694·C-Key-2-late": StripsKeyLate,
-        },
-      },
-      {
-        letter: "S",
-        name: "Now",
-        pitch:
-          "The approved look with the same data, to compare with. It has no ovulation mark.",
-        tradeOffs: "For comparison only.",
-        frames: {
-          "694·S-Calendar-1-now-busy": NowBusy,
-          "694·S-Calendar-2-now-ordinary": NowOrdinary,
         },
       },
     ],

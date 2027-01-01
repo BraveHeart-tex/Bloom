@@ -382,44 +382,29 @@
     },
     {
       "need": "The expected start of a late period",
-      "frames": [
-        "694·C-Calendar-4-late",
-        "694·C-Key-2-late"
-      ]
+      "frames": ["694·C-Calendar-4-late", "694·C-Key-2-late"]
     },
     {
       "need": "Whether a period or estimate goes on before the first or after the last day of the shown month",
-      "frames": [
-        "694·C-Calendar-1-busy",
-        "694·C-Calendar-3-next-month"
-      ]
+      "frames": ["694·C-Calendar-1-busy", "694·C-Calendar-3-next-month"]
     }
   ],
   "buildTickets": [
     {
       "ticket": "730",
-      "frames": [
-        "694·C-Calendar-11-no-estimate"
-      ]
+      "frames": ["694·C-Calendar-11-no-estimate"]
     },
     {
       "ticket": "614",
-      "frames": [
-        "694·C-Calendar-10-expected-day"
-      ]
+      "frames": ["694·C-Calendar-10-expected-day"]
     },
     {
       "ticket": "645",
-      "frames": [
-        "694·C-Calendar-4-late",
-        "694·C-Key-2-late"
-      ]
+      "frames": ["694·C-Calendar-4-late", "694·C-Key-2-late"]
     },
     {
       "ticket": "711",
-      "frames": [
-        "694·C-Calendar-3-next-month"
-      ]
+      "frames": ["694·C-Calendar-3-next-month"]
     },
     {
       "ticket": "729",
