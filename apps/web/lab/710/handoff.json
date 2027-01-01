@@ -574,15 +574,15 @@
     },
     {
       "ticket": "613",
-      "frames": [
-        "710·A-Today-4-late",
-        "710·A-Today-5-not-yet",
-        "710·A-Today-6-very-late"
-      ]
+      "frames": ["710·A-Today-4-late", "710·A-Today-5-not-yet"]
     },
     {
       "ticket": "691",
       "frames": ["710·A-Today-7-no-last-day", "710·A-Today-8-no-last-day-late"]
+    },
+    {
+      "ticket": "713",
+      "frames": ["710·A-Today-6-very-late"]
     },
     {
       "ticket": "687",
