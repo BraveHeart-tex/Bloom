@@ -93,7 +93,7 @@ export function DraftToday({
             className={`${linkClassName} self-center underline`}
             to={webRoutes.calendar}
           >
-            Add earlier periods in Calendar
+            Forgot to log one? Add it in Calendar
           </Link>
         )}
       </section>
