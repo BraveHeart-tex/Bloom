@@ -156,7 +156,7 @@ describe("prediction evaluation", () => {
         ...availablePolicies.estimatedOvulationDate,
         evaluate: (input) => ({
           kind: "available",
-          estimate: dateFrom(input),
+          estimate: [dateFrom(input), dateFrom(input), dateFrom(input)],
           basis,
         }),
       },
@@ -164,7 +164,7 @@ describe("prediction evaluation", () => {
         ...availablePolicies.fertileWindowEstimate,
         evaluate: (input) => ({
           kind: "available",
-          estimate: rangeFrom(input),
+          estimate: [rangeFrom(input), rangeFrom(input), rangeFrom(input)],
           basis,
         }),
       },
@@ -276,23 +276,28 @@ describe("prediction evaluation", () => {
     );
   });
 
-  test("estimates ovulation and the luteal start as one date each", () => {
-    const { estimatedOvulationDate, estimatedCyclePhase } = evaluate(
-      [],
-      [],
-      unpaused,
-      referenceDate,
-      availablePolicies,
-    );
+  test("estimates ovulation and the luteal start as one date for each of the next 3 cycles", () => {
+    const {
+      estimatedOvulationDate,
+      fertileWindowEstimate,
+      estimatedCyclePhase,
+    } = evaluate([], [], unpaused, referenceDate, availablePolicies);
 
-    expect(estimatedOvulationDate).toMatchObject({ estimate: referenceDate });
+    const cycles = [0, 28, 56].map((days) => addDays(referenceDate, days));
+    expect(estimatedOvulationDate).toMatchObject({ estimate: cycles });
+    expect(fertileWindowEstimate).toMatchObject({
+      estimate: cycles.map((date) => ({
+        first: addDays(date, -1),
+        last: addDays(date, 1),
+      })),
+    });
     expect(estimatedCyclePhase).toMatchObject({
       estimate: { lutealStart: referenceDate },
     });
     expectTypeOf(estimatedOvulationDate)
       .extract<{ kind: "available" }>()
       .toHaveProperty("estimate")
-      .toEqualTypeOf<CalendarDate>();
+      .toEqualTypeOf<readonly [CalendarDate, CalendarDate, CalendarDate]>();
     expectTypeOf(estimatedCyclePhase)
       .extract<{ kind: "available" }>()
       .toHaveProperty("estimate")

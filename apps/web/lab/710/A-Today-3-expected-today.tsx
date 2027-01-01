@@ -1,6 +1,6 @@
-import { DraftToday } from "./draft-today.tsx";
+import { ShippedToday } from "./shipped-today.tsx";
 import { expectedToday } from "./story.ts";
 
 export function SentenceExpectedToday() {
-  return <DraftToday scene={expectedToday} />;
+  return <ShippedToday scene={expectedToday} />;
 }

@@ -221,6 +221,9 @@ test("the countdown fits a 360 px phone on one line, and it and its explanation 
   await openLab(page, { frame: "710·A-Today-1-countdown" });
   const headline = page.getByRole("heading", { name: "Period in 5 days" });
   await expect(headline).toHaveCSS("font-size", "32px");
+  await expect(
+    page.getByRole("heading", { name: "More estimates" }),
+  ).toBeVisible();
   const lines = await headline.evaluate((element) => {
     const text = document.createRange();
     text.selectNodeContents(element);
@@ -248,6 +251,9 @@ test("the expected day and its named explanation button have no accessibility pr
     page.getByRole("heading", { name: "Period expected today" }),
   ).toBeVisible();
   await expect(page.getByText("How this is estimated")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "More estimates" }),
+  ).toBeVisible();
   expect(await checkPage(page)).toEqual([]);
 });
 
@@ -312,7 +318,10 @@ test("More estimates and each of its sheets have no accessibility problems", asy
     ["1-ovulation", "Ovulation"],
     ["2-fertile-window", "Fertile window"],
     ["3-follicular", "Cycle phase"],
+    ["4-luteal", "Cycle phase"],
     ["7-reason", "Ovulation"],
+    ["8-next-ovulation", "Ovulation"],
+    ["9-next-fertile-window", "Fertile window"],
   ] as const) {
     await openLab(page, { frame: `710·A-More-${stem}` });
     await expect(page.getByRole("dialog", { name })).toBeVisible();
@@ -336,6 +345,9 @@ test("Today with no last day has no accessibility problems before and after the 
     await expect(
       page.getByRole("button", { name: "Add last day" }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "More estimates" }),
+    ).toHaveCount(frame.endsWith("-late") ? 0 : 1);
     expect(await checkPage(page)).toEqual([]);
   }
 });

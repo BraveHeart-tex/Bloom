@@ -289,6 +289,7 @@ function PeriodToday({
         <MoreEstimates
           forecast={secondary}
           cycleLength={available.basis.cycleLength}
+          today={today}
         />
       )}
       <p role="status" aria-live="polite" className="sr-only">

@@ -20,6 +20,8 @@ interface DateRange {
   readonly last: CalendarDate;
 }
 
+type NextCycles<Value> = readonly [Value, Value, Value];
+
 interface ExpectedPeriod {
   readonly start: CalendarDate;
   readonly end: CalendarDate;
@@ -107,15 +109,18 @@ interface Policy<Estimate, Input = PolicyInput> {
 
 export interface PredictionPolicies {
   readonly expectedPeriod: Policy<ExpectedPeriod, ExpectedPeriodInput>;
-  readonly estimatedOvulationDate: Policy<CalendarDate>;
-  readonly fertileWindowEstimate: Policy<DateRange>;
+  readonly estimatedOvulationDate: Policy<NextCycles<CalendarDate>>;
+  readonly fertileWindowEstimate: Policy<NextCycles<DateRange>>;
   readonly estimatedCyclePhase: Policy<EstimatedCyclePhase>;
 }
 
 export interface PredictionResults<From = Provenance> {
   readonly expectedPeriod: PredictionResult<TrackedPeriod, From>;
-  readonly estimatedOvulationDate: PredictionResult<CalendarDate, From>;
-  readonly fertileWindowEstimate: PredictionResult<DateRange, From>;
+  readonly estimatedOvulationDate: PredictionResult<
+    NextCycles<CalendarDate>,
+    From
+  >;
+  readonly fertileWindowEstimate: PredictionResult<NextCycles<DateRange>, From>;
   readonly estimatedCyclePhase: PredictionResult<EstimatedCyclePhase, From>;
 }
 
