@@ -281,7 +281,10 @@ function PeriodToday({
         className={available ? undefined : "mt-4"}
       />
       {available && !isLate && secondary && (
-        <MoreEstimates forecast={secondary} />
+        <MoreEstimates
+          forecast={secondary}
+          cycleLength={available.basis.cycleLength}
+        />
       )}
       <p role="status" aria-live="polite" className="sr-only">
         {isSaved && "Saved"}

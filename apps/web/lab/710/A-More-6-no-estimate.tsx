@@ -1,6 +1,6 @@
-import { DraftToday } from "./draft-today.tsx";
-import { longCycle } from "./story.ts";
+import { BuiltToday } from "../602/built-tab.tsx";
+import { longCycleAccount } from "./story.ts";
 
 export function MoreNoEstimate() {
-  return <DraftToday scene={longCycle} />;
+  return <BuiltToday account={longCycleAccount} />;
 }

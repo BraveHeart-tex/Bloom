@@ -24,8 +24,18 @@ import { Today } from "./today.tsx";
 
 const basis = { kind: "starting-cycle", cycleLength: 28 } as const;
 
-const expectedFrom = (start: string) =>
-  expectedPeriodPolicies({ start: day(start), end: day("2027-01-05") }, basis);
+const expectedFrom = (start: string, cycleLength = 28) =>
+  expectedPeriodPolicies(
+    { start: day(start), end: day("2027-01-05") },
+    { ...basis, cycleLength },
+  );
+
+const unsupported = unavailablePolicies("unsupported-cycle-length");
+
+const withoutEstimates = (cycleLength: number): PredictionPolicies => ({
+  ...unsupported,
+  expectedPeriod: expectedFrom("2027-01-01", cycleLength).expectedPeriod,
+});
 
 const estimates = (phase: "follicular" | "luteal"): PredictionPolicies => ({
   ...expectedFrom("2027-01-01"),
@@ -181,6 +191,53 @@ test("an output that is not enabled has no row", async () => {
   });
 
   expect(rows()).toEqual(["Ovulation Around Dec 18"]);
+});
+
+test.each([21, 42])(
+  "with a cycle of %i days, each row reads No estimate and opens only the reason",
+  async (cycleLength) => {
+    const { user } = await renderToday(withoutEstimates(cycleLength));
+
+    expect(rows()).toEqual([
+      "Cycle phase No estimate",
+      "Ovulation No estimate",
+      "Fertile window No estimate",
+    ]);
+    expect(
+      screen.queryByText("Don’t use these to prevent pregnancy."),
+    ).toBeNull();
+
+    for (const row of ["Cycle phase", "Ovulation", "Fertile window"]) {
+      await user.click(
+        screen.getByRole("button", { name: new RegExp(`^${row}`) }),
+      );
+      const sheet = await screen.findByRole("dialog", { name: row });
+      expect(
+        [...sheet.querySelectorAll("p")].map(({ textContent }) => textContent),
+      ).toEqual([
+        `This estimate works for cycles of 24 to 38 days. Yours is ${String(cycleLength)}.`,
+      ]);
+      expect(forbiddenWording(renderedTexts(document.body))).toEqual([]);
+      await user.click(within(sheet).getByRole("button", { name: "Done" }));
+    }
+  },
+);
+
+test("one estimate keeps the pregnancy note, and an output that is not enabled still has no row", async () => {
+  await renderToday({
+    ...estimates("follicular"),
+    estimatedCyclePhase:
+      unavailablePolicies("output-not-enabled").estimatedCyclePhase,
+    fertileWindowEstimate: unsupported.fertileWindowEstimate,
+  });
+
+  expect(rows()).toEqual([
+    "Ovulation Around Dec 18",
+    "Fertile window No estimate",
+  ]);
+  expect(
+    screen.getByText("Don’t use these to prevent pregnancy."),
+  ).toBeDefined();
 });
 
 test.each([

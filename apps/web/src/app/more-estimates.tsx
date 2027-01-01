@@ -34,13 +34,15 @@ const rowIcons: Record<
 
 export function MoreEstimates({
   forecast,
+  cycleLength,
 }: {
   readonly forecast: SecondaryForecast;
+  readonly cycleLength: number;
 }) {
   const opener = useRef<HTMLButtonElement>(null);
   const [asked, setAsked] = useState<MoreEstimate["name"]>();
   const [isOpen, setIsOpen] = useState(false);
-  const rows = moreEstimatesOf(forecast);
+  const rows = moreEstimatesOf(forecast, cycleLength);
   const answer = rows.find(({ name }) => name === asked);
   if (rows.length === 0) return null;
   return (
@@ -84,9 +86,11 @@ export function MoreEstimates({
           </li>
         ))}
       </ul>
-      <p className="mx-1 text-sm font-bold text-muted-foreground">
-        Don’t use these to prevent pregnancy.
-      </p>
+      {rows.some(({ result }) => result) && (
+        <p className="mx-1 text-sm font-bold text-muted-foreground">
+          Don’t use these to prevent pregnancy.
+        </p>
+      )}
       <Drawer open={isOpen} onOpenChange={setIsOpen}>
         <DrawerContent
           finalFocus={opener}
@@ -105,25 +109,23 @@ export function MoreEstimates({
               Done
             </Button>
           </div>
-          {answer && (
-            <>
-              <div className="flex flex-col gap-1 rounded-xl bg-card-muted px-4 py-3.5">
-                <p className="text-xl leading-[1.3] font-black text-balance">
-                  {answer.result}
+          {answer?.result && (
+            <div className="flex flex-col gap-1 rounded-xl bg-card-muted px-4 py-3.5">
+              <p className="text-xl leading-[1.3] font-black text-balance">
+                {answer.result}
+              </p>
+              {answer.detail && (
+                <p className="leading-[1.4] font-bold text-balance text-muted-foreground">
+                  {answer.detail}
                 </p>
-                {answer.detail && (
-                  <p className="leading-[1.4] font-bold text-balance text-muted-foreground">
-                    {answer.detail}
-                  </p>
-                )}
-              </div>
-              <div className="flex flex-col gap-3 leading-[1.45]">
-                {answer.text.map((text) => (
-                  <p key={text}>{text}</p>
-                ))}
-              </div>
-            </>
+              )}
+            </div>
           )}
+          <div className="flex flex-col gap-3 leading-[1.45]">
+            {answer?.text.map((text) => (
+              <p key={text}>{text}</p>
+            ))}
+          </div>
         </DrawerContent>
       </Drawer>
     </section>
