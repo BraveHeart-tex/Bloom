@@ -405,7 +405,34 @@
       ]
     }
   ],
-  "buildTickets": "none",
+  "buildTickets": [
+    {
+      "ticket": "744",
+      "frames": [
+        "728·A-Today-1-week",
+        "728·A-Today-2-expected-today",
+        "728·A-Today-3-no-last-day"
+      ]
+    },
+    {
+      "ticket": "745",
+      "frames": [
+        "728·A-Record-1-first-day",
+        "728·A-Record-2-last-day",
+        "728·A-Record-3-days-ahead",
+        "728·A-Record-4-empty",
+        "728·A-Edit-1-first-day",
+        "728·A-Edit-2-last-day",
+        "728·A-Edit-3-not-saved",
+        "728·A-Add-last-day-1-default",
+        "728·A-Add-last-day-2-other-period",
+        "728·A-Add-last-day-3-refused",
+        "728·A-Change-last-day",
+        "728·A-Onboarding-1-start",
+        "728·A-Onboarding-2-chosen"
+      ]
+    }
+  ],
   "openQuestions": [
     "No open ticket builds these frames: a search for #728 in open issues and its blocking list were both empty. The handoff must create the build tickets so that each frame has exactly one owner. Owner: the design-handoff session",
     "728·A-Add-last-day-3-refused shows the refusal \"before your period started\" in place of the overlap of 325·B-Add-last-day-4-overlap. The product owner was told of this before approving, but was not asked about it on its own. The overlap message itself does not change. Owner: the design-handoff session",
