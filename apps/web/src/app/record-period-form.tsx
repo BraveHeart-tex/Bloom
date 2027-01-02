@@ -1,9 +1,9 @@
-import { addDays, type CalendarDate, type Period } from "@bloom/domain";
+import type { CalendarDate, Period } from "@bloom/domain";
 import { cn } from "cn";
 import { useRef, useState, type RefObject } from "react";
 import { Button } from "#ui/button";
 import type { AccountSession, GapAnswers } from "../local";
-import { dateRange, monthDay, useToday } from "./dates.ts";
+import { dateRange, monthDay, usualLastDay, useToday } from "./dates.ts";
 import { Month } from "./month.tsx";
 import type { RecordedPeriod } from "./period-date-form.tsx";
 import {
@@ -172,15 +172,6 @@ export function RecordPeriodForm({
       </SaveActions>
     </>
   );
-}
-
-function usualLastDay(
-  start: CalendarDate,
-  days: number | undefined,
-  today: CalendarDate,
-) {
-  const end = days === undefined ? undefined : addDays(start, days - 1);
-  return end && end >= today ? end : undefined;
 }
 
 function DateTile({

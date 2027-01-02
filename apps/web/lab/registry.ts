@@ -62,7 +62,6 @@ import { SheetHeadsUp } from "./632/D-Key-2-heads-up.tsx";
 import { PastMonthNoMarks } from "./632/S-Calendar-past-none.tsx";
 import { QuietStart } from "./649/A-Onboarding-1-start.tsx";
 import { QuietLastDay } from "./649/A-Onboarding-3-last-day.tsx";
-import { QuietNotSaved } from "./649/A-Onboarding-5-not-saved.tsx";
 import { PlainTodayNoLastDay } from "./685/A-Today-1-no-last-day.tsx";
 import { PlainTodayNoLastDayPassed } from "./685/A-Today-2-no-last-day-passed.tsx";
 import { PlainMoreList } from "./685/A-More-1-list.tsx";
@@ -494,7 +493,6 @@ export const tickets: LabTickets = {
         frames: {
           "649·A-Onboarding-1-start": QuietStart,
           "649·A-Onboarding-3-last-day": QuietLastDay,
-          "649·A-Onboarding-5-not-saved": QuietNotSaved,
         },
       },
     ],

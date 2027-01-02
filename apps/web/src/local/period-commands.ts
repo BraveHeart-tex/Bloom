@@ -1,10 +1,12 @@
 import {
+  addDays,
   checkPeriodOverlap,
   compareCalendarDates,
   latestPeriodEnd,
   parseCalendarDate,
   today,
   validatePeriod,
+  validateUsualPeriodLength,
 } from "@bloom/domain";
 import type { CalendarDate, DeviceClock, Invalid, Period } from "@bloom/domain";
 import type { StoredPeriod } from "./databases";
@@ -35,12 +37,19 @@ interface CorrectPeriodDates extends PeriodEdit {
   readonly gapAnswers?: GapAnswers | undefined;
 }
 
+interface SetUsualPeriodLengthAndEnd extends PeriodEdit {
+  readonly days: number;
+}
+
 export interface PeriodCommands {
   readonly recordPeriodStart: (
     input?: RecordPeriodStart,
   ) => Promise<CommandResult<StoredPeriod>>;
   readonly setPeriodEnd: (
     input: SetPeriodEnd,
+  ) => Promise<CommandResult<StoredPeriod>>;
+  readonly setUsualPeriodLengthAndEnd: (
+    input: SetUsualPeriodLengthAndEnd,
   ) => Promise<CommandResult<StoredPeriod>>;
   readonly clearPeriodEnd: (
     input: PeriodEdit,
@@ -130,22 +139,23 @@ export function periodCommands(
     return unresolved ?? { kind: "write", value: period };
   }
 
-  function edit(
+  async function change(
     input: PeriodEdit,
     dates: (period: StoredPeriod) => EnteredDates,
     gapAnswers?: GapAnswers,
-  ): Promise<CommandResult<StoredPeriod>> {
-    return runForecastInputCommand(context, async () => {
-      const period = await current(input);
-      if (!("revision" in period)) {
-        return period;
-      }
-      const accepted = checkDates(dates(period), today(clock), period);
-      return "kind" in accepted
-        ? accepted
-        : place(period.id, period.revision + 1, accepted, gapAnswers);
-    });
+  ): Promise<Outcome<StoredPeriod>> {
+    const period = await current(input);
+    if (!("revision" in period)) {
+      return period;
+    }
+    const accepted = checkDates(dates(period), today(clock), period);
+    return "kind" in accepted
+      ? accepted
+      : place(period.id, period.revision + 1, accepted, gapAnswers);
   }
+
+  const edit = (...edited: Parameters<typeof change>) =>
+    runForecastInputCommand(context, () => change(...edited));
 
   return {
     recordPeriodStart(input = {}) {
@@ -163,6 +173,23 @@ export function periodCommands(
     },
     setPeriodEnd(input) {
       return edit(input, ({ start }) => ({ start, end: input.end }));
+    },
+    setUsualPeriodLengthAndEnd(input) {
+      const length = validateUsualPeriodLength(input.days);
+      if (length.kind === "invalid") {
+        return Promise.resolve(length);
+      }
+      const days = length.value;
+      return runForecastInputCommand(context, async () => {
+        const outcome = await change(input, ({ start }) => ({
+          start,
+          end: addDays(start, days - 1),
+        }));
+        if (outcome.kind === "write") {
+          await db.settings.put({ key: "usual-period-length", days });
+        }
+        return outcome;
+      });
     },
     clearPeriodEnd(input) {
       return edit(input, (period) => ({ start: period.start }));
