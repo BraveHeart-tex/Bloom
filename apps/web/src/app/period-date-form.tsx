@@ -42,10 +42,9 @@ export function PeriodDateForm({
     <>
       <Month
         today={today}
-        periods={
-          ending.end ? periods.filter(({ id }) => id !== ending.id) : periods
-        }
+        periods={periods.filter(({ id }) => id !== ending.id)}
         chosen={day}
+        other={{ date: ending.start, name: "first day" }}
         joined={problem && !problem.canRetry ? undefined : dates}
         isRefused={problem !== undefined}
         onChoose={(date) => {

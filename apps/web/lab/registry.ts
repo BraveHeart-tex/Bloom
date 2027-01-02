@@ -115,19 +115,9 @@ import { MoreNextFertileWindow } from "./710/A-More-9-next-fertile-window.tsx";
 import { BandWeek } from "./728/A-Today-1-week.tsx";
 import { BandExpectedToday } from "./728/A-Today-2-expected-today.tsx";
 import { BandNoLastDay } from "./728/A-Today-3-no-last-day.tsx";
-import { BandFirstDay } from "./728/A-Record-1-first-day.tsx";
 import { BandLastDay } from "./728/A-Record-2-last-day.tsx";
-import { BandDaysAhead } from "./728/A-Record-3-days-ahead.tsx";
-import { BandEmpty } from "./728/A-Record-4-empty.tsx";
-import { BandEditFirstDay } from "./728/A-Edit-1-first-day.tsx";
-import { BandEditLastDay } from "./728/A-Edit-2-last-day.tsx";
-import { BandEditNotSaved } from "./728/A-Edit-3-not-saved.tsx";
 import { BandAddLastDay } from "./728/A-Add-last-day-1-default.tsx";
-import { BandAddLastDayOther } from "./728/A-Add-last-day-2-other-period.tsx";
-import { BandAddLastDayRefused } from "./728/A-Add-last-day-3-refused.tsx";
 import { BandChangeLastDay } from "./728/A-Change-last-day.tsx";
-import { BandOnboarding } from "./728/A-Onboarding-1-start.tsx";
-import { BandOnboardingChosen } from "./728/A-Onboarding-2-chosen.tsx";
 
 export const tickets: LabTickets = {
   728: {
@@ -144,19 +134,9 @@ export const tickets: LabTickets = {
           "728·A-Today-1-week": BandWeek,
           "728·A-Today-2-expected-today": BandExpectedToday,
           "728·A-Today-3-no-last-day": BandNoLastDay,
-          "728·A-Record-1-first-day": BandFirstDay,
           "728·A-Record-2-last-day": BandLastDay,
-          "728·A-Record-3-days-ahead": BandDaysAhead,
-          "728·A-Record-4-empty": BandEmpty,
-          "728·A-Edit-1-first-day": BandEditFirstDay,
-          "728·A-Edit-2-last-day": BandEditLastDay,
-          "728·A-Edit-3-not-saved": BandEditNotSaved,
           "728·A-Add-last-day-1-default": BandAddLastDay,
-          "728·A-Add-last-day-2-other-period": BandAddLastDayOther,
-          "728·A-Add-last-day-3-refused": BandAddLastDayRefused,
           "728·A-Change-last-day": BandChangeLastDay,
-          "728·A-Onboarding-1-start": BandOnboarding,
-          "728·A-Onboarding-2-chosen": BandOnboardingChosen,
         },
       },
     ],

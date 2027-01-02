@@ -1,16 +1,22 @@
-import { addMonths, calendarMonth, formatCalendarDate } from "@bloom/domain";
+import {
+  addDays,
+  addMonths,
+  calendarMonth,
+  formatCalendarDate,
+} from "@bloom/domain";
 import type { CalendarDate, Period } from "@bloom/domain";
 import { cn } from "cn";
 import { useState } from "react";
 import { Button } from "#ui/button";
 import { BackIcon, CheckIcon, ChevronIcon } from "#ui/icons";
 import { weekdayDate } from "./dates.ts";
+import { recordedStrip } from "./marks-link.tsx";
 
 const weekdays = ["M", "T", "W", "T", "F", "S", "S"];
 
 interface MonthProps {
   readonly today: CalendarDate;
-  readonly periods: readonly Period[];
+  readonly periods?: readonly Period[];
   readonly chosen: CalendarDate | undefined;
   readonly other?:
     { readonly date: CalendarDate; readonly name: string } | undefined;
@@ -21,7 +27,7 @@ interface MonthProps {
 
 export function Month({
   today,
-  periods,
+  periods = [],
   chosen,
   other,
   joined,
@@ -30,11 +36,12 @@ export function Month({
 }: MonthProps) {
   const [shown, setShown] = useState(chosen ?? other?.date ?? today);
   const { days, blanks } = calendarMonth(shown);
-  const recorded = recordedDays(days, periods);
-  const joinedDays = recordedDays(
-    days,
-    joined?.end && joined.start < joined.end ? [joined] : [],
+  const recorded = runOf(days, (date) =>
+    periods.some((period) => isInPeriod(date, period)),
   );
+  const range = joined?.end && joined.start < joined.end ? joined : undefined;
+  const markedAlone = range || other?.date === chosen ? undefined : other?.date;
+  const band = runOf(days, (date) => (range ? isInPeriod(date, range) : false));
   return (
     <div className="-mx-2 flex flex-col gap-1.5">
       <div className="flex items-center gap-2 px-2">
@@ -50,43 +57,52 @@ export function Month({
           const isToday = date === today;
           const isChosen = date === chosen;
           const isOther = date === other?.date && !isChosen;
-          const isRecorded = recorded[index] === true;
+          const isMarked = band.marked[index] === true || date === markedAlone;
           return (
             <button
               key={date}
               type="button"
               className={cn(
                 "relative h-11 min-w-11 text-lg font-extrabold",
-                date > today && "font-semibold text-muted-foreground",
-                (isRecorded || isToday || isOther) && "text-primary-foreground",
-                isChosen && "font-black text-card-foreground",
+                date > today &&
+                  !isMarked &&
+                  "font-semibold text-muted-foreground",
+                (isToday || isOther || isChosen) &&
+                  "font-black text-card-foreground",
               )}
               style={index === 0 ? { gridColumnStart: blanks + 1 } : undefined}
-              aria-label={`${dayText(date, isToday, isRecorded)}${isOther ? `, ${other.name}` : ""}`}
+              aria-label={`${dayText(date, isToday, recorded.marked[index] === true)}${isOther ? `, ${other.name}` : ""}`}
               aria-pressed={isChosen}
               onClick={() => {
                 onChoose(date);
               }}
             >
-              <Band
-                days={joinedDays}
+              <WeekRun
+                days={recorded.marked}
+                joined={recorded.joined}
                 index={index}
                 column={column}
-                className="bg-secondary"
+                strip="recorded"
+                className={cn("top-1.5", recordedStrip)}
               />
-              {isRecorded && !recorded[index - 1] && !recorded[index + 1] ? (
-                <Disc className="bg-primary" />
-              ) : (
-                <Band
-                  days={recorded}
-                  index={index}
-                  column={column}
-                  className="bg-primary"
+              <WeekRun
+                days={band.marked}
+                joined={band.joined}
+                index={index}
+                column={column}
+                strip="chosen"
+                className="top-1.5 bg-secondary"
+              />
+              {date === markedAlone && (
+                <span
+                  data-mark="other"
+                  className="absolute top-1.5 left-1/2 size-8 -translate-x-1/2 rounded-full bg-secondary"
                 />
               )}
-              {isToday && !isChosen && <Disc className="bg-foreground" />}
-              {isOther && <Disc className="bg-primary" />}
               {isChosen && <ChosenMark isRefused={isRefused} />}
+              {isToday && (
+                <span className="absolute top-7.75 left-1/2 h-0.75 w-4 -translate-x-1/2 rounded-full bg-foreground" />
+              )}
               <span className="relative">{index + 1}</span>
             </button>
           );
@@ -173,28 +189,54 @@ export function WeekdayLetters() {
   );
 }
 
-function Band({
+export function runOf(
+  days: readonly CalendarDate[],
+  isOn: (date: CalendarDate) => boolean,
+) {
+  const marked = days.map(isOn);
+  const first = days[0];
+  const last = days.at(-1);
+  return {
+    marked,
+    joined: [
+      first !== undefined && isOn(addDays(first, -1)),
+      ...marked,
+      last !== undefined && isOn(addDays(last, 1)),
+    ],
+  };
+}
+
+export function WeekRun({
   days,
+  joined,
   index,
   column,
+  strip,
   className,
 }: {
   readonly days: readonly boolean[];
+  readonly joined?: readonly boolean[];
   readonly index: number;
   readonly column: number;
+  readonly strip?: "recorded" | "ahead" | "expected" | "fertile" | "chosen";
   readonly className: string;
 }) {
+  if (!days[index] || (column > 0 && days[index - 1])) return null;
+  const week = days.slice(index, index + 7 - column);
+  const end = week.indexOf(false);
+  const length = end === -1 ? week.length : end;
   return (
-    days[index] && (
-      <span
-        className={cn(
-          "absolute inset-x-0 inset-y-0.5",
-          (column === 0 || !days[index - 1]) && "rounded-l-full",
-          (column === 6 || !days[index + 1]) && "rounded-r-full",
-          className,
-        )}
-      />
-    )
+    <span
+      aria-hidden="true"
+      data-strip={strip}
+      className={cn(
+        "pointer-events-none absolute top-0 left-0 h-8 rounded-full",
+        className,
+        joined?.[index] && "rounded-l-none border-l-0",
+        joined?.[index + length + 1] && "rounded-r-none border-r-0",
+      )}
+      style={{ width: `${String(length * 100)}%` }}
+    />
   );
 }
 

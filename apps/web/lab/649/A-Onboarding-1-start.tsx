@@ -1,6 +1,6 @@
-import { BuiltToday } from "../602/built-tab.tsx";
-import { nothingRecorded } from "./story.ts";
+import { QuietSheet } from "./quiet-sheet.tsx";
+import { nothingYet } from "./story.ts";
 
 export function QuietStart() {
-  return <BuiltToday account={nothingRecorded} />;
+  return <QuietSheet account={nothingYet} step="start" />;
 }
