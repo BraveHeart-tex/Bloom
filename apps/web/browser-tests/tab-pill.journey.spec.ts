@@ -5,6 +5,7 @@ import { test } from "./journey.ts";
 interface Screen {
   readonly title: string;
   readonly isOutgoing: boolean;
+  readonly isShown: boolean;
   readonly opacity: number;
   readonly rise: number;
   readonly top: number;
@@ -61,6 +62,7 @@ function choose(
         return {
           title: heading.textContent,
           isOutgoing: main.closest("[inert]") !== null,
+          isShown: main.checkVisibility(),
           opacity,
           rise,
           top: heading.getBoundingClientRect().top - rise,
@@ -302,8 +304,8 @@ test("with reduced motion the tab and the pill change at once", async ({
   const { frames, step } = await choose(page, [{ path: "/calendar" }]);
   const [first] = frames;
   expect(first?.pill).toBeCloseTo(step, 0);
-  expect(first?.screens.filter(({ isOutgoing }) => !isOutgoing)).toMatchObject([
-    { opacity: 1, rise: 0 },
+  expect(first?.screens.filter(({ isShown }) => isShown)).toMatchObject([
+    { isOutgoing: false, opacity: 1, rise: 0 },
   ]);
   await expect(page.locator("main")).toHaveCount(1);
 });
@@ -330,13 +332,16 @@ test("a back gesture that the browser animated changes the tab at once", async (
       throw new Error("No tab is open");
     return {
       opacity: getComputedStyle(main.parentElement.parentElement).opacity,
+      shownScreens: [...document.querySelectorAll("main")].filter((screen) =>
+        screen.checkVisibility(),
+      ).length,
       pillIsOnToday:
         Math.abs(
           pill.getBoundingClientRect().x - opened.getBoundingClientRect().x,
         ) < 1,
     };
   });
-  expect(today).toEqual({ opacity: "1", pillIsOnToday: true });
+  expect(today).toEqual({ opacity: "1", shownScreens: 1, pillIsOnToday: true });
 
   const { slides, step } = await choose(page, [
     { path: "/calendar", isSlide: true },
