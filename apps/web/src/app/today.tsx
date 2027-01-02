@@ -20,6 +20,7 @@ import type { LoggingField } from "./day-logging.tsx";
 import { noEstimateReason, type SecondaryForecast } from "./estimate-copy.ts";
 import { ExpectedPeriod } from "./expected-period.tsx";
 import { FloatingAlert } from "./floating-alert.tsx";
+import { MessagePresence } from "./moving-message.tsx";
 import type { History } from "./history.ts";
 import { MoreEstimates } from "./more-estimates.tsx";
 import { Onboarding } from "./onboarding.tsx";
@@ -298,26 +299,28 @@ function PeriodToday({
       <p role="status" aria-live="polite" className="sr-only">
         {isSaved && "Saved"}
       </p>
-      {isAnswerNotSaved && (
-        <FloatingAlert className="bottom-[calc(var(--tab-bar-gap)+4.75rem)] -mx-2 mt-auto -mb-3 self-stretch">
-          <div className="min-w-0 flex-1 leading-[1.3]">
-            <p className="font-extrabold">Your answer wasn’t saved</p>
-            <p className="text-sm font-semibold text-muted-foreground">
-              Try again to hide the question for today.
-            </p>
-          </div>
-          <Button
-            size="compact"
-            className="px-5 font-black shadow-none"
-            onClick={() => {
-              primary.current?.focus();
-              void answerNotYet();
-            }}
-          >
-            Retry
-          </Button>
-        </FloatingAlert>
-      )}
+      <MessagePresence>
+        {isAnswerNotSaved && (
+          <FloatingAlert className="bottom-[calc(var(--tab-bar-gap)+4.75rem)] -mx-2 mt-auto -mb-3 self-stretch">
+            <div className="min-w-0 flex-1 leading-[1.3]">
+              <p className="font-extrabold">Your answer wasn’t saved</p>
+              <p className="text-sm font-semibold text-muted-foreground">
+                Try again to hide the question for today.
+              </p>
+            </div>
+            <Button
+              size="compact"
+              className="px-5 font-black shadow-none"
+              onClick={() => {
+                primary.current?.focus();
+                void answerNotYet();
+              }}
+            >
+              Retry
+            </Button>
+          </FloatingAlert>
+        )}
+      </MessagePresence>
       <Onboarding account={account} finalFocus={primary} />
       <Drawer
         open={isOpen}

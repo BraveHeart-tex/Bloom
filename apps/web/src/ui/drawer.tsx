@@ -6,7 +6,7 @@ import { LeavingScreen } from "../motion/leaving-screen.ts";
 import { useUpdateHold } from "../pwa/use-update-hold.ts";
 
 const overlayVariants = cva(
-  "fixed inset-0 z-10 min-h-dvh opacity-[calc(1-var(--drawer-swipe-progress,0))] transition-opacity duration-450 ease-[cubic-bezier(0.32,0.72,0,1)] select-none data-ending-style:opacity-0 data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)] data-starting-style:opacity-0 data-swiping:duration-0 motion-reduce:transition-none supports-[-webkit-touch-callout:none]:absolute",
+  "fixed inset-0 z-10 min-h-dvh opacity-[calc(1-var(--drawer-swipe-progress,0))] transition-opacity duration-large ease-large select-none data-ending-style:opacity-0 data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*var(--transition-duration-small))] data-ending-style:ease-small data-starting-style:opacity-0 data-swiping:duration-0 motion-reduce:transition-none supports-[-webkit-touch-callout:none]:absolute",
   {
     variants: {
       size: { content: "bg-foreground/34", full: "bg-foreground/28" },
@@ -16,7 +16,7 @@ const overlayVariants = cva(
 );
 
 const popupVariants = cva(
-  "fixed inset-x-0 bottom-0 mx-auto flex max-w-2xl transform-[translateY(var(--drawer-swipe-movement-y,0px))] flex-col transition-transform duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none will-change-transform after:absolute after:inset-x-0 after:top-full after:h-12 after:bg-inherit data-ending-style:transform-[translateY(100%)] data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)] data-starting-style:transform-[translateY(100%)] data-swiping:duration-0 motion-reduce:transition-none",
+  "fixed inset-x-0 bottom-0 mx-auto flex max-w-2xl transform-[translateY(var(--drawer-swipe-movement-y,0px))] flex-col transition-transform duration-large ease-large outline-none will-change-transform after:absolute after:inset-x-0 after:top-full after:h-12 after:bg-inherit data-ending-style:transform-[translateY(100%)] data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*var(--transition-duration-small))] data-ending-style:ease-small data-starting-style:transform-[translateY(100%)] data-swiping:duration-0 motion-reduce:transition-none",
   {
     variants: {
       size: {
