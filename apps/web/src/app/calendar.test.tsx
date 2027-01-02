@@ -206,29 +206,20 @@ const selectedDays = () =>
   screen
     .queryAllByRole("button", { pressed: true })
     .map((button) => button.querySelector(".sr-only")?.textContent);
-const marksUnder = (name: string) => {
-  const button = screen.getByRole("button", { name });
-  return {
-    disc: button.querySelector(".size-7, .size-8") !== null,
-    line: button.querySelector(".w-4") !== null,
-  };
-};
+const hasTodayLine = (name: string) =>
+  screen.getByRole("button", { name }).querySelector(".w-4") !== null;
 
-test("the first tap selects a day and moves the disc to it, and a second tap or its log button opens it", async () => {
+test("the first tap selects a day and leaves a line under today, and a second tap or its log button opens it", async () => {
   const { tap, expectAccessible } = await renderCalendar();
   const today = "Tuesday, December 22, today";
   expect(selectedDays()).toEqual([today]);
-  expect(marksUnder(today)).toEqual({ disc: true, line: false });
+  expect(hasTodayLine(today)).toBe(false);
   expect(cardText()).toBe("Nothing logged todayLog today");
 
   await tap("Monday, December 14");
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(selectedDays()).toEqual(["Monday, December 14"]);
-  expect(marksUnder("Monday, December 14")).toEqual({
-    disc: true,
-    line: false,
-  });
-  expect(marksUnder(today)).toEqual({ disc: false, line: true });
+  expect(hasTodayLine(today)).toBe(true);
   expect(cardText()).toBe("Nothing loggedLog December 14");
   await expectAccessible();
 

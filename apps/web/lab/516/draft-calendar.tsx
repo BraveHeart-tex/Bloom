@@ -9,12 +9,12 @@ import { Band } from "../632/band.tsx";
 import { LogMark } from "../632/marks.tsx";
 import {
   dayText,
-  Disc,
   MonthName,
   MonthTurns,
   recordedDays,
   WeekdayLetters,
 } from "../../src/app/month.tsx";
+import { Disc } from "../disc.tsx";
 import { date } from "../fixtures.ts";
 import { ShellFrame } from "../shell-frame.tsx";
 import { gapOutline, GapSwatch } from "../../src/app/gap-swatch.tsx";
