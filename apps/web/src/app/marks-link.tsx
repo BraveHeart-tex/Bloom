@@ -78,15 +78,13 @@ export function MarksLink({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const link = useRef<HTMLButtonElement>(null);
-  const named = groups.filter(({ marks }) => marks.length > 0);
-  if (named.length === 0) return null;
   return (
     <>
       <Button
         ref={link}
         variant="link"
         size="compact"
-        className="self-center font-black underline"
+        className="font-black underline"
         onClick={() => {
           setIsOpen(true);
         }}
@@ -113,7 +111,7 @@ export function MarksLink({
               Done
             </Button>
           </div>
-          {named.map(({ title, marks }) => (
+          {groups.map(({ title, marks }) => (
             <section key={title} className="flex flex-col gap-2.5 pb-2">
               <h3 className="text-sm font-extrabold text-muted-foreground">
                 {title}
