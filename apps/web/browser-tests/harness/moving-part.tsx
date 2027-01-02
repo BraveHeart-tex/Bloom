@@ -7,6 +7,7 @@ const places = {
   start: { x: 0, opacity: 0.5 },
   end: { x: 100, opacity: 1 },
 };
+const longestMove = 240;
 type Place = keyof typeof places;
 
 export function showMovingPart() {
@@ -28,16 +29,20 @@ export function showMovingPart() {
     show(place);
     const part = container.querySelector("p");
     if (!part) throw new Error("The moving part did not render");
-    const seen: { x: number; opacity: number }[] = [];
-    const { x, opacity } = places[place];
-    for (;;) {
+    const isAt = (now: typeof places.end, { x, opacity }: typeof places.end) =>
+      Math.abs(now.x - x) < 0.01 && Math.abs(now.opacity - opacity) < 0.001;
+    const other = places[place === "end" ? "start" : "end"];
+    const seen: (typeof places.end)[] = [];
+    for (let frame = 0; frame < longestMove; frame += 1) {
       await new Promise(requestAnimationFrame);
+      const { transform, opacity } = getComputedStyle(part);
       const now = {
-        x: part.getBoundingClientRect().x - container.getBoundingClientRect().x,
-        opacity: Number(getComputedStyle(part).opacity),
+        x: new DOMMatrix(transform).m41,
+        opacity: Number(opacity),
       };
-      if (now.x === x && now.opacity === opacity) return seen;
-      if (now.x !== places.start.x + places.end.x - x) seen.push(now);
+      if (isAt(now, places[place])) return seen;
+      if (!isAt(now, other)) seen.push(now);
     }
+    throw new Error(`No arrival at the ${place}: ${JSON.stringify(seen)}`);
   };
 }
