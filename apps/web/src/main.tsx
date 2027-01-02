@@ -4,6 +4,7 @@ import { apiClient } from "./api/client.ts";
 import { accessState } from "./app/access-state.ts";
 import { App } from "./app/app.tsx";
 import { takeSignInFailure } from "./app/sign-in-failure.ts";
+import { MotionProvider } from "./motion/motion-provider.tsx";
 import { offlineReadiness, withoutWorker } from "./pwa/offline-readiness.ts";
 import { keepWorkerUpdated } from "./pwa/worker-updates.ts";
 
@@ -39,6 +40,8 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 
 createRoot(root).render(
   <StrictMode>
-    <App access={access} readiness={readiness} />
+    <MotionProvider>
+      <App access={access} readiness={readiness} />
+    </MotionProvider>
   </StrictMode>,
 );

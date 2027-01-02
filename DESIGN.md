@@ -144,8 +144,10 @@ Panels inside a sheet, the blush areas and the secondary action have no shadow.
 Motion explains what changed. Screens, sheets and opening content settle without overshoot; only
 small controls bounce. (397·A-App-1-play)
 
-Every motion is a spring with one of three speeds, and what disappears fades faster. The approval on
-[#397](https://github.com/BraveHeart-tex/Bloom/issues/397) lists the values.
+Every motion is a spring with one of three speeds, and what disappears fades faster. The values are in
+[motion-values.ts](apps/web/src/motion/motion-values.ts). Parts that move with CSS use the same springs
+as classes, such as `duration-small ease-small`. The `bloom/motion-values` lint rule refuses any other
+duration, spring or easing.
 
 | Speed    | Use it for                                                                                                                                                   |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
