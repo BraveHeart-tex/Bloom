@@ -33,7 +33,6 @@ function choose(
   choices: readonly {
     readonly path: string;
     readonly afterPill?: number;
-    readonly isSlide?: boolean;
   }[],
 ) {
   return page.evaluate(async (steps) => {
@@ -70,41 +69,59 @@ function choose(
       }),
     });
     const nextFrame = () => new Promise(requestAnimationFrame);
+    const { port1, port2 } = new MessageChannel();
+    const nextTask = () =>
+      new Promise((resolve) => {
+        port1.onmessage = resolve;
+        port2.postMessage(null);
+      });
     const second = document.querySelector<HTMLElement>("nav li:nth-child(3)");
     if (!second) throw new Error("There is no second tab");
     const step = second.offsetLeft;
     const before = look();
     const frames: Frame[] = [];
     const slides: { from: Frame; start: Frame; during: Frame }[] = [];
-    const lookAt = (time: number) => {
+    let from = before;
+    // CONSTRAINT: without a start time an animation holds still. WebKit on Linux moves a running one between the seek and the read.
+    const recordSlide = () => {
       const moving = document
         .getAnimations()
-        .map((animation) => ({ animation, now: animation.currentTime }));
-      for (const { animation } of moving) animation.currentTime = time;
-      const frame = look();
-      for (const { animation, now } of moving) animation.currentTime = now;
-      return frame;
-    };
-    const pillMotion = () =>
-      document.querySelector("nav li[aria-hidden=true]")?.getAnimations()[0];
-    for (const { path, afterPill = 0, isSlide = false } of steps) {
-      while (frames.length > 0 && look().pill <= afterPill) {
-        frames.push(look());
-        await nextFrame();
-      }
-      const from = look();
-      const motionBefore = pillMotion();
-      document.querySelector<HTMLElement>(`nav a[href="${path}"]`)?.click();
-      await nextFrame();
-      if (isSlide) {
-        for (let wait = 0; wait < 60; wait += 1) {
-          const motion = pillMotion();
-          if (motion && motion !== motionBefore) break;
-          await nextFrame();
+        .map((animation) => ({ animation, startTime: animation.startTime }));
+      const lookAt = (time: number) => {
+        for (const { animation } of moving) {
+          animation.startTime = null;
+          animation.currentTime = time;
         }
-        slides.push({ from, start: lookAt(0), during: lookAt(60) });
+        return look();
+      };
+      const start = lookAt(0);
+      slides.push({ from, start, during: lookAt(60) });
+      for (const { animation, startTime } of moving)
+        animation.startTime = startTime;
+      frames.push(start);
+    };
+    // CONSTRAINT: on a slow runner a slide can end before the next frame, so it is read as soon as motion creates it.
+    const BrowserAnimation = window.Animation;
+    window.Animation = class extends BrowserAnimation {
+      constructor(
+        effect?: AnimationEffect | null,
+        timeline?: AnimationTimeline | null,
+      ) {
+        super(effect, timeline);
+        if (
+          effect instanceof KeyframeEffect &&
+          effect.target?.matches("nav li[aria-hidden=true]")
+        )
+          queueMicrotask(recordSlide);
       }
-      frames.push(look());
+    };
+    for (const [index, { path, afterPill }] of steps.entries()) {
+      // CONSTRAINT: on a slow runner one frame can outlast the slide that this choice interrupts.
+      if (afterPill !== undefined)
+        while (look().pill <= afterPill) await nextTask();
+      else if (index > 0) await nextFrame();
+      from = look();
+      document.querySelector<HTMLElement>(`nav a[href="${path}"]`)?.click();
     }
     let still = 0;
     while (still < 10) {
@@ -115,6 +132,7 @@ function choose(
       frames.push(now);
       if (frames.length > 600) throw new Error("The tabs never came to rest");
     }
+    window.Animation = BrowserAnimation;
     return { before, frames, slides, step, after: look() };
   }, choices);
 }
@@ -132,7 +150,7 @@ test("the old tab fades out in place while the new one fades in and rises, and t
 }) => {
   await openToday(page);
   const { frames, slides, before, after, step } = await choose(page, [
-    { path: "/calendar", isSlide: true },
+    { path: "/calendar" },
   ]);
 
   const today = before.screens[0]?.title;
@@ -217,10 +235,11 @@ test("a third tab chosen during the slide moves the pill on from where it is", a
   await openToday(page);
   const { frames, slides, step, after } = await choose(page, [
     { path: "/calendar" },
-    { path: "/insights", afterPill: 5, isSlide: true },
+    { path: "/insights", afterPill: 5 },
   ]);
 
-  const { from, start } = slides[0] ?? {};
+  expect(slides).toHaveLength(2);
+  const { from, start } = slides[1] ?? {};
   const interruptedAt = from?.pill ?? Number.NaN;
   expect(interruptedAt).toBeLessThan(step);
   expect(start?.pill).toBeGreaterThanOrEqual(interruptedAt);
@@ -343,9 +362,7 @@ test("a back gesture that the browser animated changes the tab at once", async (
   });
   expect(today).toEqual({ opacity: "1", shownScreens: 1, pillIsOnToday: true });
 
-  const { slides, step } = await choose(page, [
-    { path: "/calendar", isSlide: true },
-  ]);
+  const { slides, step } = await choose(page, [{ path: "/calendar" }]);
   expect(slides[0]?.during.pill).toBeGreaterThan(1);
   expect(slides[0]?.during.pill).toBeLessThan(step - 1);
 });
