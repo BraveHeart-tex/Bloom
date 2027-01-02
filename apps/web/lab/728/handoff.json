@@ -55,42 +55,6 @@
       ]
     },
     {
-      "id": "728·A-Today-2-expected-today",
-      "sha256": "not applicable",
-      "shows": "Today with \"Period expected today\", **How this is estimated** and the week strip, where today's line sits inside the strip and the strip ends on January 5",
-      "nonColorCue": "the expected days are an empty strip with a dashed edge; today has a short line under its number",
-      "supersedes": "710·A-Today-3-expected-today",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is January 1, 2027; period December 3 to 7, 2026; expected period January 1 to 5, 2027",
-        "action": "none"
-      },
-      "knownDifferences": [
-        "the strip is a lab draft placed over the built one; the rest of the screen is the production screen"
-      ]
-    },
-    {
-      "id": "728·A-Today-3-no-last-day",
-      "sha256": "not applicable",
-      "shows": "Today with \"Period in 5 days\", the week strip, **Log period** and **Add last day**",
-      "nonColorCue": "the expected days are an empty strip with a dashed edge; today has a short line under its number",
-      "supersedes": "710·A-Today-7-no-last-day",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is December 27, 2026; period started December 3 with no last day; expected period January 1 to 5, 2027",
-        "action": "none"
-      },
-      "knownDifferences": [
-        "the strip is a lab draft placed over the built one; the rest of the screen is the production screen"
-      ]
-    },
-    {
       "id": "728·A-Record-1-first-day",
       "sha256": "not applicable",
       "shows": "\"Record period\" with \"First day\" January 8 being chosen and \"Last day\" January 12, across a week break; today, January 11, is inside the chosen dates; **Remove last day**, **Save period**",

@@ -796,6 +796,34 @@ test("Today counts down to the expected period with its week, and Log period ope
   expect(screen.getByRole("dialog", { name: "Record period" })).toBeDefined();
 });
 
+const weekStrip = () =>
+  within(screen.getByRole("list", { name: "This week" }))
+    .getAllByRole("listitem")
+    .map((item) => {
+      const cell = item.querySelector("[data-strip]");
+      if (!cell) return ".";
+      if (cell.classList.contains("rounded-l-full")) return "(";
+      return cell.classList.contains("rounded-r-full") ? ")" : "-";
+    })
+    .join("");
+
+test.each([
+  { start: "2026-12-23", strip: ".(---)." },
+  { start: "2026-12-26", strip: "....(--" },
+])(
+  "on December 22, the strip for a period expected on $start is round only where it starts and ends",
+  async ({ start, strip }) => {
+    await renderToday({
+      today: "2026-12-22",
+      periods: [latest],
+      policies: expectedFrom(start),
+    });
+    await screen.findByRole("list", { name: "This week" });
+
+    expect(weekStrip()).toBe(strip);
+  },
+);
+
 test.each([
   { start: "2027-01-03", name: "Period in 6 days", isShown: true },
   { start: "2027-01-04", name: "Period in 7 days", isShown: false },
