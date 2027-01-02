@@ -204,14 +204,15 @@ test("Calendar's late period, its card and its marks sheet have no forbidden wor
   });
   onTestFinished(close);
   await recordPeriodForTest(account, ["2026-12-03", "2026-12-07"]);
-  const { user } = renderComponent(<CalendarTab account={account} />);
+  const { tap } = await renderCalendarTab(account);
   const texts: string[] = [];
-  const tap = async (name: string) => {
-    await user.click(await screen.findByRole("button", { name }));
+  for (const name of [
+    "Tuesday, December 29, late period, expected this day",
+    "What do the marks mean?",
+  ]) {
+    await tap(name);
     texts.push(...renderedTexts(document.body));
-  };
-  await tap("Tuesday, December 29, late period, expected this day");
-  await tap("What do the marks mean?");
+  }
   expect(texts).toEqual(
     expect.arrayContaining(["Late period", "Expected Dec 29", "Estimated"]),
   );
