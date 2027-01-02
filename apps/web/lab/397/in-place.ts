@@ -1,3 +1,4 @@
+import { quietCopy, settleBelow } from "./below.ts";
 import { motionOf, springTo, still, stop } from "./springs.ts";
 import { isInstant, springOf } from "./tuning.ts";
 
@@ -18,31 +19,22 @@ function keptScroll(element: HTMLElement) {
   };
 }
 
-function quietCopy(element: HTMLElement) {
-  const copy = element.cloneNode(true) as HTMLElement;
-  copy.removeAttribute("aria-labelledby");
-  copy.inert = true;
-  copy.ariaHidden = "true";
-  return copy;
-}
-
 const clones = new WeakMap<HTMLElement, HTMLElement>();
 
 function slideMonth(days: HTMLElement, direction: number) {
   const card = days.parentElement;
   if (!card) return undefined;
   moving.get(days)?.land();
-  const height = card.getBoundingClientRect().height;
-  const cardMotion = motionOf(card);
+  const settle = settleBelow(card);
   const daysMotion = motionOf(days);
   const shift = daysMotion.shift ?? { value: 0, velocity: 0 };
+  const opacity = daysMotion.opacity ?? { value: 1, velocity: 0 };
   const copy = quietCopy(days);
   const { offsetWidth } = days;
   const restoreScroll = keptScroll(card);
   return () => {
     clones.get(card)?.remove();
     stop(days);
-    stop(card);
     card.style.position = "relative";
     card.style.overflow = "clip";
     Object.assign(copy.style, {
@@ -55,25 +47,21 @@ function slideMonth(days: HTMLElement, direction: number) {
     clones.set(card, copy);
     const spring = springOf("Month: slide");
     const distance = direction * 106;
-    void springTo(copy, { shift: -distance }, spring, {
-      from: { shift },
+    void springTo(copy, { shift: -distance, opacity: 0 }, spring, {
+      from: { shift, opacity },
       holds: true,
     }).then(() => {
       copy.remove();
     });
-    void springTo(days, { shift: 0 }, spring, {
+    void springTo(days, { shift: 0, opacity: 1 }, spring, {
       from: {
+        ...still({ opacity: 0 }),
         shift: { value: shift.value + distance, velocity: shift.velocity },
-      },
-    });
-    const to = card.getBoundingClientRect().height;
-    void springTo(card, { height: to }, spring, {
-      from: {
-        height: { value: height, velocity: cardMotion.height?.velocity ?? 0 },
       },
     }).then((isDone) => {
       if (isDone) card.style.removeProperty("overflow");
     });
+    settle("Month: slide");
     restoreScroll();
   };
 }
@@ -121,6 +109,8 @@ function moveMarker(before: HTMLElement, days: HTMLElement, day: HTMLElement) {
     ...(running && motionOf(running.cover)),
   };
   const { color } = getComputedStyle(day);
+  const settle = days.parentElement && settleBelow(days.parentElement);
+  const restoreScroll = keptScroll(days);
   return () => {
     const mark = find(marker);
     const number =
@@ -150,13 +140,8 @@ function moveMarker(before: HTMLElement, days: HTMLElement, day: HTMLElement) {
         if (isDone && moving.get(days)?.cover === cover) land();
       });
     }
-    const dayCard = card.nextElementSibling;
-    if (dayCard instanceof HTMLElement && !dayCard.ariaHidden) {
-      stop(dayCard);
-      void springTo(dayCard, { opacity: 1 }, springOf("Day card: fade"), {
-        from: still({ opacity: 0 }),
-      });
-    }
+    settle?.("Day marker: slide");
+    restoreScroll();
   };
 }
 

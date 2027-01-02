@@ -22,7 +22,12 @@ export const settings = {
     unit: "s",
     group: "Calendar",
   },
-  "Day card: fade": { value: 0.16, step: 0.02, unit: "s", group: "Calendar" },
+  "Below calendar: fade": {
+    value: 0.26,
+    step: 0.02,
+    unit: "s",
+    group: "Calendar",
+  },
   "Sheet: open": { value: 0.38, step: 0.02, unit: "s", group: "Sheets" },
   "Sheet: close": { value: 0.28, step: 0.02, unit: "s", group: "Sheets" },
   "Methods: open": { value: 0.34, step: 0.02, unit: "s", group: "Sheets" },
