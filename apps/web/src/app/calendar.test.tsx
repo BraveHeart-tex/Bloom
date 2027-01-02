@@ -501,6 +501,7 @@ test.each([
     expect(days().filter((day) => day.includes("possible"))).toEqual([
       "Wednesday, December 23, spotting possible",
     ]);
+    await screen.findByRole("heading", { name: "Tuesday, Dec 22" });
     expect(cardText()).toBe(`Tuesday, Dec 22EditSpotting${answer}`);
   },
 );
