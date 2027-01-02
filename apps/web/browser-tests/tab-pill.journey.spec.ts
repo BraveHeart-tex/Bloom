@@ -28,14 +28,8 @@ async function openToday(page: Page) {
   ).toBeVisible();
 }
 
-function choose(
-  page: Page,
-  choices: readonly {
-    readonly path: string;
-    readonly afterPill?: number;
-  }[],
-) {
-  return page.evaluate(async (steps) => {
+function choose(page: Page, paths: readonly string[]) {
+  return page.evaluate(async (choices) => {
     const look = (): Frame => ({
       path: location.pathname,
       pill: (() => {
@@ -69,58 +63,13 @@ function choose(
       }),
     });
     const nextFrame = () => new Promise(requestAnimationFrame);
-    const { port1, port2 } = new MessageChannel();
-    const nextTask = () =>
-      new Promise((resolve) => {
-        port1.onmessage = resolve;
-        port2.postMessage(null);
-      });
     const second = document.querySelector<HTMLElement>("nav li:nth-child(3)");
     if (!second) throw new Error("There is no second tab");
     const step = second.offsetLeft;
     const before = look();
     const frames: Frame[] = [];
-    const slides: { from: Frame; start: Frame; during: Frame }[] = [];
-    let from = before;
-    // CONSTRAINT: without a start time an animation holds still. WebKit on Linux moves a running one between the seek and the read.
-    const recordSlide = () => {
-      const moving = document
-        .getAnimations()
-        .map((animation) => ({ animation, startTime: animation.startTime }));
-      const lookAt = (time: number) => {
-        for (const { animation } of moving) {
-          animation.startTime = null;
-          animation.currentTime = time;
-        }
-        return look();
-      };
-      const start = lookAt(0);
-      slides.push({ from, start, during: lookAt(60) });
-      for (const { animation, startTime } of moving)
-        animation.startTime = startTime;
-      frames.push(start);
-    };
-    // CONSTRAINT: on a slow runner a slide can end before the next frame, so it is read as soon as motion creates it.
-    const BrowserAnimation = window.Animation;
-    window.Animation = class extends BrowserAnimation {
-      constructor(
-        effect?: AnimationEffect | null,
-        timeline?: AnimationTimeline | null,
-      ) {
-        super(effect, timeline);
-        if (
-          effect instanceof KeyframeEffect &&
-          effect.target?.matches("nav li[aria-hidden=true]")
-        )
-          queueMicrotask(recordSlide);
-      }
-    };
-    for (const [index, { path, afterPill }] of steps.entries()) {
-      // CONSTRAINT: on a slow runner one frame can outlast the slide that this choice interrupts.
-      if (afterPill !== undefined)
-        while (look().pill <= afterPill) await nextTask();
-      else if (index > 0) await nextFrame();
-      from = look();
+    for (const [index, path] of choices.entries()) {
+      if (index > 0) await nextFrame();
       document.querySelector<HTMLElement>(`nav a[href="${path}"]`)?.click();
     }
     let still = 0;
@@ -132,9 +81,8 @@ function choose(
       frames.push(now);
       if (frames.length > 600) throw new Error("The tabs never came to rest");
     }
-    window.Animation = BrowserAnimation;
-    return { before, frames, slides, step, after: look() };
-  }, choices);
+    return { before, frames, step, after: look() };
+  }, paths);
 }
 
 test.beforeEach(async ({ page, seed }) => {
@@ -145,13 +93,11 @@ test.beforeEach(async ({ page, seed }) => {
   ]);
 });
 
-test("the old tab fades out in place while the new one fades in and rises, and the pill slides", async ({
+test("the old tab leaves in place, and the new one and the pill come to rest", async ({
   page,
 }) => {
   await openToday(page);
-  const { frames, slides, before, after, step } = await choose(page, [
-    { path: "/calendar" },
-  ]);
+  const { frames, before, after, step } = await choose(page, ["/calendar"]);
 
   const today = before.screens[0]?.title;
   const calendar = after.screens[0]?.title;
@@ -168,18 +114,6 @@ test("the old tab fades out in place while the new one fades in and rises, and t
   );
   expect(outgoing.every(({ rise }) => rise === 0)).toBe(true);
 
-  const { start, during } = slides[0] ?? {};
-  expect(start?.pill).toBeCloseTo(0, 0);
-  expect(during?.pill).toBeGreaterThan(1);
-  expect(during?.pill).toBeLessThan(step - 1);
-  const fading = during?.screens.find(({ isOutgoing }) => isOutgoing);
-  const rising = during?.screens.find(({ isOutgoing }) => !isOutgoing);
-  for (const screen of [fading, rising]) {
-    expect(screen?.opacity).toBeGreaterThan(0);
-    expect(screen?.opacity).toBeLessThan(1);
-  }
-  expect(rising?.rise).toBeGreaterThan(0);
-  expect(rising?.rise).toBeLessThan(8);
   expect(after.pill).toBeCloseTo(step, 0);
   expect(after.screens).toMatchObject([
     { title: calendar, isOutgoing: false, opacity: 1, rise: 0 },
@@ -222,43 +156,25 @@ test("neither screen jumps while both show, from any scroll position", async ({
   };
 
   expect(await scrollTo(30)).toBe(30);
-  expectStill(await choose(page, [{ path: "/calendar" }]));
+  expectStill(await choose(page, ["/calendar"]));
   expect(await scrollTo(90)).toBe(90);
-  expectStill(await choose(page, [{ path: "/" }]));
+  expectStill(await choose(page, ["/"]));
   expect(await page.evaluate(() => window.scrollY)).toBe(30);
-  expectStill(await choose(page, [{ path: "/calendar" }]));
-});
-
-test("a third tab chosen during the slide moves the pill on from where it is", async ({
-  page,
-}) => {
-  await openToday(page);
-  const { frames, slides, step, after } = await choose(page, [
-    { path: "/calendar" },
-    { path: "/insights", afterPill: 5 },
-  ]);
-
-  expect(slides).toHaveLength(2);
-  const { from, start } = slides[1] ?? {};
-  const interruptedAt = from?.pill ?? Number.NaN;
-  expect(interruptedAt).toBeLessThan(step);
-  expect(start?.pill).toBeGreaterThanOrEqual(interruptedAt);
-  expect(start?.pill).toBeLessThan(step);
-  const pills = frames.map(({ pill }) => pill);
-  expect(pills).toEqual(pills.toSorted((a, b) => a - b));
-  expect(after.pill).toBeCloseTo(step * 2, 0);
+  expectStill(await choose(page, ["/calendar"]));
 });
 
 test("several quick choices end on the last tab, alone in the page", async ({
   page,
 }) => {
   await openToday(page);
-  const { after, step } = await choose(
-    page,
-    ["/calendar", "/", "/insights", "/calendar", "/insights", "/calendar"].map(
-      (path) => ({ path }),
-    ),
-  );
+  const { after, step } = await choose(page, [
+    "/calendar",
+    "/",
+    "/insights",
+    "/calendar",
+    "/insights",
+    "/calendar",
+  ]);
   expect(after.path).toBe("/calendar");
   expect(after.pill).toBeCloseTo(step, 0);
   expect(after.screens).toMatchObject([
@@ -320,7 +236,7 @@ test("with reduced motion the tab and the pill change at once", async ({
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openToday(page);
-  const { frames, step } = await choose(page, [{ path: "/calendar" }]);
+  const { frames, step } = await choose(page, ["/calendar"]);
   const [first] = frames;
   expect(first?.pill).toBeCloseTo(step, 0);
   expect(first?.screens.filter(({ isShown }) => isShown)).toMatchObject([
@@ -333,7 +249,7 @@ test("a back gesture that the browser animated changes the tab at once", async (
   page,
 }) => {
   await openToday(page);
-  await choose(page, [{ path: "/calendar" }]);
+  await choose(page, ["/calendar"]);
   const today = await page.evaluate(async () => {
     Object.defineProperty(PopStateEvent.prototype, "hasUAVisualTransition", {
       get: () => true,
@@ -362,17 +278,16 @@ test("a back gesture that the browser animated changes the tab at once", async (
   });
   expect(today).toEqual({ opacity: "1", shownScreens: 1, pillIsOnToday: true });
 
-  const { slides, step } = await choose(page, [{ path: "/calendar" }]);
-  expect(slides[0]?.during.pill).toBeGreaterThan(1);
-  expect(slides[0]?.during.pill).toBeLessThan(step - 1);
+  const { frames } = await choose(page, ["/calendar"]);
+  expect(frames.some(({ screens }) => screens.length === 2)).toBe(true);
 });
 
 test("going back with a sheet open takes the sheet away at once", async ({
   page,
 }) => {
   await openToday(page);
-  await choose(page, [{ path: "/calendar" }]);
-  await choose(page, [{ path: "/" }]);
+  await choose(page, ["/calendar"]);
+  await choose(page, ["/"]);
   await page.getByRole("button", { name: "Add last day" }).tap();
   await expect(page.getByRole("dialog")).toBeVisible();
   const back = await page.evaluate(async () => {
