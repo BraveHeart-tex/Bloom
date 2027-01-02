@@ -3,6 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import { type RefObject, use, useRef } from "react";
 import { LeavingScreen } from "../motion/leaving-screen.ts";
+import { useUpdateHold } from "../pwa/use-update-hold.ts";
 
 const overlayVariants = cva(
   "fixed inset-0 z-10 min-h-dvh opacity-[calc(1-var(--drawer-swipe-progress,0))] transition-opacity duration-450 ease-[cubic-bezier(0.32,0.72,0,1)] select-none data-ending-style:opacity-0 data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)] data-starting-style:opacity-0 data-swiping:duration-0 motion-reduce:transition-none supports-[-webkit-touch-callout:none]:absolute",
@@ -28,6 +29,11 @@ const popupVariants = cva(
 );
 
 export const Drawer = DrawerPrimitive.Root;
+
+function HoldUpdateWhileOpen() {
+  useUpdateHold(true);
+  return null;
+}
 
 export function DrawerContent({
   className,
@@ -65,6 +71,7 @@ export function DrawerContent({
           finalFocus={finalFocus}
           className={popupVariants({ size })}
         >
+          <HoldUpdateWhileOpen />
           <span className="mx-auto h-1.25 w-9.5 shrink-0 rounded-full bg-border" />
           <DrawerPrimitive.Content
             className={cn(
