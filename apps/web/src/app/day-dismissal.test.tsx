@@ -4,7 +4,7 @@ import {
 } from "@bloom/domain/test-support/calendar-dates";
 import { screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { expect, onTestFinished, test } from "vitest";
+import { expect, onTestFinished, test, vi } from "vitest";
 import type { AccountSession } from "../local";
 import { quotaExceeded } from "../local/test-support/account-stores";
 import {
@@ -149,4 +149,74 @@ test("closing after a failed save discards that choice and keeps the saved one",
   if (stored.kind !== "read") throw new Error(stored.kind);
   expect(stored.value).toMatchObject({ flow: "light" });
   expect(stored.value).not.toHaveProperty("symptoms");
+});
+
+function moveForReal() {
+  const reduced = globalThis.matchMedia;
+  vi.stubGlobal("matchMedia", (media: string) =>
+    Object.assign(reduced(media), { matches: false }),
+  );
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+}
+
+function watchInert() {
+  const madeInert = new Set<Node>();
+  const observer = new MutationObserver((changes) => {
+    for (const { target } of changes) madeInert.add(target);
+  });
+  observer.observe(document.body, {
+    subtree: true,
+    attributeFilter: ["inert"],
+  });
+  onTestFinished(() => {
+    observer.disconnect();
+  });
+  return (control: Node) =>
+    [...madeInert].some((message) => message.contains(control));
+}
+
+test("Retry and Undo act at once, and the message that leaves cannot be used again", async () => {
+  moveForReal();
+  const { device, hold, tap } = await openDay("Calendar");
+  const becameInert = watchInert();
+  const act = async (name: string, outcome: string) => {
+    const control = await screen.findByRole("button", { name });
+    expect(control.closest("[inert]")).toBeNull();
+    expect(becameInert(control)).toBe(false);
+    const release = hold();
+    await tap(name);
+    release();
+    await status(outcome);
+    expect(becameInert(control)).toBe(true);
+    expect(control.isConnected && !control.closest("[inert]")).toBe(false);
+  };
+  await tap("Headache");
+  await tap("Severe");
+  await status("Saved");
+  device.failing = true;
+  await tap("Remove Headache");
+  await status("Not saved");
+  device.failing = false;
+
+  await act("Retry", "Saved");
+  await act("Undo", "Undone");
+});
+
+test("a Retry that fails while its alert still leaves shows a new alert, which is announced", async () => {
+  moveForReal();
+  const { device, tap } = await openDay("Calendar");
+  device.failing = true;
+  await tap("Light");
+  await status("Not saved");
+  const first = screen.getByRole("alert");
+  await tap("Retry");
+  await status("Not saved");
+
+  const usable = screen
+    .getAllByRole("alert")
+    .filter((alert) => !alert.closest("[inert]"));
+  expect(usable).toHaveLength(1);
+  expect(usable[0]).not.toBe(first);
 });

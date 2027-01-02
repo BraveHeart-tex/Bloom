@@ -20,9 +20,8 @@ const bloom = {
   },
 };
 
-// Motion the tickets of #757 still replace: #761 removes the drawer, #763 the button and the switch.
+// Motion the tickets of #757 still replace: #763 removes the button and the switch.
 const motionExceptions = [
-  "apps/web/src/ui/drawer.tsx",
   "apps/web/src/ui/button.tsx",
   "apps/web/src/ui/switch.tsx",
 ];

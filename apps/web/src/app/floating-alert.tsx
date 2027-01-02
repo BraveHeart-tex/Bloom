@@ -1,6 +1,26 @@
 import { cn } from "cn";
-import type { ReactNode } from "react";
+import { useIsPresent } from "motion/react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { OfflineIcon } from "#ui/icons";
+import { MovingMessage } from "./moving-message.tsx";
+
+function useLeavingPlace() {
+  const isLeaving = !useIsPresent();
+  const ref = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState({ top: 0, left: 0, width: 0 });
+  useLayoutEffect(() => {
+    if (!isLeaving || !ref.current) return;
+    const { offsetTop, offsetLeft, offsetWidth } = ref.current;
+    setPlace({ top: offsetTop, left: offsetLeft, width: offsetWidth });
+  }, [isLeaving]);
+  const isPlaced = isLeaving && place.width > 0;
+  return {
+    ref,
+    style: isPlaced
+      ? ({ ...place, position: "absolute", bottom: "auto", margin: 0 } as const)
+      : {},
+  };
+}
 
 export function FloatingAlert({
   isOffline = false,
@@ -11,8 +31,10 @@ export function FloatingAlert({
   readonly className: string;
   readonly children: ReactNode;
 }) {
+  const leavingPlace = useLeavingPlace();
   return (
-    <div
+    <MovingMessage
+      {...leavingPlace}
       role="alert"
       className={cn(
         "sticky z-10 mx-4 flex min-h-16 items-center gap-3 rounded-2xl bg-card py-2.5 pr-2.5 pl-3.5 shadow-floating ring-2",
@@ -32,6 +54,6 @@ export function FloatingAlert({
         {isOffline ? <OfflineIcon /> : "!"}
       </span>
       {children}
-    </div>
+    </MovingMessage>
   );
 }

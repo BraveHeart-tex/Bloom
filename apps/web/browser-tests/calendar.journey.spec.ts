@@ -1,16 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { test } from "./journey.ts";
-
-const refuseNextWrite = (page: Page) =>
-  page.evaluate(() => {
-    const { prototype } = IDBObjectStore;
-    const native = Object.getOwnPropertyDescriptor(prototype, "put")
-      ?.value as IDBObjectStore["put"];
-    prototype.put = () => {
-      prototype.put = native;
-      throw new DOMException("refused by the test", "QuotaExceededError");
-    };
-  });
+import { refuseNextWrite } from "./refuse-next-write.ts";
 
 async function holdStorage(page: Page) {
   const held = await page.evaluateHandle(async () => {

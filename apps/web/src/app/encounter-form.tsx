@@ -13,6 +13,7 @@ import { SaveStatus } from "./day-logging.tsx";
 import { DeleteEncounter } from "./delete-encounter.tsx";
 import { activities, orgasms } from "./encounter-answers.ts";
 import { BandAlert, MessageBand } from "./message-band.tsx";
+import { MessagePresence } from "./moving-message.tsx";
 import { encounterChangedElsewhere } from "./period-saving.tsx";
 import { ProtectionCard } from "./protection-methods.tsx";
 
@@ -171,35 +172,37 @@ export function EncounterForm({
           />
         )}
       </div>
-      {status === "not-saved" && (
-        <MessageBand message={status} lastUsed={done}>
-          <BandAlert
-            title="Encounter wasn’t saved"
-            detail="Your answers are still here."
-          >
-            <Button
-              size="compact"
-              className="px-5 font-black shadow-none"
-              onClick={() => {
-                done.current?.focus();
-                void save();
-              }}
+      <MessageBand message={status} lastUsed={done}>
+        <MessagePresence>
+          {status === "not-saved" && (
+            <BandAlert
+              title="Encounter wasn’t saved"
+              detail="Your answers are still here."
             >
-              Retry
-            </Button>
-          </BandAlert>
-        </MessageBand>
-      )}
-      {status === "changed" && (
-        <MessageBand message={status} lastUsed={done}>
-          <BandAlert
-            title={encounterChangedElsewhere}
-            detail="Nothing was saved. Cancel to see the change."
-          >
-            {null}
-          </BandAlert>
-        </MessageBand>
-      )}
+              <Button
+                size="compact"
+                className="px-5 font-black shadow-none"
+                onClick={() => {
+                  done.current?.focus();
+                  void save();
+                }}
+              >
+                Retry
+              </Button>
+            </BandAlert>
+          )}
+        </MessagePresence>
+        <MessagePresence>
+          {status === "changed" && (
+            <BandAlert
+              title={encounterChangedElsewhere}
+              detail="Nothing was saved. Cancel to see the change."
+            >
+              {null}
+            </BandAlert>
+          )}
+        </MessagePresence>
+      </MessageBand>
     </>
   );
 }

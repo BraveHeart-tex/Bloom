@@ -161,6 +161,9 @@ duration, spring or easing.
   where it is. (397·A-App-1-play)
 - **Waiting:** saves never wait for motion. With reduced motion every change is instant.
   (397·A-App-1-play)
+- **Alerts and toasts** fade in while they drop a short way into place, and fade out where they are.
+  What surrounds them does not wait for that. One that is leaving cannot be pressed or read, and a
+  new one is a new message, announced again. (397·A-App-1-play, spec)
 - **Settings** slides in from the right over the whole screen, tab bar included, while Today moves
   left, shrinks and dims. Going back reverses it. (397·A-App-1-play)
 - **Back from Settings:** the back button goes back in history when Settings was opened from Today,

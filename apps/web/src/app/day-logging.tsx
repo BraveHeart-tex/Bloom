@@ -39,6 +39,7 @@ import {
   unsavedDischarge,
 } from "./day-rows.tsx";
 import { BandAlert } from "./message-band.tsx";
+import { MessagePresence } from "./moving-message.tsx";
 import { RefusedBadge, SavingStatus } from "./period-saving.tsx";
 
 export const flows: readonly (Choice<NonNullable<DailyObservation["flow"]>> & {
@@ -343,19 +344,21 @@ export function NotSavedAlert({
 }) {
   const latest = log.failed.at(-1);
   return (
-    latest && (
-      <BandAlert
-        key={latest}
-        title={`${nameOf(latest, log) ?? ""} wasn’t saved`}
-      >
-        <Button
-          size="compact"
-          className="px-5 font-black shadow-none"
-          onClick={onRetry}
+    <MessagePresence>
+      {latest && (
+        <BandAlert
+          key={latest}
+          title={`${nameOf(latest, log) ?? ""} wasn’t saved`}
         >
-          Retry
-        </Button>
-      </BandAlert>
-    )
+          <Button
+            size="compact"
+            className="px-5 font-black shadow-none"
+            onClick={onRetry}
+          >
+            Retry
+          </Button>
+        </BandAlert>
+      )}
+    </MessagePresence>
   );
 }
