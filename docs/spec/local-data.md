@@ -31,7 +31,7 @@ All health mutations go through commands. Each command: validates input with a b
 | Set/clear usual period length | 1 to 14 whole days, else `invalid`; changes no recorded period; invalidates forecasts and reminder intent |
 | Close onboarding | Records on this device, for this account, that onboarding was closed; repeating it changes nothing |
 | Set usual period length in onboarding | Saves the length and, when shown, the last day of the period just recorded, in one transaction or not at all; with a last day, expected revision of that period, else `conflict`, also on overlap; invalidates forecasts and reminder intent |
-| Set sexual-activity visibility | Presentation only; explains retention; disabled until first enabled; while disabled, projections return no encounters or encounter dates |
+| Set sexual-activity visibility | Presentation only; explains retention; on while never saved, and a saved choice is kept **(product-owner decision, #756, 2027-01-02)**; while disabled, projections return no encounters or encounter dates |
 | Set reminder preferences | Marks reminder intent pending |
 | Undo last change | Validated inverse command; expects the data revision its change committed |
 | Answer check-in | Not yet stores the answer and its local date in the forecast snapshot, and a later answer replaces it. [Not a health observation](prediction.md#prediction-contract): it advances no data revision and marks no reminder pending, so an undo still works after it |

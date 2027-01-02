@@ -251,17 +251,22 @@ describe("encounter commands", () => {
   });
 });
 
-describe("a disabled section", () => {
-  test("refuses add, edit and delete, by default and after disabling", async () => {
-    const opened = await testAccount();
-    const { account } = opened;
-    expect(await account.addEncounter({ date })).toEqual(sectionDisabled);
+test("with no saved setting, an encounter can be added", async () => {
+  const { account } = await testAccount();
+  expect(await account.addEncounter({ date })).toMatchObject({
+    kind: "committed",
+  });
+});
 
-    await commitForTest(account.setSexualActivityVisibility({ enabled: true }));
-    const { id } = await added(account, { date });
+describe("a disabled section", () => {
+  test("stays off after a reopen, and refuses add, edit and delete", async () => {
+    const first = await testAccount();
+    const { id } = await added(first.account, { date });
     await commitForTest(
-      account.setSexualActivityVisibility({ enabled: false }),
+      first.account.setSexualActivityVisibility({ enabled: false }),
     );
+    const opened = await testAccount({ storage: first.storage });
+    const { account } = opened;
     const before = await dump(opened);
 
     const edit = { id, expectedRevision: 1 };

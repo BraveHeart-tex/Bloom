@@ -6,7 +6,7 @@ An adult who tracks their own period, including variable cycle timing, wants to 
 
 ## Solution
 
-Bloom is an installed iPhone Home Screen PWA, in English, for a small email allowlist of approved users. After one online sign-in, the user can view, log and correct history offline. Period start dates alone provide core value: Today shows where the user is with their period and, when evidence supports it, when the next period is expected, such as "Period in 5 days." Optional daily observations (flow, spotting, symptoms, mood, energy, discharge) and an opt-in sexual-activity section are descriptive and never change forecast dates. Calendar holds dated entries and corrections; Insights summarizes recorded history with incomplete data visible.
+Bloom is an installed iPhone Home Screen PWA, in English, for a small email allowlist of approved users. After one online sign-in, the user can view, log and correct history offline. Period start dates alone provide core value: Today shows where the user is with their period and, when evidence supports it, when the next period is expected, such as "Period in 5 days." Optional daily observations (flow, spotting, symptoms, mood, energy, discharge) and a sexual-activity section, on by default, are descriptive and never change forecast dates. Calendar holds dated entries and corrections; Insights summarizes recorded history with incomplete data visible.
 
 Estimates (expected period, estimated ovulation date, fertile-window estimate, estimated cycle phase) are always visibly distinct from recorded observations, each follows its own documented, cited policy, and each is unavailable rather than invented when its policy cannot support the data, when the user has paused predictions, or when ongoing hormonal contraception is set. Reminders are off by default, generic by default, occasional for phases, and routed to one active device. Full history stays in account-local browser storage; the server holds only identity, session and minimal upcoming reminder metadata under bounded retention. Recovery is a user-saved, password-encrypted backup file, encrypted and decrypted on-device and restorable only by the same approved email.
 
@@ -76,9 +76,9 @@ Estimates (expected period, estimated ovulation date, fertile-window estimate, e
 46. As a user editing a past day, I want the selected date always obvious, so that I never log on the wrong day.
 47. As a user, I want to clear any observation back to unrecorded, so that I can undo a report entirely.
 
-### Sexual activity (opt-in)
+### Sexual activity
 
-48. As a user, I want the sexual-activity section off until I enable it with a clearly named setting, and never asked about it in onboarding, so that the default experience stays focused on periods.
+48. As a user, I want the sexual-activity section on by default, with a clearly named setting that turns it off, and never to be asked about it in onboarding, so that I can log encounters without setup and hide the section if I do not want it. **(product-owner decision, #756, 2027-01-02)**
 49. As a user with the section enabled, I want to log an encounter with only the date required (default today), so that logging is quick.
 50. As a user, I want to log multiple encounters on one day, each with its own details, so that details are not mixed up.
 51. As a user, I want to optionally label an encounter as solo or partnered, so that an encounter does not assume a partner or intercourse.

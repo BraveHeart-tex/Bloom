@@ -105,6 +105,8 @@ Users can log an encounter first and optionally identify the activity; do not as
 
 ### Q14: Opt-in sexual-activity section
 
+Status: superseded in part. On 2027-01-02 the product owner made the section on by default ([#756](https://github.com/BraveHeart-tex/Bloom/issues/756)); a saved choice to turn it off is kept. This replaces the explicit opt-in. The rule against sexual questions in onboarding, and the rule about notifications and other prominent surfaces, stay.
+
 Sexual-activity logging is an optional section that users explicitly enable through a clearly named setting. Confirmed by the user on 2026-12-20.
 
 The default experience remains focused on period preparedness. Do not ask sexual questions during onboarding. Enabling the section makes logging tools available; it does not automatically authorize exposing intimate details in notifications or other prominent surfaces. Disabling behavior was subsequently resolved in Q15. Other visibility rules and the exact data-deletion flow remain unresolved.
