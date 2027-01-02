@@ -37,7 +37,7 @@ export function DraftCalendar({
   readonly scene: CycleScene;
   readonly isSheetOpen?: boolean;
 }) {
-  const { today, shown = today } = scene;
+  const { today } = scene;
   useTaps(isSheetOpen ? openMarks : none);
   const [account] = useState(() => accountOf(scene));
   const [selected, setSelected] = useState(scene.selected ?? today);
@@ -55,11 +55,11 @@ export function DraftCalendar({
     <ShellFrame account={account} path={webRoutes.calendar}>
       <div className="-mr-2 -mb-1 flex min-h-14 flex-wrap items-center gap-2.5 self-stretch">
         <h1 id="draft-month" className="flex-auto narrow:text-4xl">
-          <MonthName shown={shown} yearClassName="font-extrabold" />
+          <MonthName shown={today} yearClassName="font-extrabold" />
         </h1>
         <div className="ml-auto flex gap-2.5">
           <MonthTurns
-            shown={shown}
+            shown={today}
             onTurn={() => undefined}
             className="bg-card text-card-foreground shadow-control"
           />
@@ -78,8 +78,8 @@ export function DraftCalendar({
           }}
         />
       </div>
-      {!scene.shown && card}
-      <MarksSheet shown={shown} groups={groupsOf(marks)} />
+      {card}
+      <MarksSheet shown={today} groups={groupsOf(marks)} />
       <DayDetailDrawer
         isOpen={isOpen}
         opening={opening}

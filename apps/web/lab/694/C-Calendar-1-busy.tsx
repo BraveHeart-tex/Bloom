@@ -1,6 +1,6 @@
-import { DraftCalendar } from "./draft-calendar.tsx";
+import { ProductionCalendar } from "./production-calendar.tsx";
 import { busyMonth } from "./scenes.ts";
 
 export function StripsBusy() {
-  return <DraftCalendar scene={busyMonth} />;
+  return <ProductionCalendar scene={busyMonth} />;
 }

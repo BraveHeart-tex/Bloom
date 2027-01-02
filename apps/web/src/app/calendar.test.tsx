@@ -451,7 +451,7 @@ test("the 2 days after a last day are named spotting possible with the reason, t
     days().filter((name) => name.includes("spotting possible"));
   expect(possible()).toEqual([today, tomorrow]);
   expect(cardText()).toBe(
-    "Nothing logged todaySpotting possibleYour period ended Dec 21.Log today",
+    "Nothing logged todayLog todaySpotting possibleYour period ended Dec 21.",
   );
   await expectAccessible();
   const { names, markers } = await readMarks(user);

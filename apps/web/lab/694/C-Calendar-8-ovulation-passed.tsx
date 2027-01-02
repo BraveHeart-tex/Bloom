@@ -1,6 +1,6 @@
-import { DraftCalendar } from "./draft-calendar.tsx";
+import { ProductionCalendar } from "./production-calendar.tsx";
 import { ovulationPassed } from "./scenes.ts";
 
 export function StripsOvulationPassed() {
-  return <DraftCalendar scene={ovulationPassed} />;
+  return <ProductionCalendar scene={ovulationPassed} />;
 }

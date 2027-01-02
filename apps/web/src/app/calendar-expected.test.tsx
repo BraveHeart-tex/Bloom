@@ -3,94 +3,62 @@ import { day, localClock } from "@bloom/domain/test-support/calendar-dates";
 import {
   expectedPeriodPolicies,
   latestStartPolicies,
+  unavailablePolicies,
 } from "@bloom/domain/test-support/prediction-policies";
-import { act, screen, within } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { expect, onTestFinished, test } from "vitest";
-import type { AccountSession } from "../local";
 import {
   commitForTest,
   openTestAccount,
   type PeriodDates,
   recordPeriodForTest,
 } from "../local/test-support/fake-indexeddb";
-import { renderComponent } from "../test-support/render-component.ts";
-import { Calendar } from "./calendar.tsx";
-import { useHistory } from "./history.ts";
+import {
+  cardText,
+  named,
+  renderCalendarTab,
+  stripsOf,
+} from "../test-support/calendar-screen.tsx";
 
-function CalendarTab({ account }: { readonly account: AccountSession }) {
-  return <Calendar account={account} history={useHistory(account)} />;
-}
+const { estimatedOvulationDate, fertileWindowEstimate } =
+  unavailablePolicies("output-not-enabled");
 
-const expecting = (start: string, end: string, cycleLength = 28) =>
-  expectedPeriodPolicies(
+const expecting = (start: string, end: string, cycleLength = 28) => ({
+  ...expectedPeriodPolicies(
     { start: day(start), end: day(end) },
     { kind: "starting-cycle", cycleLength },
-  );
+  ),
+  estimatedOvulationDate,
+  fertileWindowEstimate,
+});
+
+async function openCalendar({
+  today,
+  policies,
+  periods,
+}: {
+  readonly today: string;
+  readonly policies: PredictionPolicies;
+  readonly periods: readonly PeriodDates[];
+}) {
+  const { account, close } = await openTestAccount({
+    clock: localClock(today, "12:00", "UTC"),
+    policies,
+  });
+  onTestFinished(close);
+  for (const period of periods) await recordPeriodForTest(account, period);
+  return renderCalendarTab(account);
+}
 
 const renderCalendar = (
   [start, end]: readonly [string, string],
   ...periods: PeriodDates[]
 ) => renderWith(expecting(start, end), ...periods);
 
-async function renderWith(
-  policies: PredictionPolicies,
-  ...periods: PeriodDates[]
-) {
-  const { account, close } = await openTestAccount({
-    clock: localClock("2026-12-22", "12:00", "UTC"),
-    policies,
-  });
-  onTestFinished(close);
-  for (const period of periods) await recordPeriodForTest(account, period);
-  const rendered = renderComponent(<CalendarTab account={account} />);
-  await screen.findByRole("heading", { level: 2 });
-  const tap = (name: string) =>
-    rendered.user.click(screen.getByRole("button", { name }));
-  const marksSheet = async () => {
-    await tap("What do the marks mean?");
-    const sheet = await screen.findByRole("dialog");
-    const groups = within(sheet)
-      .getAllByRole("heading", { level: 3 })
-      .map((heading) => [
-        heading.textContent,
-        within(heading.closest("section") ?? sheet)
-          .getAllByRole("listitem")
-          .map(({ textContent }) => textContent),
-      ]);
-    await tap("Done");
-    return groups;
-  };
-  return { ...rendered, account, marksSheet, tap };
-}
+const renderWith = (policies: PredictionPolicies, ...periods: PeriodDates[]) =>
+  openCalendar({ today: "2026-12-22", policies, periods });
 
-const list = () =>
-  screen.getByRole("list", {
-    name: screen.getByRole("heading", { level: 1 }).textContent,
-  });
-const named = (text: string) =>
-  within(list())
-    .getAllByRole("button")
-    .map((button) => button.querySelector(".sr-only")?.textContent ?? "")
-    .filter((name) => name.includes(text));
-const strips = () =>
-  within(list())
-    .getAllByRole("listitem")
-    .flatMap((item, index) =>
-      Array.from(
-        item.querySelectorAll<HTMLElement>('[data-strip="expected"]'),
-        (strip) => {
-          const last = index + parseFloat(strip.style.width) / 100;
-          const open = strip.classList.contains("border-l-0") ? " " : "(";
-          const close = strip.classList.contains("border-r-0") ? " " : ")";
-          return `${open}${String(index + 1)}-${String(last)}${close}`;
-        },
-      ),
-    );
-const cardText = () =>
-  screen
-    .getByRole("heading", { level: 2 })
-    .closest("section")
-    ?.textContent.trim();
+const strips = () => stripsOf("expected");
 
 test("each expected day is marked and named, with its strip open across a week break", async () => {
   const { expectAccessible } = await renderCalendar(
@@ -189,7 +157,7 @@ test("an expected start today is marked and named, with its dates and heads-up i
     "Saturday, December 26, expected period",
   ]);
   expect(cardText()).toBe(
-    "Nothing logged todayExpected periodDec 22 to 26Spotting possibleLog today",
+    "Nothing logged todayLog todayExpected periodDec 22 to 26Spotting possible",
   );
 });
 
@@ -251,10 +219,10 @@ test("a later expected period has its own dates in the card and no heads-up", as
 });
 
 test("a late period marks no later one, and a new start brings them back", async () => {
-  const { account, tap } = await renderWith(latestStartPolicies, [
-    "2026-11-20",
-    "2026-11-24",
-  ]);
+  const { account, tap } = await renderWith(
+    { ...latestStartPolicies, estimatedOvulationDate, fertileWindowEstimate },
+    ["2026-11-20", "2026-11-24"],
+  );
 
   expect(strips()).toEqual([]);
   await tap("Next month");

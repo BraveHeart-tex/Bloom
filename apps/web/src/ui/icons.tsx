@@ -247,6 +247,18 @@ export function LoggedIcon() {
   );
 }
 
+export function EggIcon() {
+  return (
+    <Icon
+      className="h-3.5 w-4 shrink-0 fill-lilac stroke-lilac-foreground"
+      viewBox="0 0 14 12"
+      strokeWidth="1.5"
+    >
+      <ellipse cx="7" cy="6" rx="5.6" ry="4" transform="rotate(-35 7 6)" />
+    </Icon>
+  );
+}
+
 export function IntimacyIcon() {
   return (
     <Icon

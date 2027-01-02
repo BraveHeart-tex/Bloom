@@ -47,21 +47,25 @@ interface SyntheticAccount {
     readonly lutealStart: CalendarDate;
     readonly ovulation: CalendarDate;
     readonly cycleLength: number;
+    readonly later?: readonly [CalendarDate, CalendarDate];
   };
   readonly expectedPeriod?: Omit<ExpectedPeriod["estimate"], "later"> & {
+    readonly later?: ExpectedPeriod["estimate"]["later"];
     readonly basis: ExpectedPeriod["basis"];
   };
 }
 
 const nextCycles = <Value>(
-  { ovulation, cycleLength }: NonNullable<SyntheticAccount["estimates"]>,
+  {
+    ovulation,
+    cycleLength,
+    later: [second, third] = [
+      addDays(ovulation, cycleLength),
+      addDays(ovulation, cycleLength * 2),
+    ],
+  }: NonNullable<SyntheticAccount["estimates"]>,
   of: (ovulation: CalendarDate) => Value,
-) =>
-  [
-    of(ovulation),
-    of(addDays(ovulation, cycleLength)),
-    of(addDays(ovulation, cycleLength * 2)),
-  ] as const;
+) => [of(ovulation), of(second), of(third)] as const;
 
 const accountId = "synthetic-lab-account";
 const dataRevision = 1;
@@ -189,7 +193,7 @@ export function accountWith({
                 estimate: {
                   start: expectedPeriod.start,
                   end: expectedPeriod.end,
-                  later: [],
+                  later: expectedPeriod.later ?? [],
                 },
                 basis: expectedPeriod.basis,
                 provenance: {

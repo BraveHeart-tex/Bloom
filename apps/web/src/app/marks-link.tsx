@@ -15,6 +15,19 @@ export interface NamedMark {
 export const recordedStrip = "border border-primary bg-accent-pressed";
 export const aheadStrip = "border border-primary bg-card";
 export const expectedStrip = "border border-dashed border-primary";
+export const fertileBand =
+  "border border-dashed border-lilac-foreground bg-lilac/50";
+
+export const OvulationEgg = ({ className }: { readonly className: string }) => (
+  <span
+    aria-hidden="true"
+    data-egg="behind"
+    className={cn(
+      "-rotate-35 rounded-egg border-2 border-lilac-foreground bg-lilac",
+      className,
+    )}
+  />
+);
 
 const swatch = "h-4 w-6 rounded-full";
 
@@ -34,6 +47,14 @@ export const calendarMarks = {
   expected: {
     name: "Expected period",
     drawing: <span className={cn(swatch, expectedStrip)} />,
+  },
+  ovulation: {
+    name: "Ovulation",
+    drawing: <OvulationEgg className="h-4.5 w-6" />,
+  },
+  fertile: {
+    name: "Fertile window",
+    drawing: <span className={cn(swatch, fertileBand)} />,
   },
   spotting: { name: "Spotting", drawing: <SpottingIcon /> },
   logged: { name: "Logged", drawing: <LoggedIcon /> },

@@ -7,7 +7,7 @@ import type { CalendarDate, Period } from "@bloom/domain";
 import { cn } from "cn";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { HistoryPlaceholder } from "#ui/history-placeholder";
-import { IntimacyIcon, LoggedIcon, SpottingIcon } from "#ui/icons";
+import { IntimacyIcon, LoggedIcon, EggIcon, SpottingIcon } from "#ui/icons";
 import type {
   AccountSession,
   Forecast,
@@ -16,17 +16,25 @@ import type {
 } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { monthDay, useToday } from "./dates.ts";
-import { DayCard, DayCardPlaceholder, type HeadsUp } from "./day-card.tsx";
+import {
+  type CycleEstimate,
+  DayCard,
+  DayCardPlaceholder,
+  type HeadsUp,
+} from "./day-card.tsx";
 import { DayDetailDrawer } from "./day-detail.tsx";
 import { EmptyMonth } from "./empty-month.tsx";
 import { gapOutline } from "./gap-swatch.tsx";
 import { historyTimeOf, isMarkedIncomplete } from "./history-time.ts";
+import type { SecondaryForecast } from "./estimate-copy.ts";
 import type { History } from "./history.ts";
 import {
   aheadStrip,
   calendarMarks,
   expectedStrip,
+  fertileBand,
   MarksLink,
+  OvulationEgg,
   recordedStrip,
 } from "./marks-link.tsx";
 import {
@@ -66,6 +74,9 @@ export function Calendar({
           expectedPeriod={
             forecast.kind === "read" ? forecast.value.expectedPeriod : undefined
           }
+          estimates={
+            forecast.kind === "read" ? forecast.value.secondary : undefined
+          }
           logged={history.logged}
           encounters={history.encounters}
           sexualActivity={history.sexualActivity}
@@ -92,6 +103,7 @@ function PeriodCalendar({
   periods,
   gaps,
   expectedPeriod,
+  estimates,
   logged,
   encounters,
   sexualActivity,
@@ -103,6 +115,7 @@ function PeriodCalendar({
 }: PeriodCalendarProps & {
   readonly account: AccountSession;
   readonly expectedPeriod: Forecast["expectedPeriod"] | undefined;
+  readonly estimates: SecondaryForecast | undefined;
   readonly logged: History["logged"];
   readonly encounters: History["encounters"];
   readonly sexualActivity: History["sexualActivity"];
@@ -123,6 +136,8 @@ function PeriodCalendar({
   if (reads.some(({ kind }) => kind === "storage-failed"))
     return <FailureMessage failure="storage-failed" />;
   if (isLoading) return <CalendarPending today={today} />;
+  const ovulation = estimates?.estimatedOvulationDate;
+  const fertile = estimates?.fertileWindowEstimate;
   const next =
     expectedPeriod?.kind === "available" &&
     expectedPeriod.estimate.start >= today
@@ -135,6 +150,22 @@ function PeriodCalendar({
     isRecordedDay(date)
       ? undefined
       : expectedPeriods.find((period) => isInPeriod(date, period));
+  const ovulationDays =
+    ovulation?.kind === "available"
+      ? ovulation.estimate.filter((date) => date >= today)
+      : [];
+  const fertileWindows =
+    fertile?.kind === "available"
+      ? fertile.estimate.filter(({ last }) => last >= today)
+      : [];
+  const fertileOn = (date: CalendarDate) =>
+    isRecordedDay(date) || expectedOn(date)
+      ? undefined
+      : fertileWindows.find(({ first, last }) => first <= date && date <= last);
+  const cycleEstimateOn = (date: CalendarDate): CycleEstimate | undefined => {
+    if (ovulationDays.includes(date)) return "ovulation";
+    return fertileOn(date) && "fertile";
+  };
   const headsUpOn = (date: CalendarDate): HeadsUp | undefined => {
     if (
       date < today ||
@@ -169,6 +200,10 @@ function PeriodCalendar({
     encounterDates: encounters.kind === "read" ? encounters.value.dates : [],
     expectedPeriods,
     expectedOn,
+    ovulationDays,
+    fertileWindows,
+    fertileOn,
+    cycleEstimateOn,
     headsUpOn,
   };
   const isDayRead =
@@ -206,6 +241,7 @@ function PeriodCalendar({
                       : undefined
                   }
                   hasEncounter={recorded.encounterDates.includes(selected)}
+                  cycleEstimate={cycleEstimateOn(selected)}
                   expected={expectedOn(selected)}
                   headsUp={headsUpOn(selected)}
                   onOpen={(opener) => {
@@ -326,12 +362,21 @@ function CalendarPending({ today }: { readonly today: CalendarDate }) {
   );
 }
 
+type FertileWindow = Extract<
+  Forecast["fertileWindowEstimate"],
+  { kind: "available" }
+>["estimate"][number];
+
 interface RecordedMonth extends PeriodCalendarProps {
   readonly shown: CalendarDate;
   readonly logged: readonly LoggedDay[];
   readonly encounterDates: readonly CalendarDate[];
   readonly expectedPeriods: readonly Required<Period>[];
   readonly expectedOn: (date: CalendarDate) => Required<Period> | undefined;
+  readonly ovulationDays: readonly CalendarDate[];
+  readonly fertileWindows: readonly FertileWindow[];
+  readonly fertileOn: (date: CalendarDate) => FertileWindow | undefined;
+  readonly cycleEstimateOn: (date: CalendarDate) => CycleEstimate | undefined;
   readonly headsUpOn: (date: CalendarDate) => HeadsUp | undefined;
 }
 
@@ -345,7 +390,8 @@ const incompleteDays = (
   );
 
 function marksIn(month: RecordedMonth) {
-  const { today, shown, periods, logged, encounterDates, expectedOn } = month;
+  const { today, shown, periods, logged, encounterDates } = month;
+  const { expectedOn, ovulationDays, fertileOn } = month;
   const { days } = calendarMonth(shown);
   const recorded = recordedDays(days, periods);
   const marks = calendarMarks;
@@ -366,7 +412,11 @@ function marksIn(month: RecordedMonth) {
     },
     {
       title: "Estimated",
-      marks: days.some(expectedOn) ? [marks.expected] : [],
+      marks: [
+        days.some(expectedOn) && marks.expected,
+        days.some((date) => ovulationDays.includes(date)) && marks.ovulation,
+        days.some(fertileOn) && marks.fertile,
+      ].filter((mark) => mark !== false),
     },
   ];
 }
@@ -402,6 +452,10 @@ function MonthDays({
   encounterDates,
   expectedPeriods,
   expectedOn,
+  ovulationDays,
+  fertileWindows,
+  fertileOn,
+  cycleEstimateOn,
   headsUpOn,
   onPress,
 }: RecordedMonth & {
@@ -420,11 +474,9 @@ function MonthDays({
   );
   const joined = withNeighbours(days, recorded, periods);
   const incomplete = incompleteDays(days, { today, periods, gaps });
-  const expectedStrips = expectedPeriods.map((period) => {
-    const isOn = (date: CalendarDate) => expectedOn(date) === period;
+  const runOf = (isOn: (date: CalendarDate) => boolean) => {
     const marked = days.map(isOn);
     return {
-      start: period.start,
       marked,
       joined: [
         isOn(addDays(days[0] ?? shown, -1)),
@@ -432,7 +484,15 @@ function MonthDays({
         isOn(addDays(days.at(-1) ?? shown, 1)),
       ],
     };
-  });
+  };
+  const expectedStrips = expectedPeriods.map((period) => ({
+    start: period.start,
+    ...runOf((date) => expectedOn(date) === period),
+  }));
+  const fertileBands = fertileWindows.map((window) => ({
+    start: window.first,
+    ...runOf((date) => fertileOn(date) === window),
+  }));
   return (
     <ol
       className="grid grid-cols-7 gap-y-3.5 pb-2"
@@ -451,6 +511,10 @@ function MonthDays({
         const isSpottingPossible = headsUpOn(date) !== undefined;
         const isExpectedDay = expectedOn(date) !== undefined;
         const hasEncounter = encounterDates.includes(date);
+        const cycleEstimate = cycleEstimateOn(date);
+        const isFertile = fertileOn(date) !== undefined;
+        const isOvulation = ovulationDays.includes(date);
+        const isEggBehind = isOvulation && !isRecorded && !isExpectedDay;
         return (
           <li
             key={date}
@@ -463,6 +527,17 @@ function MonthDays({
               column={column}
               className={gapOutline}
             />
+            {fertileBands.map(({ start, marked, joined }) => (
+              <WeekRun
+                key={start}
+                days={marked}
+                joined={joined}
+                index={index}
+                column={column}
+                strip="fertile"
+                className={fertileBand}
+              />
+            ))}
             <WeekRun
               days={passed}
               joined={joined}
@@ -490,6 +565,9 @@ function MonthDays({
                 className={expectedStrip}
               />
             ))}
+            {isEggBehind && (
+              <OvulationEgg className="pointer-events-none absolute top-0.75 left-1/2 h-6.5 w-9.5 -translate-x-1/2" />
+            )}
             <button
               ref={(button) => {
                 if (index === 0) firstDay.current = button;
@@ -501,6 +579,7 @@ function MonthDays({
                 "relative flex h-12 w-full flex-col items-center text-lg font-extrabold focus-visible:z-10",
                 date > today && "font-semibold",
                 isExpectedDay && "font-extrabold text-accent-foreground",
+                isEggBehind && "font-extrabold text-lilac-foreground",
                 (isOnPeriod || isToday || isSelected) && "font-black",
                 isSelected && "text-primary-foreground",
               )}
@@ -512,7 +591,11 @@ function MonthDays({
                 <Disc
                   className={cn(
                     "bg-foreground",
-                    isRecorded || isIncomplete || isExpectedDay
+                    isRecorded ||
+                      isIncomplete ||
+                      isExpectedDay ||
+                      isFertile ||
+                      isEggBehind
                       ? "top-0.75 size-6.5"
                       : "top-0 size-8",
                   )}
@@ -531,6 +614,8 @@ function MonthDays({
                 {dayText(date, isToday, isRecorded)}
                 {isAhead && ", ahead"}
                 {isExpectedDay && ", expected period"}
+                {cycleEstimate === "ovulation" && ", estimated ovulation"}
+                {cycleEstimate === "fertile" && ", estimated fertile window"}
                 {isIncomplete && ", incomplete history"}
                 {hasSpotting && ", spotting"}
                 {isSpottingPossible && ", spotting possible"}
@@ -541,6 +626,11 @@ function MonthDays({
                 aria-hidden="true"
                 className="relative mt-0.5 flex h-3.5 items-center justify-center gap-0.75"
               >
+                {isOvulation && !isEggBehind && (
+                  <span data-egg="below" className="flex">
+                    <EggIcon />
+                  </span>
+                )}
                 {hasSpotting ? <SpottingIcon /> : hasOther && <LoggedIcon />}
                 {hasEncounter && <IntimacyIcon />}
               </span>
@@ -564,7 +654,7 @@ function WeekRun({
   readonly joined?: readonly boolean[];
   readonly index: number;
   readonly column: number;
-  readonly strip?: "recorded" | "ahead" | "expected";
+  readonly strip?: "recorded" | "ahead" | "expected" | "fertile";
   readonly className: string;
 }) {
   if (!days[index] || (column > 0 && days[index - 1])) return null;

@@ -184,7 +184,9 @@ test("Calendar's expected period, its heads-up and its marks sheet have no forbi
     await user.click(await screen.findByRole("button", { name }));
     texts.push(...renderedTexts(document.body));
   };
-  await tap("Wednesday, December 23, spotting possible");
+  await tap(
+    "Wednesday, December 23, estimated fertile window, spotting possible",
+  );
   await tap("Thursday, December 24, expected period, spotting possible");
   await tap("What do the marks mean?");
   expect(texts).toEqual(

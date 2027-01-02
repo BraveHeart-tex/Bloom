@@ -4,12 +4,12 @@ import type { MouseEvent, ReactNode } from "react";
 import { Button } from "#ui/button";
 import { Companion } from "#ui/companion";
 import { HistoryPlaceholder } from "#ui/history-placeholder";
-import { PossibleSpottingIcon } from "#ui/icons";
+import { EggIcon, PossibleSpottingIcon } from "#ui/icons";
 import { dateRange, monthDay, weekdayDate } from "./dates.ts";
 import type { Choice } from "./day-choices.tsx";
 import { flows, spottings, symptomTiles } from "./day-logging.tsx";
 import { discharges, energies, moods } from "./day-rows.tsx";
-import { expectedStrip } from "./marks-link.tsx";
+import { expectedStrip, fertileBand } from "./marks-link.tsx";
 
 interface DayEntries {
   readonly period: Period | undefined;
@@ -22,9 +22,20 @@ export interface HeadsUp {
   readonly reason: string | undefined;
 }
 
+export type CycleEstimate = "ovulation" | "fertile";
+
+const cycleEstimates = {
+  ovulation: { name: "Estimated ovulation", drawing: <EggIcon /> },
+  fertile: {
+    name: "Estimated fertile window",
+    drawing: <span className={cn("h-3 w-4.5 rounded-full", fertileBand)} />,
+  },
+} satisfies Record<CycleEstimate, unknown>;
+
 interface DayCardProps extends DayEntries {
   readonly day: CalendarDate;
   readonly today: CalendarDate;
+  readonly cycleEstimate: CycleEstimate | undefined;
   readonly expected: Required<Period> | undefined;
   readonly headsUp: HeadsUp | undefined;
   readonly onOpen: (opener: HTMLButtonElement) => void;
@@ -84,6 +95,7 @@ const rowsOf = ({
 export function DayCard({
   day,
   today,
+  cycleEstimate,
   expected,
   headsUp,
   onOpen,
@@ -94,8 +106,9 @@ export function DayCard({
   const open = ({ currentTarget }: MouseEvent<HTMLButtonElement>) => {
     onOpen(currentTarget);
   };
-  const estimates = (expected ?? headsUp) && (
+  const estimates = (cycleEstimate ?? expected ?? headsUp) && (
     <ul className="flex flex-col gap-2">
+      {cycleEstimate && <Estimate {...cycleEstimates[cycleEstimate]} />}
       {expected && (
         <Estimate
           name="Expected period"
@@ -119,18 +132,20 @@ export function DayCard({
     return (
       <section
         aria-labelledby="selected-day"
-        className="-mx-2.5 flex items-center gap-3 self-stretch rounded-2xl bg-card pt-3 pr-4.5 pb-3.5 pl-3 text-card-foreground shadow-card"
+        className="-mx-2.5 flex flex-col gap-2 self-stretch rounded-2xl bg-card px-4.5 pt-1.5 pb-3.5 text-card-foreground shadow-card"
       >
-        <Companion pose="waving" className="size-28 shrink-0" />
-        <div className="flex flex-1 flex-col items-start gap-2.5">
-          <h2 id="selected-day" className="text-xl leading-[1.3] font-black">
-            {isToday ? "Nothing logged today" : "Nothing logged"}
-          </h2>
-          {estimates}
-          <Button size="compact" className="px-5 font-black" onClick={open}>
-            {isToday ? "Log today" : `Log ${monthDay(day)}`}
-          </Button>
+        <div className="-ml-1.5 flex items-center gap-3 pt-1.5">
+          <Companion pose="waving" className="size-28 shrink-0" />
+          <div className="flex flex-1 flex-col items-start gap-2.5">
+            <h2 id="selected-day" className="text-xl leading-[1.3] font-black">
+              {isToday ? "Nothing logged today" : "Nothing logged"}
+            </h2>
+            <Button size="compact" className="px-5 font-black" onClick={open}>
+              {isToday ? "Log today" : `Log ${monthDay(day)}`}
+            </Button>
+          </div>
         </div>
+        {estimates}
       </section>
     );
   }
@@ -180,7 +195,7 @@ function Estimate({
   drawing,
 }: {
   readonly name: string;
-  readonly detail: string | undefined;
+  readonly detail?: string | undefined;
   readonly drawing: ReactNode;
 }) {
   return (

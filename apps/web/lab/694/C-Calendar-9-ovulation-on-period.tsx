@@ -1,6 +1,8 @@
-import { DraftCalendar } from "./draft-calendar.tsx";
+import { ProductionCalendar } from "./production-calendar.tsx";
 import { ovulationOnPeriod } from "./scenes.ts";
 
+const taps = ["13Sunday, December 13"];
+
 export function StripsOvulationOnPeriod() {
-  return <DraftCalendar scene={ovulationOnPeriod} />;
+  return <ProductionCalendar scene={ovulationOnPeriod} taps={taps} />;
 }

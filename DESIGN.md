@@ -124,6 +124,7 @@ The larger the surface, the rounder its corners.
 | `rounded-lg`   | Protection method tiles, the track of a segmented control         | 85·A-Encounter                                    |
 | `rounded-md`   | The icon square on a logging tile                                 | 85·A-Today-3-window                               |
 | `rounded-sm`   | The icon square in a Settings row, the box around an overlap      | 85·A-Settings, 343·A-Overlap-1-two-periods        |
+| `rounded-egg`  | The egg behind the ovulation day in Calendar                      | 694·C-Calendar-6-ovulation-day                    |
 
 ### Shadow
 
@@ -433,17 +434,17 @@ recorded days as solid bands, until #728 gives them the strips. Nothing else in 
 An estimate written as text, such as Today's headline or a row under "More estimates", has no
 hatching. Its words mark it as an estimate. (85·A-Today-3-window, 85·A-Today-7-secondary, U1)
 
-| Days in Calendar               | Look                                                                                                                                 | Source                                                               |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| Recorded period                | Strip with an `accent-pressed` fill and a solid `primary` edge                                                                       | 694·C-Calendar-2-ordinary                                            |
-| Recorded period, days ahead    | The same strip with a `card` fill, joined to the recorded days before it                                                             | 694·C-Calendar-9-ovulation-on-period                                 |
-| Expected period                | Empty strip, dashed `primary` edge, numbers in `accent-foreground`                                                                   | 694·C-Calendar-10-expected-day                                       |
-| Late expected start            | Empty strip of one day, dashed `past-estimate` edge, number struck through                                                           | 694·C-Calendar-4-late                                                |
-| Estimated ovulation            | Tilted `lilac` egg with a `lilac-foreground` edge behind the number; on a recorded period day, a small egg below the number          | 694·C-Calendar-6-ovulation-day, 694·C-Calendar-9-ovulation-on-period |
-| Estimated fertile window       | One band, `lilac` at 50%, dashed `lilac-foreground` edge, ending on the ovulation day; never on recorded period days                 | 694·C-Calendar-5-fertile-day                                         |
-| History gap                    | Dotted `muted-foreground` outline along each week                                                                                    | 694·C-Calendar-1-busy                                                |
-| Spotting, other logs, intimacy | A `primary` drop, or else a `muted-foreground` dot, and a `muted-foreground` heart, under the number. A day with spotting has no dot | 694·C-Calendar-1-busy                                                |
-| Spotting possible              | Nothing in the month. A hollow drop with a `primary` outline in the card                                                             | 694·C-Calendar-10-expected-day                                       |
+| Days in Calendar               | Look                                                                                                                                                          | Source                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Recorded period                | Strip with an `accent-pressed` fill and a solid `primary` edge                                                                                                | 694·C-Calendar-2-ordinary                                            |
+| Recorded period, days ahead    | The same strip with a `card` fill, joined to the recorded days before it                                                                                      | 694·C-Calendar-9-ovulation-on-period                                 |
+| Expected period                | Empty strip, dashed `primary` edge, numbers in `accent-foreground`                                                                                            | 694·C-Calendar-10-expected-day                                       |
+| Late expected start            | Empty strip of one day, dashed `past-estimate` edge, number struck through                                                                                    | 694·C-Calendar-4-late                                                |
+| Estimated ovulation            | Tilted `lilac` egg with a `lilac-foreground` edge behind the number; on a recorded or expected period day, a small egg below the number                       | 694·C-Calendar-6-ovulation-day, 694·C-Calendar-9-ovulation-on-period |
+| Estimated fertile window       | One band, `lilac` at 50%, dashed `lilac-foreground` edge, ending on the ovulation day; never on recorded or expected period days, and unnamed where not drawn | 694·C-Calendar-5-fertile-day                                         |
+| History gap                    | Dotted `muted-foreground` outline along each week                                                                                                             | 694·C-Calendar-1-busy                                                |
+| Spotting, other logs, intimacy | A `primary` drop, or else a `muted-foreground` dot, and a `muted-foreground` heart, under the number. A day with spotting has no dot                          | 694·C-Calendar-1-busy                                                |
+| Spotting possible              | Nothing in the month. A hollow drop with a `primary` outline in the card                                                                                      | 694·C-Calendar-10-expected-day                                       |
 
 - In a sheet with a first and a last day, the day that is not being chosen is a solid `primary`
   disc and a plain `secondary` band joins it to the chosen day. (325·B-Add-last-day-1-default,

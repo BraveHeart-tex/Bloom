@@ -206,6 +206,7 @@
   --radius-3xl: 1.75rem;
   --radius-4xl: 2rem;
   --radius-5xl: 2.75rem;
+  --radius-egg: 50%;
 
   --shadow-*: initial;
   --shadow-control: 0 2px 8px rgb(150 50 90 / 0.12);

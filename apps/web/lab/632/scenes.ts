@@ -181,9 +181,16 @@ const observationOn = (
   };
 };
 
-export function accountOf(scene: Scene) {
+export function accountOf(
+  scene: Scene,
+  forecast?: Pick<
+    Parameters<typeof accountWith>[0],
+    "estimates" | "expectedPeriod"
+  >,
+) {
   const { days } = calendarMonth(scene.today);
   return accountWith({
+    ...forecast,
     today: scene.today,
     periods: periodsOf(scene),
     gaps: scene.gap
