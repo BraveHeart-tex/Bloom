@@ -229,6 +229,9 @@
   --transition-duration-large: 617ms;
   --transition-duration-fade-out: 183ms;
   --transition-duration-control: 417ms;
+
+  --default-transition-duration: var(--transition-duration-small);
+  --default-transition-timing-function: var(--ease-small);
 }
 
 @theme static {

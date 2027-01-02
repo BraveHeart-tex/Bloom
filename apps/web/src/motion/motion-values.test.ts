@@ -88,3 +88,12 @@ describe.each(Object.entries(springs))("the %s spring", (name, spring) => {
     expect(cssValue(`--transition-duration-${name}`)).toBe(duration);
   });
 });
+
+test("a CSS transition with no timing of its own moves with the small spring", () => {
+  expect(cssValue("--default-transition-duration")).toBe(
+    "var(--transition-duration-small)",
+  );
+  expect(cssValue("--default-transition-timing-function")).toBe(
+    "var(--ease-small)",
+  );
+});
