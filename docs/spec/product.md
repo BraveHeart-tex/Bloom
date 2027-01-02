@@ -61,7 +61,7 @@ Estimates (expected period, estimated ovulation date, fertile-window estimate, e
 
 33. As a user, I want to record period flow for a day as No flow, Light, Medium or Heavy, with blank meaning unrecorded, so that explicit answers differ from omissions.
 34. As a user, I want to record spotting separately from flow, including on a No flow day, so that very light bleeding does not change period boundaries.
-34a. As a user, I want to answer spotting as Spotting noticed or No spotting noticed, or leave it unrecorded, with one tap and tap-again-to-clear, so that an explicit "none" differs from not answering without adding effort.
+34a. As a user, I want to answer spotting as Spotting noticed or No spotting noticed, or leave it unrecorded, with one tap and tap-again-to-clear, and optionally add a color to Spotting noticed, so that an explicit "none" differs from not answering without adding effort.
 35. As a user, I want spotting before a recorded start not to move the start, so that my reported boundaries stay mine.
 36. As a user, I want to tap cramps/pain, lower back pain, leg pain, headache, bloating or breast tenderness to record presence, and optionally add Mild, Moderate or Severe, so that I do not have to rate everything.
 37. As a user who records a symptom without intensity, I want it stored as present with intensity unspecified, not Mild, so that nothing is implied.

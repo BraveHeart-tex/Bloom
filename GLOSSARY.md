@@ -24,6 +24,10 @@ _Avoid_: First day without bleeding
 User-reported very light bleeding, recorded separately from a period. A spotting entry alone does not establish a period start or extend its recorded dates.
 _Avoid_: Period start, diagnosis
 
+**Spotting color**:
+The color a user reports for spotting. It records what they saw, not a diagnosis.
+_Avoid_: Flow, discharge color
+
 **Sexual encounter**:
 An individual instance of partnered or solo sexual activity reported by the user on a calendar date. Multiple encounters may be recorded on the same day, with optional details attached to each encounter.
 _Avoid_: Daily sexual-activity total
