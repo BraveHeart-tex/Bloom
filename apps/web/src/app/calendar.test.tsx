@@ -498,6 +498,7 @@ test.each([
       }),
     );
     await screen.findByRole("button", { name });
+    await screen.findByRole("heading", { name: "Tuesday, Dec 22" });
     expect(days().filter((day) => day.includes("possible"))).toEqual([
       "Wednesday, December 23, spotting possible",
     ]);

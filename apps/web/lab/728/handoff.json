@@ -55,24 +55,6 @@
       ]
     },
     {
-      "id": "728·A-Record-1-first-day",
-      "sha256": "not applicable",
-      "shows": "\"Record period\" with \"First day\" January 8 being chosen and \"Last day\" January 12, across a week break; today, January 11, is inside the chosen dates; **Remove last day**, **Save period**",
-      "nonColorCue": "the chosen day has a ring, a check badge and a heavier number; the other dates sit in a band that is round at both ends and has no edge; today has a short line under its number",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is January 11, 2027; periods November 14 to 18 and December 12 to 16, 2026",
-        "action": "press **Log period**, choose January 8 as the first day and January 12 as the last day, then press First day"
-      },
-      "knownDifferences": [
-        "the sheet is a lab draft of the production sheet with production buttons, titles and alerts; Save, Retry, Cancel and Delete period do nothing"
-      ]
-    },
-    {
       "id": "728·A-Record-2-last-day",
       "sha256": "not applicable",
       "shows": "\"Record period\" with \"Last day\" January 12 being chosen and the first day, January 8, at the round start of the band",
@@ -86,99 +68,7 @@
         "data": "today is January 11, 2027; periods November 14 to 18 and December 12 to 16, 2026",
         "action": "press **Log period**, choose January 8 as the first day, then January 12 as the last day"
       },
-      "knownDifferences": [
-        "the sheet is a lab draft of the production sheet with production buttons, titles and alerts; Save, Retry, Cancel and Delete period do nothing"
-      ]
-    },
-    {
-      "id": "728·A-Record-3-days-ahead",
-      "sha256": "not applicable",
-      "shows": "\"Record period\" with the last day, January 18, after today and \"Last day filled in from your usual period length.\"; numbers in the band stay dark and the days outside it are light",
-      "nonColorCue": "the chosen day has a ring, a check badge and a heavier number; the other dates sit in a band that is round at both ends and has no edge; today has a short line under its number",
-      "supersedes": "602·A-Record-2-filled",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is January 14, 2027; periods November 14 to 18 and December 12 to 16, 2026; usual period length 5 days",
-        "action": "press **Log period**, then Last day"
-      },
-      "knownDifferences": [
-        "the sheet is a lab draft of the production sheet with production buttons, titles and alerts; Save, Retry, Cancel and Delete period do nothing"
-      ]
-    },
-    {
-      "id": "728·A-Record-4-empty",
-      "sha256": "not applicable",
-      "shows": "\"Record period\" with today, January 11, as the first day, \"Not recorded\" as the last day and \"Leave the last day empty if you don’t know it.\"",
-      "nonColorCue": "the chosen day has a ring, a check badge and a heavier number, and today's line sits inside the ring",
-      "supersedes": "602·A-Record-1-empty",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is January 11, 2027; periods November 14 to 18 and December 12 to 16, 2026",
-        "action": "press **Log period**"
-      },
-      "knownDifferences": [
-        "the sheet is a lab draft of the production sheet with production buttons, titles and alerts; Save, Retry, Cancel and Delete period do nothing"
-      ]
-    },
-    {
-      "id": "728·A-Edit-1-first-day",
-      "sha256": "not applicable",
-      "shows": "\"Edit period\" with \"First day\" January 8 being chosen, \"Last day\" January 12 and **Delete period**; today, January 20, is outside the chosen dates",
-      "nonColorCue": "the chosen day has a ring, a check badge and a heavier number; the other dates sit in a band that is round at both ends and has no edge; today has a short line under its number",
-      "supersedes": "343·A-Period-4-edit-first-day",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is January 20, 2027; periods November 14 to 18 and December 12 to 16, 2026, and January 8 to 12, 2027",
-        "action": "open the period's Edit period sheet and press First day"
-      },
-      "knownDifferences": [
-        "the sheet is a lab draft of the production sheet with production buttons, titles and alerts; Save, Retry, Cancel and Delete period do nothing"
-      ]
-    },
-    {
-      "id": "728·A-Edit-2-last-day",
-      "sha256": "not applicable",
-      "shows": "\"Edit period\" with \"Last day\" January 12 being chosen and the first day, January 8, at the round start of the band",
-      "nonColorCue": "the chosen day has a ring, a check badge and a heavier number; the other dates sit in a band that is round at both ends and has no edge; today has a short line under its number",
-      "supersedes": "343·A-Period-3-edit",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is January 20, 2027; periods November 14 to 18 and December 12 to 16, 2026, and January 8 to 12, 2027",
-        "action": "open the period's Edit period sheet"
-      },
-      "knownDifferences": [
-        "the sheet is a lab draft of the production sheet with production buttons, titles and alerts; Save, Retry, Cancel and Delete period do nothing"
-      ]
-    },
-    {
-      "id": "728·A-Edit-3-not-saved",
-      "sha256": "not applicable",
-      "shows": "\"Edit period\" after a failed save: the band stays, January 12 is marked, with \"Not saved\", \"January 8 to 12 are still chosen. Try again.\" and **Retry**",
-      "nonColorCue": "the day and its date tile have a \"!\" badge and an alert says \"Not saved\"; the band has no edge",
-      "supersedes": "343·A-Period-8-not-saved",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/calendar",
-        "data": "today is January 20, 2027; periods November 14 to 18 and December 12 to 16, 2026, and January 8 to 12, 2027",
-        "action": "open the period's Edit period sheet and press **Save period** while saving fails"
-      },
-      "knownDifferences": [
-        "the sheet is a lab draft of the production sheet with production buttons, titles and alerts; Save, Retry, Cancel and Delete period do nothing"
-      ]
+      "knownDifferences": ["none"]
     },
     {
       "id": "728·A-Add-last-day-1-default",
@@ -194,45 +84,7 @@
         "data": "today is January 12, 2027; periods November 14 to 18 and December 12 to 16, 2026; period started January 8, 2027 with no last day",
         "action": "press **Add last day**"
       },
-      "knownDifferences": [
-        "the sheet is a lab draft of the production sheet with production buttons, titles and alerts; Save, Retry, Cancel and Delete period do nothing"
-      ]
-    },
-    {
-      "id": "728·A-Add-last-day-2-other-period",
-      "sha256": "not applicable",
-      "shows": "\"When was the last day?\" for the period that started January 27, with the recorded period January 2 to 5 in the same month",
-      "nonColorCue": "the chosen day has a ring, a check badge and a heavier number; the other dates sit in a band that is round at both ends and has no edge; the recorded period has a solid edge",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is January 31, 2027; period January 2 to 5, and a period started January 27 with no last day",
-        "action": "press **Add last day**"
-      },
-      "knownDifferences": [
-        "the sheet is a lab draft of the production sheet with production buttons, titles and alerts; Save, Retry, Cancel and Delete period do nothing"
-      ]
-    },
-    {
-      "id": "728·A-Add-last-day-3-refused",
-      "sha256": "not applicable",
-      "shows": "\"When was the last day?\" with January 25 refused: \"January 25 is before your period started\", \"Nothing was saved. Choose January 27 or later.\"; the band is gone and a small circle marks the first day, January 27",
-      "nonColorCue": "the refused day has a \"!\" badge and an alert gives the reason; the first day sits in a circle and the recorded period has a solid edge",
-      "supersedes": "325·B-Add-last-day-4-overlap",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is January 31, 2027; period January 2 to 5, and a period started January 27 with no last day",
-        "action": "press **Add last day**, choose January 25 and press **Save last day**"
-      },
-      "knownDifferences": [
-        "the sheet is a lab draft of the production sheet with production buttons, titles and alerts; Save, Retry, Cancel and Delete period do nothing"
-      ]
+      "knownDifferences": ["none"]
     },
     {
       "id": "728·A-Change-last-day",
@@ -248,45 +100,7 @@
         "data": "today is December 31, 2026; period December 31, 2026 to January 4, 2027",
         "action": "press **Change last day**"
       },
-      "knownDifferences": [
-        "the sheet is a lab draft of the production sheet with production buttons, titles and alerts; Save, Retry, Cancel and Delete period do nothing"
-      ]
-    },
-    {
-      "id": "728·A-Onboarding-1-start",
-      "sha256": "not applicable",
-      "shows": "\"Question 1 of 3\", \"When did your last period start?\" with no day chosen and a disabled **Save**",
-      "nonColorCue": "today has a short line under its number",
-      "supersedes": "649·A-Onboarding-1-start",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is January 11, 2027; no period recorded; onboarding due",
-        "action": "none"
-      },
-      "knownDifferences": [
-        "the sheet is a lab draft of the production sheet with production buttons, titles and alerts; Save, Retry, Cancel and Delete period do nothing"
-      ]
-    },
-    {
-      "id": "728·A-Onboarding-2-chosen",
-      "sha256": "not applicable",
-      "shows": "\"When did your last period start?\" with January 8 chosen and **Save January 8**; today, January 11, is not the chosen day",
-      "nonColorCue": "the chosen day has a ring, a check badge and a heavier number; today has a short line under its number",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is January 11, 2027; no period recorded; onboarding due",
-        "action": "choose January 8"
-      },
-      "knownDifferences": [
-        "the sheet is a lab draft of the production sheet with production buttons, titles and alerts; Save, Retry, Cancel and Delete period do nothing"
-      ]
+      "knownDifferences": ["none"]
     }
   ],
   "sharedInEveryFrame": "On Today, the production screen with the tab bar; in the sheets, the month title with the previous and next month buttons, the weekday letters, one save action and a quiet button below it",
