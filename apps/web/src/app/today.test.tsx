@@ -18,6 +18,7 @@ import {
   openTestAccount,
   recordPeriodForTest,
 } from "../local/test-support/fake-indexeddb";
+import { isUpdateHeld } from "../pwa/update-hold.ts";
 import { renderComponent } from "../test-support/render-component.ts";
 import { useHistory } from "./history.ts";
 import { Today } from "./today.tsx";
@@ -946,7 +947,7 @@ test("a change to a forecast input asks again on the same day", async () => {
   ).toBeDefined();
 });
 
-test("when Not yet fails to save, the question stays with an alert, and Retry saves the answer", async () => {
+test("when Not yet fails to save, the question stays with an alert that holds an app update, and Retry saves the answer", async () => {
   const { account, device, tap, expectAccessible } = await renderLate();
   device.failing = true;
   await tap("Not yet");
@@ -957,6 +958,7 @@ test("when Not yet fails to save, the question stays with an alert, and Retry sa
     within(alert).getByText("Try again to hide the question for today."),
   ).toBeDefined();
   expect(checkIn()).not.toBeNull();
+  expect(isUpdateHeld()).toBe(true);
   await expectAccessible();
 
   device.failing = false;
@@ -964,6 +966,7 @@ test("when Not yet fails to save, the question stays with an alert, and Retry sa
   await tap("Retry");
   await removed;
   expect(screen.queryByRole("alert")).toBeNull();
+  expect(isUpdateHeld()).toBe(false);
   expect(document.activeElement).toBe(
     screen.getByRole("button", { name: "Log period" }),
   );

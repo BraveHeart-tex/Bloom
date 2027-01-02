@@ -11,6 +11,7 @@ import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
 import { HistoryPlaceholder } from "#ui/history-placeholder";
 import { MediumFlowIcon, HappyIcon, PlusIcon, SymptomsIcon } from "#ui/icons";
 import type { AccountSession, Forecast, PeriodHistory } from "../local";
+import { useUpdateHold } from "../pwa/use-update-hold.ts";
 import { FailureMessage } from "./access-screens.tsx";
 import { linkClassName } from "./class-names.ts";
 import { dateRange, daysText, monthDay, useToday } from "./dates.ts";
@@ -164,6 +165,8 @@ function PeriodToday({
     available !== undefined &&
     today >= addDays(available.estimate.start, available.basis.cycleLength);
   const [answerFailedOn, setAnswerFailedOn] = useState<CalendarDate>();
+  const isAnswerNotSaved = isAsking && answerFailedOn === today;
+  useUpdateHold(isAnswerNotSaved);
   const answerNotYet = async () => {
     setAnswerFailedOn(undefined);
     const { kind } = await account.answerNotYet();
@@ -295,7 +298,7 @@ function PeriodToday({
       <p role="status" aria-live="polite" className="sr-only">
         {isSaved && "Saved"}
       </p>
-      {isAsking && answerFailedOn === today && (
+      {isAnswerNotSaved && (
         <FloatingAlert className="bottom-[calc(var(--tab-bar-gap)+4.75rem)] -mx-2 mt-auto -mb-3 self-stretch">
           <div className="min-w-0 flex-1 leading-[1.3]">
             <p className="font-extrabold">Your answer wasn’t saved</p>

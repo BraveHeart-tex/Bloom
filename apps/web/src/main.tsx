@@ -6,7 +6,10 @@ import { App } from "./app/app.tsx";
 import { takeSignInFailure } from "./app/sign-in-failure.ts";
 import { MotionProvider } from "./motion/motion-provider.tsx";
 import { offlineReadiness, withoutWorker } from "./pwa/offline-readiness.ts";
-import { keepWorkerUpdated } from "./pwa/worker-updates.ts";
+import {
+  keepWorkerUpdated,
+  waitingWorkerSwitch,
+} from "./pwa/worker-updates.ts";
 
 const root = document.getElementById("root");
 
@@ -32,9 +35,17 @@ window.addEventListener("online", () => {
 let readiness = withoutWorker;
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   const prepared = offlineReadiness(navigator.serviceWorker);
-  keepWorkerUpdated(() => {
-    void prepared.prepare();
+  const switchToWaiting = waitingWorkerSwitch(navigator.serviceWorker, () => {
+    window.location.reload();
   });
+  keepWorkerUpdated(
+    () => {
+      void prepared.prepare();
+    },
+    () => {
+      void switchToWaiting();
+    },
+  );
   readiness = prepared;
 }
 

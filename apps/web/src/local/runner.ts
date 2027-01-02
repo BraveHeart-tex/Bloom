@@ -1,3 +1,4 @@
+import { holdUpdate } from "../pwa/update-hold.ts";
 import { accountTables, readAccountMeta } from "./databases";
 import type { AccountDatabase, AccountMeta } from "./databases";
 import { storageFailed } from "./results";
@@ -64,6 +65,7 @@ export async function runCommand<T>(
 ): Promise<CommandResult<T>> {
   const { db, probes } = context;
   await probes.afterValidation?.();
+  const release = holdUpdate();
   try {
     return await db.transaction("rw", accountTables(db), async () => {
       const meta = await readAccountMeta(db);
@@ -92,5 +94,7 @@ export async function runCommand<T>(
     });
   } catch (error) {
     return error instanceof Refused ? error.result : storageFailed(error);
+  } finally {
+    release();
   }
 }
