@@ -29,7 +29,11 @@ async function openToday(page: Page) {
 
 function choose(
   page: Page,
-  choices: readonly { readonly path: string; readonly afterPill?: number }[],
+  choices: readonly {
+    readonly path: string;
+    readonly afterPill?: number;
+    readonly isSlide?: boolean;
+  }[],
 ) {
   return page.evaluate(async (steps) => {
     const look = (): Frame => ({
@@ -69,15 +73,35 @@ function choose(
     const step = second.offsetLeft;
     const before = look();
     const frames: Frame[] = [];
-    const chosenAt: number[] = [];
-    for (const { path, afterPill = 0 } of steps) {
+    const slides: { from: Frame; start: Frame; during: Frame }[] = [];
+    const lookAt = (time: number) => {
+      const moving = document
+        .getAnimations()
+        .map((animation) => ({ animation, now: animation.currentTime }));
+      for (const { animation } of moving) animation.currentTime = time;
+      const frame = look();
+      for (const { animation, now } of moving) animation.currentTime = now;
+      return frame;
+    };
+    const pillMotion = () =>
+      document.querySelector("nav li[aria-hidden=true]")?.getAnimations()[0];
+    for (const { path, afterPill = 0, isSlide = false } of steps) {
       while (frames.length > 0 && look().pill <= afterPill) {
         frames.push(look());
         await nextFrame();
       }
-      chosenAt.push(frames.length);
+      const from = look();
+      const motionBefore = pillMotion();
       document.querySelector<HTMLElement>(`nav a[href="${path}"]`)?.click();
       await nextFrame();
+      if (isSlide) {
+        for (let wait = 0; wait < 60; wait += 1) {
+          const motion = pillMotion();
+          if (motion && motion !== motionBefore) break;
+          await nextFrame();
+        }
+        slides.push({ from, start: lookAt(0), during: lookAt(60) });
+      }
       frames.push(look());
     }
     let still = 0;
@@ -89,7 +113,7 @@ function choose(
       frames.push(now);
       if (frames.length > 600) throw new Error("The tabs never came to rest");
     }
-    return { before, frames, chosenAt, step, after: look() };
+    return { before, frames, slides, step, after: look() };
   }, choices);
 }
 
@@ -105,8 +129,8 @@ test("the old tab fades out in place while the new one fades in and rises, and t
   page,
 }) => {
   await openToday(page);
-  const { frames, before, after, step } = await choose(page, [
-    { path: "/calendar" },
+  const { frames, slides, before, after, step } = await choose(page, [
+    { path: "/calendar", isSlide: true },
   ]);
 
   const today = before.screens[0]?.title;
@@ -122,16 +146,20 @@ test("the old tab fades out in place while the new one fades in and rises, and t
   expect(new Set(incoming.map(({ title }) => title))).toEqual(
     new Set([calendar]),
   );
-  expect(outgoing.some(({ opacity }) => opacity > 0 && opacity < 1)).toBe(true);
   expect(outgoing.every(({ rise }) => rise === 0)).toBe(true);
-  expect(
-    incoming.some(
-      ({ opacity, rise }) =>
-        opacity > 0 && opacity < 1 && rise > 0 && rise <= 8,
-    ),
-  ).toBe(true);
-  expect(before.pill).toBeCloseTo(0, 0);
-  expect(frames.some(({ pill }) => pill > 1 && pill < step - 1)).toBe(true);
+
+  const { start, during } = slides[0] ?? {};
+  expect(start?.pill).toBeCloseTo(0, 0);
+  expect(during?.pill).toBeGreaterThan(1);
+  expect(during?.pill).toBeLessThan(step - 1);
+  const fading = during?.screens.find(({ isOutgoing }) => isOutgoing);
+  const rising = during?.screens.find(({ isOutgoing }) => !isOutgoing);
+  for (const screen of [fading, rising]) {
+    expect(screen?.opacity).toBeGreaterThan(0);
+    expect(screen?.opacity).toBeLessThan(1);
+  }
+  expect(rising?.rise).toBeGreaterThan(0);
+  expect(rising?.rise).toBeLessThan(8);
   expect(after.pill).toBeCloseTo(step, 0);
   expect(after.screens).toMatchObject([
     { title: calendar, isOutgoing: false, opacity: 1, rise: 0 },
@@ -185,17 +213,17 @@ test("a third tab chosen during the slide moves the pill on from where it is", a
   page,
 }) => {
   await openToday(page);
-  const { frames, chosenAt, step, after } = await choose(page, [
+  const { frames, slides, step, after } = await choose(page, [
     { path: "/calendar" },
-    { path: "/insights", afterPill: 5 },
+    { path: "/insights", afterPill: 5, isSlide: true },
   ]);
 
-  const chosen = chosenAt[1] ?? 0;
-  const pills = frames.map(({ pill }) => pill);
-  const interruptedAt = pills[chosen - 1] ?? Number.NaN;
+  const { from, start } = slides[0] ?? {};
+  const interruptedAt = from?.pill ?? Number.NaN;
   expect(interruptedAt).toBeLessThan(step);
-  expect(pills[chosen]).toBeGreaterThanOrEqual(interruptedAt);
-  expect(pills[chosen]).toBeLessThan(step);
+  expect(start?.pill).toBeGreaterThanOrEqual(interruptedAt);
+  expect(start?.pill).toBeLessThan(step);
+  const pills = frames.map(({ pill }) => pill);
   expect(pills).toEqual(pills.toSorted((a, b) => a - b));
   expect(after.pill).toBeCloseTo(step * 2, 0);
 });
@@ -310,6 +338,9 @@ test("a back gesture that the browser animated changes the tab at once", async (
   });
   expect(today).toEqual({ opacity: "1", pillIsOnToday: true });
 
-  const { frames, step } = await choose(page, [{ path: "/calendar" }]);
-  expect(frames.some(({ pill }) => pill > 1 && pill < step - 1)).toBe(true);
+  const { slides, step } = await choose(page, [
+    { path: "/calendar", isSlide: true },
+  ]);
+  expect(slides[0]?.during.pill).toBeGreaterThan(1);
+  expect(slides[0]?.during.pill).toBeLessThan(step - 1);
 });
