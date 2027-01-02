@@ -1,5 +1,6 @@
 import type { CalendarDate, DailyObservation, Period } from "@bloom/domain";
 import { cn } from "cn";
+import { useIsPresent } from "motion/react";
 import type { MouseEvent, ReactNode } from "react";
 import { Button } from "#ui/button";
 import { Companion } from "#ui/companion";
@@ -103,6 +104,7 @@ export function DayCard({
   onOpen,
   ...entries
 }: DayCardProps) {
+  const titleId = useIsPresent() ? "selected-day" : undefined;
   const rows = rowsOf(entries);
   const isEmpty = rows.length === 0;
   const open = ({ currentTarget }: MouseEvent<HTMLButtonElement>) => {
@@ -140,13 +142,13 @@ export function DayCard({
     const isToday = day === today;
     return (
       <section
-        aria-labelledby="selected-day"
-        className="-mx-2.5 flex flex-col gap-2 self-stretch rounded-2xl bg-card px-4.5 pt-1.5 pb-3.5 text-card-foreground shadow-card"
+        aria-labelledby={titleId}
+        className="flex flex-col gap-2 px-4.5 pt-1.5 pb-3.5"
       >
         <div className="-ml-1.5 flex items-center gap-3 pt-1.5">
           <Companion pose="waving" className="size-28 shrink-0" />
           <div className="flex flex-1 flex-col items-start gap-2.5">
-            <h2 id="selected-day" className="text-xl leading-[1.3] font-black">
+            <h2 id={titleId} className="text-xl leading-[1.3] font-black">
               {isToday ? "Nothing logged today" : "Nothing logged"}
             </h2>
             <Button size="compact" className="px-5 font-black" onClick={open}>
@@ -160,11 +162,11 @@ export function DayCard({
   }
   return (
     <section
-      aria-labelledby="selected-day"
-      className="-mx-2.5 flex flex-col gap-2 self-stretch rounded-2xl bg-card px-4.5 pt-1.5 pb-3.5 text-card-foreground shadow-card"
+      aria-labelledby={titleId}
+      className="flex flex-col gap-2 px-4.5 pt-1.5 pb-3.5"
     >
       <div className="flex min-h-11 items-center justify-between gap-3">
-        <h2 id="selected-day" className="text-xl font-black">
+        <h2 id={titleId} className="text-xl font-black">
           {weekdayDate(day, "short")}
         </h2>
         {!isEmpty && (

@@ -61,10 +61,19 @@ function readEveryDatabase(page: Page) {
 
 function settleMotion(page: Page) {
   return page.evaluate(async () => {
-    for (let frame = 0; frame < 3; frame += 1)
+    const inlineStyles = () =>
+      Array.from(document.querySelectorAll("[style]"), (element) =>
+        element.getAttribute("style"),
+      ).join();
+    let before = inlineStyles();
+    for (let still = 0, frame = 0; still < 3 && frame < 240; frame += 1) {
       await new Promise((resolve) => {
         requestAnimationFrame(resolve);
       });
+      const now = inlineStyles();
+      still = now === before ? still + 1 : 0;
+      before = now;
+    }
     await Promise.allSettled(
       document
         .getAnimations()
@@ -191,6 +200,8 @@ export const test = base.extend<
   },
   expectDistinctInGrayscale: async ({ page, journeyChecks }, use) => {
     await use(async (states) => {
+      // CONSTRAINT: a screenshot restarts a placeholder's endless animation, which then keeps fading the element after its content is read.
+      await expect(page.locator(".history-placeholder")).toHaveCount(0);
       const screenshots: Parameters<typeof findLookalikes>[1][number][] = [];
       for (const [name, state] of Object.entries(states)) {
         await state.evaluate((element) => {

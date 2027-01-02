@@ -15,8 +15,8 @@ import { Insights } from "../../src/app/insights.tsx";
 import { Settings } from "../../src/app/settings.tsx";
 import { useTabPlaces } from "../../src/app/tab-places.ts";
 import { Today } from "../../src/app/today.tsx";
+import { MotionProvider } from "../../src/motion/motion-provider.tsx";
 import { readinessAt } from "../fixtures.ts";
-import { animateInPlace } from "./in-place.ts";
 import { type Place, tabPaths, usePlace } from "./navigation.ts";
 import { account } from "./scene.ts";
 import { Screens, useScreenMotion, useScreens } from "./screens.tsx";
@@ -127,11 +127,7 @@ function App({ place }: { readonly place: Place }) {
     [webRoutes.insights]: <Insights account={account} history={history} />,
   };
   return (
-    <div
-      onClickCapture={({ target }) => {
-        animateInPlace(target);
-      }}
-    >
+    <MotionProvider>
       <Screens
         place={place}
         layers={screens.layers}
@@ -168,7 +164,7 @@ function App({ place }: { readonly place: Place }) {
         }
       />
       <Tuner />
-    </div>
+    </MotionProvider>
   );
 }
 

@@ -1,10 +1,10 @@
 import { calendarMonth, type CalendarDate } from "@bloom/domain";
 import { cn } from "cn";
 import { useState } from "react";
+import { Disc } from "../disc.tsx";
 import { CheckIcon } from "#ui/icons";
 import {
   dayText,
-  Disc,
   MonthName,
   MonthTurns,
   WeekdayLetters,
