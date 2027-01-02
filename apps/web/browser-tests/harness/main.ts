@@ -9,6 +9,7 @@ import {
   testAccountId,
 } from "../../src/local/test-support/account-stores";
 import type { StoreDump } from "../../src/local/test-support/account-stores";
+import { showMovingPart } from "./moving-part";
 
 const nextVersion =
   Math.max(...accountMigrations.map(({ version }) => version)) + 1;
@@ -88,6 +89,7 @@ const localHarness = {
   nextMigrations,
   abortTransactionOnSecondWrite,
   quotaExceeded,
+  showMovingPart,
 };
 
 declare global {

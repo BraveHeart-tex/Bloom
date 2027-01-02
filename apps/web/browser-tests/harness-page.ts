@@ -7,13 +7,19 @@ const harnessBuild = join(
   "../node_modules/.tmp/browser-tests/harness",
 );
 
-export async function openHarness(context: BrowserContext): Promise<Page> {
+export async function openHarness(
+  context: BrowserContext,
+  headers: Record<string, string> = {},
+): Promise<Page> {
   const page = await context.newPage();
   await page.route(`**${harnessPath}**`, (route) => {
     const file = new URL(route.request().url()).pathname.slice(
       harnessPath.length,
     );
-    return route.fulfill({ path: join(harnessBuild, file || "index.html") });
+    return route.fulfill({
+      path: join(harnessBuild, file || "index.html"),
+      headers,
+    });
   });
   await page.goto(harnessPath);
   return page;
