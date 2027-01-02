@@ -45,7 +45,7 @@ One rose accent on blush and white. Pastels support it and never compete with it
 | Token                                       | Use it for                                                                                                   | Source                                                                                          |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
 | `background`, `foreground`                  | The ground of every screen and full-height sheet, and its main text                                          | 85·A-Calendar, 85·A-Day-saved                                                                   |
-| `foreground` as a fill                      | The disc behind the selected day in Calendar and behind today in a date sheet, and the undo toast            | 632·D-Calendar-1-recorded, 85·A-Day-saved                                                       |
+| `foreground` as a fill                      | The disc behind the selected day in Calendar, the line under today's number, and the undo toast              | 632·D-Calendar-1-recorded, 728·A-Today-1-week, 85·A-Day-saved                                   |
 | `blush`                                     | The one area that holds the focal point: the top of Today and of the access screens, the average on Insights | 85·A-Today-3-window, 85·A-Insights, 253·C-Sign-in-1-default                                     |
 | `card`                                      | Cards, tiles, list groups, round header buttons and dialog sheets                                            | 85·A-Settings, 85·A-Dialog-delete                                                               |
 | `card-muted`                                | Panels inside a dialog sheet, and an unchosen choice in day detail                                           | 85·A-Dialog-delete, 513·G-Day-1-empty                                                           |
@@ -394,29 +394,29 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
 
 Every state carries a cue besides color: a shape, an icon or words. (spec)
 
-| State                                       | Cue besides color                                                                                                                              | Source                                                                                         |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Chosen tile in day detail                   | Check badge with a white rim at the top right corner, on the corner of the tile and off any photo. No outline, which looks like keyboard focus | 513·G-Day-2-logged, 616·A-Day-1-several                                                        |
-| Chosen protection method tile               | `ring` outline, check badge and heavier label                                                                                                  | 85·A-Encounter                                                                                 |
-| Chosen segment                              | Raised segment and check                                                                                                                       | 513·G-Day-2-logged, 616·A-Day-3-none-noticed                                                   |
-| Chosen day in a date sheet                  | `ring` outline, check badge and heavier number                                                                                                 | 325·B-Record-period-1-default                                                                  |
-| Refused or unsaved day in a date sheet      | `destructive` outline and a "!" badge; a panel says why                                                                                        | 325·B-Record-period-2-future, 325·B-Add-last-day-5-not-saved                                   |
-| Chosen number on a wheel                    | Heavier number in a `secondary` band, with its unit beside it; not saved, a `destructive` outline and a "!" badge                              | 602·A-Length-2-choosing, 602·A-Length-4-not-saved                                              |
-| Chosen date tile in a sheet                 | `ring` outline on `card`; refused or unsaved, a `destructive` outline and a "!" badge                                                          | 343·A-Period-3-edit, 343·A-Period-6-before-first, 343·A-Period-8-not-saved                     |
-| Future day in a date sheet                  | Lighter number in `muted-foreground`                                                                                                           | 325·B-Record-period-1-default                                                                  |
-| Current tab                                 | Filled pill behind the icon and label                                                                                                          | 85·A-Calendar                                                                                  |
-| Switch                                      | Position of the knob                                                                                                                           | 85·A-Settings                                                                                  |
-| Disabled action                             | Flat fill. The unanswered choices above it show what is missing                                                                                | 516·S-Split-1-unanswered                                                                       |
-| Saving                                      | Nothing for 1 second, then three dots and "Saving…" (spec)                                                                                     | 513·G-Day-6-slow                                                                               |
-| Saved                                       | The chosen answer, and "Saved" for screen readers; an **Undo** toast when one tap erases two or more answers (spec)                            | 513·G-Day-8-undo                                                                               |
-| Not saved                                   | "!" and "Not saved"; the failed tile or segment has a `destructive` outline and "!"; an alert names it and offers **Retry**                    | 513·G-Day-7-failed, 374·D-Day-12-spotting-not-saved                                            |
-| Undone                                      | Check and "Undone"; a refused undo is an alert with "!" and a close button                                                                     | 374·D-Day-13-undone, 513·G-Day-13-undo-refused                                                 |
-| Sign-in refused or failed over open history | Outlined alert with "!", a headline and one control                                                                                            | 253·C-Today-sign-in-again-refused, 253·C-Today-sign-in-again-failed                            |
-| Access screen that is not the first sign-in | The headline says what happened; the companion's pose and a round icon on it follow                                                            | 253·C-Sign-in-2-refused, 253·C-Sign-in-3-failed, 253·C-Sign-in-4-offline, 253·C-Access-removed |
-| No connection                               | Crossed-out signal icon and words                                                                                                              | 253·C-Settings-sign-in-again-offline, 85·A-Dialog-delete                                       |
-| Erased, kept                                | A cross or a check before each line, under a heading in words                                                                                  | 85·A-Dialog-delete                                                                             |
-| Selected day in Calendar                    | Solid disc                                                                                                                                     | 632·D-Calendar-1-recorded                                                                      |
-| Today's date                                | Solid disc while selected in Calendar and in date sheets; a line under the number while another day is selected                                | 632·D-Calendar-10-empty-day                                                                    |
+| State                                       | Cue besides color                                                                                                                                                | Source                                                                                         |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Chosen tile in day detail                   | Check badge with a white rim at the top right corner, on the corner of the tile and off any photo. No outline, which looks like keyboard focus                   | 513·G-Day-2-logged, 616·A-Day-1-several                                                        |
+| Chosen protection method tile               | `ring` outline, check badge and heavier label                                                                                                                    | 85·A-Encounter                                                                                 |
+| Chosen segment                              | Raised segment and check                                                                                                                                         | 513·G-Day-2-logged, 616·A-Day-3-none-noticed                                                   |
+| Chosen day in a date sheet                  | `ring` outline, check badge and heavier number                                                                                                                   | 728·A-Record-1-first-day                                                                       |
+| Refused or unsaved day in a date sheet      | `destructive` outline and a "!" badge; a panel says why                                                                                                          | 728·A-Add-last-day-3-refused, 728·A-Edit-3-not-saved                                           |
+| Chosen number on a wheel                    | Heavier number in a `secondary` band, with its unit beside it; not saved, a `destructive` outline and a "!" badge                                                | 602·A-Length-2-choosing, 602·A-Length-4-not-saved                                              |
+| Chosen date tile in a sheet                 | `ring` outline on `card`; refused or unsaved, a `destructive` outline and a "!" badge                                                                            | 343·A-Period-3-edit, 343·A-Period-6-before-first, 343·A-Period-8-not-saved                     |
+| Future day in a date sheet                  | Lighter number in `muted-foreground`; inside the band of chosen dates the number stays dark                                                                      | 728·A-Record-3-days-ahead                                                                      |
+| Current tab                                 | Filled pill behind the icon and label                                                                                                                            | 85·A-Calendar                                                                                  |
+| Switch                                      | Position of the knob                                                                                                                                             | 85·A-Settings                                                                                  |
+| Disabled action                             | Flat fill. The unanswered choices above it show what is missing                                                                                                  | 516·S-Split-1-unanswered                                                                       |
+| Saving                                      | Nothing for 1 second, then three dots and "Saving…" (spec)                                                                                                       | 513·G-Day-6-slow                                                                               |
+| Saved                                       | The chosen answer, and "Saved" for screen readers; an **Undo** toast when one tap erases two or more answers (spec)                                              | 513·G-Day-8-undo                                                                               |
+| Not saved                                   | "!" and "Not saved"; the failed tile or segment has a `destructive` outline and "!"; an alert names it and offers **Retry**                                      | 513·G-Day-7-failed, 374·D-Day-12-spotting-not-saved                                            |
+| Undone                                      | Check and "Undone"; a refused undo is an alert with "!" and a close button                                                                                       | 374·D-Day-13-undone, 513·G-Day-13-undo-refused                                                 |
+| Sign-in refused or failed over open history | Outlined alert with "!", a headline and one control                                                                                                              | 253·C-Today-sign-in-again-refused, 253·C-Today-sign-in-again-failed                            |
+| Access screen that is not the first sign-in | The headline says what happened; the companion's pose and a round icon on it follow                                                                              | 253·C-Sign-in-2-refused, 253·C-Sign-in-3-failed, 253·C-Sign-in-4-offline, 253·C-Access-removed |
+| No connection                               | Crossed-out signal icon and words                                                                                                                                | 253·C-Settings-sign-in-again-offline, 85·A-Dialog-delete                                       |
+| Erased, kept                                | A cross or a check before each line, under a heading in words                                                                                                    | 85·A-Dialog-delete                                                                             |
+| Selected day in Calendar                    | Solid disc                                                                                                                                                       | 632·D-Calendar-1-recorded                                                                      |
+| Today's date                                | Solid disc while selected in Calendar. Otherwise a short line under the number, also in the week strip and the date sheets, and inside a strip, a band or a ring | 632·D-Calendar-10-empty-day, 728·A-Today-2-expected-today, 728·A-Record-4-empty                |
 
 ### Records and estimates
 
@@ -427,12 +427,12 @@ days a dashed one, and nothing in Calendar is hatched. (694·C-Calendar-1-busy,
 The approved #632 Calendar frames still draw solid bands, hatching, the "?" and hollow drops in the
 month. The marks below replace those. (#694)
 
-The week strip on Today hatches an expected period inside a dashed outline, and the date sheets draw
-recorded days as solid bands, until #728 gives them the strips. Nothing else in Bloom is hatched.
-(710·A-Today-1-countdown, 325·B-Record-period-1-default)
+The week strip on Today draws an expected period as the same empty strip with a dashed edge, with numbers in
+`accent-foreground`. It stays open where the period goes on after the last day shown. Nothing in Bloom is
+hatched. (728·A-Today-1-week, 728·A-Today-2-expected-today)
 
 An estimate written as text, such as Today's headline or a row under "More estimates", has no
-hatching. Its words mark it as an estimate. (85·A-Today-3-window, 85·A-Today-7-secondary, U1)
+dashed edge. Its words mark it as an estimate. (85·A-Today-3-window, 85·A-Today-7-secondary, U1)
 
 #### Calendar day marks
 
@@ -450,9 +450,13 @@ hatching. Its words mark it as an estimate. (85·A-Today-3-window, 85·A-Today-7
 
 #### Strips, sheets and wording
 
-- In a sheet with a first and a last day, the day that is not being chosen is a solid `primary`
-  disc and a plain `secondary` band joins it to the chosen day. (325·B-Add-last-day-1-default,
-  343·A-Period-3-edit, 343·A-Period-4-edit-first-day)
+- In a date sheet, the chosen dates are a `secondary` band without an edge, 32 px high and open at week and
+  month breaks. The chosen day keeps its ring, and the round end of the band marks the other date.
+  (728·A-Record-1-first-day, 728·A-Record-2-last-day, 728·A-Change-last-day)
+- When a day is refused, the band goes away and a 32 px `secondary` circle marks the other date. When a save
+  fails, the band stays. (728·A-Add-last-day-3-refused, 728·A-Edit-3-not-saved)
+- Another recorded period in the month of Add last day is Calendar's recorded strip.
+  (728·A-Add-last-day-2-other-period)
 - Consecutive days join into one strip, rounded only where it starts and ends. It stays open where the
   period goes on in the next week or month, on both sides of the break. (694·C-Calendar-1-busy,
   694·C-Calendar-3-next-month)
@@ -490,7 +494,8 @@ it together with the design; past ten, it replaces one. **No** was rejected, **Y
 8. **Familiar patterns from popular trackers** beat clever new ones.
 9. **A late period looks calm.** No: a worried Bloom. Yes: Bloom hugging a heart. (#710)
 10. **Calendar marks are soft.** No: solid rose circles or strips for period days. Yes: a light pink
-    strip with a solid edge, empty and dashed when expected. (#694)
+    strip with a solid edge, empty and dashed when expected. (#694) Yes: dates being chosen are a soft band without an
+    edge. (#728)
 
 ## Don'ts
 
