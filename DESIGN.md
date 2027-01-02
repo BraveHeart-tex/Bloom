@@ -434,6 +434,8 @@ recorded days as solid bands, until #728 gives them the strips. Nothing else in 
 An estimate written as text, such as Today's headline or a row under "More estimates", has no
 hatching. Its words mark it as an estimate. (85·A-Today-3-window, 85·A-Today-7-secondary, U1)
 
+#### Calendar day marks
+
 | Days in Calendar               | Look                                                                                                                                                          | Source                                                               |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | Recorded period                | Strip with an `accent-pressed` fill and a solid `primary` edge                                                                                                | 694·C-Calendar-2-ordinary                                            |
@@ -445,6 +447,8 @@ hatching. Its words mark it as an estimate. (85·A-Today-3-window, 85·A-Today-7
 | History gap                    | Dotted `muted-foreground` outline along each week                                                                                                             | 694·C-Calendar-1-busy                                                |
 | Spotting, other logs, intimacy | A `primary` drop, or else a `muted-foreground` dot, and a `muted-foreground` heart, under the number. A day with spotting has no dot                          | 694·C-Calendar-1-busy                                                |
 | Spotting possible              | Nothing in the month. A hollow drop with a `primary` outline in the card                                                                                      | 694·C-Calendar-10-expected-day                                       |
+
+#### Strips, sheets and wording
 
 - In a sheet with a first and a last day, the day that is not being chosen is a solid `primary`
   disc and a plain `secondary` band joins it to the chosen day. (325·B-Add-last-day-1-default,

@@ -19,6 +19,8 @@ Plus component tests of `apps/web` under jsdom for UI states, names, keyboard ac
 
 Prior art is the approved test strategy in the [architecture quality section](../architecture/README.md#quality-validation-and-release-gates) and the scenarios in [validation-scenarios](../discovery/validation-scenarios.md). The first tickets establish the patterns (fixture builders, property generators, IDB harness, Worker harness) that later tests reuse.
 
+#### Domain test support
+
 Domain tests reuse `packages/domain/src/test-support/`:
 
 - `calendar-dates.ts`: fast-check arbitraries for valid, impossible and malformed dates, time zones and offset-transition days, and synthetic builders (`day`, `clockAt`, `localClock`, `startOfDayClock`, `withAmbientTimeZone`).
@@ -26,19 +28,27 @@ Domain tests reuse `packages/domain/src/test-support/`:
 - `logging-records.ts`: arbitraries for daily observations and sexual encounters with any mix of omitted and explicit answers, non-empty selections, disallowed values and mixed exclusive sets (`dailyObservations`, `recordedDailyObservations`, `sexualEncounters`, `selections`, `disallowedValues`, `mixedDischargeSets`, `mixedProtectionSets`).
 - `prediction-policies.ts`: test prediction policies for all four outputs, returning `available` estimates around the reference date (`availablePolicies`) or `unavailable` with a chosen reason (`unavailablePolicies`). Every test policy ID starts with `test-policy-`, which `pnpm bundle:check` keeps out of the web build.
 
+#### Local command test support
+
 Local command tests reuse `apps/web/src/local/test-support/`:
 
 - `account-stores.ts`: the test account ID, a dump of every account store and an injected quota failure, over any IndexedDB; the WebKit harness uses it too.
 - `fake-indexeddb.ts`: a fresh fake-IndexedDB factory per test, an opened test account with an injected clock and sequential IDs, a test-only fence setter, a test-only control database upgrade, a seeder that writes a store dump at a chosen schema version, a native snapshot of the account or control database (version, stores, indexes, records), a held connection that dumps and restores every account store cheaply enough to use after each step of a property (one transaction per store, so await every command first), a factory whose latest connection a test can close as the browser would, command probes for a hook between validation and the transaction and a storage failure before commit. Importing it lets Dexie live queries run in Node; projection tests record emissions and await the next one instead of waiting.
 - `migration-check.ts`: the migration check over the released versions, their fixtures and hashes.
 
+#### Wording regression list
+
 The wording regression list (A5.7) is `apps/web/src/test-support/forbidden-wording.ts`. A ticket that adds copy about estimates adds its screens to `apps/web/src/app/forbidden-wording.test.tsx`, and a newly forbidden phrase goes on the list with a seeded case.
+
+#### Component test support
 
 Component tests reuse `apps/web/src/test-support/`:
 
 - `render-component.ts`: renders a component, unmounts it after the test, and returns the user-event session and an axe check that names each failing rule ([component tests](../agents/testing-ui.md#component-tests)).
 - `describe-violations.ts`: names each axe rule that fails and its elements, for component tests and journeys.
 - `component-environment.ts`: the `app` project's setup file; it gives `.test.tsx` files a jsdom document and leaves `.test.ts` files in Node.
+
+#### WebKit tests
 
 WebKit tests live in `apps/web/browser-tests/` and run with `pnpm test:browser`, the last `pnpm verify` step. Playwright serves the built app from the local Worker, and journeys use the `test` fixture of `journey.ts` ([journeys](../agents/testing-ui.md#journeys)). Local command tests open a separate built page (`harness/`), which Playwright answers on the same origin without adding it to `apps/web/dist`; it exposes the real `local/` module on `window.localHarness`; tests hold an account through `evaluateHandle` and call its commands. Each test gets a fresh browser context, two pages in one context share its IndexedDB, and a function exposed to both pages holds them until each has validated. The page also offers the next schema version and a native transaction abort on the second write.
 
