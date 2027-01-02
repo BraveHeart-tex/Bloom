@@ -1,5 +1,6 @@
 import { describe, expect, onTestFinished, test } from "vitest";
 import { day } from "@bloom/domain/test-support/calendar-dates";
+import { isUpdateHeld } from "../pwa/update-hold.ts";
 import type { AccountSession, CommandResult, LocalStore } from "./index";
 import type { IndexedDbAccess } from "./databases";
 import {
@@ -189,6 +190,24 @@ describe("fence", () => {
     },
   );
 });
+
+test.each(["committed", "storage-failed"])(
+  "an app update is held until a command ends as %s",
+  async (kind) => {
+    const { account, hooks } = await probedAccount();
+    const held: boolean[] = [];
+    hooks.beforeCommit = () => {
+      held.push(isUpdateHeld());
+      if (kind === "storage-failed") quotaExceeded();
+    };
+
+    const result = await account.recordPeriodStart({ start: "2026-07-20" });
+
+    expect(result.kind).toBe(kind);
+    expect(held).toEqual([true]);
+    expect(isUpdateHeld()).toBe(false);
+  },
+);
 
 describe("storage failure", () => {
   test.each(commands)(

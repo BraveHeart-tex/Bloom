@@ -10,6 +10,7 @@ import {
   openTestAccount,
 } from "../local/test-support/fake-indexeddb";
 import { renderComponent } from "../test-support/render-component.ts";
+import { isUpdateHeld } from "../pwa/update-hold.ts";
 import type { Readiness } from "../pwa/offline-readiness.ts";
 import { fakeReadiness } from "../test-support/fake-readiness.ts";
 import { SettingsScreen } from "../test-support/settings-screen.tsx";
@@ -79,7 +80,7 @@ test.each([
   { change: "off", isOn: true, detail: "Sexual activity is still on." },
   { change: "on", isOn: false, detail: "Sexual activity is still off." },
 ])(
-  "a failed turning $change leaves the switch as it was, and Retry changes it",
+  "a failed turning $change leaves the switch as it was and holds an app update, and Retry changes it",
   async ({ isOn, detail }) => {
     const { user, device, expectAccessible } = await renderSettings({ isOn });
     const retry = () => screen.getByRole("button", { name: "Retry" });
@@ -89,6 +90,7 @@ test.each([
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe(`!Not saved${detail}Retry`);
     await toggle(isOn);
+    expect(isUpdateHeld()).toBe(true);
     await expectAccessible();
 
     await user.click(retry());
@@ -98,6 +100,7 @@ test.each([
     await user.click(retry());
     expect(document.activeElement).toBe(await toggle(!isOn));
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(isUpdateHeld()).toBe(false);
   },
 );
 

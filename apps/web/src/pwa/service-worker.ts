@@ -6,7 +6,7 @@ import {
 } from "workbox-precaching";
 import { registerRoute } from "workbox-routing";
 import { isAppNavigation } from "./app-navigation.ts";
-import type { AssetRequest } from "./asset-request.ts";
+import type { AssetRequest, WorkerRequest } from "./worker-request.ts";
 
 interface Asset {
   readonly url: string;
@@ -58,10 +58,23 @@ async function hasEveryAsset(request: AssetRequest) {
   return (await missingAssets()).length === 0;
 }
 
+async function activateIfOnlyWindow() {
+  const windows = await self.clients.matchAll({
+    type: "window",
+    includeUncontrolled: true,
+  });
+  if (windows.length <= 1) await self.skipWaiting();
+}
+
 self.addEventListener("message", (event) => {
+  const request = event.data as WorkerRequest;
+  if (request === "activate-if-only-window") {
+    event.waitUntil(activateIfOnlyWindow());
+    return;
+  }
   const [port] = event.ports;
   event.waitUntil(
-    hasEveryAsset(event.data as AssetRequest)
+    hasEveryAsset(request)
       .catch(() => false)
       .then((isComplete) => port?.postMessage(isComplete)),
   );

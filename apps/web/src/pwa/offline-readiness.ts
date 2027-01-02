@@ -1,4 +1,4 @@
-import type { AssetRequest } from "./asset-request.ts";
+import type { AssetRequest } from "./worker-request.ts";
 
 export type Readiness = "not-yet" | "preparing" | "ready" | "failed";
 

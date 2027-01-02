@@ -754,35 +754,40 @@ const problem = async () =>
     ({ textContent }) => textContent,
   );
 
-test("every day of the month opens its day detail, titled with its date", async () => {
-  const { user, expectAccessible } = await renderCalendar();
-  const buttons = within(
-    screen.getByRole("list", { name: "December 2026" }),
-  ).getAllByRole("button");
-  const titles: (string | null)[] = [];
-  for (const button of buttons) {
-    if (button.getAttribute("aria-pressed") === "false")
+test.each([
+  { from: 1, to: 16, first: "Tuesday, Dec 1", last: "Wednesday, Dec 16" },
+  { from: 17, to: 31, first: "Thursday, Dec 17", last: "Thursday, Dec 31" },
+])(
+  "every day from December $from to $to opens its day detail, titled with its date",
+  async ({ from, to, first, last }) => {
+    const { user, expectAccessible } = await renderCalendar();
+    const buttons = within(
+      screen.getByRole("list", { name: "December 2026" }),
+    ).getAllByRole("button");
+    const titles: (string | null)[] = [];
+    for (const button of buttons.slice(from - 1, to)) {
+      if (button.getAttribute("aria-pressed") === "false")
+        await user.click(button);
       await user.click(button);
-    await user.click(button);
-    titles.push(
-      screen.getByRole("heading", { level: 2, name: /Dec/ }).textContent,
+      titles.push(
+        screen.getByRole("heading", { level: 2, name: /Dec/ }).textContent,
+      );
+      await user.click(screen.getByRole("button", { name: "Done" }));
+      expect(document.activeElement).toBe(button);
+    }
+
+    expect(buttons).toHaveLength(31);
+    expect(titles.map((title) => Number(title?.split(" ").at(-1)))).toEqual(
+      Array.from({ length: to - from + 1 }, (_, index) => from + index),
     );
-    await user.click(screen.getByRole("button", { name: "Done" }));
-    expect(document.activeElement).toBe(button);
-  }
+    expect([titles[0], titles.at(-1)]).toEqual([first, last]);
+    expect(screen.queryByRole("dialog")).toBeNull();
 
-  expect(titles).toHaveLength(31);
-  expect(new Set(titles).size).toBe(31);
-  expect([titles[0], titles[30]]).toEqual([
-    "Tuesday, Dec 1",
-    "Thursday, Dec 31",
-  ]);
-  expect(screen.queryByRole("dialog")).toBeNull();
-
-  await user.keyboard("{Enter}");
-  expect(day("Thursday, Dec 31")).toBeDefined();
-  await expectAccessible();
-});
+    await user.keyboard("{Enter}");
+    expect(day(last)).toBeDefined();
+    await expectAccessible();
+  },
+);
 
 test.each<{
   of: string;
