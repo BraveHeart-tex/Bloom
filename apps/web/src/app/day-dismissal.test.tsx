@@ -161,18 +161,36 @@ function moveForReal() {
   });
 }
 
+function watchInert() {
+  const madeInert = new Set<Node>();
+  const observer = new MutationObserver((changes) => {
+    for (const { target } of changes) madeInert.add(target);
+  });
+  observer.observe(document.body, {
+    subtree: true,
+    attributeFilter: ["inert"],
+  });
+  onTestFinished(() => {
+    observer.disconnect();
+  });
+  return (control: Node) =>
+    [...madeInert].some((message) => message.contains(control));
+}
+
 test("Retry and Undo act at once, and the message that leaves cannot be used again", async () => {
   moveForReal();
   const { device, hold, tap } = await openDay("Calendar");
+  const becameInert = watchInert();
   const act = async (name: string, outcome: string) => {
     const control = await screen.findByRole("button", { name });
     expect(control.closest("[inert]")).toBeNull();
+    expect(becameInert(control)).toBe(false);
     const release = hold();
     await tap(name);
     release();
     await status(outcome);
-    expect(control.isConnected).toBe(true);
-    expect(control.closest("[inert]")).not.toBeNull();
+    expect(becameInert(control)).toBe(true);
+    expect(control.isConnected && !control.closest("[inert]")).toBe(false);
   };
   await tap("Headache");
   await tap("Severe");
