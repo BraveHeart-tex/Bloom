@@ -344,3 +344,27 @@ test("a back gesture that the browser animated changes the tab at once", async (
   expect(slides[0]?.during.pill).toBeGreaterThan(1);
   expect(slides[0]?.during.pill).toBeLessThan(step - 1);
 });
+
+test("going back with a sheet open takes the sheet away at once", async ({
+  page,
+}) => {
+  await openToday(page);
+  await choose(page, [{ path: "/calendar" }]);
+  await choose(page, [{ path: "/" }]);
+  await page.getByRole("button", { name: "Add last day" }).tap();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const back = await page.evaluate(async () => {
+    const gone = new Promise((resolve) => {
+      window.addEventListener("popstate", resolve, { once: true });
+    });
+    history.back();
+    await gone;
+    await new Promise(requestAnimationFrame);
+    return {
+      path: location.pathname,
+      isFading: document.querySelector("main:is([inert] *)") !== null,
+      sheets: document.querySelectorAll("[role=dialog]").length,
+    };
+  });
+  expect(back).toEqual({ path: "/calendar", isFading: true, sheets: 0 });
+});
