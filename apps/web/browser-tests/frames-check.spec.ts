@@ -505,13 +505,15 @@ test("a period recorded in another tab shows behind the open sheet", async ({
       },
       steps: [{ kind: "tap", name: "Record period" }],
     },
-    async (page) => [
-      await page.getByRole("dialog").count(),
-      await page.locator("h1").textContent(),
-    ],
+    async (page) => {
+      await expect(page.locator("h1")).toHaveText(
+        "Your period started December 19",
+      );
+      return page.getByRole("dialog").count();
+    },
   );
 
-  expect(shown).toEqual([1, "Your period started December 19"]);
+  expect(shown).toBe(1);
 });
 
 test("a font that arrives after the app rendered is loaded", async ({
