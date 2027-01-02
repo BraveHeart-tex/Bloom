@@ -112,8 +112,55 @@ import { MoreNoEstimate } from "./710/A-More-6-no-estimate.tsx";
 import { MoreReason } from "./710/A-More-7-reason.tsx";
 import { MoreNextOvulation } from "./710/A-More-8-next-ovulation.tsx";
 import { MoreNextFertileWindow } from "./710/A-More-9-next-fertile-window.tsx";
+import { BandWeek } from "./728/A-Today-1-week.tsx";
+import { BandFirstDay } from "./728/A-Record-1-first-day.tsx";
+import { OutlineWeek } from "./728/B-Today-1-week.tsx";
+import { OutlineFirstDay } from "./728/B-Record-1-first-day.tsx";
+import { TrackWeek } from "./728/C-Today-1-week.tsx";
+import { TrackFirstDay } from "./728/C-Record-1-first-day.tsx";
 
 export const tickets: LabTickets = {
+  728: {
+    title: "Light period strips on Today and in the date sheets",
+    directions: [
+      {
+        letter: "A",
+        name: "Soft band",
+        pitch:
+          "Chosen dates are a soft pink band without an edge, and the day you are choosing keeps its ring and check. The week on Today uses the dashed strip from Calendar.",
+        tradeOffs:
+          "The band and a recorded strip are both pink, so only the missing edge, the ring and the check tell them apart.",
+        frames: {
+          "728·A-Today-1-week": BandWeek,
+          "728·A-Record-1-first-day": BandFirstDay,
+        },
+      },
+      {
+        letter: "B",
+        name: "One outline",
+        pitch:
+          "One outline goes round all the chosen dates, with the dark disc from Calendar on the day you are choosing. Today is always a line under the number.",
+        tradeOffs:
+          "The outlined dates are close to the white strip Calendar uses for recorded days ahead.",
+        frames: {
+          "728·B-Today-1-week": OutlineWeek,
+          "728·B-Record-1-first-day": OutlineFirstDay,
+        },
+      },
+      {
+        letter: "C",
+        name: "Joined dates",
+        pitch:
+          "A line under the numbers joins the first and last day, and nothing fills the days between. The week on Today says Today in words.",
+        tradeOffs:
+          "Today keeps its dark disc in the sheets, which draws the eye before the chosen day. The thin line makes the length of the period harder to see.",
+        frames: {
+          "728·C-Today-1-week": TrackWeek,
+          "728·C-Record-1-first-day": TrackFirstDay,
+        },
+      },
+    ],
+  },
   694: {
     title: "Expected periods and ovulation in a calmer Calendar",
     directions: [
