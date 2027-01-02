@@ -1,6 +1,6 @@
-import { DraftRecord } from "./draft-record.tsx";
-import { acrossWeeks } from "./story.ts";
+import { DraftSheet } from "./draft-sheet.tsx";
+import { recordFirstDay } from "./story.ts";
 
 export function BandFirstDay() {
-  return <DraftRecord scene={acrossWeeks} look="band" />;
+  return <DraftSheet scene={recordFirstDay} />;
 }

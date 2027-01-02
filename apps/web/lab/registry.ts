@@ -113,11 +113,21 @@ import { MoreReason } from "./710/A-More-7-reason.tsx";
 import { MoreNextOvulation } from "./710/A-More-8-next-ovulation.tsx";
 import { MoreNextFertileWindow } from "./710/A-More-9-next-fertile-window.tsx";
 import { BandWeek } from "./728/A-Today-1-week.tsx";
+import { BandExpectedToday } from "./728/A-Today-2-expected-today.tsx";
+import { BandNoLastDay } from "./728/A-Today-3-no-last-day.tsx";
 import { BandFirstDay } from "./728/A-Record-1-first-day.tsx";
-import { OutlineWeek } from "./728/B-Today-1-week.tsx";
-import { OutlineFirstDay } from "./728/B-Record-1-first-day.tsx";
-import { TrackWeek } from "./728/C-Today-1-week.tsx";
-import { TrackFirstDay } from "./728/C-Record-1-first-day.tsx";
+import { BandLastDay } from "./728/A-Record-2-last-day.tsx";
+import { BandDaysAhead } from "./728/A-Record-3-days-ahead.tsx";
+import { BandEmpty } from "./728/A-Record-4-empty.tsx";
+import { BandEditFirstDay } from "./728/A-Edit-1-first-day.tsx";
+import { BandEditLastDay } from "./728/A-Edit-2-last-day.tsx";
+import { BandEditNotSaved } from "./728/A-Edit-3-not-saved.tsx";
+import { BandAddLastDay } from "./728/A-Add-last-day-1-default.tsx";
+import { BandAddLastDayOther } from "./728/A-Add-last-day-2-other-period.tsx";
+import { BandAddLastDayRefused } from "./728/A-Add-last-day-3-refused.tsx";
+import { BandChangeLastDay } from "./728/A-Change-last-day.tsx";
+import { BandOnboarding } from "./728/A-Onboarding-1-start.tsx";
+import { BandOnboardingChosen } from "./728/A-Onboarding-2-chosen.tsx";
 
 export const tickets: LabTickets = {
   728: {
@@ -132,31 +142,21 @@ export const tickets: LabTickets = {
           "The band and a recorded strip are both pink, so only the missing edge, the ring and the check tell them apart.",
         frames: {
           "728·A-Today-1-week": BandWeek,
+          "728·A-Today-2-expected-today": BandExpectedToday,
+          "728·A-Today-3-no-last-day": BandNoLastDay,
           "728·A-Record-1-first-day": BandFirstDay,
-        },
-      },
-      {
-        letter: "B",
-        name: "One outline",
-        pitch:
-          "One outline goes round all the chosen dates, with the dark disc from Calendar on the day you are choosing. Today is always a line under the number.",
-        tradeOffs:
-          "The outlined dates are close to the white strip Calendar uses for recorded days ahead.",
-        frames: {
-          "728·B-Today-1-week": OutlineWeek,
-          "728·B-Record-1-first-day": OutlineFirstDay,
-        },
-      },
-      {
-        letter: "C",
-        name: "Joined dates",
-        pitch:
-          "A line under the numbers joins the first and last day, and nothing fills the days between. The week on Today says Today in words.",
-        tradeOffs:
-          "Today keeps its dark disc in the sheets, which draws the eye before the chosen day. The thin line makes the length of the period harder to see.",
-        frames: {
-          "728·C-Today-1-week": TrackWeek,
-          "728·C-Record-1-first-day": TrackFirstDay,
+          "728·A-Record-2-last-day": BandLastDay,
+          "728·A-Record-3-days-ahead": BandDaysAhead,
+          "728·A-Record-4-empty": BandEmpty,
+          "728·A-Edit-1-first-day": BandEditFirstDay,
+          "728·A-Edit-2-last-day": BandEditLastDay,
+          "728·A-Edit-3-not-saved": BandEditNotSaved,
+          "728·A-Add-last-day-1-default": BandAddLastDay,
+          "728·A-Add-last-day-2-other-period": BandAddLastDayOther,
+          "728·A-Add-last-day-3-refused": BandAddLastDayRefused,
+          "728·A-Change-last-day": BandChangeLastDay,
+          "728·A-Onboarding-1-start": BandOnboarding,
+          "728·A-Onboarding-2-chosen": BandOnboardingChosen,
         },
       },
     ],

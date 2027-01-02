@@ -7,11 +7,8 @@ import { dayText } from "../../src/app/month.tsx";
 import { ShippedToday } from "../710/shipped-today.tsx";
 import type { Scene } from "../710/story.ts";
 
-export type TodayMark = "line" | "word";
-
 interface WeekProps {
   readonly scene: Scene;
-  readonly todayMark: TodayMark;
 }
 
 export function DraftWeekToday(props: WeekProps) {
@@ -23,16 +20,12 @@ export function DraftWeekToday(props: WeekProps) {
   );
 }
 
-function PlacedStrip({ scene, todayMark }: WeekProps) {
+function PlacedStrip({ scene }: WeekProps) {
   const place = usePlaceOfShippedStrip();
   return (
     place &&
     createPortal(
-      <WeekStrip
-        today={scene.today}
-        {...scene.expectedPeriod}
-        todayMark={todayMark}
-      />,
+      <WeekStrip today={scene.today} {...scene.expectedPeriod} />,
       place,
     )
   );
@@ -67,12 +60,10 @@ function WeekStrip({
   today,
   start,
   end,
-  todayMark,
 }: {
   readonly today: CalendarDate;
   readonly start: CalendarDate;
   readonly end: CalendarDate;
-  readonly todayMark: TodayMark;
 }) {
   const week = [0, 1, 2, 3, 4, 5, 6].map((days) => addDays(today, days));
   return (
@@ -88,14 +79,9 @@ function WeekStrip({
           <li key={day} className="flex flex-col gap-1.5">
             <span
               aria-hidden="true"
-              className={cn(
-                "text-center text-3xs font-extrabold text-muted-foreground",
-                isToday && todayMark === "word" && "text-card-foreground",
-              )}
+              className="text-center text-3xs font-extrabold text-muted-foreground"
             >
-              {isToday && todayMark === "word"
-                ? "Today"
-                : formatCalendarDate(day, { weekday: "narrow" })}
+              {formatCalendarDate(day, { weekday: "narrow" })}
             </span>
             <span
               className={cn(
@@ -107,7 +93,7 @@ function WeekStrip({
                 day === end && "rounded-r-full border-r",
               )}
             >
-              {isToday && todayMark === "line" && (
+              {isToday && (
                 <span className="absolute bottom-0.75 h-0.75 w-4 rounded-full bg-foreground" />
               )}
               <span
