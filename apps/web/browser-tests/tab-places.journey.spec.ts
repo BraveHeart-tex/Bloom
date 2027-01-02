@@ -5,6 +5,7 @@ test("each tab keeps its scroll position, and tapping the open tab scrolls it to
   page,
   seed,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 402, height: 420 });
   await page.clock.setFixedTime("2026-06-20T12:00:00");
   await seed(async (account) => [
@@ -20,6 +21,7 @@ test("each tab keeps its scroll position, and tapping the open tab scrolls it to
     await expect(
       page.getByRole("heading", { level: 1, name: title }),
     ).toBeVisible();
+    await expect(page.locator("main")).toHaveCount(1);
   };
   const scrollTop = () => page.evaluate(() => window.scrollY);
   const scrollTo = (top: number) =>
@@ -52,8 +54,6 @@ test("each tab keeps its scroll position, and tapping the open tab scrolls it to
   expect(await scrollTop()).toBe(0);
   await open("Today", today);
   expect(await scrollTop()).toBe(30);
-  await page.goBack();
-  await page.goBack();
   await page.goBack();
   await expect(page.getByRole("heading", { name: "June 2026" })).toBeVisible();
   expect(await scrollTop()).toBe(90);
