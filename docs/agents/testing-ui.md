@@ -99,6 +99,12 @@ test("Calendar opens by keyboard", async ({ page, seed, focusByKeyboard }) => {
   Calendar and Today swipe tests that run without that call.
   Never use `page.clock` in a test that measures motion: it also replaces `performance.now`, so script
   animations start late.
+- **Never assert a moment of an animation:** no value partway, no count of frames in between, no seek
+  through `currentTime`. A slow CI runner can draw one frame where a laptop draws twenty, and WebKit can
+  report another time than it paints. Assert what holds at any frame rate: the state at rest, also after an
+  interruption; that what leaves is inert; that content does not jump; and that reduced motion is instant.
+  Speeds and curves are proven by `motion-values.test.ts`, the `bloom/motion-values` lint rule and the
+  visual review.
 - **Installed app:** Playwright WebKit emulates neither safe-area insets nor standalone display, so
   a journey only imitates the installed app: once the page is open, set `--inset-top` to `62px` and
   `--inset-bottom` to `34px` on the root element with `style.setProperty`. The layout reads insets
