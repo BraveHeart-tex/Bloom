@@ -42,9 +42,7 @@ const recordActivity = () => {
     method: string,
     use: (result: never, args: readonly unknown[]) => void,
   ) => {
-    const native = Object.getOwnPropertyDescriptor(owner, method)?.value as (
-      ...args: unknown[]
-    ) => never;
+    const native = Reflect.get(owner, method) as (...args: unknown[]) => never;
     Object.defineProperty(owner, method, {
       configurable: true,
       writable: true,
@@ -93,6 +91,22 @@ const recordActivity = () => {
     override postMessage(message: unknown) {
       activity.sent += 1;
       super.postMessage(message);
+    }
+  };
+
+  window.MessageChannel = class extends MessageChannel {
+    constructor() {
+      super();
+      for (const [from, to] of [
+        [this.port1, this.port2],
+        [this.port2, this.port1],
+      ] as const) {
+        const undelivered: (() => void)[] = [];
+        to.addEventListener("message", () => undelivered.shift()?.());
+        afterCall(from, "postMessage", () => {
+          undelivered.push(begin("the app's scheduled work"));
+        });
+      }
     }
   };
 
