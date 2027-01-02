@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import type { Spring } from "./springs.ts";
 
 export const settings = {
-  "Tab: appear": { value: 0.28, step: 0.02, unit: "s", group: "Tabs" },
+  "Tab: appear": { value: 0.26, step: 0.02, unit: "s", group: "Tabs" },
   "Tab: fade out": { value: 0.1, step: 0.02, unit: "s", group: "Tabs" },
   "Tab: rise": { value: 8, step: 2, unit: "px", group: "Tabs" },
   "Pill: slide": { value: 0.26, step: 0.02, unit: "s", group: "Tabs" },
@@ -17,7 +17,7 @@ export const settings = {
   "Push: Today dims": { value: 10, step: 2, unit: "%", group: "Settings" },
   "Month: slide": { value: 0.34, step: 0.02, unit: "s", group: "Calendar" },
   "Day marker: slide": {
-    value: 0.24,
+    value: 0.26,
     step: 0.02,
     unit: "s",
     group: "Calendar",
@@ -29,10 +29,10 @@ export const settings = {
     group: "Calendar",
   },
   "Sheet: open": { value: 0.38, step: 0.02, unit: "s", group: "Sheets" },
-  "Sheet: close": { value: 0.28, step: 0.02, unit: "s", group: "Sheets" },
+  "Sheet: close": { value: 0.26, step: 0.02, unit: "s", group: "Sheets" },
   "Methods: open": { value: 0.34, step: 0.02, unit: "s", group: "Sheets" },
   "Alert: enter": { value: 0.34, step: 0.02, unit: "s", group: "Small" },
-  "Control: settle": { value: 0.28, step: 0.02, unit: "s", group: "Small" },
+  "Control: settle": { value: 0.26, step: 0.02, unit: "s", group: "Small" },
   "Control: bounce": { value: 30, step: 5, unit: "%", group: "Small" },
 } as const;
 
