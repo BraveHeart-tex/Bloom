@@ -82,7 +82,9 @@ export function DraftMonth({
                 type="button"
                 className={cn(
                   "relative flex h-11 w-full items-center justify-center text-lg font-extrabold",
-                  date > today && "font-semibold text-muted-foreground",
+                  date > today &&
+                    !(range && isInPeriod(date, range)) &&
+                    "font-semibold text-muted-foreground",
                   (isToday || isOther || isChosen) &&
                     "font-black text-card-foreground",
                 )}
