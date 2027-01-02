@@ -164,7 +164,7 @@ test("Insights has no forbidden wording", () => {
   expect(forbiddenWording(texts)).toEqual([]);
 });
 
-test("Calendar's expected period, its heads-up and its marks sheet have no forbidden wording", async () => {
+test("Calendar's expected period, its heads-up and its cards have no forbidden wording", async () => {
   const { account, close } = await openTestAccount({
     clock: localClock("2026-12-22", "12:00", "UTC"),
     policies: expectedPeriodPolicies(
@@ -179,22 +179,17 @@ test("Calendar's expected period, its heads-up and its marks sheet have no forbi
   for (const name of [
     "Wednesday, December 23, estimated fertile window, spotting possible",
     "Thursday, December 24, expected period, spotting possible",
-    "What do the marks mean?",
   ]) {
     await tap(name);
     texts.push(...renderedTexts(document.body));
   }
   expect(texts).toEqual(
-    expect.arrayContaining([
-      "Your period is expected Dec 24.",
-      "Dec 24 to 28",
-      "Estimated",
-    ]),
+    expect.arrayContaining(["Your period is expected Dec 24.", "Dec 24 to 28"]),
   );
   expect(forbiddenWording(texts)).toEqual([]);
 });
 
-test("Calendar's late period, its card and its marks sheet have no forbidden wording", async () => {
+test("Calendar's late period and its card have no forbidden wording", async () => {
   const { account, close } = await openTestAccount({
     clock: localClock("2026-12-31", "12:00", "UTC"),
     policies: expectedPeriodPolicies(
@@ -206,15 +201,12 @@ test("Calendar's late period, its card and its marks sheet have no forbidden wor
   await recordPeriodForTest(account, ["2026-12-03", "2026-12-07"]);
   const { tap } = await renderCalendarTab(account);
   const texts: string[] = [];
-  for (const name of [
-    "Tuesday, December 29, late period, expected this day",
-    "What do the marks mean?",
-  ]) {
+  for (const name of ["Tuesday, December 29, late period, expected this day"]) {
     await tap(name);
     texts.push(...renderedTexts(document.body));
   }
   expect(texts).toEqual(
-    expect.arrayContaining(["Late period", "Expected Dec 29", "Estimated"]),
+    expect.arrayContaining(["Late period", "Expected Dec 29"]),
   );
   expect(forbiddenWording(texts)).toEqual([]);
 });

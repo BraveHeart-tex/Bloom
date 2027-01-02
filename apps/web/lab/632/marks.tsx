@@ -1,7 +1,7 @@
 import { cn } from "cn";
+import type { ReactNode } from "react";
 import { IntimacyIcon, PossibleSpottingIcon, SpottingIcon } from "#ui/icons";
 import { gapOutline } from "../../src/app/gap-swatch.tsx";
-import type { NamedMark } from "../../src/app/marks-link.tsx";
 import type { Mark } from "./scenes.ts";
 
 export function LogMark() {
@@ -17,6 +17,11 @@ export function IntimacyMark() {
 }
 
 const swatch = "h-4 w-6 rounded-full";
+
+export interface NamedMark {
+  readonly name: string;
+  readonly drawing: ReactNode;
+}
 
 export function SelectedMark({
   isOnPeriod,

@@ -3,7 +3,7 @@ import { formatCalendarDate } from "@bloom/domain";
 import { useRef, useState } from "react";
 import { Button } from "#ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
-import type { NamedMark } from "../../src/app/marks-link.tsx";
+import type { NamedMark } from "./marks.tsx";
 
 export function MarksLink({
   shown,

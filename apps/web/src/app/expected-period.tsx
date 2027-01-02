@@ -8,7 +8,7 @@ import { InfoIcon } from "#ui/icons";
 import { linkClassName } from "./class-names.ts";
 import { daysText, monthDay } from "./dates.ts";
 import { type ExpectedPeriodEstimate, explanationOf } from "./estimate-copy.ts";
-import { expectedStrip } from "./marks-link.tsx";
+import { expectedStrip } from "./day-marks.tsx";
 import { dayText } from "./month.tsx";
 
 const how = "How this is estimated";

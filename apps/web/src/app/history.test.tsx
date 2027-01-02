@@ -262,7 +262,6 @@ test("Calendar keeps inert, hidden placeholders until periods and logged days ar
   );
   expect(title()).toBe("December 2026");
   expect(screen.queryByText("Key")).toBeNull();
-  expect(screen.queryByText("What do the marks mean?")).toBeNull();
   await readPeriods();
   hiddenAndInert();
   readLogged();

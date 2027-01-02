@@ -1,7 +1,9 @@
+import type { PredictionPolicies } from "@bloom/domain";
 import {
   day as calendarDay,
   localClock,
 } from "@bloom/domain/test-support/calendar-dates";
+import { expectedPeriodPolicies } from "@bloom/domain/test-support/prediction-policies";
 import { act, screen, within } from "@testing-library/react";
 import { expect, onTestFinished, test } from "vitest";
 import type { AccountSession } from "../local";
@@ -21,9 +23,17 @@ function CalendarTab({ account }: { readonly account: AccountSession }) {
 }
 
 async function renderCalendar(...periods: PeriodDates[]) {
+  return renderCalendarWith(undefined, ...periods);
+}
+
+async function renderCalendarWith(
+  policies: PredictionPolicies | undefined,
+  ...periods: PeriodDates[]
+) {
   const device = { failing: false };
   const { account, close } = await openTestAccount({
     clock: localClock("2026-12-22", "12:00", "UTC"),
+    ...(policies && { policies }),
     probes: {
       beforeCommit: () => {
         if (device.failing) quotaExceeded();
@@ -432,7 +442,7 @@ test("a future day says from when it can be logged and has no log button, and a 
 });
 
 test("the 2 days after a last day are named spotting possible with the reason, today and later only", async () => {
-  const { tap, user, expectAccessible } = await renderCalendar(
+  const { tap, expectAccessible } = await renderCalendar(
     ["2026-11-26", "2026-11-30"],
     ["2026-12-17", "2026-12-21"],
   );
@@ -445,9 +455,8 @@ test("the 2 days after a last day are named spotting possible with the reason, t
     "Nothing logged todayLog todaySpotting possibleYour period ended Dec 21.",
   );
   await expectAccessible();
-  const { names, markers } = await readMarks(user);
-  expect(names).toEqual(["Period"]);
-  expect(markers(today)).toEqual([]);
+  expect(periodDays()).toHaveLength(5);
+  expect(drawn(today)).toEqual([]);
 
   await tap(tomorrow);
   expect(cardText()).toBe(
@@ -455,15 +464,15 @@ test("the 2 days after a last day are named spotting possible with the reason, t
   );
 
   await tap("Previous month");
-  expect((await readMarks(user)).names).toEqual(["Period"]);
+  expect(periodDays()).toHaveLength(5);
 });
 
 test("no day before today is marked spotting possible", async () => {
-  const { user } = await renderCalendar(["2026-12-16", "2026-12-20"]);
+  await renderCalendar(["2026-12-16", "2026-12-20"]);
   expect(days().filter((name) => name.includes("spotting"))).toEqual([
     "Tuesday, December 22, today, spotting possible",
   ]);
-  expect((await readMarks(user)).names).toEqual(["Period"]);
+  expect(periodDays()).toHaveLength(5);
 });
 
 test.each([
@@ -516,83 +525,28 @@ test("another month has no selected day and no card until a tap, and today's mon
 const drawings = (element: HTMLElement) =>
   Array.from(element.querySelectorAll("svg"), ({ outerHTML }) => outerHTML);
 
-const marksLink = { name: "What do the marks mean?" };
+const drawn = (name: string) => drawings(screen.getByRole("button", { name }));
 
-async function readMarks(user: ReturnType<typeof renderComponent>["user"]) {
-  await user.click(screen.getByRole("button", marksLink));
-  const sheet = within(await screen.findByRole("dialog"));
-  const marks = sheet
-    .getAllByRole("listitem")
-    .map((item) => ({ name: item.textContent, drawn: drawings(item)[0] }));
-  await user.click(sheet.getByRole("button", { name: "Done" }));
-  await screen.findByRole("button", marksLink);
-  const names = marks.map(({ name }) => name);
-  const markers = (day: string) =>
-    drawings(screen.getByRole("button", { name: day })).map(
-      (drawing) => marks.find(({ drawn }) => drawn === drawing)?.name,
-    );
-  return { names, markers };
-}
+test("a month with recorded and estimated marks has no marks link", async () => {
+  await renderCalendarWith(
+    expectedPeriodPolicies(
+      { start: calendarDay("2026-12-27"), end: calendarDay("2026-12-31") },
+      { kind: "starting-cycle", cycleLength: 28 },
+    ),
+    ["2026-11-29", "2026-12-03"],
+  );
 
-test("the marks sheet names each mark in the shown month and no other, and Done returns focus to its link", async () => {
-  const { account, tap, user, expectAccessible } = await renderCalendar(
-    ["2026-10-20", "2026-10-24"],
-    ["2026-12-19", "2026-12-26"],
-  );
-  expect((await readMarks(user)).names).toEqual(["Period", "Days ahead"]);
-
-  const read = await account.readPeriods();
-  const [earlier = "", later = ""] =
-    read.kind === "read" ? read.value.map(({ id }) => id) : [];
-  await commitForTest(
-    account.markHistoryGap({ anchor: { kind: "between", earlier, later } }),
-  );
-  await commitForTest(
-    account.setObservationField({
-      date: "2026-12-10",
-      field: "spotting",
-      value: "spotting-noticed",
-    }),
-  );
-  await screen.findByRole("button", {
-    name: "Thursday, December 10, incomplete history, spotting",
-  });
-  await tap(marksLink.name);
-  const sheet = within(
-    await screen.findByRole("dialog", { name: "Marks in December" }),
+  expect(periodDays()).not.toEqual([]);
+  expect(days().filter((day) => day.includes("expected period"))).not.toEqual(
+    [],
   );
   expect(
-    sheet.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
-  ).toEqual(["Recorded"]);
-  expect(
-    sheet.getAllByRole("listitem").map(({ textContent }) => textContent),
-  ).toEqual(["Period", "Days ahead", "Spotting", "Incomplete"]);
-  expect(screen.getByRole("dialog").textContent).not.toContain("?");
-  await expectAccessible();
-  await user.click(sheet.getByRole("button", { name: "Done" }));
-  const link = await screen.findByRole("button", marksLink);
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(document.activeElement).toBe(link);
-
-  await tap("Previous month");
-  expect((await readMarks(user)).names).toEqual(["Incomplete"]);
-  expect(
-    screen.getByRole("list", { name: "November 2026" }).textContent,
-  ).not.toContain("?");
-});
-
-test("a month whose only cue is today, or with nothing at all, has no marks link", async () => {
-  const { tap } = await renderCalendar(["2026-10-20", "2026-10-24"]);
-  expect(screen.queryByRole("button", marksLink)).toBeNull();
-  await tap("Previous month");
-  expect(screen.getByText("No period recorded in November.")).toBeDefined();
-  expect(screen.queryByRole("button", marksLink)).toBeNull();
-  await tap("Previous month");
-  expect(screen.getByRole("button", marksLink)).toBeDefined();
+    screen.queryByRole("button", { name: "What do the marks mean?" }),
+  ).toBeNull();
 });
 
 test("a day with Spotting noticed shows the drop, and any other logged field the dot, each named", async () => {
-  const { account, expectAccessible, tap, user } = await renderCalendar([
+  const { account, expectAccessible, tap } = await renderCalendar([
     "2026-12-04",
     "2026-12-08",
   ]);
@@ -618,13 +572,13 @@ test("a day with Spotting noticed shows the drop, and any other logged field the
 
   const both = "Tuesday, December 15, spotting, logged";
   await screen.findByRole("button", { name: both });
-  const { markers } = await readMarks(user);
-  expect(markers(both)).toEqual(["Spotting"]);
-  expect(markers("Saturday, December 5, period, logged")).toEqual(["Logged"]);
-  expect(markers("Thursday, December 10, spotting")).toEqual(["Spotting"]);
-  expect(markers("Friday, December 11, logged")).toEqual(["Logged"]);
-  expect(markers("Tuesday, December 22, today, logged")).toEqual(["Logged"]);
-  expect(markers("Wednesday, December 9")).toEqual([]);
+  const [drop] = drawn("Thursday, December 10, spotting");
+  const [dot] = drawn("Friday, December 11, logged");
+  expect(dot).not.toBe(drop);
+  expect(drawn(both)).toEqual([drop]);
+  expect(drawn("Saturday, December 5, period, logged")).toEqual([dot]);
+  expect(drawn("Tuesday, December 22, today, logged")).toEqual([dot]);
+  expect(drawn("Wednesday, December 9")).toEqual([]);
   await expectAccessible();
 
   await tap("Previous month");
@@ -634,7 +588,7 @@ test("a day with Spotting noticed shows the drop, and any other logged field the
 });
 
 test("while sexual activity is on, a day with encounters shows one heart, and turning it off removes every heart from the open Calendar", async () => {
-  const { account, expectAccessible, tap, user } = await renderCalendar();
+  const { account, expectAccessible, tap } = await renderCalendar();
   const turn = (enabled: boolean) =>
     commitForTest(account.setSexualActivityVisibility({ enabled }));
   const withHeart = () => days().filter((day) => day.includes("intimacy"));
@@ -666,10 +620,10 @@ test("while sexual activity is on, a day with encounters shows one heart, and tu
   const all = "Thursday, December 10, spotting, logged, intimacy";
   await screen.findByRole("button", { name: all });
   expect(withHeart()).toEqual([all, "Saturday, December 12, intimacy"]);
-  const { names, markers } = await readMarks(user);
-  expect(names).toEqual(["Spotting", "Intimacy"]);
-  expect(markers(all)).toEqual(names);
-  expect(markers("Saturday, December 12, intimacy")).toEqual(["Intimacy"]);
+  const [heart] = drawn("Saturday, December 12, intimacy");
+  const [drop, besideDrop] = drawn(all);
+  expect(besideDrop).toBe(heart);
+  expect(drop).not.toBe(heart);
   await expectAccessible();
 
   await turn(false);
@@ -677,7 +631,7 @@ test("while sexual activity is on, a day with encounters shows one heart, and tu
     name: "Thursday, December 10, spotting, logged",
   });
   expect(withHeart()).toEqual([]);
-  expect((await readMarks(user)).names).toEqual(["Spotting"]);
+  expect(drawn("Thursday, December 10, spotting, logged")).toEqual([drop]);
 
   await turn(true);
   await tap("Previous month");

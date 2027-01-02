@@ -10,7 +10,7 @@ import { dateRange, monthDay, weekdayDate } from "./dates.ts";
 import type { Choice } from "./day-choices.tsx";
 import { flows, spottings, symptomTiles } from "./day-logging.tsx";
 import { discharges, energies, moods } from "./day-rows.tsx";
-import { expectedStrip, fertileBand, lateStrip } from "./marks-link.tsx";
+import { expectedStrip, fertileBand, lateStrip } from "./day-marks.tsx";
 
 interface DayEntries {
   readonly period: Period | undefined;

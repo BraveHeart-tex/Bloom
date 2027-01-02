@@ -26,21 +26,19 @@ import {
   type HeadsUp,
 } from "./day-card.tsx";
 import { DayDetailDrawer } from "./day-detail.tsx";
-import { EmptyMonth, isMonthEmpty } from "./empty-month.tsx";
+import { EmptyMonth } from "./empty-month.tsx";
 import { gapOutline } from "./gap-swatch.tsx";
 import { historyTimeOf, isMarkedIncomplete } from "./history-time.ts";
 import type { SecondaryForecast } from "./estimate-copy.ts";
 import type { History } from "./history.ts";
 import {
   aheadStrip,
-  calendarMarks,
   expectedStrip,
   fertileBand,
   lateStrip,
-  MarksLink,
   OvulationEgg,
   recordedStrip,
-} from "./marks-link.tsx";
+} from "./day-marks.tsx";
 import {
   dayText,
   isInPeriod,
@@ -222,11 +220,6 @@ function PeriodCalendar({
     monthReads.every(({ kind }) => kind === "read") &&
     (observation.kind === "read" ||
       !recorded.logged.some(({ date }) => date === selected));
-  const marks = marksIn(recorded).filter(({ marks }) => marks.length > 0);
-  const aboveLink = [
-    selected && "card",
-    isMonthEmpty({ shown, today, periods, gaps }) && "line",
-  ].filter(Boolean);
   const open = (date: CalendarDate, opener: HTMLButtonElement) => {
     returnTo.current = opener;
     setOpened({ day: date, opening: opening + 1 });
@@ -302,17 +295,6 @@ function PeriodCalendar({
               gaps={gaps}
               firstDay={firstDay}
             />
-            <AnimatePresence initial={false}>
-              {marks.length > 0 && (
-                <Fading
-                  key={aboveLink.join()}
-                  leavingSpeed="fade-out"
-                  className="flex justify-center self-stretch"
-                >
-                  <MarksLink shown={shown} groups={marks} />
-                </Fading>
-              )}
-            </AnimatePresence>
           </div>
         }
       >
@@ -507,39 +489,6 @@ const incompleteDays = (
     (date) =>
       date <= today && isMarkedIncomplete(historyTimeOf(date, periods), gaps),
   );
-
-function marksIn(month: RecordedMonth) {
-  const { today, shown, periods, logged, encounterDates } = month;
-  const { expectedOn, lateDay, ovulationDays, fertileOn } = month;
-  const { days } = calendarMonth(shown);
-  const recorded = recordedDays(days, periods);
-  const marks = calendarMarks;
-  return [
-    {
-      title: "Recorded",
-      marks: [
-        days.some((date, index) => recorded[index] && date <= today) &&
-          marks.period,
-        days.some((date, index) => recorded[index] && date > today) &&
-          marks.ahead,
-        logged.some(({ hasSpotting }) => hasSpotting) && marks.spotting,
-        logged.some(({ hasSpotting, hasOther }) => hasOther && !hasSpotting) &&
-          marks.logged,
-        encounterDates.length > 0 && marks.intimacy,
-        incompleteDays(days, month).includes(true) && marks.incomplete,
-      ].filter((mark) => mark !== false),
-    },
-    {
-      title: "Estimated",
-      marks: [
-        days.some(expectedOn) && marks.expected,
-        days.some((date) => date === lateDay) && marks.late,
-        days.some((date) => ovulationDays.includes(date)) && marks.ovulation,
-        days.some(fertileOn) && marks.fertile,
-      ].filter((mark) => mark !== false),
-    },
-  ];
-}
 
 const withNeighbours = (
   days: readonly CalendarDate[],

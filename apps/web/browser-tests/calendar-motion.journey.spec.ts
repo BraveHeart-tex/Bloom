@@ -20,9 +20,8 @@ async function openCalendar(page: Page, seed: (record: Seed) => Promise<void>) {
   await page.clock.setFixedTime("2026-12-22T12:00:00");
   await seed(december);
   await page.goto("/calendar");
-  await expect(
-    page.getByRole("button", { name: "What do the marks mean?" }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Log today" })).toBeVisible();
+  await expect(page.locator(".history-placeholder")).toHaveCount(0);
 }
 
 const framesAfterTap = (target: Locator, tapAgainAfter?: number) =>

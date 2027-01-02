@@ -13,21 +13,7 @@ export async function renderCalendarTab(account: AccountSession) {
   await screen.findByRole("heading", { level: 2 });
   const tap = (name: string) =>
     rendered.user.click(screen.getByRole("button", { name }));
-  const marksSheet = async () => {
-    await tap("What do the marks mean?");
-    const sheet = await screen.findByRole("dialog");
-    const groups = within(sheet)
-      .getAllByRole("heading", { level: 3 })
-      .map((heading) => [
-        heading.textContent,
-        within(heading.closest("section") ?? sheet)
-          .getAllByRole("listitem")
-          .map(({ textContent }) => textContent),
-      ]);
-    await tap("Done");
-    return groups;
-  };
-  return { ...rendered, account, marksSheet, tap };
+  return { ...rendered, account, tap };
 }
 
 const list = () =>

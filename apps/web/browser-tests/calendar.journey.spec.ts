@@ -463,7 +463,6 @@ test("turning sexual activity on again in Settings brings the hearts back, also 
   ]);
   await page.goto("/calendar");
   const hearts = page.getByRole("button", { name: /, intimacy$/ });
-  const marks = page.getByRole("dialog", { name: "Marks in December" });
   const toggle = page.getByRole("switch", { name: "Log sexual activity" });
   await expect(
     page.getByRole("button", { name: "Thursday, December 10, spotting" }),
@@ -486,17 +485,12 @@ test("turning sexual activity on again in Settings brings the hearts back, also 
     await expectMarkersInside(hearts.first());
     await expectMarkersInside(hearts.last(), 1);
   }
-  await page.getByRole("button", { name: "What do the marks mean?" }).tap();
-  const drawing = (name: string) =>
-    marks
-      .getByRole("listitem")
-      .filter({ hasText: name })
-      .locator("[aria-hidden=true]")
-      .first();
+  const markOn = (name: string) =>
+    page.getByRole("button", { name }).locator("svg");
   await expectDistinctInGrayscale({
-    spotting: drawing("Spotting"),
-    logged: drawing("Logged"),
-    intimacy: drawing("Intimacy"),
+    spotting: markOn("Thursday, December 10, spotting, intimacy").first(),
+    logged: markOn("Thursday, December 17, logged"),
+    intimacy: markOn("Saturday, December 12, intimacy"),
   });
 });
 
@@ -963,7 +957,7 @@ test("the split question with a failed save fits above Safari's toolbar without 
   await checkPage();
 });
 
-test("below a full card the marks link scrolls clear of the tab bar", async ({
+test("the end of a full card scrolls clear of the tab bar", async ({
   page,
   seed,
   checkPage,
@@ -1020,10 +1014,11 @@ test("below a full card the marks link scrolls clear of the tab bar", async ({
   await page.evaluate(() => {
     window.scrollTo(0, document.documentElement.scrollHeight);
   });
-  const link = await page
-    .getByRole("button", { name: "What do the marks mean?" })
+  const card = await page
+    .locator(".shadow-card")
+    .filter({ has: page.getByRole("term") })
     .boundingBox();
   const tabs = await page.getByRole("navigation").boundingBox();
-  if (!link || !tabs) throw new Error("The link or the tab bar is not shown");
-  expect(link.y + link.height).toBeLessThanOrEqual(tabs.y);
+  if (!card || !tabs) throw new Error("The card or the tab bar is not shown");
+  expect(card.y + card.height).toBeLessThanOrEqual(tabs.y);
 });
