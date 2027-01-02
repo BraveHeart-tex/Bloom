@@ -194,6 +194,31 @@ test("Calendar's expected period, its heads-up and its marks sheet have no forbi
   expect(forbiddenWording(texts)).toEqual([]);
 });
 
+test("Calendar's late period, its card and its marks sheet have no forbidden wording", async () => {
+  const { account, close } = await openTestAccount({
+    clock: localClock("2026-12-31", "12:00", "UTC"),
+    policies: expectedPeriodPolicies(
+      { start: day("2026-12-29"), end: day("2027-01-02") },
+      shortCycle,
+    ),
+  });
+  onTestFinished(close);
+  await recordPeriodForTest(account, ["2026-12-03", "2026-12-07"]);
+  const { tap } = await renderCalendarTab(account);
+  const texts: string[] = [];
+  for (const name of [
+    "Tuesday, December 29, late period, expected this day",
+    "What do the marks mean?",
+  ]) {
+    await tap(name);
+    texts.push(...renderedTexts(document.body));
+  }
+  expect(texts).toEqual(
+    expect.arrayContaining(["Late period", "Expected Dec 29", "Estimated"]),
+  );
+  expect(forbiddenWording(texts)).toEqual([]);
+});
+
 test("the forecast has no forbidden wording", async () => {
   const forecast = await (await openAccount()).readForecast();
   if (forecast.kind !== "read") throw new Error(forecast.kind);
