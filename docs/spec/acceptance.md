@@ -28,7 +28,7 @@ Each criterion is observable through the named seam. Stories map in parentheses.
 (2)
 
 - A3.1 Each approved field stores exactly the approved values; blank remains unknown after save, reload, migration and backup round trip. (33–41, 47)
-- A3.1a Spotting stores exactly Spotting noticed, No spotting noticed or not recorded; tapping the selected option clears it to not recorded; each state survives reload, migration and backup round trip and coexists with every flow value. (34, 34a)
+- A3.1a Spotting stores exactly Spotting noticed, No spotting noticed or not recorded; Spotting noticed stores no color or exactly one of Light red, Red, Dark red and Brown, and no other state stores a color; tapping the selected option clears it to not recorded, with its color; each state survives reload, migration and backup round trip and coexists with every flow value. (34, 34a)
 - A3.2 Mixed exclusive discharge sets are rejected by command and import; the UI clears other choices when an exclusive one is selected. (41)
 - A3.3 Two encounters on one date keep independent details; blank protection differs from No method used; blank orgasm differs from No and Unsure. (50–53)
 - A3.4 Disabling the section hides tools, entries and markers everywhere while records remain and are included in backups; re-enabling restores them. Encounter details never appear on Today, Calendar cells or notifications. (55–58)
