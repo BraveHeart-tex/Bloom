@@ -218,7 +218,8 @@ export function WeekRun({
   readonly joined?: readonly boolean[];
   readonly index: number;
   readonly column: number;
-  readonly strip?: "recorded" | "ahead" | "expected" | "fertile" | "chosen";
+  readonly strip?:
+    "recorded" | "ahead" | "expected" | "fertile" | "late" | "chosen";
   readonly className: string;
 }) {
   if (!days[index] || (column > 0 && days[index - 1])) return null;
