@@ -106,8 +106,7 @@ Nunito is the only typeface (U1). Size and weight make the hierarchy:
   step down from `text-5xl` to `text-4xl`, and Today's headline from `text-6xl` to `text-5xl`. From
   400 px up they keep their size. (414·A-Calendar-1-december, 414·A-Insights,
   710·A-Today-1-countdown)
-- Calendar's day numbers stay `text-lg` at every width, and the names in its marks sheet are
-  `text-md` in two columns. (632·D-Calendar-1-recorded, 632·D-Key-1-busy)
+- Calendar's day numbers stay `text-lg` at every width. (632·D-Calendar-1-recorded)
 - Only group headings are in capitals. (85·A-Settings, 85·A-Encounter)
 - Center text in the focal area of Today and of the access screens. Align it to the start
   everywhere else. (85·A-Today-3-window, 253·C-Sign-in-1-default, 85·A-Dialog-delete)
@@ -173,9 +172,7 @@ duration, spring or easing.
   The calendar card clips them for the whole slide, and they fade as they leave and arrive.
   (397·A-App-1-play)
 - **Below the calendar:** everything moves with the calendar's height. A changed day card dissolves
-  from old to new while its height follows, and cards that come or go fade. The marks link dissolves
-  to its new place when a card appears or disappears above it, so text never crosses text.
-  (397·A-App-1-play)
+  from old to new while its height follows, and cards that come or go fade. (397·A-App-1-play)
 - **Alerts and toasts** enter at medium and leave at small. ([#397](https://github.com/BraveHeart-tex/Bloom/issues/397))
 
 Small controls and color changes use these curves:
@@ -501,8 +498,7 @@ moving marker covers it, including the days it passes. (397·A-App-1-play)
 - Consecutive days join into one strip, rounded only where it starts and ends. It stays open where the
   period goes on in the next week or month, on both sides of the break. (694·C-Calendar-1-busy,
   694·C-Calendar-3-next-month)
-- Calendar has no key under the month. A link opens a sheet that names the marks of the shown month in
-  words, in the groups "Recorded" and "Estimated". (694·C-Key-1-busy, 632·S-Calendar-past-none)
+- Calendar has no key under the month and no link to one. (#781)
 - The disc behind the selected day is `foreground`, and smaller inside a strip, a band, an egg or an
   outline. (694·C-Calendar-7-ovulation-today, 694·C-Calendar-9-ovulation-on-period, #694)
 - The words are direct: "Period in 5 days", "Period 2 days late", "Around December 18". The full rules are

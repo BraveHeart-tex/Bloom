@@ -10,7 +10,7 @@ import { useState } from "react";
 import { Button } from "#ui/button";
 import { BackIcon, CheckIcon, ChevronIcon } from "#ui/icons";
 import { weekdayDate } from "./dates.ts";
-import { recordedStrip } from "./marks-link.tsx";
+import { recordedStrip } from "./day-marks.tsx";
 
 const weekdays = ["M", "T", "W", "T", "F", "S", "S"];
 

@@ -85,23 +85,23 @@ test("each expected day is marked and named, with its strip open across a week b
   await expectAccessible();
 });
 
-test("the next 3 expected periods are marked across a year change, each with an open strip at a month break, and only a month that marks one names it", async () => {
-  const { marksSheet, tap } = await renderCalendar(
+test("the next 3 expected periods are marked across a year change, each with an open strip at a month break, and no other month marks one", async () => {
+  const { tap } = await renderCalendar(
     ["2026-12-30", "2027-01-03"],
     ["2026-12-02", "2026-12-06"],
   );
-  const recorded = ["Recorded", ["Period"]];
-  const estimated = ["Estimated", ["Expected period"]];
-
   expect(strips()).toEqual(["(30-31 "]);
-  expect(await marksSheet()).toEqual([recorded, estimated]);
+  expect(named(", period")).toHaveLength(5);
+  expect(named("expected period")).toHaveLength(2);
   await tap("Next month");
   expect(strips()).toEqual([" 1-3)", "(27-31)"]);
-  expect(await marksSheet()).toEqual([estimated]);
+  expect(named(", period")).toEqual([]);
+  expect(named("expected period")).toHaveLength(8);
   await tap("Next month");
   expect(strips()).toEqual(["(24-28)"]);
   await tap("Next month");
-  expect(screen.queryByText("What do the marks mean?")).toBeNull();
+  expect(strips()).toEqual([]);
+  expect(named("expected period")).toEqual([]);
 });
 
 test("recorded days win over expected days, also before the last day has passed", async () => {
@@ -127,7 +127,7 @@ test("recorded days win over expected days, also before the last day has passed"
 });
 
 test("the day before the expected start and the start have the one heads-up, in the card and the name", async () => {
-  const { marksSheet, tap } = await renderCalendar(
+  const { tap } = await renderCalendar(
     ["2026-12-24", "2026-12-28"],
     ["2026-12-17", "2026-12-21"],
   );
@@ -137,10 +137,7 @@ test("the day before the expected start and the start have the one heads-up, in 
     "Wednesday, December 23, spotting possible",
     "Thursday, December 24, expected period, spotting possible",
   ]);
-  expect(await marksSheet()).toEqual([
-    ["Recorded", ["Period"]],
-    ["Estimated", ["Expected period"]],
-  ]);
+  expect(named(", period")).toHaveLength(5);
   await tap("Wednesday, December 23, spotting possible");
   expect(cardText()).toBe(
     "Wednesday, Dec 23Spotting possibleYour period is expected Dec 24.You can log this day from December 23.",
@@ -169,8 +166,8 @@ test("an expected start today is marked and named, with its dates and heads-up i
   );
 });
 
-test("a late period marks only its expected start, named in the month that marks it, with no heads-up", async () => {
-  const { marksSheet, tap, expectAccessible } = await renderLate([
+test("a late period marks only its expected start, with no heads-up", async () => {
+  const { tap, expectAccessible } = await renderLate([
     "2026-12-03",
     "2026-12-07",
   ]);
@@ -181,10 +178,7 @@ test("a late period marks only its expected start, named in the month that marks
     "Tuesday, December 29, late period, expected this day",
   ]);
   expect(named("spotting possible")).toEqual([]);
-  expect(await marksSheet()).toEqual([
-    ["Recorded", ["Period"]],
-    ["Estimated", ["Late period"]],
-  ]);
+  expect(named(", period")).toHaveLength(5);
   await tap("Tuesday, December 29, late period, expected this day");
   expect(cardText()).toBe(
     "Nothing loggedLog December 29Late periodExpected Dec 29",
@@ -192,15 +186,14 @@ test("a late period marks only its expected start, named in the month that marks
   await expectAccessible();
   await tap("Previous month");
   expect(lateStrips()).toEqual([]);
-  expect(screen.queryByText("What do the marks mean?")).toBeNull();
 });
 
 test("a recorded day wins over the late mark", async () => {
-  const { marksSheet, tap } = await renderLate(["2026-12-27", "2026-12-30"]);
+  const { tap } = await renderLate(["2026-12-27", "2026-12-30"]);
 
   expect(lateStrips()).toEqual([]);
   expect(named("late period")).toEqual([]);
-  expect(await marksSheet()).toEqual([["Recorded", ["Period"]]]);
+  expect(named(", period")).toHaveLength(4);
   await tap("Tuesday, December 29, period");
   expect(cardText()).not.toContain("Late period");
 });

@@ -118,9 +118,6 @@ export function EmptyMonth({
   );
 }
 
-export const isMonthEmpty = (month: ShownMonth) =>
-  unmarkedTimeOf(month) !== undefined;
-
 function unmarkedTimeOf({ shown, today, periods, gaps }: ShownMonth) {
   const { days } = calendarMonth(shown);
   const last = days.at(-1);

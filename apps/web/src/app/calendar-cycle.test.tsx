@@ -88,10 +88,8 @@ const marks = () => ({
   smallEgg: eggDays("below"),
 });
 
-const both = ["Estimated", ["Ovulation", "Fertile window"]];
-
 test("each of the next 3 cycles has one ovulation day and a band that ends on it, across a year change, in words too", async () => {
-  const { marksSheet, tap, expectAccessible } = await openCalendar({
+  const { tap, expectAccessible } = await openCalendar({
     today: "2026-12-12",
     policies: cycles("2026-12-15", 21),
     periods: [],
@@ -106,7 +104,6 @@ test("each of the next 3 cycles has one ovulation day and a band that ends on it
     "Tuesday, December 15, estimated ovulation",
   ]);
   expect(named("estimated fertile window")).toHaveLength(6);
-  expect(await marksSheet()).toEqual([both]);
   await tap("Sunday, December 13, estimated fertile window");
   expect(cardText()).toBe(
     "Sunday, Dec 13Estimated fertile windowYou can log this day from December 13.",
@@ -126,7 +123,6 @@ test("each of the next 3 cycles has one ovulation day and a band that ends on it
   });
   await tap("Next month");
   expect(marks()).toEqual({ band: [], egg: [], smallEgg: [] });
-  expect(screen.queryByText("What do the marks mean?")).toBeNull();
 });
 
 test.each([
@@ -155,7 +151,7 @@ test.each([
 );
 
 test("on a recorded period day the egg stands below the number, and no band or fertile window is named", async () => {
-  const { marksSheet, tap } = await openCalendar({
+  const { tap } = await openCalendar({
     today: "2026-12-12",
     policies: cycles("2026-12-13"),
     periods: [["2026-12-03", "2026-12-13"]],
@@ -163,10 +159,7 @@ test("on a recorded period day the egg stands below the number, and no band or f
 
   expect(marks()).toEqual({ band: [], egg: [], smallEgg: [13] });
   expect(named("fertile")).toEqual([]);
-  expect(await marksSheet()).toEqual([
-    ["Recorded", ["Period", "Days ahead"]],
-    ["Estimated", ["Ovulation"]],
-  ]);
+  expect(named(", period")).toHaveLength(11);
   await tap("Sunday, December 13, period, ahead, estimated ovulation");
   expect(cardText()).toBe(
     "Sunday, Dec 13EditPeriodDec 3 to 13Estimated ovulationYou can log this day from December 13.",
@@ -213,7 +206,7 @@ test("an expected period on the ovulation day keeps the small egg and names ovul
 });
 
 test("a fertile window that is not available leaves no trace beside the ovulation day", async () => {
-  const { marksSheet } = await openCalendar({
+  await openCalendar({
     today: "2026-12-12",
     policies: {
       ...cycles("2026-12-15"),
@@ -224,5 +217,7 @@ test("a fertile window that is not available leaves no trace beside the ovulatio
 
   expect(marks()).toEqual({ band: [], egg: [15], smallEgg: [] });
   expect(named("fertile")).toEqual([]);
-  expect(await marksSheet()).toEqual([["Estimated", ["Ovulation"]]]);
+  expect(named("estimated ovulation")).toEqual([
+    "Tuesday, December 15, estimated ovulation",
+  ]);
 });
