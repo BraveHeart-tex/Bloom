@@ -1,9 +1,19 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
-import { useRef } from "react";
+import { motion } from "motion/react";
+import { useLayoutEffect, useState } from "react";
 import type { MouseEvent } from "react";
-import { flushSync } from "react-dom";
-import { Link, NavLink, Outlet, useMatch, useNavigate } from "react-router";
+import {
+  Link,
+  NavigationType,
+  NavLink,
+  matchPath,
+  useLocation,
+  useNavigationType,
+  useOutlet,
+} from "react-router";
 import { CalendarIcon, InsightsIcon, SettingsIcon, TodayIcon } from "#ui/icons";
+import { motionValues } from "../motion/motion-values.ts";
+import { useReducedMotion } from "../motion/reduced-motion.ts";
 import type { OpenedProps } from "./access-state.ts";
 import {
   headerClassName,
@@ -12,19 +22,13 @@ import {
 } from "./class-names.ts";
 import { useToday, weekdayDate } from "./dates.ts";
 import { SignInAlert } from "./sign-in-alert.tsx";
+import { TabScreens } from "./tab-screens.tsx";
 
 const tabs = [
   { name: "Today", path: webRoutes.today, Icon: TodayIcon },
   { name: "Calendar", path: webRoutes.calendar, Icon: CalendarIcon },
   { name: "Insights", path: webRoutes.insights, Icon: InsightsIcon },
 ];
-
-function canSlide() {
-  return (
-    "startViewTransition" in document &&
-    !matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
 
 function opensHere(event: MouseEvent) {
   return (
@@ -33,8 +37,43 @@ function opensHere(event: MouseEvent) {
   );
 }
 
-function ignoreSkippedSlide() {
-  return undefined;
+function useBrowserAnimatedBack() {
+  const [didAnimate, setDidAnimate] = useState(false);
+  useLayoutEffect(() => {
+    const noteBack = (event: PopStateEvent) => {
+      setDidAnimate(event.hasUAVisualTransition);
+    };
+    // CONSTRAINT: capture runs before the router's own popstate listener, which shows the other tab.
+    window.addEventListener("popstate", noteBack, { capture: true });
+    return () => {
+      window.removeEventListener("popstate", noteBack, { capture: true });
+    };
+  }, []);
+  return useNavigationType() === NavigationType.Pop && didAnimate;
+}
+
+function TabPill({
+  openTab,
+  isInstant,
+}: {
+  readonly openTab: number;
+  readonly isInstant: boolean;
+}) {
+  const [pill, setPill] = useState({ openTab, jumps: 0 });
+  if (pill.openTab !== openTab)
+    setPill({ openTab, jumps: pill.jumps + Number(isInstant) });
+  return (
+    <motion.li
+      key={pill.jumps}
+      className="absolute inset-y-0 left-0 w-[calc((100%+0.25rem)/3)] pr-1"
+      aria-hidden="true"
+      initial={false}
+      animate={{ x: `${String(openTab * 100)}%` }}
+      transition={motionValues.springs.small}
+    >
+      <span className="block h-full rounded-full bg-accent" />
+    </motion.li>
+  );
 }
 
 export function Shell({
@@ -42,46 +81,35 @@ export function Shell({
   view,
   onReopenTab,
 }: OpenedProps & { readonly onReopenTab: () => void }) {
-  const isToday = useMatch(webRoutes.today) !== null;
+  const { pathname } = useLocation();
+  const isOn = (path: string) => matchPath(path, pathname) !== null;
+  const openTab = tabs.findIndex(({ path }) => isOn(path));
   const today = useToday(view.account);
-  const navigate = useNavigate();
-  const waitingSlides = useRef(0);
-  const slideTo = (path: string) => (event: MouseEvent) => {
-    const isCurrent = event.currentTarget.hasAttribute("aria-current");
-    if (!opensHere(event)) return;
-    const anotherTabWillOpen = waitingSlides.current > 0;
-    if (isCurrent && !anotherTabWillOpen) {
+  const screen = useOutlet();
+  const didBrowserAnimate = useBrowserAnimatedBack();
+  const isReduced = useReducedMotion();
+  const isInstant = isReduced || didBrowserAnimate;
+  const chooseTab = (event: MouseEvent) => {
+    if (opensHere(event) && event.currentTarget.hasAttribute("aria-current"))
       onReopenTab();
-      return;
-    }
-    if (!canSlide()) return;
-    event.preventDefault();
-    waitingSlides.current += 1;
-    const { ready } = document.startViewTransition(() => {
-      waitingSlides.current -= 1;
-      flushSync(() => {
-        void navigate(path, { replace: path === location.pathname });
-      });
-    });
-    ready.catch(ignoreSkippedSlide);
   };
   return (
     <div className={pageClassName}>
-      {isToday && (
-        <header className={`${headerClassName} z-10`}>
-          <p className="pl-2 text-lg font-extrabold">{weekdayDate(today)}</p>
-          <Link
-            className="ml-auto flex size-11 items-center justify-center rounded-full bg-card text-card-foreground shadow-control"
-            to={webRoutes.settings}
-            aria-label="Settings"
-          >
-            <SettingsIcon />
-          </Link>
-        </header>
-      )}
-      <main className={mainClassName}>
-        <Outlet />
-      </main>
+      <TabScreens path={pathname} isInstant={isInstant}>
+        {isOn(webRoutes.today) && (
+          <header className={`${headerClassName} z-10`}>
+            <p className="pl-2 text-lg font-extrabold">{weekdayDate(today)}</p>
+            <Link
+              className="ml-auto flex size-11 items-center justify-center rounded-full bg-card text-card-foreground shadow-control"
+              to={webRoutes.settings}
+              aria-label="Settings"
+            >
+              <SettingsIcon />
+            </Link>
+          </header>
+        )}
+        <main className={mainClassName}>{screen}</main>
+      </TabScreens>
       <SignInAlert
         className="bottom-[calc(var(--tab-bar-gap)+4.75rem)] mb-3"
         access={access}
@@ -91,19 +119,16 @@ export function Shell({
         className="sticky bottom-(--tab-bar-gap) mx-5.5 mb-(--tab-bar-gap) h-16 rounded-full border border-card bg-card/95 p-1.5 shadow-floating backdrop-blur-[20px] backdrop-saturate-[1.6]"
         aria-label="Main"
       >
-        <ul className="flex h-full gap-1">
+        <ul className="relative flex h-full gap-1">
+          {openTab >= 0 && <TabPill openTab={openTab} isInstant={isInstant} />}
           {tabs.map(({ name, path, Icon }) => (
             <li className="flex-1" key={path}>
               <NavLink
-                className="group relative flex h-full rounded-full text-3xs font-extrabold text-muted-foreground aria-[current=page]:text-accent-foreground"
+                className="relative flex h-full rounded-full text-3xs font-extrabold text-muted-foreground aria-[current=page]:text-accent-foreground"
                 to={path}
-                onClick={slideTo(path)}
+                onClick={chooseTab}
               >
-                <span className="absolute inset-0 hidden rounded-full bg-accent [view-transition-name:tab-pill] group-aria-[current=page]:block" />
-                <span
-                  className="relative m-auto flex flex-col items-center gap-0.5"
-                  style={{ viewTransitionName: `tab-${name.toLowerCase()}` }}
-                >
+                <span className="relative m-auto flex flex-col items-center gap-0.5">
                   <Icon />
                   {name}
                 </span>

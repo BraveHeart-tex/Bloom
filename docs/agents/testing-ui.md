@@ -30,7 +30,7 @@ on the document and names each rule that fails. It skips the rules jsdom cannot 
 computes no layout (`color-contrast`, `scrollable-region-focusable`) and `region`, which judges a
 whole page rather than one component; prove those in a browser test. Both axe checks exclude only
 Base UI's focus guards (`outsideFocusGuards`), which have no name in Safari. jsdom runs no transition
-and no touch: prove a sheet's focus trap, swipe and motion in a journey.
+and no touch, and component tests report reduced motion, so a changed tab shows at once: prove a sheet's focus trap, swipe and motion in a journey.
 
 ## Journeys
 
@@ -97,6 +97,8 @@ test("Calendar opens by keyboard", async ({ page, seed, focusByKeyboard }) => {
   `await page.emulateMedia({ reducedMotion: "reduce" })`, before the first `page.goto`. Keep real
   motion in a test that proves motion: the sheet slide test in `today.journey.spec.ts`, and the
   Calendar and Today swipe tests that run without that call.
+  Never use `page.clock` in a test that measures motion: it also replaces `performance.now`, so script
+  animations start late.
 - **Installed app:** Playwright WebKit emulates neither safe-area insets nor standalone display, so
   a journey only imitates the installed app: once the page is open, set `--inset-top` to `62px` and
   `--inset-bottom` to `34px` on the root element with `style.setProperty`. The layout reads insets

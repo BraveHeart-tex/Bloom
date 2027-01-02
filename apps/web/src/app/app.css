@@ -256,25 +256,3 @@
     @apply outline-2 outline-offset-2 outline-ring;
   }
 }
-
-:root {
-  view-transition-name: none;
-}
-
-::view-transition {
-  pointer-events: none;
-}
-
-::view-transition-group(tab-pill) {
-  z-index: -1;
-  animation-duration: 250ms;
-  animation-timing-function: var(--ease-squish);
-}
-
-::view-transition-old(tab-pill) {
-  display: none;
-}
-
-::view-transition-new(tab-pill) {
-  animation: none;
-}
