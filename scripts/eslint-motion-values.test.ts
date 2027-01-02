@@ -103,17 +103,17 @@ describe("the shared values and everything else pass", () => {
 describe("the rule covers", () => {
   const source = "export const a = { visualDuration: 0.3 };\n";
 
-  test.each(["apps/web/src/app/slide.ts", "apps/web/src/ui/toast.tsx"])(
-    "%s",
-    async (path) => {
-      expect(await messages(source, path)).toHaveLength(1);
-    },
-  );
+  test.each([
+    "apps/web/src/app/slide.ts",
+    "apps/web/src/ui/toast.tsx",
+    "apps/web/src/ui/drawer.tsx",
+  ])("%s", async (path) => {
+    expect(await messages(source, path)).toHaveLength(1);
+  });
 
   test.each([
     "apps/web/src/motion/motion-values.ts",
     "apps/web/src/app/slide.test.tsx",
-    "apps/web/src/ui/drawer.tsx",
     "apps/web/src/ui/button.tsx",
     "apps/web/src/ui/switch.tsx",
   ])("not %s", async (path) => {

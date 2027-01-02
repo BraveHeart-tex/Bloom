@@ -31,6 +31,7 @@ import {
 } from "./class-names.ts";
 import { CycleLength } from "./cycle-length.tsx";
 import { FloatingAlert } from "./floating-alert.tsx";
+import { MessagePresence } from "./moving-message.tsx";
 import type { History } from "./history.ts";
 import { OfflineUse } from "./offline-use.tsx";
 import { opensHere } from "./opens-here.ts";
@@ -109,26 +110,28 @@ export function Settings({
         </h1>
       </header>
       <SignInAlert className={alertPlace} access={access} view={view} />
-      {isNotSaved && (
-        <FloatingAlert className={alertPlace}>
-          <div className="min-w-0 flex-1 leading-[1.3]">
-            <p className="font-extrabold">Not saved</p>
-            <p className="text-sm font-semibold text-muted-foreground">
-              Sexual activity is still {isOn ? "on" : "off"}.
-            </p>
-          </div>
-          <Button
-            size="compact"
-            className="px-5 font-black shadow-none"
-            onClick={() => {
-              toggle.current?.focus();
-              void turn(refused);
-            }}
-          >
-            Retry
-          </Button>
-        </FloatingAlert>
-      )}
+      <MessagePresence>
+        {isNotSaved && (
+          <FloatingAlert className={alertPlace}>
+            <div className="min-w-0 flex-1 leading-[1.3]">
+              <p className="font-extrabold">Not saved</p>
+              <p className="text-sm font-semibold text-muted-foreground">
+                Sexual activity is still {isOn ? "on" : "off"}.
+              </p>
+            </div>
+            <Button
+              size="compact"
+              className="px-5 font-black shadow-none"
+              onClick={() => {
+                toggle.current?.focus();
+                void turn(refused);
+              }}
+            >
+              Retry
+            </Button>
+          </FloatingAlert>
+        )}
+      </MessagePresence>
       <main className={cn(mainClassName, "items-stretch px-4 pt-1.5")}>
         {(usualPeriodLength.kind === "read" || cycleLength.kind === "read") && (
           <Group title="Your cycle">

@@ -10,5 +10,6 @@ export const motionValues = {
     control: spring(0.26, 0.3),
   },
   tabRise: 8,
+  messageDrop: -12,
   todayUnderSettings: { left: "24%", scale: 0.975, dim: 0.1 },
 } as const;

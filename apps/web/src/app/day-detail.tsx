@@ -12,7 +12,6 @@ import { flushSync } from "react-dom";
 import { Button } from "#ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "#ui/drawer";
 import { CloseIcon } from "#ui/icons";
-import { Toast, Toaster } from "#ui/toast";
 import type { AccountSession, PeriodHistory } from "../local";
 import { FailureMessage } from "./access-screens.tsx";
 import { useToday, weekdayDate } from "./dates.ts";
@@ -32,7 +31,8 @@ import {
   isMarkedIncomplete,
 } from "./history-time.ts";
 import { MarkHistory, RemoveHistoryMark } from "./incomplete-history.tsx";
-import { BandAlert, MessageBand } from "./message-band.tsx";
+import { BandAlert, BandToast, MessageBand } from "./message-band.tsx";
+import { MessagePresence } from "./moving-message.tsx";
 import { isInPeriod } from "./month.tsx";
 import { PeriodCard } from "./period-card.tsx";
 import type { RecordedPeriod } from "./period-date-form.tsx";
@@ -195,8 +195,6 @@ function DayDetail({
     close();
   };
   const changeText = log?.change && undoableChangeText(log.change);
-  const hasMessage =
-    log && (log.failed.length > 0 || (changeText ?? log.undoProblem));
   const undo = () => {
     done.current?.focus({ preventScroll: true });
     setAnnounced(undefined);
@@ -294,7 +292,7 @@ function DayDetail({
           <FailureMessage failure="storage-failed" />
         )}
       </div>
-      {log && hasMessage && (
+      {log && (
         <MessageBand message={log} lastUsed={lastUsed}>
           <NotSavedAlert
             log={log}
@@ -304,40 +302,49 @@ function DayDetail({
               autosave.retry();
             }}
           />
-          {log.change && changeText && (
-            <Toaster key={log.change.undo.changeRevision}>
-              <Toast title={changeText} action="Undo" onAction={undo} />
-            </Toaster>
-          )}
-          {log.undoProblem === "changed" && (
-            <BandAlert
-              title="Not undone"
-              detail="This day changed in another tab."
-            >
-              <Button
-                aria-label="Close"
-                variant="secondary"
-                size="icon"
-                onClick={() => {
-                  done.current?.focus({ preventScroll: true });
-                  autosave.dismissUndoProblem();
-                }}
+          <MessagePresence>
+            {log.change && changeText && (
+              <BandToast
+                key={log.change.undo.changeRevision}
+                title={changeText}
+                action="Undo"
+                onAction={undo}
+              />
+            )}
+          </MessagePresence>
+          <MessagePresence>
+            {log.undoProblem === "changed" && (
+              <BandAlert
+                title="Not undone"
+                detail="This day changed in another tab."
               >
-                <CloseIcon />
-              </Button>
-            </BandAlert>
-          )}
-          {log.undoProblem === "storage-failed" && (
-            <BandAlert title="Not undone">
-              <Button
-                size="compact"
-                className="px-5 font-black shadow-none"
-                onClick={undo}
-              >
-                Retry
-              </Button>
-            </BandAlert>
-          )}
+                <Button
+                  aria-label="Close"
+                  variant="secondary"
+                  size="icon"
+                  onClick={() => {
+                    done.current?.focus({ preventScroll: true });
+                    autosave.dismissUndoProblem();
+                  }}
+                >
+                  <CloseIcon />
+                </Button>
+              </BandAlert>
+            )}
+          </MessagePresence>
+          <MessagePresence>
+            {log.undoProblem === "storage-failed" && (
+              <BandAlert title="Not undone">
+                <Button
+                  size="compact"
+                  className="px-5 font-black shadow-none"
+                  onClick={undo}
+                >
+                  Retry
+                </Button>
+              </BandAlert>
+            )}
+          </MessagePresence>
         </MessageBand>
       )}
       <Drawer
