@@ -16,6 +16,7 @@ is open: ask the maintainer before stacking on it. Each PR still completes one i
    `main`. That starts no checks and leaves the lower commits on the branch, so the green
    `Merge check` is for the old head. Run `pnpm pr:rebase <n>`: it drops or stops on the landed
    commits, verifies, updates the `Head commit:` and pushes. On a conflict use the `pr-rebase`
-   skill. Then wait and hand off as in [handoff](verification.md#handoff) steps 4 to 6.
+   skill. Then wait and hand off as in [handoff](verification.md#handoff), from
+   [wait and push again](verification.md#wait-and-push-again) on.
    `pnpm pr:rebase` refuses a PR whose base is not `main`: it would replay the lower PR's commits
    onto `origin/main`.
