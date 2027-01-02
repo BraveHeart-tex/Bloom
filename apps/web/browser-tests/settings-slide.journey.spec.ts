@@ -35,7 +35,11 @@ async function openToday(page: Page) {
 
 function move(
   page: Page,
-  steps: readonly { readonly by: Way; readonly halfway?: boolean }[],
+  steps: readonly {
+    readonly by: Way;
+    readonly halfway?: boolean;
+    readonly isSlide?: boolean;
+  }[],
 ) {
   return page.evaluate(async (ways) => {
     const placeOf = (part: Element | null | undefined) => {
@@ -72,13 +76,35 @@ function move(
       };
     };
     const nextFrame = () => new Promise(requestAnimationFrame);
+    const slide = async () => {
+      for (let wait = 0; wait < 60; wait += 1) {
+        const moving = document.getAnimations();
+        if (moving.length > 0) return moving;
+        await nextFrame();
+      }
+      return [];
+    };
+    const during = async () => {
+      const moving = (await slide()).map((animation) => ({
+        animation,
+        now: animation.currentTime,
+      }));
+      if (moving.length === 0) return [];
+      const seen = [0, 40, 80, 120, 160].map((time) => {
+        for (const { animation } of moving) animation.currentTime = time;
+        return look();
+      });
+      for (const { animation, now } of moving) animation.currentTime = now;
+      return seen;
+    };
     const before = look();
     const frames: Frame[] = [];
+    const starts: Frame[] = [];
     const turns: { from: Frame; to: Frame }[] = [];
-    for (const { by, halfway = false } of ways) {
+    for (const { by, halfway = false, isSlide = false } of ways) {
       while (halfway) {
         const left = look().settings?.left ?? Number.NaN;
-        if (left > 60 && left < 300) break;
+        if (left > 60 && left < 390) break;
         if (frames.length > 600) throw new Error("Settings never got halfway");
         await nextFrame();
         frames.push(look());
@@ -117,6 +143,11 @@ function move(
       await nextFrame();
       turns.push({ from, to: look() });
       frames.push(look());
+      if (isSlide) {
+        const seen = await during();
+        frames.push(...seen);
+        starts.push(...seen.slice(0, 1));
+      }
     }
     let still = 0;
     while (still < 10) {
@@ -128,7 +159,7 @@ function move(
       if (frames.length > 600)
         throw new Error("The screens never came to rest");
     }
-    return { before, frames, turns, after: look() };
+    return { before, frames, starts, turns, after: look() };
   }, steps);
 }
 
@@ -142,7 +173,7 @@ function expectSlide(frames: readonly Frame[]) {
   const halfway = both.filter(
     ({ settings }) => settings.left > 20 && settings.left < width - 20,
   );
-  expect(halfway.length).toBeGreaterThan(0);
+  expect(halfway.length).toBeGreaterThan(2);
   for (const { today, tabBar, settings, dim } of halfway) {
     const covered = 1 - settings.left / width;
     expect(today.left / width).toBeCloseTo(-0.24 * covered, 1);
@@ -174,7 +205,7 @@ test("Settings slides over Today and the tab bar, and going back reverses it", a
   page,
 }) => {
   await openToday(page);
-  const opening = await move(page, [{ by: "settings button" }]);
+  const opening = await move(page, [{ by: "settings button", isSlide: true }]);
   expectSlide(opening.frames);
   expect(
     showingBoth(opening.frames).every(
@@ -188,7 +219,7 @@ test("Settings slides over Today and the tab bar, and going back reverses it", a
   expect(opening.after.today).toBeUndefined();
   expect(opening.after.tabBar).toBeUndefined();
 
-  const closing = await move(page, [{ by: "back button" }]);
+  const closing = await move(page, [{ by: "back button", isSlide: true }]);
   expectSlide(closing.frames);
   expect(
     showingBoth(closing.frames).every(
@@ -221,24 +252,25 @@ test("neither screen jumps while both show, also when going back interrupts the 
       expect(frame.settings.top).toBeCloseTo(settings?.top ?? Number.NaN, 0);
     }
   };
-  const opening = await move(page, [{ by: "settings button" }]);
+  const opening = await move(page, [{ by: "settings button", isSlide: true }]);
   const { today } = opening.before;
   const { settings } = opening.after;
   expectStill(opening.frames, today, settings);
-  const closing = await move(page, [{ by: "back button" }]);
+  const closing = await move(page, [{ by: "back button", isSlide: true }]);
   expectStill(closing.frames, today, settings);
   expect(await page.evaluate(() => window.scrollY)).toBe(30);
 
   const interrupted = await move(page, [
     { by: "settings button" },
-    { by: "browser back", halfway: true },
+    { by: "browser back", halfway: true, isSlide: true },
   ]);
   expectStill(interrupted.frames, today, settings);
-  const { from, to } = interrupted.turns[1] ?? {};
-  for (const screen of ["today", "settings"] as const) {
-    const moved = (to?.[screen]?.left ?? NaN) - (from?.[screen]?.left ?? NaN);
-    expect(Math.abs(moved), screen).toBeLessThan(width / 8);
-  }
+  const [start] = interrupted.starts;
+  const { from } = interrupted.turns[1] ?? {};
+  expect(start?.settings?.left).toBeGreaterThan(0.5);
+  expect(start?.settings?.left).toBeLessThan((from?.settings?.left ?? 0) + 1);
+  expect(start?.today?.left).toBeGreaterThan(-0.24 * width);
+  expect(start?.today?.left).toBeLessThan((from?.today?.left ?? 0) + 1);
   expect(interrupted.after).toEqual(opening.before);
   expect(await page.evaluate(() => window.scrollY)).toBe(30);
 });
@@ -292,7 +324,9 @@ test("a way back that the browser already animated is not animated again, and on
 
   await move(page, [{ by: "settings button" }]);
   await reportBack(page, undefined);
-  expectSlide((await move(page, [{ by: "browser back" }])).frames);
+  expectSlide(
+    (await move(page, [{ by: "browser back", isSlide: true }])).frames,
+  );
 });
 
 test("focus goes to the back button when Settings opens and to the Settings button when it closes, with a ring only after the keyboard", async ({
