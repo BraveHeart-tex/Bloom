@@ -6,6 +6,7 @@ import tseslint from "typescript-eslint";
 import { boundedTests } from "./scripts/eslint/bounded-tests.ts";
 import { designTokens } from "./scripts/eslint/design-tokens.ts";
 import { jsxA11yRecommended } from "./scripts/eslint/jsx-a11y.ts";
+import { motionValues } from "./scripts/eslint/motion-values.ts";
 import { noComments } from "./scripts/eslint/no-comments.ts";
 import { noIgnoredResult } from "./scripts/eslint/no-ignored-result.ts";
 
@@ -13,10 +14,18 @@ const bloom = {
   rules: {
     "bounded-tests": boundedTests,
     "design-tokens": designTokens,
+    "motion-values": motionValues,
     "no-comments": noComments,
     "no-ignored-result": noIgnoredResult,
   },
 };
+
+// Motion the tickets of #757 still replace: #761 removes the drawer, #763 the button and the switch.
+const motionExceptions = [
+  "apps/web/src/ui/drawer.tsx",
+  "apps/web/src/ui/button.tsx",
+  "apps/web/src/ui/switch.tsx",
+];
 
 /** @param {string[]} allowed */
 const domainImports = (allowed) => ({
@@ -645,6 +654,18 @@ export default defineConfig(
     files: ["apps/web/src/**/*.tsx"],
     plugins: { bloom },
     rules: { "bloom/design-tokens": "error" },
+  },
+  {
+    name: "bloom/motion-values",
+    files: ["apps/web/src/**/*.{ts,tsx}"],
+    ignores: [
+      "apps/web/src/motion/motion-values.ts",
+      "**/*.test.{ts,tsx}",
+      "**/test-support/**",
+      ...motionExceptions,
+    ],
+    plugins: { bloom },
+    rules: { "bloom/motion-values": "error" },
   },
   {
     name: "bloom/bounded-tests",

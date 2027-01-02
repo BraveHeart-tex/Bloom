@@ -21,7 +21,7 @@ judge an edit to the check itself, so it also needs the maintainer's approval:
   `verify-mode` and `verify-seeds`
 - the other guardrail tests: `scripts/commitlint.test.ts`, `scripts/dependency-policy.test.ts`,
   `scripts/eslint-boundaries.test.ts`, `scripts/eslint-design-tokens.test.ts`,
-  `scripts/eslint-no-comments.test.ts` and `scripts/test-budget.test.ts`
+  `scripts/eslint-motion-values.test.ts`, `scripts/eslint-no-comments.test.ts` and `scripts/test-budget.test.ts`
 - the `main` ruleset (id 30151075), which requires a pull request and `Merge check`, rejects
   deletion and non-fast-forward pushes and requires linear history
 
