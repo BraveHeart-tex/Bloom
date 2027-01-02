@@ -2,7 +2,7 @@ import type { Period } from "@bloom/domain";
 import type { AccountSession } from "../../src/local";
 import { accountWith, date } from "../fixtures.ts";
 
-export type SheetKind = "record" | "edit" | "last-day" | "onboarding";
+type SheetKind = "record" | "edit" | "last-day" | "onboarding";
 
 export interface SheetScene {
   readonly kind: SheetKind;
