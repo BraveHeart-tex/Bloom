@@ -128,7 +128,6 @@ export function RecordPeriodForm({
       <Month
         key={field}
         today={today}
-        periods={[]}
         chosen={dates[field]}
         other={
           otherDate && {

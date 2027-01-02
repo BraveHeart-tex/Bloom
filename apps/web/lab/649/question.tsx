@@ -2,7 +2,7 @@ import { addDays, type CalendarDate } from "@bloom/domain";
 import { type ReactNode, useState } from "react";
 import type { AccountSession } from "../../src/local";
 import { monthDay, useToday } from "../../src/app/dates.ts";
-import { Month } from "../../src/app/month.tsx";
+import { Month } from "./month.tsx";
 import { NumberWheel } from "../../src/app/number-wheel.tsx";
 import { RefusedBadge } from "../../src/app/period-saving.tsx";
 import { BuiltToday } from "../602/built-tab.tsx";
@@ -73,7 +73,6 @@ export function useQuestion({
       step === "start" ? (
         <Month
           today={today}
-          periods={[]}
           chosen={day}
           isRefused={isRefused}
           onChoose={(chosen) => {
