@@ -220,3 +220,38 @@ for (const { kind, path, control, prepare, trigger } of messages) {
     await expect(button(page, control)).toBeHidden();
   });
 }
+
+test("an alert that replaces the undo toast takes its final place at once", async ({
+  page,
+  seed,
+}) => {
+  await seed();
+  await page.goto("/calendar");
+  await openDay(page);
+  await button(page, "Headache").tap();
+  await button(page, "Severe").tap();
+  await button(page, "Remove Headache").tap();
+  await expect(button(page, "Undo")).toBeVisible();
+  await refuseNextWrite(page, "dailyObservations");
+
+  const heights = await button(page, "Light").evaluate(
+    async (choice: HTMLElement) => {
+      const undo = [...document.querySelectorAll("button")].find(
+        ({ textContent }) => textContent === "Undo",
+      );
+      choice.click();
+      let alert: Element | null = null;
+      while (!alert) {
+        await new Promise(requestAnimationFrame);
+        alert = document.querySelector("[role=alert]:not([inert])");
+      }
+      const height = () => alert.parentElement?.offsetHeight;
+      const isToastLeaving = undo?.isConnected;
+      const atFirst = height();
+      while (undo?.isConnected) await new Promise(requestAnimationFrame);
+      return { isToastLeaving, atFirst, settled: height() };
+    },
+  );
+  expect(heights.isToastLeaving).toBe(true);
+  expect(heights.atFirst).toBe(heights.settled);
+});

@@ -10,7 +10,8 @@ import { MovingMessage } from "./moving-message.tsx";
 import { RefusedBadge } from "./period-saving.tsx";
 
 const focusRingRoom = 12;
-const givesWayToNext = "inert:not-last:absolute inert:not-last:inset-x-5";
+const givesWayToNext =
+  "inert:not-last:absolute inert:not-last:inset-x-5 inert:[:has(>:not([inert]))>&]:absolute inert:[:has(>:not([inert]))>&]:inset-x-5";
 
 export function MessageBand({
   message,
