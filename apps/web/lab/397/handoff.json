@@ -1,0 +1,184 @@
+{
+  "designTicket": "397",
+  "baseCommit": "3435425d8220877392124dfc8e61776eb9b09c28",
+  "u1Item": "none",
+  "direction": {
+    "letter": "A",
+    "name": "Settle softly",
+    "compared": ["A \"Settle softly\""],
+    "reviewRounds": "4"
+  },
+  "approval": {
+    "statement": "\"All animations look good.\" and \"everything looks beautiful and smooth just like i wanted.\" Then, asked to approve this motion design with three speeds (small 0.26 s, medium 0.34 s, large 0.38 s, plus the 0.10 s fade-out), and with alerts and toasts entering at medium and leaving at small: \"I approve this, dont worry about my ios version.\" The approval came before the commit that set the three speeds, which changes four values by 0.02 s.",
+    "date": "2027-01-02",
+    "source": {
+      "kind": "commit",
+      "version": "e3fdbd23bd92e07a1b9b0cba13a4496ffd4ba180",
+      "url": "https://github.com/BraveHeart-tex/Bloom/commit/e3fdbd23bd92e07a1b9b0cba13a4496ffd4ba180",
+      "approvedPage": "https://github.com/BraveHeart-tex/Bloom/blob/e3fdbd23bd92e07a1b9b0cba13a4496ffd4ba180/apps/web/lab/397/A-App-1-play.tsx"
+    }
+  },
+  "checks": {
+    "render": "pnpm lab:check 397 on the one frame, exit 0, unchanged at the approval commit. Its notes: contrast not computed for three texts on Today, and content below the fold on Today",
+    "screenshots": "The lab:check image of Today at rest. Stills of the day marker at five moments and of December to January at four moments, on desktop WebKit: day numbers are white only under the circle, days stay inside the calendar card, and nothing overlaps below it. These stills were opened before the last commit, which changed four times by 0.02 s",
+    "contrast": "none",
+    "notVerified": [
+      "The iOS version of the product owner's iPhone, which they said not to record",
+      "A frame-rate measurement on an iPhone: smoothness was judged by eye",
+      "The motion of alerts and toasts leaving, and of toasts entering: approved in words, not shown in the prototype",
+      "The Motion library under the app's Content Security Policy: the prototype uses its own spring calculation",
+      "Assistive technology, and where focus goes after a push or pop"
+    ]
+  },
+  "frames": [
+    {
+      "id": "397·A-App-1-play",
+      "sha256": "not applicable",
+      "shows": "Playable app: Today, Calendar, Insights, Settings, their sheets and protection methods, with every approved motion. **Tune** is a lab control and is not built",
+      "nonColorCue": "screens, sheets and the day marker show change by position; with reduced motion the final state shows at once",
+      "supersedes": "none",
+      "setup": {
+        "account": "open",
+        "session": "signed-in",
+        "connection": "online",
+        "url": "/",
+        "data": "today is December 22, 2026; six recorded five-day periods, the first from July 10 and the last from November 29 to December 3; spotting on December 9, other logs on December 14 and 18; sexual activity on; next period expected December 27 to 31",
+        "action": "none"
+      },
+      "knownDifferences": [
+        "The Tune button and panel exist only in the lab",
+        "Saves fail in the lab, so a switch in Settings turns back and shows \"Not saved\"",
+        "The prototype moves cloned copies of production content; the build uses the planned primitives instead"
+      ]
+    }
+  ],
+  "sharedInEveryFrame": "the tab bar on Today, Calendar and Insights",
+  "tokenDecisions": [
+    {
+      "value": "0.26 s",
+      "decision": "new shared motion value small: a new tab appearing, pill, day marker, content fading in below the calendar, closing a sheet, alerts and toasts leaving, controls settling",
+      "frames": ["397·A-App-1-play"]
+    },
+    {
+      "value": "0.34 s",
+      "decision": "new shared motion value medium: month slide with everything that moves below it, protection methods, alerts and toasts entering",
+      "frames": ["397·A-App-1-play"]
+    },
+    {
+      "value": "0.38 s",
+      "decision": "new shared motion value large: Settings push and pop, opening a sheet",
+      "frames": ["397·A-App-1-play"]
+    },
+    {
+      "value": "0.10 s",
+      "decision": "new shared motion value for fading out: the old tab, and content that disappears below the calendar (40% of small)",
+      "frames": ["397·A-App-1-play"]
+    },
+    {
+      "value": "spring",
+      "decision": "each time is the visual duration of a spring with bounce 0; small controls use bounce 0.3. Angular frequency is 2π / (1.2 × seconds), damping ratio is 1 − bounce",
+      "frames": ["397·A-App-1-play"]
+    },
+    {
+      "value": "8 px",
+      "decision": "distance a new tab rises",
+      "frames": ["397·A-App-1-play"]
+    },
+    {
+      "value": "24%, 2.5%, 10%",
+      "decision": "while Settings covers it, Today moves left by 24% of the width, shrinks by 2.5% and dims by 10% of the foreground color",
+      "frames": ["397·A-App-1-play"]
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Screens, sheets and opening content settle without overshoot; only small controls bounce. This replaces \"soft, bouncy and quick\" as the general rule",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Motion"
+    },
+    {
+      "decision": "Tabs crossfade: the old tab fades out in place while the new one fades in and rises 8 px. The bar stays still and its pill slides, also when interrupted",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Tab bar"
+    },
+    {
+      "decision": "Settings slides in from the right over the whole screen, tab bar included, while Today moves left, shrinks and dims. Going back reverses it",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Motion"
+    },
+    {
+      "decision": "Settings' back button goes back in history when Settings was opened from Today, otherwise replaces Settings with Today",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Motion"
+    },
+    {
+      "decision": "Bloom animates every way back except when PopStateEvent.hasUAVisualTransition is true. On the product owner's iPhone the edge swipe reported true, and Bloom did not animate",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Motion"
+    },
+    {
+      "decision": "The outgoing screen is fixed to the viewport at its scroll position while the incoming one owns the page scroll. At most 0.06 px of movement was measured in WebKit; without the freezing it jumps 70 to 310 px. The scroll container stays as it is",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Motion"
+    },
+    {
+      "decision": "A day number is white only where the moving day marker covers it, including days it passes. Requested by the product owner",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Calendar day marks"
+    },
+    {
+      "decision": "Sliding days are clipped by the calendar card for the whole slide and fade as they leave and arrive. Requested by the product owner",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Motion"
+    },
+    {
+      "decision": "Below the calendar, a changed day card dissolves from old to new while its height follows, cards that come or go fade, and everything moves with the calendar's height. The marks link dissolves to its new place when a card appears or disappears above it, so text never crosses text. Requested by the product owner",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Motion"
+    },
+    {
+      "decision": "A new tap is always accepted while something moves, and motion continues from where it is",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Motion"
+    },
+    {
+      "decision": "Alerts and toasts enter at medium and leave at small",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Motion"
+    },
+    {
+      "decision": "Placeholders are replaced without a fade, saves never wait for motion, and reduced motion makes every change instant",
+      "copy": "not applicable",
+      "rule": "DESIGN.md, Motion"
+    }
+  ],
+  "dataNeeds": [
+    {
+      "need": "Whether Settings was opened from Today, kept with the history entry",
+      "frames": ["397·A-App-1-play"]
+    },
+    {
+      "need": "Whether the browser already animated a way back, from PopStateEvent.hasUAVisualTransition",
+      "frames": ["397·A-App-1-play"]
+    },
+    {
+      "need": "The scroll position of the outgoing screen at the moment of the change",
+      "frames": ["397·A-App-1-play"]
+    },
+    {
+      "need": "The direction of a month change",
+      "frames": ["397·A-App-1-play"]
+    },
+    {
+      "need": "Whether the person asked for reduced motion",
+      "frames": ["397·A-App-1-play"]
+    }
+  ],
+  "buildTickets": "none",
+  "openQuestions": [
+    "No build tickets exist yet. The agreed order, one ticket and draft PR each: foundation (pinned motion dependency with its review, shared config, provider, lint rule, Content Security Policy check, bundle size); tabs and pill; Settings push and pop; sheets, alerts and toasts; Calendar and protection methods; small controls. Owner: the design-handoff session",
+    "There is one frame and six build tickets, but a frame has exactly one owner. Decide which ticket owns it and how the others cite it. Owner: the design-handoff session",
+    "browser-tests/tab-pill.journey.spec.ts tests the View Transition that the tabs ticket removes, so that ticket rewrites it. Owner: the tabs ticket",
+    "Where focus goes after a push or pop was not discussed. Owner: the Settings ticket"
+  ]
+}
