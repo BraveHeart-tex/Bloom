@@ -367,7 +367,8 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
   [#415](https://github.com/BraveHeart-tex/Bloom/issues/415))
 - Choosing a tab crossfades the screens: the old one fades out in place while the new one fades in
   and rises slightly. The bar stays still and its pill slides under the icons and labels, also when
-  interrupted. With reduced motion both change at once. (397·A-App-1-play)
+  interrupted. Going back between tabs moves the same way, unless the browser already animated it.
+  With reduced motion both change at once. (397·A-App-1-play)
 
 ### Companion
 

@@ -1,6 +1,7 @@
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
+import { useIsPresent } from "motion/react";
 import { type RefObject, useRef } from "react";
 
 const overlayVariants = cva(
@@ -45,6 +46,9 @@ export function DrawerContent({
   }) {
   const ownRef = useRef<HTMLDivElement>(null);
   const popup = popupRef ?? ownRef;
+  // CONSTRAINT: the portal is outside the leaving screen, which can neither fade nor hide the sheet.
+  const isScreenLeaving = !useIsPresent();
+  if (isScreenLeaving) return null;
   return (
     <DrawerPrimitive.Portal>
       <DrawerPrimitive.Backdrop

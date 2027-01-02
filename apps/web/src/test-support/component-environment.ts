@@ -18,6 +18,11 @@ async function finishQueuedReactWork() {
 function addLayoutMissingInJsdom() {
   Object.assign(Element.prototype, { scrollIntoView: () => undefined });
   Object.assign(globalThis, {
+    matchMedia: (media: string) =>
+      Object.assign(new EventTarget(), {
+        media,
+        matches: media === "(prefers-reduced-motion: reduce)",
+      }),
     ResizeObserver: class {
       observe = () => undefined;
       unobserve = () => undefined;

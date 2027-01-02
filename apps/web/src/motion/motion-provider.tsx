@@ -1,28 +1,10 @@
 import { MotionConfig, MotionGlobalConfig } from "motion/react";
-import {
-  type ReactNode,
-  useInsertionEffect,
-  useSyncExternalStore,
-} from "react";
+import { type ReactNode, useInsertionEffect } from "react";
 import { motionValues } from "./motion-values.ts";
-
-const reducedMotion = "(prefers-reduced-motion: reduce)";
-
-function onPreferenceChange(listener: () => void) {
-  const preference = matchMedia(reducedMotion);
-  preference.addEventListener("change", listener);
-  return () => {
-    preference.removeEventListener("change", listener);
-  };
-}
-
-const prefersReducedMotion = () => matchMedia(reducedMotion).matches;
+import { useReducedMotion } from "./reduced-motion.ts";
 
 export function MotionProvider({ children }: { readonly children: ReactNode }) {
-  const isReduced = useSyncExternalStore(
-    onPreferenceChange,
-    prefersReducedMotion,
-  );
+  const isReduced = useReducedMotion();
   useInsertionEffect(() => {
     MotionGlobalConfig.skipAnimations = isReduced;
   }, [isReduced]);
