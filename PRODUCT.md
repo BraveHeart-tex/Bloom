@@ -50,8 +50,9 @@ unlocked phone may be able to open Bloom, and reminder schedules are still sensi
 ## Capabilities and Constraints
 
 - Core: period start and last day, history, and corrections.
-- Optional: flow, spotting, symptoms, mood, energy, discharge, and an opt-in section for sexual
-  activity. These describe; they never change forecast dates.
+- Optional: flow, spotting, symptoms, mood, energy, discharge, and a section for sexual activity,
+  on by default and turned off in Settings (product-owner decision, #756, 2027-01-02). These
+  describe; they never change forecast dates.
 - Estimates: expected period, ovulation date, fertile window and cycle phase. Each stays off
   until its [validation gate](docs/spec/gates.md) passes, and says why when it is unavailable.
 - Never: contraceptive guidance, pregnancy chances, diagnosis or confirmed ovulation. The full list

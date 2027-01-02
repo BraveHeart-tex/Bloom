@@ -15,7 +15,7 @@ import { fakeReadiness } from "../test-support/fake-readiness.ts";
 import { SettingsScreen } from "../test-support/settings-screen.tsx";
 
 async function renderSettings({
-  isOn = false,
+  isOn = true,
   offline = "ready",
 }: { readonly isOn?: boolean; readonly offline?: Readiness } = {}) {
   const readiness = fakeReadiness(offline);
@@ -28,8 +28,10 @@ async function renderSettings({
     },
   });
   onTestFinished(close);
-  if (isOn)
-    await commitForTest(account.setSexualActivityVisibility({ enabled: true }));
+  if (!isOn)
+    await commitForTest(
+      account.setSexualActivityVisibility({ enabled: false }),
+    );
   const rendered = renderComponent(
     <MemoryRouter>
       <SettingsScreen account={account} readiness={readiness} />
@@ -46,11 +48,11 @@ const offNote =
   "Turn this on to log encounters in a day. Any saved entries are kept while it’s off.";
 const onNote = "Turning this off hides the section. Saved entries are kept.";
 
-test("Log sexual activity is off by default, and the line below says entries are kept, off and on", async () => {
+test("Log sexual activity is on by default, and the line below says entries are kept, on and off", async () => {
   const { user, expectAccessible } = await renderSettings();
 
   expect(
-    screen.getByRole("switch", { checked: false, description: offNote }),
+    screen.getByRole("switch", { checked: true, description: onNote }),
   ).toBeDefined();
   await expectAccessible();
 
@@ -62,15 +64,15 @@ test("Log sexual activity is off by default, and the line below says entries are
   await user.tab();
   expect(document.activeElement).toBe(screen.getByRole("switch"));
   await user.keyboard(" ");
-  await toggle(true);
+  await toggle(false);
   expect(
-    screen.getByRole("switch", { checked: true, description: onNote }),
+    screen.getByRole("switch", { checked: false, description: offNote }),
   ).toBeDefined();
-  expect(screen.queryByText(offNote)).toBeNull();
+  expect(screen.queryByText(onNote)).toBeNull();
   await expectAccessible();
 
   await user.click(screen.getByText("Log sexual activity"));
-  await toggle(false);
+  await toggle(true);
 });
 
 test.each([

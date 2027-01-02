@@ -414,20 +414,22 @@ describe("sexual-activity projections", () => {
 
   const hidden = { enabled: false, dates: [], encounters: [] };
 
-  test("the section is disabled until enabled, and stays enabled for that account after a reopen", async () => {
+  test("with no saved setting the section is on and shows saved encounters, and a saved off stays off for that account after a reopen", async () => {
     const first = await openTestAccount();
-    expect(await observeSection(first.account)()).toEqual(hidden);
+    await commitForTest(first.account.addEncounter({ date }));
+    expect(await observeSection(first.account)()).toMatchObject({
+      enabled: true,
+      dates: [date],
+      encounters: [{ date }],
+    });
     await commitForTest(
-      first.account.setSexualActivityVisibility({ enabled: true }),
+      first.account.setSexualActivityVisibility({ enabled: false }),
     );
     first.close();
 
     const { storage } = first;
     const reopened = await openTestAccount({ storage });
-    expect(await observeSection(reopened.account)()).toEqual({
-      ...hidden,
-      enabled: true,
-    });
+    expect(await observeSection(reopened.account)()).toEqual(hidden);
     reopened.close();
 
     const other = await openTestAccount({
@@ -435,7 +437,10 @@ describe("sexual-activity projections", () => {
       accountId: "account-test-2",
     });
     onTestFinished(other.close);
-    expect(await observeSection(other.account)()).toEqual(hidden);
+    expect(await observeSection(other.account)()).toEqual({
+      ...hidden,
+      enabled: true,
+    });
   });
 
   test("A3.4 disabling in another tab hides encounters and their days, and enabling shows the same records", async () => {

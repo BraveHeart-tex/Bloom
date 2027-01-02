@@ -222,7 +222,7 @@ test("Settings and logging save while preparation is pending and after it failed
   await page.goto("/settings");
   await expect(offlineUse(page)).toHaveText("Getting ready");
   await page.getByRole("switch", { name: "Log sexual activity" }).tap();
-  await expect(page.getByRole("switch", { checked: true })).toBeVisible();
+  await expect(page.getByRole("switch", { checked: false })).toBeVisible();
 
   held.resolve(undefined);
   await expect(offlineUse(page)).toHaveText("Not ready");

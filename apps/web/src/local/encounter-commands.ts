@@ -48,7 +48,7 @@ export async function isSexualActivityEnabled(
   db: AccountDatabase,
 ): Promise<boolean> {
   const setting = await db.settings.get("sexual-activity");
-  return setting?.key === "sexual-activity" && setting.enabled;
+  return setting?.key !== "sexual-activity" || setting.enabled;
 }
 
 export function encounterCommands(
