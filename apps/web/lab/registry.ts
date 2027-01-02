@@ -115,8 +115,23 @@ import { BandWeek } from "./728/A-Today-1-week.tsx";
 import { BandLastDay } from "./728/A-Record-2-last-day.tsx";
 import { BandAddLastDay } from "./728/A-Add-last-day-1-default.tsx";
 import { BandChangeLastDay } from "./728/A-Change-last-day.tsx";
+import { MotionPlay } from "./397/A-App-1-play.tsx";
 
 export const tickets: LabTickets = {
+  397: {
+    title: "Motion system",
+    directions: [
+      {
+        letter: "A",
+        name: "Settle softly",
+        pitch:
+          "The agreed motion, playable: screens, sheets and opening content settle without passing their end, and only small controls bounce. Tune changes each value while you try it.",
+        tradeOffs:
+          "A prototype: saves fail as in every lab frame, and its springs are not yet the Motion library.",
+        frames: { "397·A-App-1-play": MotionPlay },
+      },
+    ],
+  },
   728: {
     title: "Light period strips on Today and in the date sheets",
     directions: [

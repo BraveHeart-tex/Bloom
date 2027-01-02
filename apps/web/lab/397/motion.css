@@ -1,0 +1,58 @@
+:root[data-motion-lab] {
+  [role="dialog"][data-open],
+  [role="dialog"][data-closed],
+  [role="presentation"][data-open],
+  [role="presentation"][data-closed] {
+    &:not([data-swiping]) {
+      transition-duration: var(--lab-open-time);
+      transition-timing-function: var(--lab-open);
+    }
+
+    &[data-ending-style] {
+      transition-duration: calc(
+        var(--drawer-swipe-strength, 1) * var(--lab-close-time)
+      );
+      transition-timing-function: var(--lab-close);
+    }
+  }
+
+  [role="alert"] {
+    transition:
+      opacity var(--lab-alert-time) var(--lab-alert),
+      translate var(--lab-alert-time) var(--lab-alert);
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 -0.75rem;
+    }
+  }
+
+  [data-slot="switch"] span span {
+    transition-duration: var(--lab-control-time);
+    transition-timing-function: var(--lab-control);
+  }
+
+  [data-slot="toggle-group-item"] {
+    transition: scale var(--lab-control-time) var(--lab-control);
+
+    &:active {
+      scale: 0.95;
+      transition: scale 90ms var(--ease-squish);
+    }
+  }
+
+  [data-tail] {
+    background-color: var(--color-card);
+    box-shadow: 0 0 0 0.875rem var(--color-card);
+  }
+
+  button[data-tail] {
+    background-color: var(--color-card-muted);
+  }
+}
+
+:root[data-motion-lab="instant"] *,
+:root[data-motion-lab="instant"] ::before,
+:root[data-motion-lab="instant"] ::after {
+  transition: none !important;
+}

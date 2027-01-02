@@ -13,13 +13,14 @@ Each fact has one owner. This file holds the rules and names tokens; it holds no
 | The approved direction and why                              | [U1 record](docs/discovery/period-tracker.md#u1-visual-direction-and-remaining-spec-choices) |
 | How a new look is drawn and approved                        | [Design](docs/agents/design.md)                                                              |
 
-The parentheses after a rule name its source. `85·`, `253·`, `325·`, `343·`, `396·` and `414·` are
+The parentheses after a rule name its source. `85·`, `253·`, `325·`, `343·`, `396·`, `397·` and `414·` are
 [frame IDs](docs/agents/design.md#frame-ids) from the approved design tables of
 [#85](https://github.com/BraveHeart-tex/Bloom/issues/85),
 [#253](https://github.com/BraveHeart-tex/Bloom/issues/253),
 [#325](https://github.com/BraveHeart-tex/Bloom/issues/325),
 [#343](https://github.com/BraveHeart-tex/Bloom/issues/343),
-[#396](https://github.com/BraveHeart-tex/Bloom/issues/396) and
+[#396](https://github.com/BraveHeart-tex/Bloom/issues/396),
+[#397](https://github.com/BraveHeart-tex/Bloom/issues/397) and
 [#414](https://github.com/BraveHeart-tex/Bloom/issues/414); "spec" is Presentation contracts; "U1"
 is the U1 record; "#278" is the product owner's review of this file, and any other `#n` is the
 issue that settled the rule. When a frame and this file seem to disagree, or neither covers your case,
@@ -140,8 +141,40 @@ Panels inside a sheet, the blush areas and the secondary action have no shadow.
 
 ### Motion
 
-Motion is soft, bouncy and quick: it answers the finger and is over before the next tap.
-([#360](https://github.com/BraveHeart-tex/Bloom/issues/360))
+Motion explains what changed. Screens, sheets and opening content settle without overshoot; only
+small controls bounce. (397·A-App-1-play)
+
+Every motion is a spring with one of three speeds, and what disappears fades faster. The approval on
+[#397](https://github.com/BraveHeart-tex/Bloom/issues/397) lists the values.
+
+| Speed    | Use it for                                                                                                                                                   |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Small    | A new tab appearing, the tab pill, the day marker, content fading in below the calendar, closing a sheet, alerts and toasts leaving, small controls settling |
+| Medium   | The month slide with everything that moves below it, protection methods opening and closing, alerts and toasts entering                                      |
+| Large    | Opening and leaving Settings, opening a sheet                                                                                                                |
+| Fade out | The old tab, and content that disappears below the calendar                                                                                                  |
+
+- **Interrupting:** a new tap is always accepted while something moves, and motion continues from
+  where it is. (397·A-App-1-play)
+- **Waiting:** saves never wait for motion. With reduced motion every change is instant.
+  (397·A-App-1-play)
+- **Settings** slides in from the right over the whole screen, tab bar included, while Today moves
+  left, shrinks and dims. Going back reverses it. (397·A-App-1-play)
+- **Back from Settings:** the back button goes back in history when Settings was opened from Today,
+  and otherwise replaces Settings with Today. Bloom animates every way back, except when
+  `PopStateEvent.hasUAVisualTransition` is true: then the browser already did. (397·A-App-1-play)
+- **Two screens at once:** the outgoing screen is fixed to the viewport at its scroll position while
+  the incoming one owns the page scroll, so neither jumps. (397·A-App-1-play)
+- **Months in Calendar:** the days slide in the direction of time and the card's height follows.
+  The calendar card clips them for the whole slide, and they fade as they leave and arrive.
+  (397·A-App-1-play)
+- **Below the calendar:** everything moves with the calendar's height. A changed day card dissolves
+  from old to new while its height follows, and cards that come or go fade. The marks link dissolves
+  to its new place when a card appears or disappears above it, so text never crosses text.
+  (397·A-App-1-play)
+- **Alerts and toasts** enter at medium and leave at small. ([#397](https://github.com/BraveHeart-tex/Bloom/issues/397))
+
+Small controls and color changes use these curves:
 
 | Token         | Use it for                                                                                      |
 | ------------- | ----------------------------------------------------------------------------------------------- |
@@ -330,9 +363,9 @@ the stacked actions of a dialog sheet. (85·A-Today-3-window, #278)
   85·A-Today-3-window, 85·A-Today-3-window-safari, 85·A-Calendar and 85·A-Insights; the rest of
   those frames stands. (product owner, 2026-12-29,
   [#415](https://github.com/BraveHeart-tex/Bloom/issues/415))
-- Choosing a tab slides the pill to it in 250 ms, under the icons and labels, while the page
-  changes at once. With reduced motion, or in a browser without view transitions, the pill moves at
-  once. ([#358](https://github.com/BraveHeart-tex/Bloom/issues/358))
+- Choosing a tab crossfades the screens: the old one fades out in place while the new one fades in
+  and rises slightly. The bar stays still and its pill slides under the icons and labels, also when
+  interrupted. With reduced motion both change at once. (397·A-App-1-play)
 
 ### Companion
 
@@ -435,6 +468,9 @@ An estimate written as text, such as Today's headline or a row under "More estim
 dashed edge. Its words mark it as an estimate. (85·A-Today-3-window, 85·A-Today-7-secondary, U1)
 
 #### Calendar day marks
+
+The marker of the selected day slides to a newly chosen day. A day number is white only where the
+moving marker covers it, including the days it passes. (397·A-App-1-play)
 
 | Days in Calendar               | Look                                                                                                                                                          | Source                                                               |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
