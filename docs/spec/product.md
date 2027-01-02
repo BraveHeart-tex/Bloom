@@ -157,7 +157,7 @@ Estimates (expected period, estimated ovulation date, fertile-window estimate, e
 
 101. As a user, I want the installed app to cold start offline with all routes and logging available, so that it behaves like a native app.
 102. As a user, I want to be told when offline readiness is complete, so that I trust it before going offline.
-103. As a user, I want updates offered as a prompt that never interrupts active work or reloads unexpectedly, so that I never lose an edit.
+103. As a user, I want the app to update itself without interrupting active work, so that I always have the current version and never lose an edit.
 104. As a user, I want a backup offered before an update that upgrades stored data, so that I can recover if something goes wrong.
 105. As a user, I want a failed data upgrade to leave my previous data intact with a recovery path, so that an update never wipes history.
 106. As a user, I want clear, non-sensitive messages when storage is full or unavailable, so that I know what to do.
