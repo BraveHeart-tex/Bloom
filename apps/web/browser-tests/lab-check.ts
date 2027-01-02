@@ -80,7 +80,7 @@ export async function openLab<T>(
   try {
     const notes: string[] = [];
     const errors: string[] = [];
-    // Before the clock, so that the recorder keeps the real timers: fake ones post messages it would count.
+    // CONSTRAINT: record before setting the clock, because fake timers post messages the recorder would count.
     await recordAppActivity(context);
     await context.clock.setFixedTime(clock);
     await context.route("**/*", (route) => {
