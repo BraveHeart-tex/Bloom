@@ -170,7 +170,6 @@ function StartQuestion({ account, isSavingRef, onDone }: QuestionProps) {
     <>
       <Month
         today={today}
-        periods={[]}
         chosen={start}
         isRefused={saving.problem !== undefined}
         onChoose={(date) => {

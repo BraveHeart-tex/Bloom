@@ -44,7 +44,9 @@ import {
   MonthName,
   MonthTurns,
   recordedDays,
+  runOf,
   WeekdayLetters,
+  WeekRun,
 } from "./month.tsx";
 
 export function Calendar({
@@ -474,24 +476,13 @@ function MonthDays({
   );
   const joined = withNeighbours(days, recorded, periods);
   const incomplete = incompleteDays(days, { today, periods, gaps });
-  const runOf = (isOn: (date: CalendarDate) => boolean) => {
-    const marked = days.map(isOn);
-    return {
-      marked,
-      joined: [
-        isOn(addDays(days[0] ?? shown, -1)),
-        ...marked,
-        isOn(addDays(days.at(-1) ?? shown, 1)),
-      ],
-    };
-  };
   const expectedStrips = expectedPeriods.map((period) => ({
     start: period.start,
-    ...runOf((date) => expectedOn(date) === period),
+    ...runOf(days, (date) => expectedOn(date) === period),
   }));
   const fertileBands = fertileWindows.map((window) => ({
     start: window.first,
-    ...runOf((date) => fertileOn(date) === window),
+    ...runOf(days, (date) => fertileOn(date) === window),
   }));
   return (
     <ol
@@ -639,39 +630,5 @@ function MonthDays({
         );
       })}
     </ol>
-  );
-}
-
-function WeekRun({
-  days,
-  joined,
-  index,
-  column,
-  strip,
-  className,
-}: {
-  readonly days: readonly boolean[];
-  readonly joined?: readonly boolean[];
-  readonly index: number;
-  readonly column: number;
-  readonly strip?: "recorded" | "ahead" | "expected" | "fertile";
-  readonly className: string;
-}) {
-  if (!days[index] || (column > 0 && days[index - 1])) return null;
-  const week = days.slice(index, index + 7 - column);
-  const end = week.indexOf(false);
-  const length = end === -1 ? week.length : end;
-  return (
-    <span
-      aria-hidden="true"
-      data-strip={strip}
-      className={cn(
-        "pointer-events-none absolute top-0 left-0 h-8 rounded-full",
-        className,
-        joined?.[index] && "rounded-l-none border-l-0",
-        joined?.[index + length + 1] && "rounded-r-none border-r-0",
-      )}
-      style={{ width: `${String(length * 100)}%` }}
-    />
   );
 }
