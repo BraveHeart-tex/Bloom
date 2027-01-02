@@ -1,19 +1,10 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { motion } from "motion/react";
-import { useLayoutEffect, useState } from "react";
-import type { MouseEvent } from "react";
-import {
-  Link,
-  NavigationType,
-  NavLink,
-  matchPath,
-  useLocation,
-  useNavigationType,
-  useOutlet,
-} from "react-router";
+import { useState } from "react";
+import type { MouseEvent, RefObject } from "react";
+import { Link, NavLink, matchPath, useLocation, useOutlet } from "react-router";
 import { CalendarIcon, InsightsIcon, SettingsIcon, TodayIcon } from "#ui/icons";
 import { motionValues } from "../motion/motion-values.ts";
-import { useReducedMotion } from "../motion/reduced-motion.ts";
 import type { OpenedProps } from "./access-state.ts";
 import {
   headerClassName,
@@ -21,6 +12,8 @@ import {
   pageClassName,
 } from "./class-names.ts";
 import { useToday, weekdayDate } from "./dates.ts";
+import { opensHere } from "./opens-here.ts";
+import { fromToday } from "./settings.tsx";
 import { SignInAlert } from "./sign-in-alert.tsx";
 import { TabScreens } from "./tab-screens.tsx";
 
@@ -29,28 +22,6 @@ const tabs = [
   { name: "Calendar", path: webRoutes.calendar, Icon: CalendarIcon },
   { name: "Insights", path: webRoutes.insights, Icon: InsightsIcon },
 ];
-
-function opensHere(event: MouseEvent) {
-  return (
-    event.button === 0 &&
-    !(event.metaKey || event.altKey || event.ctrlKey || event.shiftKey)
-  );
-}
-
-function useBrowserAnimatedBack() {
-  const [didAnimate, setDidAnimate] = useState(false);
-  useLayoutEffect(() => {
-    const noteBack = (event: PopStateEvent) => {
-      setDidAnimate(event.hasUAVisualTransition);
-    };
-    // CONSTRAINT: capture runs before the router's own popstate listener, which shows the other tab.
-    window.addEventListener("popstate", noteBack, { capture: true });
-    return () => {
-      window.removeEventListener("popstate", noteBack, { capture: true });
-    };
-  }, []);
-  return useNavigationType() === NavigationType.Pop && didAnimate;
-}
 
 function TabPill({
   openTab,
@@ -79,16 +50,19 @@ function TabPill({
 export function Shell({
   access,
   view,
+  isInstant,
+  settingsButton,
   onReopenTab,
-}: OpenedProps & { readonly onReopenTab: () => void }) {
+}: OpenedProps & {
+  readonly isInstant: boolean;
+  readonly settingsButton?: RefObject<HTMLAnchorElement | null>;
+  readonly onReopenTab: () => void;
+}) {
   const { pathname } = useLocation();
   const isOn = (path: string) => matchPath(path, pathname) !== null;
   const openTab = tabs.findIndex(({ path }) => isOn(path));
   const today = useToday(view.account);
   const screen = useOutlet();
-  const didBrowserAnimate = useBrowserAnimatedBack();
-  const isReduced = useReducedMotion();
-  const isInstant = isReduced || didBrowserAnimate;
   const chooseTab = (event: MouseEvent) => {
     if (opensHere(event) && event.currentTarget.hasAttribute("aria-current"))
       onReopenTab();
@@ -100,8 +74,10 @@ export function Shell({
           <header className={`${headerClassName} z-10`}>
             <p className="pl-2 text-lg font-extrabold">{weekdayDate(today)}</p>
             <Link
+              ref={settingsButton}
               className="ml-auto flex size-11 items-center justify-center rounded-full bg-card text-card-foreground shadow-control"
               to={webRoutes.settings}
+              state={fromToday}
               aria-label="Settings"
             >
               <SettingsIcon />

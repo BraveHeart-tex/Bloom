@@ -1,8 +1,8 @@
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { summarizeCycles } from "@bloom/domain";
 import { cn } from "cn";
-import { type ReactNode, useId, useRef, useState } from "react";
-import { Link } from "react-router";
+import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import { Button } from "#ui/button";
 import {
   Drawer,
@@ -32,9 +32,12 @@ import { CycleLength } from "./cycle-length.tsx";
 import { FloatingAlert } from "./floating-alert.tsx";
 import type { History } from "./history.ts";
 import { OfflineUse } from "./offline-use.tsx";
+import { opensHere } from "./opens-here.ts";
 import { SettingsRow } from "./settings-row.tsx";
 import { SignInAlert } from "./sign-in-alert.tsx";
 import { UsualPeriodLength } from "./usual-period-length.tsx";
+
+export const fromToday = "opened from Today";
 
 const alertPlace = "top-[calc(var(--header-gap)+0.25rem)] mt-1 mb-2.5";
 const noteClassName =
@@ -45,13 +48,17 @@ export function Settings({
   view,
   history,
   readiness,
+  backButton,
 }: OpenedProps & {
   readonly history: Pick<
     History,
     "periods" | "sexualActivity" | "usualPeriodLength" | "cycleLength"
   >;
   readonly readiness: OfflineReadiness;
+  readonly backButton?: RefObject<HTMLAnchorElement | null>;
 }) {
+  const navigate = useNavigate();
+  const isFromToday = useLocation().state === fromToday;
   const { periods, sexualActivity, usualPeriodLength, cycleLength } = history;
   const averageDays =
     periods.kind === "read"
@@ -81,8 +88,15 @@ export function Settings({
     <div className={pageClassName}>
       <header className={headerClassName}>
         <Link
+          ref={backButton}
           className={`${linkClassName} gap-0.5 text-lg`}
           to={webRoutes.today}
+          replace
+          onClick={(event) => {
+            if (!isFromToday || !opensHere(event)) return;
+            event.preventDefault();
+            void navigate(-1);
+          }}
         >
           <BackIcon />
           Today

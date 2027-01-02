@@ -143,6 +143,16 @@ function pressBeforeAnyRead(role: "link" | "button", name: string) {
   });
 }
 
+async function goBackFromSettings() {
+  const moved = new Promise((resolve) => {
+    window.addEventListener("popstate", resolve, { once: true });
+  });
+  pressBeforeAnyRead("link", "Today");
+  await act(async () => {
+    await moved;
+  });
+}
+
 const title = () => screen.queryByRole("heading", { level: 1 })?.textContent;
 const day = (name: string) => screen.queryByRole("button", { name });
 
@@ -281,12 +291,15 @@ test("returning to Today from another tab or Settings shows its history at once"
   renderTabs(webRoutes.today, account);
   await launched();
 
-  for (const away of ["Insights", "Settings"]) {
-    pressBeforeAnyRead("link", away);
-    expect(title()).toBe(away);
-    pressBeforeAnyRead("link", "Today");
-    expect(title()).toBe(todayTitle);
-  }
+  pressBeforeAnyRead("link", "Insights");
+  expect(title()).toBe("Insights");
+  pressBeforeAnyRead("link", "Today");
+  expect(title()).toBe(todayTitle);
+
+  pressBeforeAnyRead("link", "Settings");
+  expect(title()).toBe("Settings");
+  await goBackFromSettings();
+  expect(title()).toBe(todayTitle);
 });
 
 test("returning to Calendar shows the month the user left, with its periods and markers at once", async () => {
@@ -303,19 +316,22 @@ test("returning to Calendar shows the month the user left, with its periods and 
   );
   renderTabs(webRoutes.calendar, account);
   await launched();
-  const leaveAndReturn = (...away: string[]) => {
-    for (const name of [...away, "Calendar"]) pressBeforeAnyRead("link", name);
-  };
 
-  leaveAndReturn("Insights");
+  pressBeforeAnyRead("link", "Insights");
+  pressBeforeAnyRead("link", "Calendar");
   expect(title()).toBe("December 2026");
   expect(day(inPeriod)).not.toBeNull();
   expect(day(withSpotting)).not.toBeNull();
 
   pressBeforeAnyRead("button", "Previous month");
   await loggedDays.until(({ days }) => days[0]?.date === "2026-11-10");
-  for (const away of [["Insights"], ["Today", "Settings", "Today"]]) {
-    leaveAndReturn(...away);
+  for (const away of ["Insights", "Settings"]) {
+    if (away === "Settings") {
+      pressBeforeAnyRead("link", "Today");
+      pressBeforeAnyRead("link", "Settings");
+      await goBackFromSettings();
+    } else pressBeforeAnyRead("link", away);
+    pressBeforeAnyRead("link", "Calendar");
     expect(title()).toBe("November 2026");
     expect(day("Saturday, November 21, period")).not.toBeNull();
     expect(day("Tuesday, November 10, spotting")).not.toBeNull();

@@ -1,9 +1,8 @@
 import { useIsPresent } from "motion/react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { type RefObject, useLayoutEffect, useState } from "react";
 
-export function useOutgoingScreen() {
+export function useOutgoingScreen(ref: RefObject<HTMLDivElement | null>) {
   const isLeaving = !useIsPresent();
-  const ref = useRef<HTMLDivElement>(null);
   const [leftAt, setLeftAt] = useState<number>();
   if (isLeaving !== (leftAt !== undefined))
     setLeftAt(
@@ -12,10 +11,9 @@ export function useOutgoingScreen() {
 
   useLayoutEffect(() => {
     if (ref.current) ref.current.scrollTop = leftAt ?? 0;
-  }, [leftAt]);
+  }, [ref, leftAt]);
 
   return {
-    ref,
     isLeaving,
     contentStyle: isLeaving
       ? { minHeight: `calc(100dvh + ${String(leftAt ?? 0)}px)` }
