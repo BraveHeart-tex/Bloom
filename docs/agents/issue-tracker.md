@@ -51,6 +51,9 @@ A tracking parent (`pnpm ticket:lint --parent`) needs only the header below and 
   `## Escalate when`, each once and nonempty. The only other sections are `## Out of scope`,
   `## Verification evidence`, `## Evidence to collect`, `## Gate status`, and for design work
   `## Approved design` and `## Frames` ([design](design.md)).
+- `## Read` entries that cite a doc as its path and the exact names of the smallest headings that hold
+  the rules, such as `docs/spec/presentation.md` - Selected day in Calendar. An entry names a whole
+  file only when the file is short or all of it applies.
 - 1-8 acceptance criteria, each a `- [ ]` checkbox. No criterion names a gate bypass, such as
   `--no-verify`, a force push, pushing without `pnpm check:quick` or merging without
   `Merge check`.

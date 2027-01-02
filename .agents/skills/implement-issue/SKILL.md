@@ -112,9 +112,10 @@ On a resume, read the ticket's comments for such a note first.
    _Done when_ the estimate is stated and the issue is one tracer bullet of at most 400 lines,
    or the user, shown the estimate, approved building it as it is.
 
-3. **Find the owner and its rules.** Read the files the issue's `## Read` section names, else
-   find the owning code with `rg`. Open every spec section, ADR and gate record the issue
-   cites, the [GLOSSARY.md](../../../GLOSSARY.md) terms it uses, and the
+3. **Find the owner and its rules.** Read what the issue's `## Read` section names, else
+   find the owning code with `rg`. Where an entry names sections, read only those. Open every spec
+   section, ADR and gate record the issue cites, the
+   [GLOSSARY.md](../../../GLOSSARY.md) terms it uses, and the
    [Testing Decisions](../../../docs/spec/testing.md#testing-decisions) section when adding
    tests. The `## Preserve` list is binding.
    Beyond those, before the first edit read only the code you will change, its direct callers and one
