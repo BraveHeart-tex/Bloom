@@ -31,6 +31,7 @@ const clones = new WeakMap<HTMLElement, HTMLElement>();
 function slideMonth(days: HTMLElement, direction: number) {
   const card = days.parentElement;
   if (!card) return undefined;
+  moving.get(days)?.land();
   const height = card.getBoundingClientRect().height;
   const cardMotion = motionOf(card);
   const daysMotion = motionOf(days);
@@ -77,42 +78,82 @@ function slideMonth(days: HTMLElement, direction: number) {
   };
 }
 
-function moveMarker(before: HTMLElement) {
-  const old = before.getBoundingClientRect();
-  const { x, y } = motionOf(before);
-  const startedAt = window.scrollY;
+const numbers = "button > span.h-8";
+const moving = new WeakMap<
+  HTMLElement,
+  { readonly cover: HTMLElement; readonly land: () => void }
+>();
+
+function circleOf(mark: HTMLElement, days: HTMLElement) {
+  const { x, y, width, height } = mark.getBoundingClientRect();
+  const within = days.getBoundingClientRect();
+  return {
+    circleX: x + width / 2 - within.x,
+    circleY: y + height / 2 - within.y,
+    radius: width / 2,
+  };
+}
+
+function coverOf(days: HTMLElement) {
+  const cover = quietCopy(days);
+  Object.assign(cover.style, {
+    position: "absolute",
+    left: `${String(days.offsetLeft)}px`,
+    top: `${String(days.offsetTop)}px`,
+    width: `${String(days.offsetWidth)}px`,
+    backgroundColor: "var(--color-foreground)",
+    pointerEvents: "none",
+  });
+  for (const child of cover.children)
+    if (child instanceof HTMLElement) child.style.visibility = "hidden";
+  for (const number of cover.querySelectorAll<HTMLElement>(numbers))
+    Object.assign(number.style, {
+      visibility: "visible",
+      color: "var(--color-primary-foreground)",
+    });
+  return cover;
+}
+
+function moveMarker(before: HTMLElement, days: HTMLElement, day: HTMLElement) {
+  const running = moving.get(days);
+  const from = {
+    ...still(circleOf(before, days)),
+    ...(running && motionOf(running.cover)),
+  };
+  const { color } = getComputedStyle(day);
   return () => {
     const mark = find(marker);
-    if (!mark || mark === before) return;
-    const now = mark.getBoundingClientRect();
-    void springTo(
-      mark,
-      { x: 0, y: 0, scale: 1 },
-      springOf("Day marker: slide"),
-      {
-        from: {
-          x: {
-            value: old.x + old.width / 2 - now.x - now.width / 2,
-            velocity: x?.velocity ?? 0,
-          },
-          y: {
-            value:
-              old.y +
-              old.height / 2 +
-              startedAt -
-              window.scrollY -
-              now.y -
-              now.height / 2,
-            velocity: y?.velocity ?? 0,
-          },
-          ...still({ scale: old.width / now.width }),
-        },
-      },
-    );
-    const card = find(monthDays)?.parentElement?.nextElementSibling;
-    if (card instanceof HTMLElement && !card.ariaHidden) {
-      stop(card);
-      void springTo(card, { opacity: 1 }, springOf("Day card: fade"), {
+    const number =
+      mark?.parentElement?.querySelector<HTMLElement>(":scope > span.h-8");
+    const card = days.parentElement;
+    if (!mark || !number || !card || mark === before) return;
+    moving.get(days)?.land();
+    if (!motionOf(days).shift) {
+      card.style.position = "relative";
+      const cover = coverOf(days);
+      mark.style.visibility = "hidden";
+      number.style.color = color;
+      card.append(cover);
+      const land = () => {
+        cover.remove();
+        mark.style.removeProperty("visibility");
+        number.style.removeProperty("color");
+        moving.delete(days);
+      };
+      moving.set(days, { cover, land });
+      void springTo(
+        cover,
+        circleOf(mark, days),
+        springOf("Day marker: slide"),
+        { from, holds: true },
+      ).then((isDone) => {
+        if (isDone && moving.get(days)?.cover === cover) land();
+      });
+    }
+    const dayCard = card.nextElementSibling;
+    if (dayCard instanceof HTMLElement && !dayCard.ariaHidden) {
+      stop(dayCard);
+      void springTo(dayCard, { opacity: 1 }, springOf("Day card: fade"), {
         from: still({ opacity: 0 }),
       });
     }
@@ -213,7 +254,7 @@ function changeFor(target: Element) {
   if (button.ariaLabel === "Next month") return slideMonth(days, 1);
   if (button.ariaLabel === "Previous month") return slideMonth(days, -1);
   const mark = days.contains(button) ? find(marker) : undefined;
-  return mark ? moveMarker(mark) : undefined;
+  return mark ? moveMarker(mark, days, button) : undefined;
 }
 
 export function animateInPlace(target: EventTarget) {

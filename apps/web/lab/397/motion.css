@@ -41,10 +41,6 @@
     }
   }
 
-  [aria-labelledby="calendar-month"] button {
-    transition: color 120ms var(--ease-squish);
-  }
-
   [data-tail] {
     background-color: var(--color-card);
     box-shadow: 0 0 0 0.875rem var(--color-card);

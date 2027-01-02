@@ -10,6 +10,9 @@ const resting = {
   scale: 1,
   opacity: 1,
   height: 0,
+  circleX: 0,
+  circleY: 0,
+  radius: 0,
 };
 
 type Prop = keyof typeof resting;
@@ -77,7 +80,11 @@ function keyframe(values: Values): Keyframe {
   const moves = [values.shift, values.x, values.y, values.scale].some(
     (value) => value !== undefined,
   );
+  const { circleX = 0, circleY = 0, radius } = values;
   return {
+    ...(radius !== undefined && {
+      clipPath: `circle(${String(Math.max(radius, 0))}px at ${String(circleX)}px ${String(circleY)}px)`,
+    }),
     ...(moves && {
       transform: `translateX(${String(shift)}%) translate(${String(x)}px, ${String(y)}px) scale(${String(scale)})`,
     }),
