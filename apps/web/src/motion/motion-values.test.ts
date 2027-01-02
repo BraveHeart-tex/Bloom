@@ -65,6 +65,7 @@ test("the config holds the values approved on #397", () => {
       control: spring(0.26, 0.3),
     },
     tabRise: 8,
+    messageDrop: -12,
     todayUnderSettings: { left: "24%", scale: 0.975, dim: 0.1 },
   });
 });

@@ -1,7 +1,17 @@
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+} from "react";
+import { Toast, Toaster } from "#ui/toast";
+import { MovingMessage } from "./moving-message.tsx";
 import { RefusedBadge } from "./period-saving.tsx";
 
 const focusRingRoom = 12;
+const givesWayToNext =
+  "inert:not-last:absolute inert:not-last:inset-x-5 inert:[:has(>:not([inert]))>&]:absolute inert:[:has(>:not([inert]))>&]:inset-x-5";
 
 export function MessageBand({
   message,
@@ -19,7 +29,8 @@ export function MessageBand({
     if (!shown || !sheet) return undefined;
     const keepClear = new ResizeObserver(() => {
       const { top, bottom, height } = shown.getBoundingClientRect();
-      sheet.style.scrollPaddingBottom = `${String(height + focusRingRoom)}px`;
+      sheet.style.scrollPaddingBottom =
+        height > 0 ? `${String(height + focusRingRoom)}px` : "";
       const control = lastUsed.current?.getBoundingClientRect();
       if (control && control.top < bottom && control.bottom > top)
         lastUsed.current?.scrollIntoView({ block: "nearest" });
@@ -33,10 +44,20 @@ export function MessageBand({
   return (
     <div
       ref={band}
-      className="sticky bottom-[calc(-1*max(1.25rem,var(--inset-bottom)))] z-10 mt-auto -mb-[max(1.25rem,var(--inset-bottom))] flex flex-col gap-2 border-t border-border bg-background px-5 pt-3 pb-[max(0.75rem,var(--inset-bottom))]"
+      className="not-has-[>:not([inert])]:pointer-events-none not-has-[>:not([inert])]:border-transparent not-has-[>:not([inert])]:bg-transparent transition-colors duration-small ease-small motion-reduce:transition-none empty:hidden sticky bottom-[calc(-1*max(1.25rem,var(--inset-bottom)))] z-10 mt-auto -mb-[max(1.25rem,var(--inset-bottom))] flex flex-col gap-2 border-t border-border bg-background px-5 pt-3 pb-[max(0.75rem,var(--inset-bottom))]"
     >
       {children}
     </div>
+  );
+}
+
+export function BandToast(props: ComponentProps<typeof Toast>) {
+  return (
+    <MovingMessage className={givesWayToNext}>
+      <Toaster>
+        <Toast {...props} />
+      </Toaster>
+    </MovingMessage>
   );
 }
 
@@ -50,9 +71,9 @@ export function BandAlert({
   readonly children: ReactNode;
 }) {
   return (
-    <div
+    <MovingMessage
       role="alert"
-      className="flex min-h-14 items-center gap-3 rounded-2xl bg-card py-1.5 pr-3 pl-3.5 text-card-foreground ring-2 ring-destructive"
+      className={`${givesWayToNext} flex min-h-14 items-center gap-3 rounded-2xl bg-card py-1.5 pr-3 pl-3.5 text-card-foreground ring-2 ring-destructive`}
     >
       <RefusedBadge className="size-8 text-base" />
       <div className="min-w-0 flex-1 leading-[1.3]">
@@ -64,6 +85,6 @@ export function BandAlert({
         )}
       </div>
       {children}
-    </div>
+    </MovingMessage>
   );
 }

@@ -92,7 +92,7 @@ test("Calendar opens by keyboard", async ({ page, seed, focusByKeyboard }) => {
 
 ### Motion and browser conditions
 
-- **Motion:** journeys run with real motion by default. A sheet takes 450 ms to slide in and Playwright
+- **Motion:** journeys run with real motion by default. A sheet takes 617 ms to slide in and Playwright
   waits for it before each tap, so a journey that opens a sheet without testing its motion starts with
   `await page.emulateMedia({ reducedMotion: "reduce" })`, before the first `page.goto`. Keep real
   motion in a test that proves motion: the sheet slide test in `today.journey.spec.ts`, and the
