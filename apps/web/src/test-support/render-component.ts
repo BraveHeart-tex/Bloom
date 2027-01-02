@@ -1,6 +1,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import axe from "axe-core";
+import { MotionGlobalConfig } from "motion/react";
 import type { ReactNode } from "react";
 import { onTestFinished } from "vitest";
 import {
@@ -19,6 +20,7 @@ const rules = Object.fromEntries(
 );
 
 export function renderComponent(ui: ReactNode) {
+  MotionGlobalConfig.skipAnimations = true;
   onTestFinished(cleanup);
   const user = userEvent.setup({ delay: null });
   const { container, rerender } = render(ui);

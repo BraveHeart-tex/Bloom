@@ -44,6 +44,10 @@ const problems = {
     markup: `<button type="button" aria-label="Settings" ${at(20, 300, "width:44px;height:44px")}><svg width="24" height="24"></svg></button><div ${at(0, 290, "width:200px;height:64px;background:#fff")}></div>`,
     line: '<button> "Settings" is covered by <div> 200x64 at 0,290',
   },
+  "a clipped layer over text": {
+    markup: `<p ${at(20, 300)}>12</p><div aria-hidden="true" ${at(0, 290, "width:200px;height:60px;background:#fff;clip-path:circle(30px at 30px 20px)")}></div>`,
+    line: '<p> "12" is covered by <div> 200x60 at 0,290',
+  },
   "a button over another button": {
     markup: `<button type="button" ${at(20, 300, "width:90px;height:44px")}>Save</button><button type="button" ${at(90, 330, "width:90px;height:44px")}>Undo</button>`,
     line: '<button> "Save" overlaps <button> "Undo"',
@@ -79,7 +83,7 @@ test("each failing case is reported under its own frame, without an image path",
   expect(status).toBe(1);
 });
 
-test("a floating layer, a filled background, a touching neighbor and a covering tap area are no overlap", async ({
+test("a floating layer, a filled background, a touching neighbor, a covering tap area and the day marker are no overlap", async ({
   browser,
 }) => {
   const { stderr } = await check(browser, {
@@ -88,7 +92,8 @@ test("a floating layer, a filled background, a touching neighbor and a covering 
 <nav style="position:fixed;left:0;right:0;top:780px;background:#fff"><a href="#" style="display:block;height:60px">Calendar</a></nav>
 <span ${at(20, 300, "width:40px;height:40px;border-radius:50%;background:#fff")}></span><b ${at(28, 304)}>12</b>
 <div style="position:fixed;left:0;right:0;top:590px;transform:translateY(0);will-change:transform"><div style="display:grid;grid-template-columns:repeat(7,1fr);margin:0 16px">${[28, 29, 30, 31].map((day) => `<button type="button" style="position:relative;height:44px">${day === 31 ? `<span style="position:absolute;inset:2px 0;background:#fcd"></span>` : ""}<span style="position:relative">${String(day)}</span></button>`).join("")}</div></div>
-<p ${at(20, 400)}>Open the day</p><button type="button" aria-label="Open" ${at(0, 390, "width:200px;height:60px")}></button>`,
+<p ${at(20, 400)}>Open the day</p><button type="button" aria-label="Open" ${at(0, 390, "width:200px;height:60px")}></button>
+<p ${at(20, 500)}>12</p><div data-marker aria-hidden="true" ${at(0, 490, "width:200px;height:60px;background:#222;color:#fff;clip-path:circle(20px at 30px 20px)")}><span style="position:absolute;left:20px;top:10px">12</span></div>`,
     },
   });
 

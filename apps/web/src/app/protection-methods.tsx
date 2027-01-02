@@ -4,9 +4,11 @@ import {
   protectionMethodVocabularies,
 } from "@bloom/domain";
 import { cn } from "cn";
+import { AnimatePresence } from "motion/react";
 import { useRef, useState } from "react";
 import { CheckIcon, ChevronIcon } from "#ui/icons";
 import { ToggleGroup, ToggleGroupItem } from "#ui/toggle-group";
+import { Fading, FollowingHeight } from "../motion/in-place.tsx";
 import { Card } from "./day-choices.tsx";
 import { methodDrawings } from "./method-drawings.tsx";
 
@@ -62,24 +64,38 @@ export function ProtectionCard(props: MethodsProps) {
   );
   return (
     <Card title="Protection">
-      {isOpen ? (
-        <AllMethods {...props} />
-      ) : (
-        shown.length > 0 && (
-          <Methods
-            {...props}
-            name="Chosen methods"
-            methods={shown}
-            onChange={(chosen) => {
-              if (
-                !shown.every((method) => [...saved, ...chosen].includes(method))
-              )
-                opener.current?.focus({ preventScroll: true });
-              props.onChange(chosen);
-            }}
-          />
-        )
-      )}
+      <FollowingHeight speed="medium" className="-mt-3.5">
+        <AnimatePresence initial={false}>
+          {isOpen ? (
+            <Fading
+              key="all"
+              speed="medium"
+              className="flex flex-col gap-3.5 pt-3.5"
+            >
+              <AllMethods {...props} />
+            </Fading>
+          ) : (
+            shown.length > 0 && (
+              <Fading key="chosen" speed="medium" className="pt-3.5">
+                <Methods
+                  {...props}
+                  name="Chosen methods"
+                  methods={shown}
+                  onChange={(chosen) => {
+                    if (
+                      !shown.every((method) =>
+                        [...saved, ...chosen].includes(method),
+                      )
+                    )
+                      opener.current?.focus({ preventScroll: true });
+                    props.onChange(chosen);
+                  }}
+                />
+              </Fading>
+            )
+          )}
+        </AnimatePresence>
+      </FollowingHeight>
       <button
         ref={opener}
         type="button"

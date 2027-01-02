@@ -48,6 +48,10 @@ export function findOverlaps(page: Page) {
       return false;
     };
 
+    // CONSTRAINT: Calendar's marker repeats the month's numbers in place and shows them only inside its circle, which boxes cannot tell.
+    const isInMarker = (element: Element) =>
+      element.closest("[data-marker][aria-hidden=true]") !== null;
+
     const intersect = (a: Box, b: Box): Box => ({
       left: Math.max(a.left, b.left),
       right: Math.min(a.right, b.right),
@@ -90,6 +94,7 @@ export function findOverlaps(page: Page) {
       const text = walker.currentNode as Text;
       const element = text.parentElement;
       if (!element || !text.data.trim() || !isVisible(element)) continue;
+      if (isInMarker(element)) continue;
       const range = document.createRange();
       range.selectNodeContents(text);
       const { fontSize, lineHeight } = getComputedStyle(element);
@@ -134,6 +139,7 @@ export function findOverlaps(page: Page) {
             !reaches(above, x) ||
             !isVisible(above) ||
             !isPainted(above) ||
+            isInMarker(above) ||
             floatsOver(above, element)
           )
             continue;

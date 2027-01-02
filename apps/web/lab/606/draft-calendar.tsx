@@ -9,12 +9,12 @@ import { LogMark } from "../632/marks.tsx";
 import { GapSwatch } from "../../src/app/gap-swatch.tsx";
 import {
   dayText,
-  Disc,
   MonthName,
   MonthTurns,
   recordedDays,
   WeekdayLetters,
 } from "../../src/app/month.tsx";
+import { Disc } from "../disc.tsx";
 import { accountWith } from "../fixtures.ts";
 import { ShellFrame } from "../shell-frame.tsx";
 import { EstimateMark, expectedDay, period } from "./parts.tsx";

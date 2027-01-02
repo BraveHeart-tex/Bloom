@@ -71,7 +71,9 @@ test("history placeholders breathe, respect reduced motion and keep Calendar's b
   });
   const days = page.getByRole("list", { name: "December 2026" });
   await expect(days.getByRole("button")).toHaveCount(31);
-  expect(await days.locator("..").boundingBox()).toEqual(before);
+  expect(
+    await page.locator("main > div").filter({ has: days }).boundingBox(),
+  ).toEqual(before);
   expect(
     await days
       .getByRole("button")

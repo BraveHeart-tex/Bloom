@@ -1,9 +1,11 @@
 import { calendarMonth, formatCalendarDate } from "@bloom/domain";
 import type { CalendarDate } from "@bloom/domain";
+import { AnimatePresence } from "motion/react";
 import { type RefObject, useRef, useState } from "react";
 import { Button } from "#ui/button";
 import { Drawer, DrawerContent } from "#ui/drawer";
 import type { AccountSession, PeriodHistory } from "../local";
+import { Fading } from "../motion/in-place.tsx";
 import {
   type HistoryTime,
   historyTimeOf,
@@ -33,6 +35,13 @@ export function EmptyMonth({
   const [opening, setOpening] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+  const [askedIn, setAskedIn] = useState(month.shown);
+  if (askedIn !== month.shown) {
+    setAskedIn(month.shown);
+    setAsked(undefined);
+    setIsOpen(false);
+    setIsSaved(false);
+  }
   const returnTo = useRef<HTMLButtonElement>(null);
   const isSavingRef = useRef(false);
   const close = () => {
@@ -42,28 +51,34 @@ export function EmptyMonth({
     <>
       {/* CONSTRAINT: an open dialog hides only what was mounted when it opened, so this stays mounted for a line that returns behind day detail. */}
       <div className="contents">
-        {time && (
-          <div className="flex flex-col items-center self-stretch text-center">
-            <p className="text-md font-semibold text-muted-foreground">
-              No period recorded in{" "}
-              {formatCalendarDate(month.shown, { month: "long" })}.
-            </p>
-            <Button
-              variant="link"
-              size="compact"
-              className="font-black underline"
-              onClick={({ currentTarget }) => {
-                returnTo.current = currentTarget;
-                setIsSaved(false);
-                setAsked(time);
-                setOpening(opening + 1);
-                setIsOpen(true);
-              }}
+        <AnimatePresence initial={false}>
+          {time && (
+            <Fading
+              key={month.shown}
+              leavingSpeed="fade-out"
+              className="flex flex-col items-center self-stretch text-center"
             >
-              Don’t remember the dates?
-            </Button>
-          </div>
-        )}
+              <p className="text-md font-semibold text-muted-foreground">
+                No period recorded in{" "}
+                {formatCalendarDate(month.shown, { month: "long" })}.
+              </p>
+              <Button
+                variant="link"
+                size="compact"
+                className="font-black underline"
+                onClick={({ currentTarget }) => {
+                  returnTo.current = currentTarget;
+                  setIsSaved(false);
+                  setAsked(time);
+                  setOpening(opening + 1);
+                  setIsOpen(true);
+                }}
+              >
+                Don’t remember the dates?
+              </Button>
+            </Fading>
+          )}
+        </AnimatePresence>
       </div>
       {(time ?? asked) && (
         <p role="status" aria-live="polite" className="sr-only">
@@ -102,6 +117,9 @@ export function EmptyMonth({
     </>
   );
 }
+
+export const isMonthEmpty = (month: ShownMonth) =>
+  unmarkedTimeOf(month) !== undefined;
 
 function unmarkedTimeOf({ shown, today, periods, gaps }: ShownMonth) {
   const { days } = calendarMonth(shown);
