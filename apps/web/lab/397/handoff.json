@@ -174,11 +174,35 @@
       "frames": ["397·A-App-1-play"]
     }
   ],
-  "buildTickets": "none",
+  "buildTickets": [
+    {
+      "ticket": "758",
+      "frames": "none"
+    },
+    {
+      "ticket": "759",
+      "frames": "none"
+    },
+    {
+      "ticket": "760",
+      "frames": "none"
+    },
+    {
+      "ticket": "761",
+      "frames": "none"
+    },
+    {
+      "ticket": "762",
+      "frames": "none"
+    },
+    {
+      "ticket": "763",
+      "frames": ["397·A-App-1-play"]
+    }
+  ],
   "openQuestions": [
-    "No build tickets exist yet. The agreed order, one ticket and draft PR each: foundation (pinned motion dependency with its review, shared config, provider, lint rule, Content Security Policy check, bundle size); tabs and pill; Settings push and pop; sheets, alerts and toasts; Calendar and protection methods; small controls. Owner: the design-handoff session",
-    "There is one frame and six build tickets, but a frame has exactly one owner. Decide which ticket owns it and how the others cite it. Owner: the design-handoff session",
-    "browser-tests/tab-pill.journey.spec.ts tests the View Transition that the tabs ticket removes, so that ticket rewrites it. Owner: the tabs ticket",
-    "Where focus goes after a push or pop was not discussed. Owner: the Settings ticket"
+    "browser-tests/tab-pill.journey.spec.ts tests the View Transition that the tabs ticket removes, so that ticket rewrites it. Owner: #759",
+    "Where focus goes after a push or pop was not discussed. Owner: #760",
+    "The product owner has not seen alerts and toasts leaving, or toasts entering. Owner: #761"
   ]
 }
