@@ -49,7 +49,7 @@ Work **lean**, by the rules this prints; leave the rest of that file unopened:
    problem, never naming Bloom or health data. Note what to borrow and avoid, with app name and link;
    third-party screens stay out of the repository. Then write about six ideas, one line each. Those that
    differ most in **structure**, not styling, become the directions. One may be a
-   [redesign](../../../docs/agents/design.md#lab) when that gives a better hierarchy.
+   [redesign](../../../docs/agents/design.md#drawing-frames) when that gives a better hierarchy.
    _Done when_ the file has the brief, the references for Full, the ideas and the chosen directions.
    It needs no approval.
 

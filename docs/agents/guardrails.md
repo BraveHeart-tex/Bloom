@@ -27,7 +27,7 @@ judge an edit to the check itself, so it also needs the maintainer's approval:
 
 Push a commit that touches one of these files like any other. The maintainer reviews its diff on
 GitHub and approves the PR's exact head commit with `pnpm pr:approve`
-([handoff](verification.md#handoff)), which refuses `--no-review` for a PR that changes a guardrail
+([approval](verification.md#approval-and-merge)), which refuses `--no-review` for a PR that changes a guardrail
 file. A new head commit needs a new approval, a rebase included; `pnpm pr:rebase` names each
 guardrail file whose patch changed. The commit's message and evidence say why the guardrail changed.
 

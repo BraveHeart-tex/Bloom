@@ -112,13 +112,17 @@ On a resume, read the ticket's comments for such a note first.
    _Done when_ the estimate is stated and the issue is one tracer bullet of at most 400 lines,
    or the user, shown the estimate, approved building it as it is.
 
-3. **Find the owner and its rules.** Read the files the issue's `## Read` section names, else
-   find the owning code with `rg`. Open every spec section, ADR and gate record the issue
-   cites, the [GLOSSARY.md](../../../GLOSSARY.md) terms it uses, and the
+3. **Find the owner and its rules.** Read what the issue's `## Read` section names, else
+   find the owning code with `rg`. Where an entry names sections, read only those. Open every spec
+   section, ADR and gate record the issue cites, the
+   [GLOSSARY.md](../../../GLOSSARY.md) terms it uses, and the
    [Testing Decisions](../../../docs/spec/testing.md#testing-decisions) section when adding
    tests. The `## Preserve` list is binding.
+   Beyond those, before the first edit read only the code you will change, its direct callers and one
+   nearby test as a pattern, each as a whole function or section. Read more only to answer a question
+   you can name.
    When the issue has a `## Frames` table, read each frame's TSX in `apps/web/lab/<design ticket>/`
-   and the [lab](../../../docs/agents/design.md#lab) rules; build from that code, not from images.
+   and build from that code, not from images.
    Frames without that folder were approved on a canvas: follow
    [canvas frames](../../../docs/agents/design-canvas.md#building-and-reviewing-canvas-frames) here
    and in step 6.
@@ -140,13 +144,15 @@ On a resume, read the ticket's comments for such a note first.
    `pnpm test:related <files>`, `pnpm lint:changed "$base"`, `pnpm typecheck`, and once the tests
    pass, `pnpm knip`, which also rejects exports only tests use. A behavior change rewrites the
    governing spec or ADR rule in place in the same change. When the ticket builds lab frames, do
-   "After the build" in the [Lab](../../../docs/agents/design.md#lab) section.
+   [after the build](../../../docs/agents/design.md#after-the-build).
    _Done when_ the new tests pass and changed-file lint, typecheck and knip are clean.
 
 6. **Review.** Run `git add -N .`, `git diff --stat "$base"`, then read
    `git diff "$base" -- <file>` per file against two axes: [AGENTS.md](../../../AGENTS.md), the docs from step 3 and
    the issue's Preserve list; and each acceptance criterion. Fix what you accept.
-   When the issue has a `## Frames` table, run `pnpm lab:compare <design ticket>`, open only the mismatches it prints, and record its verdict in the PR's `## Evidence`.
+   When the issue has a `## Frames` table, run `pnpm lab:compare <design ticket>`, open each
+   mismatch it prints once, fix it or [settle it on the ticket](../../../docs/agents/design.md#comparing-with-the-build),
+   and record the command's verdict in the PR's `## Evidence`.
    _Done when_ every changed file is read in the diff, every criterion points to code plus its
    evidence, the frame comparison passes, and every finding is fixed or rejected with
    a one-line reason.
@@ -168,11 +174,11 @@ On a resume, read the ticket's comments for such a note first.
    _Done when_ both exit 0 on the committed tree, rebased on the fetched `origin/main`. A
    failure returns to step 5; amend the commit with the fix.
 
-8. **Open the PR.** Write the description to `/tmp/bloom-issue-<n>/pr.md` per
-   [handoff](../../../docs/agents/verification.md#handoff) step 2: one
+8. **Open the PR.** Write the description to `/tmp/bloom-issue-<n>/pr.md`: one
    `Complete Bloom issue: #<n>` line; an `Added tests:` list with the tier and
    [local runtime](../../../docs/agents/testing.md#report-new-tests) of each test file that is new or
-   declares more tests; `## Evidence` naming the head commit and each criterion with its proof, which
+   declares more tests; `## Evidence` with a `Head commit:` line
+   naming the local HEAD, and each criterion with its proof, which
    closeout links from the issue. Validate it before pushing:
 
    ```sh
@@ -180,7 +186,8 @@ On a resume, read the ticket's comments for such a note first.
    pnpm pr:evidence --title "$title" --body-file /tmp/bloom-issue-<n>/pr.md
    ```
 
-   Open [PR description rules](../../../docs/agents/pr-description.md) only when one of them fails.
+   Open [describe the PR](../../../docs/agents/verification.md#describe-the-pr) and
+   [PR description rules](../../../docs/agents/pr-description.md) only when one of them fails.
    Then push the branch and run
    `gh pr create --draft --base main --title "$title" --body-file /tmp/bloom-issue-<n>/pr.md`.
    _Done when_ both checks exit 0, the draft PR exists and its number is saved to
@@ -188,11 +195,11 @@ On a resume, read the ticket's comments for such a note first.
 
 9. **Wait for the PR's checks and hand off.** One background
    `pnpm pr:wait "$(cat /tmp/bloom-issue-<n>/pr)"` and act on its `result` per
-   [handoff](../../../docs/agents/verification.md#handoff) step 4. A red run follows
+   [wait and push again](../../../docs/agents/verification.md#wait-and-push-again). A red run follows
    [when CI is red](../../../docs/agents/verification.md#when-ci-is-red), with its limit of two
    attempts and one rerun. Before each push run `pnpm check:quick` and
    `pnpm pr:evidence-head <pr> --head "$(git rev-parse HEAD)"`.
-   Then hand off per [handoff step 5](../../../docs/agents/verification.md#handoff): report what
+   Then hand off: report what
    changed, the PR link, each criterion's evidence, any gate-counted check whose evidence is still to
    be posted after the merge, and anything unverified. End with the `pr-review` instruction for the
    [paste destination](../../../docs/agents/verification.md#paste-destination-for-skills).

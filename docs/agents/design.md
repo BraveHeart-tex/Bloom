@@ -38,6 +38,8 @@ that only reuses approved frames needs none.
 `apps/web/lab/` is a development-only Vite page. `pnpm lab` starts it on this machine only, and lint
 refuses an import of it in `apps/web/src/`.
 
+### Drawing frames
+
 - **Frame.** One small TSX module per state, `apps/web/lab/<n>/<L>-<Screen>-<state>.tsx`, built from
   the production components and `app.css` tokens. `ShellFrame` puts a screen in the production shell. A
   draft may use plain markup for what no component covers yet. Never copy a token or a font, and never
@@ -60,6 +62,9 @@ refuses an import of it in `apps/web/src/`.
 - **Rounds.** Each review round is a commit on the ticket's branch. The first draws only the main
   screen of each direction, and the other states follow the pick. Requested changes edit the frames in
   place, so a frame keeps its ID.
+
+### Viewing frames
+
 - **Navigation.** The root lists every registered ticket by number and title. Ticket overviews and
   unknown ticket or frame URLs link back with “All tickets” using `./`, on the current origin.
   Navigation fits a 360 CSS px viewport; standalone frames have no navigation chrome.
@@ -70,28 +75,37 @@ refuses an import of it in `apps/web/src/`.
   `safari`, which has no insets and, with a size, loses the height of Safari's bars. A size or a safe
   area is never a second frame file. The landscape insets and Safari's height in landscape are
   approximations: check them on a device.
-- **Check.** Run `pnpm lab:check <n>` after each round of changes and before asking for review. It
-  fails on cut-off text, small targets, low contrast and overlapping content, and notes each value
-  without a token. **Open only the paths it prints**, once each: `unchanged` and `failed` frames have
-  none, so fix a failure from its text. The first run in which every frame passes prints one half-size
-  sheet per direction, and later runs print a crop of what changed. For a thin border, small text or an
-  icon, `pnpm lab:check <n> --zoom <frame> <element>` captures that one element. Never take your own
-  screenshots of the lab. Only the first 874 px of a frame are captured and compared, so `unchanged`
-  says nothing about what is below: open that with `--zoom <frame> main`, which captures the whole
-  page. A layer meant to cover content is fixed or sticky and has a background.
-- **Compare.** `pnpm lab:compare <n>` proves that the built screens still look like the approved design.
-  It renders every frame of design ticket `<n>` in the working tree and at the approval commit in
-  `handoff.json`, over the full height of the page and of any drawer that scrolls, and never touches
-  the checkout. **A match needs no image:** it prints `match` and there is nothing to open. A note
-  names scrolled content it could not compare; check that part yourself. **Open every mismatch it reports**, once
-  each: one crop of the area that differs, approved on the left and built on the right. Fix it, or
-  settle it on the ticket as a token or scope decision; the command accepts no difference. A frame
-  missing from either side fails. Both sides use the installed packages, so a look that only a
-  dependency update changed is not found.
 - **Phone.** `pnpm lab:phone` builds the lab and serves only that build on the local network. Open
   the printed network address on a phone on the same network, and stop the command after the review.
   Run it again to show a change. `pnpm lab` refuses `--host`, because the development server would
   offer the whole workspace.
+
+### Lab check
+
+Run `pnpm lab:check <n>` after each round of changes and before asking for review. It
+fails on cut-off text, small targets, low contrast and overlapping content, and notes each value
+without a token. **Open only the paths it prints**, once each: `unchanged` and `failed` frames have
+none, so fix a failure from its text. The first run in which every frame passes prints one half-size
+sheet per direction, and later runs print a crop of what changed. For a thin border, small text or an
+icon, `pnpm lab:check <n> --zoom <frame> <element>` captures that one element. Never take your own
+screenshots of the lab. Only the first 874 px of a frame are captured and compared, so `unchanged`
+says nothing about what is below: open that with `--zoom <frame> main`, which captures the whole
+page. A layer meant to cover content is fixed or sticky and has a background.
+
+### Comparing with the build
+
+`pnpm lab:compare <n>` proves that the built screens still look like the approved design.
+It renders every frame of design ticket `<n>` in the working tree and at the approval commit in
+`handoff.json`, over the full height of the page and of any drawer that scrolls, and never touches
+the checkout. **A match needs no image:** it prints `match` and there is nothing to open. A note
+names scrolled content it could not compare; check that part yourself. **Open every mismatch it reports**, once
+each: one crop of the area that differs, approved on the left and built on the right. Fix it, or
+settle it on the ticket as a token or scope decision; the command accepts no difference. A frame
+missing from either side fails. Both sides use the installed packages, so a look that only a
+dependency update changed is not found.
+
+### Approval commit and handoff file
+
 - **Approval commit.** Commit the approved frames and push the commit before recording the approval.
   The approval names its full SHA, not file hashes. After the squash merge, fetch it with
   `git fetch origin <full SHA>`.
@@ -99,9 +113,12 @@ refuses an import of it in `apps/web/src/`.
   later commit than the approval commit it names.
 - **Before the merge.** Delete the rejected directions and their registry entries. They stay in the
   branch's history.
-- **After the build.** The build ticket switches each screen's main frame to the production screen with
-  synthetic data and deletes the other frames, with their entries under `frames` in `handoff.json`.
-  Then `pnpm lab:compare <n>` passes.
+
+### After the build
+
+The build ticket switches each screen's main frame to the production screen with
+synthetic data and deletes the other frames, with their entries under `frames` in `handoff.json`.
+Then `pnpm lab:compare <n>` passes.
 
 ## Frame IDs
 

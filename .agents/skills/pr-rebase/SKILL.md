@@ -73,7 +73,7 @@ Git commands in the selected worktree with `git -C <worktree>`.
    rebased commits and names it.
 
 4. **Wait.** Run one background `pnpm pr:wait <n>` from the worktree and act on its `result`
-   per [handoff](../../../docs/agents/verification.md#handoff) step 4. The
+   per [wait and push again](../../../docs/agents/verification.md#wait-and-push-again). The
    recipe runs no browser tests, so CI is the first to run them on the rebased code. A red run follows
    [when CI is red](../../../docs/agents/verification.md#when-ci-is-red).
    _Done when_ `result` is `passed` on the pushed head.

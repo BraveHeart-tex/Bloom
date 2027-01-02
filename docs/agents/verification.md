@@ -50,7 +50,7 @@ Read these only when their condition holds:
    to `main`: the ruleset rejects it.
 
 4. **Wait for the PR's checks** with one background `pnpm pr:wait <n>` from the PR's branch
-   and act on its `result` ([handoff](#handoff) step 4). A red run follows
+   and act on its `result` ([wait and push again](#wait-and-push-again)). A red run follows
    [when CI is red](#when-ci-is-red).
 
 5. **After the merge**, a red verify on `main` or a failed closeout is handled per
@@ -81,8 +81,9 @@ the maintainer, in the handoff at the latest. A second failure counts as real: g
 ## Handoff
 
 **Push finished work without asking.** When a task changed files and the work is finished, commit
-it, push its branch and open a draft PR by the steps below, guardrail changes included. The
-maintainer's approval comes after, on the PR (step 6). An agent never marks a PR ready, and runs
+it, push its branch and open a draft PR by the steps below, in order, guardrail changes
+included. The maintainer's approval comes after, on the PR ([approval](#approval-and-merge)). An
+agent never marks a PR ready, and runs
 `pnpm pr:approve` only when the maintainer asks. Exceptions:
 
 - A request only to discuss, plan or review opens no PR. Where a skill has the maintainer approve a
@@ -90,50 +91,64 @@ maintainer's approval comes after, on the PR (step 6). An agent never marks a PR
 - A change to the `main` ruleset is in no PR and is approved in the session
   ([guardrail changes](guardrails.md)).
 
-1. **Branch** from current `origin/main`, or from an open PR's branch for a
-   [stacked PR](stacked-prs.md); never work on `main`. Commit per [commits](commits.md).
-2. **Describe the PR.** Its title is the squash commit header, `type(#n): subject` in at most
-   92 characters. A PR that completes an issue carries exactly one
-   `Complete Bloom issue: #<n>` line and an `## Evidence` section whose `Head commit:` names the
-   local HEAD and links the evidence comments. Validate it before creating:
-   `pnpm pr:evidence --title "<type(#n): subject>" --body-file <path>` (sets Status In Review).
-   It prints the net source lines from the merge base with `origin/main`, or with the ref given
-   as `--base`, and fails above 400; tests, docs, the lockfile and generated files do not count.
-   A PR that adds a test file, or edits or renames one so that it declares more tests, carries an
-   `Added tests:` list with each such file's tier and local runtime
-   ([rule and format](testing.md#report-new-tests)), before a maintenance PR's closing line.
-   Before pushing, run the same list checks as CI:
-   `pnpm commit:check origin/main HEAD --title "<title>" --body-file <path>`. It fails naming each
-   file that a required list omits or gives no tier or time. Open
-   [PR description rules](pr-description.md) only when this check or the size check fails, or for a
-   maintenance PR under #84.
-3. **Open it as a draft**: push the branch, then
-   `gh pr create --draft --base main --title "<type(#n): subject>" --body-file <path>`.
-4. **Wait** with `pnpm pr:wait <n>` in the background and act on its `result`: `passed` hands
-   off, unless `mergeState` is `BEHIND`; `failed` means [when CI is red](#when-ci-is-red);
-   `conflict` or `BEHIND`
-   means `pnpm pr:rebase <n>`, with the `pr-rebase` skill for conflicts; `head-changed` means
-   push or pull, then wait again.
-   Before each push to the PR, once the commit is final, run
-   `pnpm pr:evidence-head <n> --head "$(git rev-parse HEAD)"`, then push and wait again:
-   `commit-metadata` fails while the `## Evidence` `Head commit:` names another commit, and an
-   edit after the push cancels the push's run and starts a second one. The edit may start a run on
-   the old head, which can fail and which the push cancels. If the push fails, run
-   `pnpm pr:evidence-head <n>` without `--head` to name the PR's head again. `pnpm pr:rebase` does
-   all of this itself. While checks run, edit the description only for evidence.
-5. **Hand off** once `Merge check` is green on the current head and the evidence names that
-   head: report the PR link, each criterion's evidence and anything unverified. End with the
-   `pr-review` instruction for the [paste destination](#paste-destination-for-skills). When
-   the destination supports a command, put that single command alone in a `text` code block
-   with nothing after it.
-6. **The maintainer approves the head commit** with `pnpm pr:approve <n> --head <sha>`, or with
-   `--no-review "<reason>"` to skip the review; no GitHub review is required. The command sets the
-   `Reviewed` status and marks a draft ready. Mergify queues a ready PR to `main` that has the
-   status on its head and no `do-not-merge` label, and squash-merges it once `Merge check` is
-   green. A push, a return to draft or that label takes the PR out of the queue, and a new head
-   needs a new approval, a rebase included. Marking a PR ready does not queue it by itself.
-7. **Closeout closes the issue** once the queue merges the PR
-   ([after the merge](after-merge.md)).
+### Describe the PR
+
+**Branch** from current `origin/main`, or from an open PR's branch for a
+[stacked PR](stacked-prs.md); never work on `main`. Commit per [commits](commits.md).
+
+The PR title is the squash commit header, `type(#n): subject` in at most
+92 characters. A PR that completes an issue carries exactly one
+`Complete Bloom issue: #<n>` line and an `## Evidence` section whose `Head commit:` names the
+local HEAD and links the evidence comments. Validate it before creating:
+`pnpm pr:evidence --title "<type(#n): subject>" --body-file <path>` (sets Status In Review).
+It prints the net source lines from the merge base with `origin/main`, or with the ref given
+as `--base`, and fails above 400; tests, docs, the lockfile and generated files do not count.
+A PR that adds a test file, or edits or renames one so that it declares more tests, carries an
+`Added tests:` list with each such file's tier and local runtime
+([rule and format](testing.md#report-new-tests)), before a maintenance PR's closing line.
+Before pushing, run the same list checks as CI:
+`pnpm commit:check origin/main HEAD --title "<title>" --body-file <path>`. It fails naming each
+file that a required list omits or gives no tier or time. Open
+[PR description rules](pr-description.md) only when this check or the size check fails, or for a
+maintenance PR under #84.
+
+**Open it as a draft**: push the branch, then
+`gh pr create --draft --base main --title "<type(#n): subject>" --body-file <path>`.
+
+### Wait and push again
+
+**Wait** with `pnpm pr:wait <n>` in the background and act on its `result`: `passed` hands
+off, unless `mergeState` is `BEHIND`; `failed` means [when CI is red](#when-ci-is-red);
+`conflict` or `BEHIND` means `pnpm pr:rebase <n>`, with the `pr-rebase` skill for conflicts; `head-changed` means
+push or pull, then wait again.
+
+Before each push to the PR, once the commit is final, run
+`pnpm pr:evidence-head <n> --head "$(git rev-parse HEAD)"`, then push and wait again:
+`commit-metadata` fails while the `## Evidence` `Head commit:` names another commit, and an
+edit after the push cancels the push's run and starts a second one. The edit may start a run on
+the old head, which can fail and which the push cancels. If the push fails, run
+`pnpm pr:evidence-head <n>` without `--head` to name the PR's head again. `pnpm pr:rebase` does
+all of this itself. While checks run, edit the description only for evidence.
+
+### Report the handoff
+
+**Hand off** once `Merge check` is green on the current head and the evidence names that
+head: report the PR link, each criterion's evidence and anything unverified. End with the
+`pr-review` instruction for the [paste destination](#paste-destination-for-skills). When
+the destination supports a command, put that single command alone in a `text` code block
+with nothing after it.
+
+### Approval and merge
+
+**The maintainer approves the head commit** with `pnpm pr:approve <n> --head <sha>`, or with
+`--no-review "<reason>"` to skip the review; no GitHub review is required. The command sets the
+`Reviewed` status and marks a draft ready. Mergify queues a ready PR to `main` that has the
+status on its head and no `do-not-merge` label, and squash-merges it once `Merge check` is
+green. A push, a return to draft or that label takes the PR out of the queue, and a new head
+needs a new approval, a rebase included. Marking a PR ready does not queue it by itself.
+
+**Closeout closes the issue** once the queue merges the PR
+([after the merge](after-merge.md)).
 
 How `Merge check` and the merge queue work is in
 [ADR 0010](../adr/0010-pr-only-integration-through-a-merge-queue.md).
