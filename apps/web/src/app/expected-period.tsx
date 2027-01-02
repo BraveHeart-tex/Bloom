@@ -8,6 +8,7 @@ import { InfoIcon } from "#ui/icons";
 import { linkClassName } from "./class-names.ts";
 import { daysText, monthDay } from "./dates.ts";
 import { type ExpectedPeriodEstimate, explanationOf } from "./estimate-copy.ts";
+import { expectedStrip } from "./marks-link.tsx";
 import { dayText } from "./month.tsx";
 
 const how = "How this is estimated";
@@ -120,21 +121,23 @@ function WeekStrip({
               {formatCalendarDate(day, { weekday: "narrow" })}
             </span>
             <span
+              data-strip={isExpected ? "expected" : undefined}
               className={cn(
-                "flex h-10 items-center justify-center font-black",
-                isExpected &&
-                  "border-y-2 border-dashed border-primary bg-accent bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--primary)_34%,transparent)_0_2px,transparent_2px_6px)]",
-                day === start && "rounded-l-full border-l-2",
-                day === end && "rounded-r-full border-r-2",
+                "relative flex h-8 items-center justify-center font-black",
+                isExpected && [
+                  expectedStrip,
+                  "border-x-0 text-accent-foreground",
+                ],
+                day === start && "rounded-l-full border-l",
+                day === end && "rounded-r-full border-r",
               )}
             >
+              {isToday && (
+                <span className="absolute bottom-0.75 h-0.75 w-4 rounded-full bg-foreground" />
+              )}
               <span
                 aria-hidden="true"
-                className={cn(
-                  isToday &&
-                    "flex items-center justify-center rounded-full bg-foreground text-card",
-                  isToday && (isExpected ? "size-7" : "size-10"),
-                )}
+                className={cn("relative", isToday && "text-card-foreground")}
               >
                 {formatCalendarDate(day, { day: "numeric" })}
               </span>

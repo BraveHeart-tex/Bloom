@@ -15,13 +15,13 @@ import {
   openTestAccount,
   recordPeriodForTest,
 } from "../local/test-support/fake-indexeddb";
+import { renderCalendarTab } from "../test-support/calendar-screen.tsx";
 import {
   forbiddenWording,
   renderedTexts,
 } from "../test-support/forbidden-wording.ts";
 import { readPeriods, readSymptoms } from "../test-support/insights-history.ts";
 import { renderComponent } from "../test-support/render-component.ts";
-import { Calendar } from "./calendar.tsx";
 import { noEstimateReason } from "./estimate-copy.ts";
 import { useHistory } from "./history.ts";
 import { Insights } from "./insights.tsx";
@@ -56,10 +56,6 @@ const openAccount = async (
 
 function TodayTab({ account }: { readonly account: AccountSession }) {
   return <Today account={account} history={useHistory(account)} />;
-}
-
-function CalendarTab({ account }: { readonly account: AccountSession }) {
-  return <Calendar account={account} history={useHistory(account)} />;
 }
 
 const renderToday = (account: AccountSession) =>
@@ -178,17 +174,16 @@ test("Calendar's expected period, its heads-up and its marks sheet have no forbi
   });
   onTestFinished(close);
   await recordPeriodForTest(account, ["2026-11-26", "2026-11-30"]);
-  const { user } = renderComponent(<CalendarTab account={account} />);
+  const { tap } = await renderCalendarTab(account);
   const texts: string[] = [];
-  const tap = async (name: string) => {
-    await user.click(await screen.findByRole("button", { name }));
-    texts.push(...renderedTexts(document.body));
-  };
-  await tap(
+  for (const name of [
     "Wednesday, December 23, estimated fertile window, spotting possible",
-  );
-  await tap("Thursday, December 24, expected period, spotting possible");
-  await tap("What do the marks mean?");
+    "Thursday, December 24, expected period, spotting possible",
+    "What do the marks mean?",
+  ]) {
+    await tap(name);
+    texts.push(...renderedTexts(document.body));
+  }
   expect(texts).toEqual(
     expect.arrayContaining([
       "Your period is expected Dec 24.",

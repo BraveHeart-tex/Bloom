@@ -113,8 +113,6 @@ import { MoreReason } from "./710/A-More-7-reason.tsx";
 import { MoreNextOvulation } from "./710/A-More-8-next-ovulation.tsx";
 import { MoreNextFertileWindow } from "./710/A-More-9-next-fertile-window.tsx";
 import { BandWeek } from "./728/A-Today-1-week.tsx";
-import { BandExpectedToday } from "./728/A-Today-2-expected-today.tsx";
-import { BandNoLastDay } from "./728/A-Today-3-no-last-day.tsx";
 import { BandFirstDay } from "./728/A-Record-1-first-day.tsx";
 import { BandLastDay } from "./728/A-Record-2-last-day.tsx";
 import { BandDaysAhead } from "./728/A-Record-3-days-ahead.tsx";
@@ -142,8 +140,6 @@ export const tickets: LabTickets = {
           "The band and a recorded strip are both pink, so only the missing edge, the ring and the check tell them apart.",
         frames: {
           "728·A-Today-1-week": BandWeek,
-          "728·A-Today-2-expected-today": BandExpectedToday,
-          "728·A-Today-3-no-last-day": BandNoLastDay,
           "728·A-Record-1-first-day": BandFirstDay,
           "728·A-Record-2-last-day": BandLastDay,
           "728·A-Record-3-days-ahead": BandDaysAhead,
