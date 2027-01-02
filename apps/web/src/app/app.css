@@ -103,6 +103,7 @@
   --notice-foreground: #4a3404;
   --inverse-accent: #ffc2d3;
   --past-estimate: #786470;
+  --intimacy: #e0218a;
   --switch-off: #9a8690;
   --google: #ffffff;
   --google-pressed: #ebebeb;
@@ -165,6 +166,7 @@
   --color-notice-foreground: var(--notice-foreground);
   --color-inverse-accent: var(--inverse-accent);
   --color-past-estimate: var(--past-estimate);
+  --color-intimacy: var(--intimacy);
   --color-switch-off: var(--switch-off);
   --color-google: var(--google);
   --color-google-pressed: var(--google-pressed);

@@ -60,6 +60,7 @@ One rose accent on blush and white. Pastels support it and never compete with it
 | `destructive`                               | A failed save, and an action that erases data                                                                | 85·A-Day-failed, 85·A-Dialog-delete                                                             |
 | `butter` with `notice-foreground`           | A note the user must read before acting                                                                      | 85·A-Dialog-restore-preview                                                                     |
 | `past-estimate`                             | The expected start of a late period                                                                          | 85·A-Calendar                                                                                   |
+| `intimacy`                                  | The heart for intimacy in Calendar, and nothing else                                                         | [#779](https://github.com/BraveHeart-tex/Bloom/issues/779)                                      |
 | `switch-off`                                | The track of a switch that is off                                                                            | 85·A-Settings                                                                                   |
 | `inverse-accent`                            | The action on the undo toast                                                                                 | 513·G-Day-8-undo                                                                                |
 | `mood-face`                                 | The face of a mood icon, and nothing else                                                                    | 513·G-Day-2-logged, 513·G-Today-tiles                                                           |
@@ -70,7 +71,8 @@ One rose accent on blush and white. Pastels support it and never compete with it
 ([Icons](#icons)). On logging tiles the color stays with the subject: `secondary` for flow,
 `butter` for symptoms, `mint` for mood, `lilac` for energy, `sky` for discharge.
 (85·A-Today-3-window, 513·G-Day-10-full-end) In Calendar the drop for
-spotting is `primary`, and the dot for other logs and the heart for intimacy are `muted-foreground`.
+spotting is `primary`, the dot for other logs is `sky-foreground`, and the heart for intimacy is
+`intimacy`. ([#779](https://github.com/BraveHeart-tex/Bloom/issues/779))
 `accent-pressed` fills recorded period days there, and `primary` edges them. (694·C-Calendar-1-busy)
 
 ### Text
@@ -475,17 +477,17 @@ dashed edge. Its words mark it as an estimate. (85·A-Today-3-window, 85·A-Toda
 The marker of the selected day slides to a newly chosen day. A day number is white only where the
 moving marker covers it, including the days it passes. (397·A-App-1-play)
 
-| Days in Calendar               | Look                                                                                                                                                          | Source                                                               |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Recorded period                | Strip with an `accent-pressed` fill and a solid `primary` edge                                                                                                | 694·C-Calendar-2-ordinary                                            |
-| Recorded period, days ahead    | The same strip with a `card` fill, joined to the recorded days before it                                                                                      | 694·C-Calendar-9-ovulation-on-period                                 |
-| Expected period                | Empty strip, dashed `primary` edge, numbers in `accent-foreground`                                                                                            | 694·C-Calendar-10-expected-day                                       |
-| Late expected start            | Empty strip of one day, dashed `past-estimate` edge, number struck through                                                                                    | 694·C-Calendar-4-late                                                |
-| Estimated ovulation            | Tilted `lilac` egg with a `lilac-foreground` edge behind the number; on a recorded or expected period day, a small egg below the number                       | 694·C-Calendar-6-ovulation-day, 694·C-Calendar-9-ovulation-on-period |
-| Estimated fertile window       | One band, `lilac` at 50%, dashed `lilac-foreground` edge, ending on the ovulation day; never on recorded or expected period days, and unnamed where not drawn | 694·C-Calendar-5-fertile-day                                         |
-| History gap                    | Dotted `muted-foreground` outline along each week                                                                                                             | 694·C-Calendar-1-busy                                                |
-| Spotting, other logs, intimacy | A `primary` drop, or else a `muted-foreground` dot, and a `muted-foreground` heart, under the number. A day with spotting has no dot                          | 694·C-Calendar-1-busy                                                |
-| Spotting possible              | Nothing in the month. A hollow drop with a `primary` outline in the card                                                                                      | 694·C-Calendar-10-expected-day                                       |
+| Days in Calendar               | Look                                                                                                                                                          | Source                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Recorded period                | Strip with an `accent-pressed` fill and a solid `primary` edge                                                                                                | 694·C-Calendar-2-ordinary                                                         |
+| Recorded period, days ahead    | The same strip with a `card` fill, joined to the recorded days before it                                                                                      | 694·C-Calendar-9-ovulation-on-period                                              |
+| Expected period                | Empty strip, dashed `primary` edge, numbers in `accent-foreground`                                                                                            | 694·C-Calendar-10-expected-day                                                    |
+| Late expected start            | Empty strip of one day, dashed `past-estimate` edge, number struck through                                                                                    | 694·C-Calendar-4-late                                                             |
+| Estimated ovulation            | Tilted `lilac` egg with a `lilac-foreground` edge behind the number; on a recorded or expected period day, a small egg below the number                       | 694·C-Calendar-6-ovulation-day, 694·C-Calendar-9-ovulation-on-period              |
+| Estimated fertile window       | One band, `lilac` at 50%, dashed `lilac-foreground` edge, ending on the ovulation day; never on recorded or expected period days, and unnamed where not drawn | 694·C-Calendar-5-fertile-day                                                      |
+| History gap                    | Dotted `muted-foreground` outline along each week                                                                                                             | 694·C-Calendar-1-busy                                                             |
+| Spotting, other logs, intimacy | A `primary` drop, or else a `sky-foreground` dot, and an `intimacy` heart, under the number. A day with spotting has no dot                                   | 694·C-Calendar-1-busy, [#779](https://github.com/BraveHeart-tex/Bloom/issues/779) |
+| Spotting possible              | Nothing in the month. A hollow drop with a `primary` outline in the card                                                                                      | 694·C-Calendar-10-expected-day                                                    |
 
 #### Strips, sheets and wording
 
