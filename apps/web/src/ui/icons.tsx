@@ -238,7 +238,7 @@ export function PossibleSpottingIcon() {
 export function LoggedIcon() {
   return (
     <Icon
-      className="size-1.5 fill-muted-foreground"
+      className="size-1.5 fill-sky-foreground"
       viewBox="0 0 8 8"
       stroke="none"
     >
@@ -262,7 +262,7 @@ export function EggIcon() {
 export function IntimacyIcon() {
   return (
     <Icon
-      className="size-3 shrink-0 fill-muted-foreground"
+      className="size-3 shrink-0 fill-intimacy"
       viewBox="0 0 12 12"
       stroke="none"
     >
