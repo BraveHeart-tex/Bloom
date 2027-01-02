@@ -9,7 +9,7 @@ import { dateRange, monthDay, weekdayDate } from "./dates.ts";
 import type { Choice } from "./day-choices.tsx";
 import { flows, spottings, symptomTiles } from "./day-logging.tsx";
 import { discharges, energies, moods } from "./day-rows.tsx";
-import { expectedStrip, fertileBand } from "./marks-link.tsx";
+import { expectedStrip, fertileBand, lateStrip } from "./marks-link.tsx";
 
 interface DayEntries {
   readonly period: Period | undefined;
@@ -37,6 +37,7 @@ interface DayCardProps extends DayEntries {
   readonly today: CalendarDate;
   readonly cycleEstimate: CycleEstimate | undefined;
   readonly expected: Required<Period> | undefined;
+  readonly isLate: boolean;
   readonly headsUp: HeadsUp | undefined;
   readonly onOpen: (opener: HTMLButtonElement) => void;
 }
@@ -97,6 +98,7 @@ export function DayCard({
   today,
   cycleEstimate,
   expected,
+  isLate,
   headsUp,
   onOpen,
   ...entries
@@ -106,7 +108,7 @@ export function DayCard({
   const open = ({ currentTarget }: MouseEvent<HTMLButtonElement>) => {
     onOpen(currentTarget);
   };
-  const estimates = (cycleEstimate ?? expected ?? headsUp) && (
+  const estimates = (cycleEstimate ?? expected ?? headsUp ?? isLate) && (
     <ul className="flex flex-col gap-2">
       {cycleEstimate && <Estimate {...cycleEstimates[cycleEstimate]} />}
       {expected && (
@@ -116,6 +118,13 @@ export function DayCard({
           drawing={
             <span className={cn("h-3 w-4.5 rounded-full", expectedStrip)} />
           }
+        />
+      )}
+      {isLate && (
+        <Estimate
+          name="Late period"
+          detail={`Expected ${monthDay(day, "short")}`}
+          drawing={<span className={cn("h-3 w-4.5 rounded-full", lateStrip)} />}
         />
       )}
       {headsUp && (

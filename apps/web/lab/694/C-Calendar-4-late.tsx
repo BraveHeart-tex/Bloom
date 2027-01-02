@@ -1,6 +1,6 @@
-import { DraftCalendar } from "./draft-calendar.tsx";
+import { ProductionCalendar } from "./production-calendar.tsx";
 import { lateMonth } from "./scenes.ts";
 
 export function StripsLate() {
-  return <DraftCalendar scene={lateMonth} />;
+  return <ProductionCalendar scene={lateMonth} />;
 }

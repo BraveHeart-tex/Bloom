@@ -41,7 +41,7 @@ export const named = (text: string) =>
     .map((button) => button.querySelector(".sr-only")?.textContent ?? "")
     .filter((name) => name.includes(text));
 
-export const stripsOf = (strip: "expected" | "fertile") =>
+export const stripsOf = (strip: "expected" | "fertile" | "late") =>
   within(list())
     .getAllByRole("listitem")
     .flatMap((item, index) =>

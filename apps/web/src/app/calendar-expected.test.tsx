@@ -59,6 +59,14 @@ const renderWith = (policies: PredictionPolicies, ...periods: PeriodDates[]) =>
   openCalendar({ today: "2026-12-22", policies, periods });
 
 const strips = () => stripsOf("expected");
+const lateStrips = () => stripsOf("late");
+
+const renderLate = (...periods: PeriodDates[]) =>
+  openCalendar({
+    today: "2026-12-31",
+    policies: expecting("2026-12-29", "2027-01-02"),
+    periods,
+  });
 
 test("each expected day is marked and named, with its strip open across a week break", async () => {
   const { expectAccessible } = await renderCalendar(
@@ -161,14 +169,40 @@ test("an expected start today is marked and named, with its dates and heads-up i
   );
 });
 
-test("an expected start before today marks no day", async () => {
-  await renderCalendar(
-    ["2026-12-21", "2026-12-25"],
-    ["2026-11-23", "2026-11-27"],
-  );
+test("a late period marks only its expected start, named in the month that marks it, with no heads-up", async () => {
+  const { marksSheet, tap, expectAccessible } = await renderLate([
+    "2026-12-03",
+    "2026-12-07",
+  ]);
 
-  expect(named("expected period")).toEqual([]);
+  expect(lateStrips()).toEqual(["(29-29)"]);
+  expect(strips()).toEqual([]);
+  expect(named("late period")).toEqual([
+    "Tuesday, December 29, late period, expected this day",
+  ]);
   expect(named("spotting possible")).toEqual([]);
+  expect(await marksSheet()).toEqual([
+    ["Recorded", ["Period"]],
+    ["Estimated", ["Late period"]],
+  ]);
+  await tap("Tuesday, December 29, late period, expected this day");
+  expect(cardText()).toBe(
+    "Nothing loggedLog December 29Late periodExpected Dec 29",
+  );
+  await expectAccessible();
+  await tap("Previous month");
+  expect(lateStrips()).toEqual([]);
+  expect(screen.queryByText("What do the marks mean?")).toBeNull();
+});
+
+test("a recorded day wins over the late mark", async () => {
+  const { marksSheet, tap } = await renderLate(["2026-12-27", "2026-12-30"]);
+
+  expect(lateStrips()).toEqual([]);
+  expect(named("late period")).toEqual([]);
+  expect(await marksSheet()).toEqual([["Recorded", ["Period"]]]);
+  await tap("Tuesday, December 29, period");
+  expect(cardText()).not.toContain("Late period");
 });
 
 test.each([
@@ -225,6 +259,7 @@ test("a late period marks no later one, and a new start brings them back", async
   );
 
   expect(strips()).toEqual([]);
+  expect(lateStrips()).toEqual(["(18-18)"]);
   await tap("Next month");
   expect(strips()).toEqual([]);
   await act(() =>
@@ -236,6 +271,7 @@ test("a late period marks no later one, and a new start brings them back", async
     }),
   ).toBeDefined();
   expect(strips()).toEqual(["(18-22)"]);
+  expect(named("late period")).toEqual([]);
   await tap("Next month");
   expect(strips()).toEqual(["(15-19)"]);
 });
