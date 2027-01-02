@@ -6,7 +6,7 @@ import { date } from "../fixtures.ts";
 export interface CycleScene extends Scene {
   readonly ovulation?: CalendarDate;
   readonly fertile?: Required<Period>;
-  readonly shown?: CalendarDate;
+  readonly laterOvulations?: readonly [CalendarDate, CalendarDate];
   readonly laterEstimate?: Required<Period>;
   readonly lateSince?: CalendarDate;
 }
@@ -84,9 +84,7 @@ export const ovulationOnPeriod: CycleScene = {
 
 export const nextMonth: CycleScene = {
   ...ordinaryMonth,
-  shown: date("2027-01-01"),
-  ovulation: date("2027-01-10"),
-  fertile: span("2027-01-05", "2027-01-10"),
+  laterOvulations: [date("2027-01-10"), date("2027-02-07")],
   laterEstimate: span("2027-01-24", "2027-01-28"),
 };
 
@@ -116,7 +114,7 @@ export const isFertileOn = (
 
 export function daysOf(scene: CycleScene) {
   const { today, period, otherPeriods = [] } = scene;
-  const { days, blanks } = calendarMonth(scene.shown ?? today);
+  const { days, blanks } = calendarMonth(today);
   const periods = [...otherPeriods, ...(period ? [period] : [])];
   const isRecorded = (day: CalendarDate) =>
     periods.some((recorded) => isIn(day, recorded));

@@ -1,6 +1,8 @@
-import { DraftCalendar } from "./draft-calendar.tsx";
+import { ProductionCalendar } from "./production-calendar.tsx";
 import { nextMonth } from "./scenes.ts";
 
+const taps = ["Next month"];
+
 export function StripsNextMonth() {
-  return <DraftCalendar scene={nextMonth} />;
+  return <ProductionCalendar scene={nextMonth} taps={taps} />;
 }

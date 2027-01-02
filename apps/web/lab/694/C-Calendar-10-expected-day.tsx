@@ -1,6 +1,8 @@
-import { DraftCalendar } from "./draft-calendar.tsx";
+import { ProductionCalendar } from "./production-calendar.tsx";
 import { expectedDay } from "./scenes.ts";
 
+const taps = ["29Tuesday, December 29"];
+
 export function StripsExpectedDay() {
-  return <DraftCalendar scene={expectedDay} />;
+  return <ProductionCalendar scene={expectedDay} taps={taps} />;
 }
