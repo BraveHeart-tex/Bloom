@@ -23,6 +23,7 @@ test("the shell opens every view by touch, and Calendar survives a reload", asyn
   seed,
   storage,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.setFixedTime("2026-06-20T12:00:00");
   await seed(seedStart);
   const link = linkOn(page);
@@ -50,6 +51,7 @@ test("the shell opens every view by keyboard, and Back leaves logging", async ({
   seed,
   focusByKeyboard,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.setFixedTime("2026-06-20T12:00:00");
   await seed(seedStart);
   const link = linkOn(page);
@@ -184,7 +186,7 @@ test("on a desktop window, the page and its sheet share one centered column", as
   await expect(sheet).toBeVisible();
 
   const column = { x: 384, width: 672 };
-  expect(await page.locator("#root > div").boundingBox()).toMatchObject(column);
+  expect(await page.locator("main").boundingBox()).toMatchObject(column);
   expect(await sheet.boundingBox()).toMatchObject(column);
 });
 

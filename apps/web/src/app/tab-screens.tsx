@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, usePresenceData } from "motion/react";
-import type { ReactNode } from "react";
+import { type ReactNode, use, useRef } from "react";
+import { LeavingScreen } from "../motion/leaving-screen.ts";
 import { motionValues } from "../motion/motion-values.ts";
 import { pageClassName } from "./class-names.ts";
 import { useOutgoingScreen } from "./outgoing-screen.ts";
@@ -24,7 +25,9 @@ export function TabScreens({
 
 function TabScreen({ children }: { readonly children: ReactNode }) {
   const isInstant = usePresenceData() === true;
-  const { ref, isLeaving, contentStyle } = useOutgoingScreen();
+  const ref = useRef<HTMLDivElement>(null);
+  const { isLeaving, contentStyle } = useOutgoingScreen(ref);
+  const isShellLeaving = use(LeavingScreen);
   return (
     <motion.div
       ref={ref}
@@ -45,7 +48,9 @@ function TabScreen({ children }: { readonly children: ReactNode }) {
         }
         style={contentStyle}
       >
-        {children}
+        <LeavingScreen value={isLeaving || isShellLeaving}>
+          {children}
+        </LeavingScreen>
       </div>
     </motion.div>
   );
