@@ -20,6 +20,7 @@ import {
 } from "#ui/icons";
 import { Switch } from "#ui/switch";
 import type { OfflineReadiness } from "../pwa/offline-readiness.ts";
+import { useUpdateHold } from "../pwa/use-update-hold.ts";
 import { failures } from "./access-screens.tsx";
 import type { OpenedProps } from "./access-state.ts";
 import {
@@ -79,6 +80,8 @@ export function Settings({
     });
     if (kind !== "committed") setRefused(enabled);
   };
+  const isNotSaved = isOn !== undefined && refused === !isOn;
+  useUpdateHold(isNotSaved);
   const [isAsking, setIsAsking] = useState(false);
   const signOutRow = useRef<HTMLButtonElement>(null);
   const signOut = () => {
@@ -106,7 +109,7 @@ export function Settings({
         </h1>
       </header>
       <SignInAlert className={alertPlace} access={access} view={view} />
-      {isOn !== undefined && refused === !isOn && (
+      {isNotSaved && (
         <FloatingAlert className={alertPlace}>
           <div className="min-w-0 flex-1 leading-[1.3]">
             <p className="font-extrabold">Not saved</p>
