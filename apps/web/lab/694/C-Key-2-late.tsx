@@ -1,6 +1,8 @@
-import { DraftCalendar } from "./draft-calendar.tsx";
+import { ProductionCalendar } from "./production-calendar.tsx";
 import { lateMonth } from "./scenes.ts";
 
+const taps = ["What do the marks mean?"];
+
 export function StripsKeyLate() {
-  return <DraftCalendar scene={lateMonth} isSheetOpen />;
+  return <ProductionCalendar scene={lateMonth} taps={taps} />;
 }

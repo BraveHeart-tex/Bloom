@@ -17,6 +17,7 @@ export const aheadStrip = "border border-primary bg-card";
 export const expectedStrip = "border border-dashed border-primary";
 export const fertileBand =
   "border border-dashed border-lilac-foreground bg-lilac/50";
+export const lateStrip = "border border-dashed border-past-estimate";
 
 export const OvulationEgg = ({ className }: { readonly className: string }) => (
   <span
@@ -47,6 +48,10 @@ export const calendarMarks = {
   expected: {
     name: "Expected period",
     drawing: <span className={cn(swatch, expectedStrip)} />,
+  },
+  late: {
+    name: "Late period",
+    drawing: <span className={cn(swatch, lateStrip)} />,
   },
   ovulation: {
     name: "Ovulation",

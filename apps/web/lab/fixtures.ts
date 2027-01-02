@@ -194,6 +194,9 @@ export function accountWith({
                   start: expectedPeriod.start,
                   end: expectedPeriod.end,
                   later: expectedPeriod.later ?? [],
+                  ...(expectedPeriod.daysLate !== undefined && {
+                    daysLate: expectedPeriod.daysLate,
+                  }),
                 },
                 basis: expectedPeriod.basis,
                 provenance: {

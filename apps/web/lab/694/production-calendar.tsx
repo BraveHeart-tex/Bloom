@@ -1,3 +1,4 @@
+import { addDays, inclusiveSpan } from "@bloom/domain";
 import { webRoutes } from "@bloom/contracts/web-routes";
 import { useState } from "react";
 import { Calendar } from "../../src/app/calendar.tsx";
@@ -15,12 +16,22 @@ const forecastOf = ({
   estimate,
   laterEstimate,
   laterOvulations,
+  lateSince,
 }: CycleScene) => ({
   ...(estimate && {
     expectedPeriod: {
       start: estimate.start,
       end: estimate.end ?? estimate.start,
       later: laterEstimate ? [laterEstimate] : [],
+      basis: { kind: "starting-cycle" as const, cycleLength: 28 },
+    },
+  }),
+  ...(lateSince && {
+    expectedPeriod: {
+      start: lateSince,
+      end: addDays(lateSince, 4),
+      later: [],
+      daysLate: inclusiveSpan(lateSince, today) - 1,
       basis: { kind: "starting-cycle" as const, cycleLength: 28 },
     },
   }),
