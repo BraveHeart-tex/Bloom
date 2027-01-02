@@ -80,8 +80,9 @@ export async function openLab<T>(
   try {
     const notes: string[] = [];
     const errors: string[] = [];
-    await context.clock.setFixedTime(clock);
+    // Before the clock, so that the recorder keeps the real timers: fake ones post messages it would count.
     await recordAppActivity(context);
+    await context.clock.setFixedTime(clock);
     await context.route("**/*", (route) => {
       const url = route.request().url();
       const path = url.startsWith(lab.url)
