@@ -133,6 +133,20 @@ export function markProblem({ kind }: Refusal): Problem {
       };
 }
 
+export function lastDayProblem({ kind }: Refusal): Problem {
+  return kind === "invalid" || kind === "conflict"
+    ? {
+        title: historyChangedElsewhere,
+        detail: "Nothing was saved. Save again to set only the length.",
+      }
+    : {
+        title: "Not saved",
+        detail:
+          "Your usual period length and last day are still not set. Try again.",
+        canRetry: true,
+      };
+}
+
 export function removeMarkProblem({ kind }: Refusal): Problem {
   return kind === "conflict"
     ? {

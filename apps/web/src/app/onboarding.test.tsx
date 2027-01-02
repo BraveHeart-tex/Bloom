@@ -222,6 +222,7 @@ test("the wheels start on 4 and 28, and each length is saved only when confirmed
   expect(wheel("Usual period length").getAttribute("aria-valuetext")).toBe(
     "4 days",
   );
+  expect(second.textContent).not.toContain("Last day");
   await expectAccessible();
   expect(await saved()).toEqual(nothing);
   await tap("Save 4 days");
@@ -283,4 +284,106 @@ test("a failed save on each question keeps the answer, says what is still not se
   const { periods, settings } = await saved();
   expect(periods).toEqual(recorded);
   expect(settings).toHaveLength(2);
+});
+
+function turnTo(days: number) {
+  const usual = wheel("Usual period length");
+  usual.scrollTop = (days - 1) * 44;
+  fireEvent.scroll(usual);
+}
+
+async function openLengthAfterStart() {
+  const opened = await openOnboarding();
+  await opened.tap(december29);
+  await opened.tap("Save December 29");
+  return { ...opened, sheet: await question(2) };
+}
+
+const lastDayPanel = (day: string) =>
+  `Last daySaving adds it to your period${day}`;
+
+test("the last day follows the number, and is saved with the length", async () => {
+  const { tap, saved, sheet, expectAccessible } = await openLengthAfterStart();
+  expect(sheet.textContent).toContain(lastDayPanel("January 1"));
+  await expectAccessible();
+  turnTo(3);
+  expect(sheet.textContent).toContain(lastDayPanel("December 31"));
+  turnTo(5);
+  expect(sheet.textContent).toContain(lastDayPanel("January 2"));
+  expect(await saved()).toEqual({ periods: recorded, settings: [] });
+  await tap("Save 5 days");
+
+  await question(3);
+  expect(await saved()).toEqual({
+    periods: [
+      expect.objectContaining({ start: "2026-12-29", end: "2027-01-02" }),
+    ],
+    settings: [{ key: "usual-period-length", days: 5 }],
+  });
+});
+
+test("a last day before today is neither shown nor saved", async () => {
+  const { tap, saved, sheet } = await openLengthAfterStart();
+  turnTo(2);
+  expect(sheet.textContent).not.toContain("Last day");
+  await tap("Save 2 days");
+
+  await question(3);
+  const { periods, settings } = await saved();
+  expect(periods).toEqual(recorded);
+  expect(periods[0]).not.toHaveProperty("end");
+  expect(settings).toEqual([{ key: "usual-period-length", days: 2 }]);
+});
+
+test("a failed save keeps the number and the last day, and Retry saves both", async () => {
+  const { device, tap, saved, sheet, expectAccessible } =
+    await openLengthAfterStart();
+  device.failing = true;
+  await tap("Save 4 days");
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "!Not savedYour usual period length and last day are still not set. Try again.",
+  );
+  expect(wheel("Usual period length").getAttribute("aria-valuetext")).toBe(
+    "4 days",
+  );
+  expect(sheet.textContent).toContain(lastDayPanel("January 1"));
+  await expectAccessible();
+
+  device.failing = false;
+  await tap("Retry");
+  await question(3);
+  expect(await saved()).toMatchObject({
+    periods: [{ end: "2027-01-01" }],
+    settings: [{ days: 4 }],
+  });
+});
+
+test("after the period changed elsewhere the last day goes, and Save stores only the length", async () => {
+  const { account, tap, saved, sheet, expectAccessible } =
+    await openLengthAfterStart();
+  const read = await account.readPeriods();
+  const [period] = read.kind === "read" ? read.value : [];
+  const corrected = await act(() =>
+    account.correctPeriodDates({
+      id: period?.id ?? "",
+      expectedRevision: 1,
+      start: "2026-12-30",
+    }),
+  );
+  expect(corrected.kind).toBe("committed");
+  await tap("Save 4 days");
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "!Your history changed in another tabNothing was saved. Save again to set only the length.",
+  );
+  expect(sheet.textContent).not.toContain("Last day");
+  await expectAccessible();
+  const { periods, settings } = await saved();
+  expect(settings).toEqual([]);
+
+  await tap("Save 4 days");
+  await question(3);
+  expect(await saved()).toEqual({
+    periods,
+    settings: [{ key: "usual-period-length", days: 4 }],
+  });
 });

@@ -78,25 +78,6 @@
         "the sheet is a lab draft: Skip does nothing, every save fails, and closing is not remembered",
         "the lab draws each question by itself; in the app Today behind the sheet shows what the earlier answers saved"
       ]
-    },
-    {
-      "id": "649·A-Onboarding-5-not-saved",
-      "sha256": "not applicable",
-      "shows": "Question 2 after a failed save: 4 stays chosen with an outline and \"!\", the last-day panel stays, \"Not saved\", \"Your usual period length and last day are still not set. Try again.\", **Retry**, **Skip**, and the **Close** button",
-      "nonColorCue": "\"!\" badges, an outline and \"Not saved\" in words, and the button reads Retry",
-      "supersedes": "none",
-      "setup": {
-        "account": "open",
-        "session": "signed-in",
-        "connection": "online",
-        "url": "/",
-        "data": "today is December 31, 2026; no recorded period before onboarding; saving the usual period length fails",
-        "action": "tap \"December 29\", tap \"Save December 29\", tap \"Save 4 days\""
-      },
-      "knownDifferences": [
-        "the sheet is a lab draft: Skip does nothing, every save fails, and closing is not remembered",
-        "the lab draws each question by itself; in the app Today behind the sheet shows what the earlier answers saved"
-      ]
     }
   ],
   "sharedInEveryFrame": "Today in the production shell, dimmed behind the sheet. The sheet has a grabber, its question number and the round Close button; a swipe down or a tap outside also closes it. Where the screen is at most 46rem high, the gaps shrink and the text does not.",

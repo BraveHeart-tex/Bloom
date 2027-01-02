@@ -10,7 +10,13 @@ import {
 } from "#ui/drawer";
 import { CloseIcon } from "#ui/icons";
 import type { AccountSession } from "../local";
-import { daysText, dayUnit, monthDay, useToday } from "./dates.ts";
+import {
+  daysText,
+  dayUnit,
+  monthDay,
+  usualLastDay,
+  useToday,
+} from "./dates.ts";
 import {
   cycleLengthChoice,
   type LengthChoice,
@@ -18,7 +24,13 @@ import {
 } from "./length-choices.ts";
 import { Month } from "./month.tsx";
 import { NumberWheel } from "./number-wheel.tsx";
-import { problemWith, SaveActions, usePeriodSave } from "./period-saving.tsx";
+import type { RecordedPeriod } from "./period-date-form.tsx";
+import {
+  lastDayProblem,
+  problemWith,
+  SaveActions,
+  usePeriodSave,
+} from "./period-saving.tsx";
 
 const questions = [
   {
@@ -59,6 +71,7 @@ export function Onboarding({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [step, setStep] = useState<0 | 1 | 2>(0);
+  const [recorded, setRecorded] = useState<RecordedPeriod>();
   const popup = useRef<HTMLDivElement>(null);
   const isSavingRef = useRef(false);
   useEffect(() => {
@@ -121,13 +134,17 @@ export function Onboarding({
             {description}
           </DrawerDescription>
         </div>
-        {step === 0 && <StartQuestion {...question} />}
+        {step === 0 && <StartQuestion {...question} onRecorded={setRecorded} />}
         {step === 1 && (
           <LengthQuestion
             key="period"
             {...question}
             choice={usualPeriodLengthChoice}
             set={account.setUsualPeriodLength}
+            recorded={recorded}
+            onRecordedChanged={() => {
+              setRecorded(undefined);
+            }}
           />
         )}
         {step === 2 && (
@@ -143,13 +160,24 @@ export function Onboarding({
   );
 }
 
-function StartQuestion({ account, isSavingRef, onDone }: QuestionProps) {
+function StartQuestion({
+  account,
+  isSavingRef,
+  onDone,
+  onRecorded,
+}: QuestionProps & {
+  readonly onRecorded: (period: RecordedPeriod) => void;
+}) {
   const today = useToday(account);
   const [start, setStart] = useState<CalendarDate>();
   const day = start && monthDay(start);
   const saving = usePeriodSave({
     isSavingRef,
-    command: () => account.recordPeriodStart({ start: start ?? "" }),
+    command: async () => {
+      const result = await account.recordPeriodStart({ start: start ?? "" });
+      if (result.kind === "committed") onRecorded(result.value);
+      return result;
+    },
     explain: (refusal) => {
       const problem = problemWith(
         refusal,
@@ -193,21 +221,42 @@ function StartQuestion({ account, isSavingRef, onDone }: QuestionProps) {
 function LengthQuestion({
   choice: { name, min, max, startsOn },
   set,
+  recorded,
+  onRecordedChanged,
+  account,
   isSavingRef,
   onDone,
 }: QuestionProps & {
   readonly choice: LengthChoice;
   readonly set: AccountSession["setCycleLength"];
+  readonly recorded?: RecordedPeriod | undefined;
+  readonly onRecordedChanged?: () => void;
 }) {
+  const today = useToday(account);
   const [days, setDays] = useState(startsOn);
+  const lastDay = recorded && usualLastDay(recorded.start, days, today);
   const saving = usePeriodSave({
     isSavingRef,
-    command: () => set({ days }),
-    explain: () => ({
-      title: "Not saved",
-      detail: `Your ${name.toLowerCase()} is still not set. Try again.`,
-      canRetry: true,
-    }),
+    command: () =>
+      recorded && lastDay
+        ? account.setUsualPeriodLengthAndEnd({
+            id: recorded.id,
+            expectedRevision: recorded.revision,
+            days,
+          })
+        : set({ days }),
+    explain: (refusal) => {
+      if (lastDay) {
+        const problem = lastDayProblem(refusal);
+        if (!problem.canRetry) onRecordedChanged?.();
+        return problem;
+      }
+      return {
+        title: "Not saved",
+        detail: `Your ${name.toLowerCase()} is still not set. Try again.`,
+        canRetry: true,
+      };
+    },
     onSaved: onDone,
   });
   return (
@@ -224,6 +273,7 @@ function LengthQuestion({
         }}
         isRefused={saving.problem !== undefined}
       />
+      {lastDay && <LastDay date={lastDay} />}
       <SaveActions
         name={`Save ${daysText(days)}`}
         saving={saving}
@@ -233,6 +283,20 @@ function LengthQuestion({
         <Unsure>Not sure? Skip it. You can set it later in Settings.</Unsure>
       </SaveActions>
     </>
+  );
+}
+
+function LastDay({ date }: { readonly date: CalendarDate }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl bg-card-muted px-4 py-3">
+      <span className="flex flex-col gap-0.5">
+        <span className="font-black">Last day</span>
+        <span className="text-sm text-muted-foreground">
+          Saving adds it to your period
+        </span>
+      </span>
+      <span className="text-lg font-black">{monthDay(date)}</span>
+    </div>
   );
 }
 

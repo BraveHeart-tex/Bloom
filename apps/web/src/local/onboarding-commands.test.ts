@@ -2,12 +2,14 @@ import { expect, onTestFinished, test } from "vitest";
 import type { AccountSession, CommandResult } from "./index";
 import {
   dumpAccountStores,
+  quotaExceeded,
   testAccountId,
 } from "./test-support/account-stores";
 import {
   commitForTest,
   freshStorage,
   openTestAccount,
+  recordPeriodForTest,
 } from "./test-support/fake-indexeddb";
 
 async function openedAccount(
@@ -67,3 +69,76 @@ test.each<
   await commitForTest(record(account));
   expect(await account.readOnboarding()).toEqual(due(false));
 });
+
+const lastDayAnswer = { id: "period-1", expectedRevision: 1, days: 5 };
+
+test("the length and the last day it gives are saved in one write, or neither", async () => {
+  const device = { failing: false };
+  const storage = freshStorage();
+  const account = await openedAccount({
+    storage,
+    probes: {
+      beforeCommit: () => {
+        if (device.failing) quotaExceeded();
+      },
+    },
+  });
+  await recordPeriodForTest(account, ["2026-08-20"]);
+  const before = await dumpAccountStores(storage, testAccountId);
+
+  device.failing = true;
+  expect(await account.setUsualPeriodLengthAndEnd(lastDayAnswer)).toMatchObject(
+    { kind: "storage-failed" },
+  );
+  expect(await dumpAccountStores(storage, testAccountId)).toEqual(before);
+
+  device.failing = false;
+  expect(await account.setUsualPeriodLengthAndEnd(lastDayAnswer)).toMatchObject(
+    { kind: "committed", dataRevision: 2 },
+  );
+  expect(await dumpAccountStores(storage, testAccountId)).toMatchObject({
+    periods: [
+      { id: "period-1", revision: 2, start: "2026-08-20", end: "2026-08-24" },
+    ],
+    settings: [{ key: "usual-period-length", days: 5 }],
+  });
+});
+
+test.each<
+  [string, string, (account: AccountSession) => Promise<CommandResult<unknown>>]
+>([
+  [
+    "changed",
+    "stale-revision",
+    (account) =>
+      account.correctPeriodDates({
+        id: "period-1",
+        expectedRevision: 1,
+        start: "2026-08-19",
+      }),
+  ],
+  [
+    "deleted",
+    "stale-revision",
+    (account) => account.deletePeriod({ id: "period-1", expectedRevision: 1 }),
+  ],
+  [
+    "followed by a period the last day would overlap",
+    "overlap",
+    (account) => account.recordPeriodStart({ start: "2026-08-24" }),
+  ],
+])(
+  "when the recorded period was %s, neither the length nor the last day is saved",
+  async (_, reason, changeElsewhere) => {
+    const storage = freshStorage();
+    const account = await openedAccount({ storage });
+    await recordPeriodForTest(account, ["2026-08-20"]);
+    await commitForTest(changeElsewhere(account));
+    const before = await dumpAccountStores(storage, testAccountId);
+
+    expect(
+      await account.setUsualPeriodLengthAndEnd(lastDayAnswer),
+    ).toMatchObject({ kind: "conflict", reason });
+    expect(await dumpAccountStores(storage, testAccountId)).toEqual(before);
+  },
+);

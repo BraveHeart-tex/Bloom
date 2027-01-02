@@ -239,6 +239,7 @@ export function accountWith({
     readStatus: notStored,
     recordPeriodStart: notStored,
     setPeriodEnd: notStored,
+    setUsualPeriodLengthAndEnd: notStored,
     clearPeriodEnd: notStored,
     correctPeriodDates: notStored,
     deletePeriod: notStored,

@@ -90,6 +90,10 @@ test.each<[string, Command]>([
   ["clear cycle length", (a) => a.clearCycleLength()],
   ["change usual period length", (a) => a.setUsualPeriodLength({ days: 6 })],
   ["clear usual period length", (a) => a.clearUsualPeriodLength()],
+  [
+    "set usual period length and last day",
+    (a) => a.setUsualPeriodLengthAndEnd({ ...period, days: 6 }),
+  ],
 ])(
   "A5.5 %s discards the snapshot and marks reminders pending",
   async (_, run) => {

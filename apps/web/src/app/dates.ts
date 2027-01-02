@@ -1,4 +1,4 @@
-import { formatCalendarDate } from "@bloom/domain";
+import { addDays, formatCalendarDate } from "@bloom/domain";
 import type { CalendarDate } from "@bloom/domain";
 import { useSyncExternalStore } from "react";
 import type { AccountSession } from "../local";
@@ -47,3 +47,12 @@ export const dateText = (date: CalendarDate, today: CalendarDate) =>
 export const dayUnit = (days: number) => (days === 1 ? "day" : "days");
 
 export const daysText = (days: number) => `${String(days)} ${dayUnit(days)}`;
+
+export function usualLastDay(
+  start: CalendarDate,
+  days: number | undefined,
+  today: CalendarDate,
+) {
+  const end = days === undefined ? undefined : addDays(start, days - 1);
+  return end && end >= today ? end : undefined;
+}
