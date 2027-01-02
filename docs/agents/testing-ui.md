@@ -54,6 +54,8 @@ test("Calendar opens by keyboard", async ({ page, seed, focusByKeyboard }) => {
 });
 ```
 
+### Journey server and fixtures
+
 - **Server:** `pnpm test:browser <file>` builds the app and serves it from the local Worker on a
   free port, so routes and CSP match production. It needs no earlier build or running server.
 - **`seed`** marks the synthetic account for offline access and runs the callback in the page
@@ -68,6 +70,9 @@ test("Calendar opens by keyboard", async ({ page, seed, focusByKeyboard }) => {
 - **`focusByKeyboard(target)`** tabs to the control and fails unless its focus is visible.
 - **`expectKeyboardInside(sheet)`** fails unless Tab wraps inside the sheet that just opened.
 - **`swipeDown(sheet)`** swipes an open sheet down from its grabber with synthetic touch events.
+
+### Page checks
+
 - **`checkPage()`** runs axe, the touch-target check and the reduced-motion check on the current
   state. Call it on each state the journey leaves, such as an open dialog; the final page is
   checked for you. A problem does not stop the journey: the test fails at the end, with a
@@ -84,6 +89,9 @@ test("Calendar opens by keyboard", async ({ page, seed, focusByKeyboard }) => {
   a different label or day number already makes two states differ. It keeps the CSP enforced. A
   direct `page.screenshot()` or `locator.screenshot()` fails the journey, because Playwright adds
   an inline style that the CSP refuses.
+
+### Motion and browser conditions
+
 - **Motion:** journeys run with real motion by default. A sheet takes 450 ms to slide in and Playwright
   waits for it before each tap, so a journey that opens a sheet without testing its motion starts with
   `await page.emulateMedia({ reducedMotion: "reduce" })`, before the first `page.goto`. Keep real
@@ -101,6 +109,9 @@ test("Calendar opens by keyboard", async ({ page, seed, focusByKeyboard }) => {
 - **Session status** answers `signed-out` by default, faked at the browser's network edge because
   the local Worker has no bindings there. Override it with
   `page.route("**/api/session/status", ...)`.
+
+### Checks after the steps
+
 - **Automatic checks** run after the steps: `checkPage()` on the final page; no request to another
   origin; no CSP violation, console error or uncaught error; no calendar date or account ID in a
   visited URL or title. Never repeat them on the final page.

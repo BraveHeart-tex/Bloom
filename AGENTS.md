@@ -6,6 +6,9 @@ Commit messages and PR titles follow `type(#n): subject`; see `docs/agents/commi
 
 ## Read before you act
 
+A cited doc section includes its subsections. When you need only one of them, also read the text directly
+under its parent heading, which holds the rules they share.
+
 - **Add or change a test:** `docs/agents/testing.md`, for the cheapest proof, tiers, bans and time budgets. For a component or browser test, also `docs/agents/testing-ui.md`.
 - **Add code at a boundary** (validation, storage, network, clock, randomness, diagnostics, Worker requests): `docs/adr/0011-one-way-at-each-boundary.md`.
 - **Name a domain concept or change behavior:** `docs/agents/domain.md`, for `GLOSSARY.md` and the ADRs.
